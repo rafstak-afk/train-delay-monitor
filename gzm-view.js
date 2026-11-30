@@ -2442,7 +2442,7 @@
         ".v3t-walk .d::before{border-left:3px dotted #64748b}.v3t-walk .d::after{border-color:#64748b}.v3t-r .n{font-weight:700;font-size:15px;min-width:0;overflow-wrap:break-word}.v3t-r .n.sm{font-weight:400;font-size:13px;color:#cbd5e1}.v3t-r .n small{display:block;font-weight:400;font-size:12px;color:#9fb0c2}" +
         ".v3t-r.past{opacity:.5}.v3t-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;font-weight:800;font-size:15.5px;margin:2px 0 4px}.v3t-h .dir{font-weight:400;color:#9fb0c2;font-size:13.5px}.v3t-h .rt{font-weight:400;color:#9fb0c2;font-size:12.5px}" +
         ".v3t-xl{font-weight:800;font-size:14.5px}.v3t-xl.ok{color:#4ade80}.v3t-xl.tight{color:#facc15}.v3t-xl.bad{color:#ff6b6b}.v3t-xs{font-size:12.5px;color:#9fb0c2;margin-top:2px}.v3t-load{font-size:12.5px;color:#9fb0c2;padding:2px 0 2px 90px}" +
-        ".v3t-fold>summary{cursor:pointer;color:#9fb0c2;font-size:12.5px;list-style:none;padding:3px 0 3px 90px}.v3t-fold>summary::-webkit-details-marker{display:none}.v3t-ar::before{content:'▸'}.v3t-fold[open]>summary .v3t-ar::before{content:'▾'}.v3t-r.v3t-out{opacity:.6}" +
+        ".v3t-fold>summary{cursor:pointer;color:#9fb0c2;font-size:12.5px;list-style:none;padding:3px 0 3px 90px}.v3t-fold>summary::-webkit-details-marker{display:none}.v3t-ar::before{content:'▸'}.v3t-fold[open]>summary .v3t-ar::before{content:'▾'}.v3t-r.v3t-out{opacity:.6}.v3t-r.here{background:rgba(255,204,0,.14);border-radius:8px;opacity:1}.v3t-r.next{background:rgba(34,211,238,.10);border-radius:8px}.v3t-pos{font-size:13px;color:#e2e8f0;margin:-2px 0 5px}.v3t-pos.old{color:#94a3b8}.v3t-pos.bad{color:#ff6b6b;font-weight:800}.v3t-pos a{color:#8fb8f5}" +
         ".v3t-r .mark-btns{display:flex;gap:4px;margin-top:3px}.v3t-r .mark-btn{border:1.5px solid #8fa6bf;background:rgba(255,255,255,.08);border-radius:7px;padding:2px 6px;font-size:13.5px;line-height:1.2;text-decoration:none;color:inherit;display:inline-flex}.v3t-r .mark-btn.gzm{background:#7a1f2b;border-color:#a33}";
       document.head.appendChild(s);
     }
@@ -2456,7 +2456,17 @@
       var ib = -1, ia = -1;
       seq.forEach(function (sx, i) { var nm = net.name[sx]; if (ib < 0 && nm === q.from) ib = i; else if (ib >= 0 && ia < 0 && nm === q.to) ia = i; });
       var rows = seq.map(function (sx, i) { return { t: tr[1] + off[2 * i + 1], n: net.name[sx] + stTag(net.j.stops[sx][3]), past: cur != null && i < cur }; });
-      return { rows: rows, ib: ib, ia: ia, dl: dl };
+      // TODO 138 (30.11, uzgodnione): gdzie jest pojazd — najbliższy przystanek do pozycji GPS z ZTM, wiek pozycji, rozkład gdy brak danych
+      var nearIdx = -1, ago = null;
+      if (rtT && rtT[2] != null) {
+        var bd = 1e9; seq.forEach(function (sx, i) { var d2 = Math.pow(net.lat[sx] - rtT[2], 2) + Math.pow((net.lon[sx] - rtT[3]) * 0.64, 2); if (d2 < bd) { bd = d2; nearIdx = i; } });
+        ago = rtT[4] ? Math.max(0, Math.round((Date.now() / 1000 - rtT[4]) / 60)) : null;
+      }
+      var isToday = date === warsawNow().date, nowT = nowOn(date), schedIdx = -1;
+      if (isToday) seq.forEach(function (sx, i) { if (tr[1] + off[2 * i + 1] <= nowT) schedIdx = i; });
+      var pos = { cx: !!(rtT && rtT[1] === "X"), live: !!rtT, near: nearIdx, ago: ago, lat: rtT ? rtT[2] : null, lon: rtT ? rtT[3] : null,
+        here: nearIdx >= 0 ? nearIdx : (cur != null ? cur - 1 : -1), sched: schedIdx, start: tr[1], end: tr[1] + off[2 * (seq.length - 1) + 1], today: isToday, nowT: nowT };
+      return { rows: rows, ib: ib, ia: ia, dl: dl, pos: pos };
     }
     // cały bieg pociągu z opóźnieniem na każdej stacji (potwierdzone albo prognoza; null = brak) + ib/ia + route (do przycisków 🚏 🏁 🚌)
     function v3TrStops(leg, date) {
@@ -2465,9 +2475,23 @@
       if (!c) { fTrainStops(leg, date); return null; }
       if (c.p) return null;
       if (c.err) return { err: k };
+      var isToday = date === warsawNow().date;
+      if (isToday && c.d && !c.re && Date.now() - (c.at || 0) > 60000) {
+        c.re = true;
+        fetch("/api/train-details?" + new URLSearchParams({ scheduleId: leg.scheduleId || "", orderId: leg.orderId || "", operatingDate: date || "", train: (leg.train && leg.train.number) || "", station: leg.board.stationName }).toString(), { cache: "no-store" })
+          .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+          .then(function (d) { if (d && Array.isArray(d.route) && d.route.length) fTrainCache[k] = { d: d, at: Date.now() }; else { c.re = false; c.at = Date.now(); } rerender(); });
+      }
       var route = c.d && Array.isArray(c.d.route) ? c.d.route : [], nn = function (v) { return String(v || "").trim().toLowerCase(); };
       var ib = route.findIndex(function (x) { return nn(x.stationName) === nn(leg.board.stationName); }), ia = -1;
       for (var i = Math.max(0, ib + 1); i < route.length; i++) if (nn(route[i].stationName) === nn(leg.alight.stationName)) { ia = i; break; }
+      var lastIdx = -1; route.forEach(function (x, j) { if (x.status === "confirmed") lastIdx = j; });
+      var rl = null; try { if (window.GuardCore && ib >= 0 && ia > ib) rl = GuardCore.readLeg({ board: { stationName: leg.board.stationName, time: leg.board.time }, alight: { stationName: leg.alight.stationName, time: leg.alight.time } }, c.d); } catch (e) {}
+      var ls = lastIdx >= 0 ? route[lastIdx] : null;
+      var tpos = { lastIdx: lastIdx, cx: !!(rl && !rl.noData && rl.cancelled), cxLikely: !!(rl && rl.cancelLikely), final: lastIdx === route.length - 1,
+        stopped: !!(ls && ls.actualArrival && !ls.actualDeparture && lastIdx < route.length - 1),
+        dl: ls ? (+ls.departureDelay || +ls.arrivalDelay || 0) : null,
+        start: route.length ? C.hm(String(route[0].plannedDeparture || route[0].plannedTime || "").slice(0, 5)) : null, first: route.length ? route[0].stationName : "", today: isToday, nowT: nowOn(date) };
       var num = function (v) { return v == null || v === "" || !isFinite(+v) ? null : +v; };
       var rows = route.map(function (x, j) {
         var arrOnly = j === ia || !x.plannedDeparture, pt = String((arrOnly ? x.plannedArrival : x.plannedDeparture) || x.plannedTime || x.plannedArrival || "").slice(0, 5);
@@ -2475,7 +2499,38 @@
         var pl = x.platform && x.platform !== "-" ? x.platform : "", tk = x.track && x.track !== "-" ? x.track : "";
         return { t: C.hm(pt), n: x.stationName, dl: dl, past: x.status === "confirmed", plat: pl ? (tk ? T("gzm.c99PlatTr", { p: pl, t: tk }, "peron {p}, tor {t}").replace("{p}", pl).replace("{t}", tk) : T("gzm.c99Plat", { p: pl }, "peron {p}").replace("{p}", pl)) : "" };
       });
-      return { rows: rows, ib: ib, ia: ia, route: route };
+      return { rows: rows, ib: ib, ia: ia, route: route, tpos: tpos };
+    }
+    function v3Pl(n, a, b, c) { var m10 = n % 10, m100 = n % 100; return n === 1 ? a : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) ? b : c; }
+    function v3tAt(v) { var m = /(\d{1,2}):(\d{2})/.exec(String(v || "")); return m ? (m[1].length < 2 ? "0" : "") + m[1] + ":" + m[2] : ""; }
+    // stan pojazdu pod nazwą linii/pociągu (uzgodnione 30.11): jedzie / stoi / nie wyjechał / dojechał / odwołany / brak danych
+    function v3PosLine(q, data) {
+      if (!data || !data.rows) return "";
+      var L = function (txt, cls) { return '<div class="v3t-pos' + (cls ? " " + cls : "") + '">' + txt + "</div>"; };
+      if (q.train) {
+        var t = data.tpos; if (!t) return "";
+        if (t.cx) return L("⚫ " + esc(t.cxLikely ? T("gzm.v3pCxLikely", null, "prawdopodobnie odwołany") : T("gzm.v3pCx", null, "odwołany (wg PLK)")), "bad");
+        var ls = t.lastIdx >= 0 ? data.route[t.lastIdx] : null, at = ls ? v3tAt(ls.actualDeparture || ls.actualArrival || ls.actualTime) : "";
+        if (ls && t.final) return L("✅ " + esc(T("gzm.v3pArrived", { s: ls.stationName, t: at }, "dojechał · {s} {t}").replace("{s}", ls.stationName).replace("{t}", at)));
+        if (ls && t.stopped) return L("🚉 " + esc(T("gzm.v3pStops", { s: ls.stationName, t: at }, "stoi: {s} (przyjazd {t})").replace("{s}", ls.stationName).replace("{t}", at)));
+        if (ls) return L("🟢 " + esc(T("gzm.v3pRuns", { s: ls.stationName, t: at }, "jedzie · ostatnio: {s} {t}").replace("{s}", ls.stationName).replace("{t}", at)) + (t.dl ? " (" + (t.dl > 0 ? "+" : "−") + Math.abs(t.dl) + ")" : ""));
+        if (!t.today) return "";
+        if (t.start != null && t.nowT < t.start) return L("⏳ " + esc(T("gzm.v3pNotYet", { s: t.first, t: C.fmt(t.start) }, "jeszcze nie wyjechał z: {s} (start {t})").replace("{s}", t.first).replace("{t}", C.fmt(t.start))));
+        return L("❔ " + esc(T("gzm.v3pNoData", null, "brak danych z PLK o położeniu pociągu")), "old");
+      }
+      var p = data.pos; if (!p) return "";
+      var nm = function (i) { return i >= 0 && data.rows[i] ? data.rows[i].n : ""; };
+      if (p.cx) return L("⚫ " + esc(T("gzm.v3pGzCx", null, "kurs odwołany (ZTM)")), "bad");
+      if (p.live && p.near >= 0) {
+        var old = p.ago != null && p.ago > 5, map = p.lat != null ? ' · <a href="https://www.openstreetmap.org/?mlat=' + p.lat + "&mlon=" + p.lon + "#map=17/" + p.lat + "/" + p.lon + '" target="_blank" rel="noopener">🗺️ ' + esc(T("gzm.tMap", null, "mapa")) + "</a>" : "";
+        return L((old ? "🕒 " : "🟢 ") + esc(T("gzm.v3pNear", { s: nm(p.near) }, "jedzie · w pobliżu: {s}").replace("{s}", nm(p.near))) +
+          (p.ago != null ? " · " + esc(old ? T("gzm.v3pOld", { n: p.ago }, "pozycja sprzed {n} min").replace("{n}", p.ago) : T("gzm.tAgo", { n: p.ago }, "{n} min temu").replace("{n}", p.ago)) : "") + map, old ? "old" : "");
+      }
+      if (p.live) return L("🟢 " + esc(T("gzm.v3pLive", null, "jedzie (dane na żywo)")) + (p.here >= 0 ? " · " + esc(T("gzm.v3pLast", { s: nm(p.here) }, "ostatnio: {s}").replace("{s}", nm(p.here))) : ""));
+      if (!p.today) return "";
+      if (p.nowT < p.start) return L("⏳ " + esc(T("gzm.v3pGzNotYet", { s: nm(0), t: C.fmt(p.start) }, "jeszcze nie wyjechał z: {s} (wg rozkładu start {t})").replace("{s}", nm(0)).replace("{t}", C.fmt(p.start))), "old");
+      if (p.nowT < p.end && p.sched >= 0) return L("🕒 " + esc(T("gzm.v3pSched", { a: nm(p.sched), b: nm(p.sched + 1) }, "brak pozycji na żywo — wg rozkładu powinien być między: {a} → {b}").replace("{a}", nm(p.sched)).replace("{b}", nm(p.sched + 1))), "old");
+      return L("❔ " + esc(T("gzm.v3pGzNoData", null, "brak danych na żywo — godziny wg rozkładu")), "old");
     }
     function v3tRow(t, sup, name, sub, cls, dcls) {
       return '<div class="v3t-r' + (cls ? " " + cls : "") + '"><div class="t' + (dcls && dcls.indexOf("sm") >= 0 ? " sm" : "") + '">' + (t != null ? C.fmt(t) : "") + (sup || "") + '</div><div class="d' + (dcls ? " " + dcls : "") + '"></div><div class="n' + (dcls && dcls.indexOf("sm") >= 0 ? " sm" : "") + '">' + name + (sub ? "<small>" + sub + "</small>" : "") + "</div></div>";
@@ -2521,9 +2576,13 @@
         var dir = q.head || ""; if (q.train && q.leg) { var tc = fTrainCache[q.leg.scheduleId + "|" + q.leg.orderId + "|" + date], trt = tc && tc.d && Array.isArray(tc.d.route) ? tc.d.route : null; if (trt && trt.length) dir = trt[trt.length - 1].stationName; }
         var h = '<div class="v3t-h">' + q.icon + " " + esc(nm) + (dir ? ' <span class="dir">→ ' + esc(dir) + "</span>" : "") + ' <span class="rt">· ' + esc(T("gzm.v3tRide", { n: rideMin }, "jazda {n} min").replace("{n}", rideMin)) + "</span>" + (q.dDep != null ? v3Tag(q.dDep) : "") + "</div>";
         var rows = [], data = q.train ? v3TrStops(q.leg, date) : v3GzStops(q, date);
+        h += v3PosLine(q, data);
         var stand = function (n) { return n ? T("gzm.stand", { n: n }, "stan. {n}").replace("{n}", n) : ""; };
         var p99 = q.train ? fTrainPlat(q.leg, date) : null;
         if (data && data.rows && data.ib >= 0 && data.ia > data.ib) {
+          var hereIdx = q.train ? (data.tpos ? data.tpos.lastIdx : -1) : (data.pos && data.pos.live ? data.pos.here : -1);
+          var finalPos = q.train ? !!(data.tpos && data.tpos.final) : hereIdx >= data.rows.length - 1;
+          var hereAt = q.train && hereIdx >= 0 ? v3tAt(data.route[hereIdx].actualDeparture || data.route[hereIdx].actualArrival || data.route[hereIdx].actualTime) : "";
           var ib = data.ib, ia = data.ia, mk = q.train ? function (j) { return window.StopsView && StopsView.marks ? StopsView.marks(data.route, j, ib, ia, { leg: q.leg, date: date, onReady: rerender }) : ""; } : function () { return ""; };
           var one = function (r, j, seg) {
             var end = j === ib || j === ia;
@@ -2531,15 +2590,24 @@
             if (q.train && d == null && !r.past && j === ib) d = q.dDep;
             if (!end && !d) d = null;   // poza wsiadaniem i wysiadką znak tylko przy odchyleniu (bez „OK” przy każdej)
             var lab = end ? '<span style="font-size:11.5px;font-weight:800;color:' + (j === ib ? "#93c5fd" : "#fca5a5") + '">' + esc(j === ib ? T("gzm.v3tOn", null, "▶ wsiadasz") : T("gzm.v3tOff", null, "⏹ wysiadasz")) + "</span> " : "";
-            var sub = (q.train ? esc(r.plat || "") : "") + mk(j);
-            return v3tRow(r.t, v3Sup(d), lab + esc(r.n), sub, (r.past ? "past" : "") + (seg ? "" : " v3t-out"), (end ? "" : "sm") + (j === ib ? " first" : "") + (j === ia ? " last" : ""));
+            var isHere = j === hereIdx, isNext = hereIdx >= 0 && j === hereIdx + 1 && !finalPos;
+            var pre = isHere ? (q.train ? "🚆 " : q.icon + " ") : isNext ? "▷ " : r.past ? '<span style="color:#86efac">✓</span> ' : "";
+            var tag = isHere ? '<span style="color:#ffd400;font-weight:800">' + esc(q.train ? T("gzm.v3pHereT", { t: hereAt }, "pociąg tu był {t}").replace("{t}", hereAt) : T("gzm.v3pHereG", null, "pojazd teraz tutaj")) + "</span> " :
+              isNext ? '<span style="color:#67e8f9;font-weight:700">' + esc(q.train ? T("gzm.v3pNextT", null, "następna") : T("gzm.v3pNextG", null, "następny")) + "</span> " : "";
+            var sub = tag + (q.train ? esc(r.plat || "") : "") + mk(j);
+            return v3tRow(r.t, v3Sup(d), pre + lab + esc(r.n), sub, (r.past && !isHere ? "past" : "") + (isHere ? " here" : isNext ? " next" : "") + (seg ? "" : " v3t-out"), (end ? "" : "sm") + (j === ib ? " first" : "") + (j === ia ? " last" : ""));
           };
           var fk = (q.train ? "tr|" + (q.leg && q.leg.orderId) : "gz|" + q.trip);
           var fold = function (a, b, side) {
             if (b < a) return ""; var part = []; for (var j = a; j <= b; j++) part.push(one(data.rows[j], j, false));
-            var key = "v3f|" + side + "|" + fk, n = b - a + 1;
+            var key = "v3f|" + side + "|" + fk, n = b - a + 1, posTxt = "";
+            if (side === "b" && hereIdx >= a && hereIdx <= b) {
+              var left = ib - hereIdx;
+              posTxt = " · " + (q.train ? "🚆 " + T("gzm.v3pFoldT", { s: data.rows[hereIdx].n }, "pociąg teraz: {s}").replace("{s}", data.rows[hereIdx].n) : q.icon + " " + T("gzm.v3pFoldG", { s: data.rows[hereIdx].n }, "pojazd teraz: {s}").replace("{s}", data.rows[hereIdx].n)) +
+                ", " + left + " " + (q.train ? v3Pl(left, "stacja", "stacje", "stacji") : v3Pl(left, "przystanek", "przystanki", "przystanków")) + " " + T("gzm.v3pBefore", null, "przed Tobą");
+            }
             var txt = q.train ? (side === "b" ? T("gzm.tBefore", { n: n }, "▸ wcześniejsze stacje pociągu ({n})") : T("gzm.tAfter", { n: n }, "▸ dalsze stacje pociągu ({n})")) : (side === "b" ? T("gzm.tBeforeStop", { n: n }, "▸ wcześniejsze przystanki ({n})") : T("gzm.tAfterStop", { n: n }, "▸ dalsze przystanki ({n})"));
-            return '<details class="v3t-fold" data-mk="' + esc(key) + '"' + (moreOpen[key] ? " open" : "") + '><summary><span class="v3t-ar"></span> ' + esc(String(txt).replace("{n}", n).replace(/^\s*[▸▾]\s*/, "")) + "</summary>" + part.join("") + "</details>";
+            return '<details class="v3t-fold" data-mk="' + esc(key) + '"' + (moreOpen[key] ? " open" : "") + '><summary><span class="v3t-ar"></span> ' + esc(String(txt).replace("{n}", n).replace(/^\s*[▸▾]\s*/, "")) + (posTxt ? '<b style="color:#ffd400">' + esc(posTxt) + "</b>" : "") + "</summary>" + part.join("") + "</details>";
           };
           rows.push(fold(0, ib - 1, "b"));
           for (var jj = ib; jj <= ia; jj++) rows.push(one(data.rows[jj], jj, true));
@@ -2583,7 +2651,7 @@
         fetch("/api/train-details?" + new URLSearchParams({ scheduleId: leg.scheduleId || "", orderId: leg.orderId || "", operatingDate: date || "", train: (leg.train && leg.train.number) || "", station: leg.board.stationName }).toString())
           .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
           // notatka 30.11 14:00 („trasy się nie rozwijają”): nieudane pobranie NIE zostaje w pamięci na stałe — ponowienie po 30 s albo przyciskiem
-          .then(function (d) { fTrainCache[k] = d && Array.isArray(d.route) && d.route.length ? { d: d } : { err: true, at: Date.now() }; rerender(); });
+          .then(function (d) { fTrainCache[k] = d && Array.isArray(d.route) && d.route.length ? { d: d, at: Date.now() } : { err: true, at: Date.now() }; rerender(); });
         c = fTrainCache[k];
       }
       if (c.p) return '<div class="gz-trip-pos" style="color:var(--muted)">' + esc(T("gzm.tLoading", null, "Wczytuję bieg kursu…")) + "</div>";
