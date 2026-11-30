@@ -886,10 +886,10 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
   // ma wyglądać jak rekord z tablicy odjazdów: czas, numer/kategoria i nazwa
   // pociągu, kierunek. Kliknięcie otwiera pełne szczegóły kursu w nowej
   // karcie (ten sam URL co na tablicy), bez gubienia wyników wyszukiwania.
-  function legHtml(leg){
+  function legHtml(leg,rr){
     var tr=[leg.train.category,leg.train.number].filter(Boolean).join(' ');
     return '<div class="leg-row" data-train-url="'+escapeHtml(leg.trainUrl)+'" title="'+escapeHtml(T('planer.legTitle'))+'">'+
-      '<div class="leg-time"><span>'+escapeHtml(leg.board.time)+'</span><span class="leg-arr">'+escapeHtml(leg.alight.time)+(leg.alight.nextDay?' +1':'')+'</span></div>'+
+      '<div class="leg-time"><span>'+escapeHtml(leg.board.time)+tlDl(rr,'dep')+'</span><span class="leg-arr">'+escapeHtml(leg.alight.time)+(leg.alight.nextDay?' +1':'')+tlDl(rr,'arr')+'</span></div>'+
       '<div class="leg-main">'+
         '<div class="leg-train-row"><span class="leg-train-num">'+escapeHtml(tr)+'</span>'+(leg.train.name?'<span class="leg-train-name">'+escapeHtml(leg.train.name)+'</span>':'')+'</div>'+
         '<div class="leg-direction">'+escapeHtml(leg.board.stationName)+' → '+escapeHtml(leg.alight.stationName)+'</div>'+
@@ -1010,6 +1010,33 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
     });
     if(jobs.length)Promise.all(jobs).then(function(){if(after)after()});
   }
+  // ===== TODO 138 etap 3 (30.11, profil autora): zakładka „🚆 Pociąg” — opóźnienia na żywo przy godzinach w kartach (te same dane
+  // co ocena przesiadek powyżej, GuardCore.readLeg), wygląd karty bez zmian. Połączenia z odjazdem do 3 h naprzód i jadące —
+  // odświeżane co 60 s, tylko gdy lista jest widoczna (PLK najwyżej raz na minutę na kurs dzięki pamięci brzegowej /api/train-details).
+  function tlOn(){try{return localStorage.getItem('showVersionBadge')==='1'}catch(e){return false}}
+  function tlDl(rr,kind){
+    if(!rr||rr.noData||rr.cancelled)return '';
+    var d=kind==='arr'?rr.delayArr:rr.delayDep,src=kind==='arr'?rr.arrSource:rr.depSource;
+    if(d==null||src==='notStarted'||src==='none')return '';
+    var c=d>=10?'#f87171':d>=3?'#fbbf24':'#4ade80';
+    return ' <b class="tl-d" style="color:'+c+';font-size:11px" title="'+escapeHtml(src==='forecast'?T('guard.srcForecast'):T('guard.srcLive'))+'">'+(d>0?'+'+d:String(d))+'</b>';
+  }
+  function tlToday(){return new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Warsaw'})}
+  function tlPatch(){
+    var box=$('resultsList');if(!box)return;
+    if(!box.querySelector('.itin-det77:not([hidden])')){renderVisibleItineraries();return}
+    // otwarte „▾ szczegóły” — nie przerysowujemy listy, tylko godziny w kartach
+    lastItineraries.slice(0,visibleCount).forEach(function(it,i){var el=document.getElementById('itin-'+i),lg=el&&el.querySelector('.itin-legs');if(lg)lg.innerHTML=itinLegsHtml(it)});
+  }
+  setInterval(function(){
+    if(!tlOn()||document.hidden||!lastQuery||!lastQuery.date||lastQuery.date!==tlToday()||!lastItineraries.length)return;
+    var box=$('resultsList');if(!box||box.offsetParent===null)return;
+    var p=new Date().toLocaleTimeString('sv-SE',{timeZone:'Europe/Warsaw',hour:'2-digit',minute:'2-digit'}).split(':'),nowM=+p[0]*60+ +p[1];
+    var its=lastItineraries.slice(0,Math.max(visibleCount,8)).filter(function(it){var d=itinMinutes(it.departureTime),a=itinMinutes(it.arrivalTime,it.arrivalNextDay);return d!=null&&a!=null&&d-nowM<=180&&a+5>=nowM});
+    if(!its.length)return;
+    its.forEach(function(it){delete liveChecked[itKey(it)];(it.legs||[]).forEach(function(l){delete det77Cache[l.scheduleId+'|'+l.orderId+'|'+lastQuery.date]})});
+    liveCheck(its,lastQuery.date,tlPatch);
+  },60000);
   // 'ok' | 'risk' | 'broken' | 'cancelled' | null (jeszcze nie wiadomo)
   function liveState(it){
     if(cxlOf(it).length)return 'cancelled';
@@ -1238,17 +1265,20 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
   }
   document.addEventListener('click',function(e){var b=e.target.closest('.itin-det-btn');if(!b)return;e.preventDefault();e.stopPropagation();det77Toggle(b.getAttribute('data-det77'),b)},true);
 
-  function itineraryHtml(it,opts){
-    opts=opts||{};
-    var transfers=it.transfers||[];
-    var legsHtml='';
+  function itinLegsHtml(it){
+    var transfers=it.transfers||[],lr=tlOn()?liveByKey[itKey(it)]:null,h='';
     it.legs.forEach(function(leg,idx){
-      legsHtml+=legHtml(leg);
+      h+=legHtml(leg,lr&&lr.legs?lr.legs[idx]:null);
       if(idx<it.legs.length-1&&transfers[idx]){
         var t=transfers[idx];
-        legsHtml+='<div class="itin-transfer">'+escapeHtml(T('planer.transferLine',{station:t.stationName,min:t.bufferMinutes}))+riskHtml(t)+'</div>';
+        h+='<div class="itin-transfer">'+escapeHtml(T('planer.transferLine',{station:t.stationName,min:t.bufferMinutes}))+riskHtml(t)+'</div>';
       }
     });
+    return h;
+  }
+  function itineraryHtml(it,opts){
+    opts=opts||{};
+    var legsHtml=itinLegsHtml(it);
     var actionHtml='';
     var planTitle=' title="'+escapeHtml(T('planer.planTitle'))+'"';
     // 🛡️ Strażnik przesiadek — pilnowane połączenie (guard-core.js / guard-store.js)
