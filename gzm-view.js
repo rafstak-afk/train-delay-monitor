@@ -819,10 +819,19 @@
           if (fH && fH.value.trim() && rH && rH.innerHTML.trim()) searchC();
         };
         mWrap.addEventListener("click", function (ev) {
+          var pd = ev.target.closest("[data-pwdel]");
+          if (pd) { setPlatWalk(pd.getAttribute("data-pwdel"), null); if (cState) { cState.cache = {}; cState.netRes = null; } hideRedo(); return; }
+          if (ev.target.closest("[data-pwadd]")) {
+            var sel = mWrap.querySelector("#gzPwStop"), mi = +((mWrap.querySelector("#gzPwMin") || {}).value || 0);
+            if (sel && sel.value && sel.dataset.st && mi >= 1 && mi <= 20) { setPlatWalk(sel.dataset.st + "|" + sel.value, Math.round(mi)); if (cState) { cState.cache = {}; cState.netRes = null; } hideRedo(); }
+            return;
+          }
           var un = ev.target.closest("[data-unhide]");
           if (un) { setHidden(hiddenLines().filter(function (x) { return x !== un.getAttribute("data-unhide"); })); hideRedo(); return; }
           if (ev.target.closest("[data-hideadd]")) { var inp = mWrap.querySelector("#gzHideIn"); if (inp && inp.value.trim()) { setHidden(hiddenLines().concat(inp.value.split(/[ ,;]+/))); hideRedo(); } }
         });
+        mWrap.addEventListener("focusin", function (ev) { if (ev.target.id === "gzPwSt") pwFillStops(mWrap); });
+        mWrap.addEventListener("input", function (ev) { if (ev.target.id === "gzPwSt") pwFillStops(mWrap); });
         mWrap.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && ev.target.id === "gzHideIn") { ev.preventDefault(); var b = mWrap.querySelector("[data-hideadd]"); if (b) b.click(); } });
         mWrap.addEventListener("change", function (ev) {
           var pc = ev.target.closest("input[data-pace], input[data-nostairs]");
@@ -1372,7 +1381,31 @@
       var m = modes(), L = { train: T("gzm.mTrain", null, "🚆 Pociąg"), bus: T("gzm.mBus", null, "🚌 Autobus"), tram: T("gzm.mTram", null, "🚋 Tramwaj"), trolley: T("gzm.mTrolley", null, "🚎 Trolejbus") };
       return '<span class="gz-modes-l">' + esc(T("gzm.modesLbl", null, "Środki transportu:")) + "</span>" + ["train", "bus", "tram", "trolley"].map(function (k) {
         return '<label class="gz-mode"><input type="checkbox" data-mode="' + k + '"' + (m[k] ? " checked" : "") + "> " + esc(L[k]) + "</label>";
-      }).join("") + walkPrefsHtml() + hideHtml();
+      }).join("") + walkPrefsHtml() + hideHtml() + pwPrefsHtml();
+    }
+    // 30.11 (autor): Twoje czasy peron → przystanek także z preferencji — przystanek, którego wyszukiwarka nie wybiera
+    // (np. Kopernika Dworzec liczony 9 min), inaczej nie miałby gdzie dostać przycisku „mój czas”
+    function pwPrefsHtml() {
+      if (!v3On()) return "";
+      var o = platWalks(), ks = Object.keys(o), inS = "margin:2px 4px;padding:5px 7px;border-radius:7px;border:1px solid #34495e;background:#16212c;color:#fff";
+      var stName = function (id) { var x = index && (index.stations || []).find(function (y) { return String(y.id) === String(id); }); return x ? x.n : id; };
+      return '<div class="gz-pw" style="margin-top:8px"><span class="gz-modes-l">' + esc(T("gzm.pwLbl", null, "⏱️ Mój czas z peronu do przystanku:")) + "</span> " +
+        ks.map(function (k) { var a = k.split("|"); return '<button type="button" class="gz-btn sec" data-pwdel="' + esc(k) + '" style="padding:4px 9px;margin:2px">' + esc(stName(a[0]) + " → " + a.slice(1).join("|") + ": " + o[k] + " min") + " ✕</button>"; }).join("") +
+        '<div style="margin-top:4px"><input type="text" id="gzPwSt" list="gzPwStL" placeholder="' + esc(T("gzm.pwSt", null, "stacja, np. Katowice")) + '" style="width:150px;' + inS + '"><datalist id="gzPwStL"></datalist>' +
+        '<select id="gzPwStop" style="max-width:220px;' + inS + '"><option value="">' + esc(T("gzm.pwStop", null, "— przystanek —")) + "</option></select>" +
+        '<input type="number" id="gzPwMin" min="1" max="20" placeholder="min" style="width:60px;' + inS + '">' +
+        '<button type="button" class="gz-btn" data-pwadd="1" style="padding:4px 10px">' + esc(T("gzm.hideAdd", null, "Dodaj")) + "</button></div></div>";
+    }
+    function pwFillStops(box) {
+      var si = box.querySelector("#gzPwSt"), sel = box.querySelector("#gzPwStop"); if (!si || !sel) return;
+      getIndex().then(function () {
+        var dl = box.querySelector("#gzPwStL"); if (dl && !dl.options.length) dl.innerHTML = (index.stations || []).filter(function (x) { return (x.s || []).length; }).map(function (x) { return '<option value="' + esc(x.n) + '">'; }).join("");
+        var st = stationByName(si.value.trim()), seen = {}, opts = [];
+        if (st) (st.s || []).forEach(function (q) { if (seen[q[1]]) return; seen[q[1]] = 1; opts.push('<option value="' + esc(q[1]) + '">' + esc(q[1] + " (" + T("gzm.pwMap", { n: q[3] }, "mapa: {n} min").replace("{n}", q[3]) + ")") + "</option>"); });
+        if (sel.dataset.st === (st ? String(st.id) : "")) return;
+        sel.innerHTML = '<option value="">' + esc(T("gzm.pwStop", null, "— przystanek —")) + "</option>" + opts.join("");
+        sel.dataset.st = st ? String(st.id) : "";
+      });
     }
     function defModes(m) { return m.train && m.bus && m.tram && m.trolley; }
     // Ukryte linie (TODO 16): lista nazw linii, np. ["M3","6"]; dla wszystkich od v6.17
