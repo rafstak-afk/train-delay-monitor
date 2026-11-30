@@ -2491,7 +2491,7 @@
       var tpos = { lastIdx: lastIdx, cx: !!(rl && !rl.noData && rl.cancelled), cxLikely: !!(rl && rl.cancelLikely), final: lastIdx === route.length - 1,
         stopped: !!(ls && ls.actualArrival && !ls.actualDeparture && lastIdx < route.length - 1),
         dl: ls ? (+ls.departureDelay || +ls.arrivalDelay || 0) : null,
-        start: route.length ? C.hm(String(route[0].plannedDeparture || route[0].plannedTime || "").slice(0, 5)) : null, first: route.length ? route[0].stationName : "", today: isToday, nowT: nowOn(date) };
+        start: route.length ? C.hm(String(route[0].plannedDeparture || route[0].plannedTime || "").slice(0, 5)) : null, first: route.length ? route[0].stationName : "", fdl: route.length && route[0].forecastDepartureDelay != null && route[0].forecastDepartureDelay !== "" ? +route[0].forecastDepartureDelay : null, today: isToday, nowT: nowOn(date) };
       var num = function (v) { return v == null || v === "" || !isFinite(+v) ? null : +v; };
       var rows = route.map(function (x, j) {
         var arrOnly = j === ia || !x.plannedDeparture, pt = String((arrOnly ? x.plannedArrival : x.plannedDeparture) || x.plannedTime || x.plannedArrival || "").slice(0, 5);
@@ -2515,7 +2515,9 @@
         if (ls && t.stopped) return L("🚉 " + esc(T("gzm.v3pStops", { s: ls.stationName, t: at }, "stoi: {s} (przyjazd {t})").replace("{s}", ls.stationName).replace("{t}", at)));
         if (ls) return L("🟢 " + esc(T("gzm.v3pRuns", { s: ls.stationName, t: at }, "jedzie · ostatnio: {s} {t}").replace("{s}", ls.stationName).replace("{t}", at)) + (t.dl ? " (" + (t.dl > 0 ? "+" : "−") + Math.abs(t.dl) + ")" : ""));
         if (!t.today) return "";
+        if (t.fdl > 0) return L("⏳ " + esc(T("gzm.v3pLateStart", { s: t.first, t: C.fmt(t.start), n: t.fdl }, "jeszcze nie wyjechał z: {s} — opóźniony start (plan {t}, prognoza +{n} min)").replace("{s}", t.first).replace("{t}", C.fmt(t.start)).replace("{n}", t.fdl)));
         if (t.start != null && t.nowT < t.start) return L("⏳ " + esc(T("gzm.v3pNotYet", { s: t.first, t: C.fmt(t.start) }, "jeszcze nie wyjechał z: {s} (start {t})").replace("{s}", t.first).replace("{t}", C.fmt(t.start))));
+        if (t.fdl === 0) return L("⏳ " + esc(T("gzm.v3pNoDep", { s: t.first, t: C.fmt(t.start) }, "PLK nie potwierdził jeszcze odjazdu z: {s} (plan {t})").replace("{s}", t.first).replace("{t}", C.fmt(t.start))), "old");
         return L("❔ " + esc(T("gzm.v3pNoData", null, "brak danych z PLK o położeniu pociągu")), "old");
       }
       var p = data.pos; if (!p) return "";
