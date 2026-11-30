@@ -1599,7 +1599,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
     if(b.classList.contains('gzs-guard')&&en.conn&&window.GuardStore){
       b.disabled=true;
       var have=GuardStore.manual().some(function(c){return c.id===en.conn.id});
-      (have?Promise.resolve():GuardStore.add(en.conn)).then(function(){removeSavedResult(en._key);if(guardView){if(splitTabs)showTab('guard');guardView.start();guardView.focus(en.conn.id)}}).catch(function(){b.disabled=false});
+      (have?Promise.resolve():GuardStore.add(en.conn)).then(function(){if(guardView){if(splitTabs)showTab('guard');guardView.start();guardView.focus(en.conn.id)}}).catch(function(){b.disabled=false});
       return;
     }
   },true);
@@ -1618,7 +1618,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
     var fBtn=e.target.closest('.itin-fresh');
     if(fBtn){var fs2=getSavedResults().find(function(x){return x._key===fBtn.dataset.savedKey});if(fs2&&fs2.query)rerunQuery(fs2.query,'','',freshWhen(fs2.snapshot&&fs2.snapshot.departureTime||fs2.query.time));return}
     var gBtn2=e.target.closest('.itin-guard');
-    if(gBtn2){var gs=getSavedResults().find(function(x){return x._key===gBtn2.dataset.savedKey});if(gs)guardItinerary(gBtn2,gs.snapshot,gs.query,function(conn){removeSavedResult(gs._key);if(guardView){if(splitTabs)showTab('guard');guardView.start();guardView.focus(conn.id)}});return}
+    if(gBtn2){var gs=getSavedResults().find(function(x){return x._key===gBtn2.dataset.savedKey});if(gs)guardItinerary(gBtn2,gs.snapshot,gs.query,function(conn){/* 30.11: Zapisane = schowek — po „Pilnuj” wpis zostaje */if(guardView){if(splitTabs)showTab('guard');guardView.start();guardView.focus(conn.id)}});return}
     var planBtn=e.target.closest('.itin-addplan');
     if(planBtn){
       var saved=getSavedResults().find(function(x){return x._key===planBtn.dataset.savedKey});
