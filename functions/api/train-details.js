@@ -292,6 +292,21 @@ export async function onRequestGet(context) {
   let opsError = null;
   const altDbg = [];
   const startedAt = Date.now();
+  // 30.11 (TODO 138 etap 0): ruch pociągu (/operations) z pamięci brzegowej, gdy młodszy niż 60 s — wspólnie dla wszystkich
+  // (planer odświeżający listę co minutę, Moje pociągi, push-tick). PLK najwyżej 1 zapytanie na kurs na minutę w danym centrum
+  // Cloudflare. Ten sam klucz co zapas na wypadek 429 niżej (opsCacheKey); dane z pamięci nie odnawiają znacznika czasu.
+  const FRESH_OPS_MS = 60000;
+  let opsFromCache = false;
+  const opsKey0 = new Request(new URL(`/__cache/ops/${encodeURIComponent(scheduleId)}/${encodeURIComponent(orderId)}/${encodeURIComponent(operatingDate)}`, request.url).toString());
+  async function opsFetch() {
+    if (operatingDate === todayWarsaw()) {
+      try {
+        const hit = await caches.default.match(opsKey0);
+        if (hit) { const w = await hit.json(); if (w && w.d && Date.now() - w.at < FRESH_OPS_MS) { opsFromCache = true; return w.d; } }
+      } catch (e) {}
+    }
+    return plkGet(`/operations/train/${encodeURIComponent(scheduleId)}/${encodeURIComponent(orderId)}/${encodeURIComponent(operatingDate)}`, apiKey);
+  }
   try {
     let [routeData, operationData, stationNames] = await Promise.all([
       plkGet(
@@ -299,10 +314,7 @@ export async function onRequestGet(context) {
         apiKey,
         ROUTE_CACHE_TTL
       ),
-      plkGet(
-        `/operations/train/${encodeURIComponent(scheduleId)}/${encodeURIComponent(orderId)}/${encodeURIComponent(operatingDate)}`,
-        apiKey
-      ).catch((e) => { opsError = String((e && e.message) || e); return null; }),
+      opsFetch().catch((e) => { opsError = String((e && e.message) || e); return null; }),
       getStationNameMap(apiKey)
     ]);
 
@@ -339,7 +351,7 @@ export async function onRequestGet(context) {
     const opsCacheKey = new Request(new URL(`/__cache/ops/${encodeURIComponent(scheduleId)}/${encodeURIComponent(orderId)}/${encodeURIComponent(operatingDate)}`, request.url).toString());
     const plkTrouble = !operationData && /429|nie odpowiada|niedostępny|HTTP 5\d\d/.test(String(opsError || ""));
     try {
-      if (operationData && operatingDate === todayWarsaw()) {
+      if (operationData && operatingDate === todayWarsaw() && !opsFromCache) {
         const put = caches.default.put(opsCacheKey, new Response(JSON.stringify({ at: Date.now(), d: operationData }), { headers: { "Content-Type": "application/json", "Cache-Control": "max-age=3600" } }));
         if (context.waitUntil) context.waitUntil(put); else await put;
       } else if (plkTrouble) {
@@ -488,6 +500,7 @@ export async function onRequestGet(context) {
         opsOk: !!operationData,
         opsError,
         fallback: fallback || undefined, opsStale: opsStale ?? undefined, boardStation: boardStation || undefined,
+        opsCached: opsFromCache || undefined,   // TODO 138 etap 0: ruch z pamięci (< 60 s), bez zapytania do PLK
         altFrom, altDbg: altDbg.length ? altDbg : undefined,
         opsStations: opStations.length,
         opsGeneratedAt: (operationData && operationData.generatedAt) || null,
