@@ -1983,7 +1983,7 @@
       return '<div class="c-foot"><span class="c-meta">' + (meta || "") + '</span><span class="c-actions">' + gSaveBtn() +
         (i != null ? '<button type="button" class="btn-sm secondary" data-guard="' + i + '">🛡️ ' + esc(T("gzm.v2Guard", null, "Pilnuj")) + "</button>" : "") +
         (i != null ? v2Btn(remBtnHtml(v2Cur[i], i)) : "") +
-        '<button type="button" class="btn-sm secondary" data-tx="' + esc(tKey) + '">' + esc(open ? T("gzm.v2Hide", null, "▲ Zwiń trasę") : T("gzm.v2Route", null, "▼ Trasa")) + "</button></span></div>";
+        (v3On() ? "" : '<button type="button" class="btn-sm secondary" data-tx="' + esc(tKey) + '">' + esc(open ? T("gzm.v2Hide", null, "▲ Zwiń trasę") : T("gzm.v2Route", null, "▼ Trasa")) + "</button>") + "</span></div>";
     }
     var v2Cur = [], v2FootIdx = null;
     // ===== 30.11 (prośba, NA RAZIE PROFIL AUTORA): „📌 Zapisz” także w Pociąg + GZM — do tej samej listy 📌 Zapisane co pociągi
@@ -2035,7 +2035,7 @@
       var chip = '<span class="ct">' + C.fmt(jn.arr) + "</span>" + esc(jn.transfers ? T("gzm.v2Changes", { n: jn.transfers }, "przesiadki: {n}") : T("gzm.v2Direct", null, "bez przesiadek"));
       var xw = v2Cur[i] && v2Cur[i].why; if (xw) sub += '<br><b>' + esc(xw) + "</b>";
       var ceX = ceOn() && xx ? xx : null, ceStn = ceX ? ceWorst(ceSteps(ceX, cState)) : null;
-      return '<div class="card ' + (ceStn ? CE_ST[ceStn] : "s-ok") + ' v2-tap" data-cx="' + esc(k) + '">' + (ceX ? ceFull(ceX, cState) : v2Head(route, sub, "ok", chip) + v2Journey(jn)) + v2Foot(i, k, open, esc(rtOk && cState.date === warsawNow().date ? "● " + T("gzm.liveOn", null, "na żywo") : T("gzm.sched", null, "wg rozkładu"))) + (open && !fInline() ? tripsOfJourney(jn) : "") + "</div>";
+      return '<div class="card ' + (ceStn ? CE_ST[ceStn] : "s-ok") + ' v2-tap" data-cx="' + esc(k) + '">' + (ceX ? (v3On() ? v3Full(ceX, cState) : ceFull(ceX, cState)) : v2Head(route, sub, "ok", chip) + v2Journey(jn)) + v2Foot(i, k, open, esc(rtOk && cState.date === warsawNow().date ? "● " + T("gzm.liveOn", null, "na żywo") : T("gzm.sched", null, "wg rozkładu"))) + (open && !fInline() ? tripsOfJourney(jn) : "") + "</div>";
     }
     // TODO 68: „albo” — inny dojazd na ten sam pociąg z innej stacji (np. 🚌 900 do Załęża zamiast pieszo na Katowice)
     function altHtml(y) {
@@ -2156,7 +2156,7 @@
       if (x.why) sub += '<br><b>' + esc(x.why) + "</b>";
       var meta = x.tDelay ? esc(T("gzm.v2TrainLive", { n: x.tDelay }, "pociąg +{n} min (na żywo)")) : esc(T("gzm.v2TrainPlan", null, "pociąg wg rozkładu PLK"));
       var ceStp = ceOn() ? ceWorst(ceSteps(x, S)) : null;
-      return '<div class="card ' + (ceStp ? CE_ST[ceStp] : V2ST[st]) + ' v2-tap" data-cx="' + esc(tKey) + '">' + (ceStp ? ceFull(x, S) : v2Head(route, sub, st, chip) + html.join("")) + more + v2Foot(i, tKey, open, meta) + (open && !fInline() ? (L ? tripsOfJourney(L.jn) : "") + trainRunsHtml(it, S.date) + (e0 && !c.walkE ? tripsOfJourney(e0) : "") : "")   /* wszystkie kursy: dojazd, pociąg(i), dalej */ + "</div>";
+      return '<div class="card ' + (ceStp ? CE_ST[ceStp] : V2ST[st]) + ' v2-tap" data-cx="' + esc(tKey) + '">' + (ceStp ? (v3On() ? v3Full(x, S) : ceFull(x, S)) : v2Head(route, sub, st, chip) + html.join("")) + more + v2Foot(i, tKey, open, meta) + (open && !fInline() ? (L ? tripsOfJourney(L.jn) : "") + trainRunsHtml(it, S.date) + (e0 && !c.walkE ? tripsOfJourney(e0) : "") : "")   /* wszystkie kursy: dojazd, pociąg(i), dalej */ + "</div>";
     }
     // ===== TODO 85 (21.11, profil autora): karty w wersji F „rozkład godzinowy” (klocki z v6.62 usunięte — TODO 10) =====
     function ceOn() { return authorOn(); }
@@ -2302,7 +2302,7 @@
     // indeks przy godzinie: d = opóźnienie w min (null = brak danych na żywo → bez indeksu); znak niesie stan, nie tylko kolor
     function v3Sup(d) {
       // brak danych na żywo → szary dopisek „rozkł.” (prośba 30.11: sama godzina bez znaku była niejasna)
-      if (d == null || !isFinite(d)) return '<sup class="v3-d v3-plan" title="' + esc(T("gzm.v3PlanT", null, "wg rozkładu — brak jeszcze danych na żywo")) + '">' + esc(T("gzm.v3Plan", null, "rozkł.")) + "</sup>";
+      if (d == null || !isFinite(d)) return "";   // 30.11 (prośba): „rozkł.” przy każdej godzinie irytuje — jeden dopisek na kartę
       if (d > 0) return '<sup class="v3-d v3-late" title="' + esc(T("gzm.v3Late", { n: d }, "opóźnienie {n} min").replace("{n}", d)) + '">+' + d + "</sup>";
       if (d < 0) return '<sup class="v3-d v3-early" title="' + esc(T("gzm.v3Early", { n: -d }, "przed czasem {n} min").replace("{n}", -d)) + '">−' + (-d) + "</sup>";
       return '<sup class="v3-d v3-ok" title="' + esc(T("gzm.v3OnTime", null, "punktualnie (na żywo)")) + '">OK</sup>';
@@ -2311,7 +2311,7 @@
     function v3Tag(d) {
       v3Css();
       var t, c;
-      if (d == null || !isFinite(d)) { t = T("gzm.v3TagPlan", null, "wg rozkładu"); c = "#94a3b8"; }
+      if (d == null || !isFinite(d)) return "";
       else if (d > 0) { t = "+" + d + " min"; c = "#ff8080"; }
       else if (d < 0) { t = "−" + (-d) + " min"; c = "#7cc4ff"; }
       else { t = "OK " + T("gzm.v3TagOk", null, "punktualnie"); c = "#4ade80"; }
@@ -2402,6 +2402,7 @@
       var slw = x.net && x.net.slower;
       if (slw) meta.unshift('<span style="color:var(--muted)">⏬ ' + esc(T("gzm.slowerBadge", null, "później na miejscu")) + " · " + esc(T("gzm.slowerHint", { l: slw.line, d: C.fmt(slw.dep), a: C.fmt(slw.arr) }, "szybciej: {l} o {d} → {a}").replace("{l}", slw.line).replace("{d}", C.fmt(slw.dep)).replace("{a}", C.fmt(slw.arr))) + "</span>");
       if (x.why) meta.push(esc(x.why));
+      if (!gone && today && inLive && !info.rides.some(function (q) { return q.dDep != null; })) meta.push('<span style="color:#94a3b8">' + esc(T("gzm.v3SchedAll", null, "wg rozkładu")) + "</span>");
       if (!gone && today && !inLive) meta.push('<span style="color:var(--muted)">' + esc(T("gzm.v3Sched", null, "wg rozkładu (na żywo od 3 h przed odjazdem)")) + "</span>");
       var cls = gone ? "v3-gone" : slw ? "" : isBad ? CE_ST.missed : CE_ST[st];
       return '<div class="card v2c v3 ' + cls + '"' + (gone ? "" : ' data-det="' + esc(dk) + '" role="button" tabindex="0"') + (slw ? ' style="border-left-color:#64748b"' : "") + ">" +
@@ -2423,6 +2424,125 @@
       gone.sort(function (a, b) { return a.start - b.start; });
       S.v3gone = gone.slice(-2); S.v3prev = out.slice();
       return S.v3gone;
+    }
+    // ===== TODO 138 etap 2 (30.11, NA RAZIE PROFIL AUTORA): szczegóły jako pionowa oś czasu =====
+    // przyklejony nagłówek „odjazd za X min”; dojście (szare tło) → jazda (jaśniejsze tło: linia, kierunek, czas jazdy, wszystkie
+    // stacje/przystanki z godzinami i indeksami opóźnień) → przesiadka (szare tło: przejście, zapas na żywo, „(!)” gdy za mało) → cel
+    function v3tCss() {
+      if (document.getElementById("v3t-css")) return;
+      var s = document.createElement("style"); s.id = "v3t-css";
+      s.textContent = ".v3t-st{position:sticky;top:58px;z-index:4;background:#0f1a27;border:1px solid #2b3b4f;border-radius:12px;padding:8px 12px;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.35)}" +
+        ".v3t-st .v3t-cd{font-size:20px;font-weight:900;color:#fff}.v3t-st .v3t-cd small{display:block;font-size:12px;font-weight:400;color:#9fb0c2}.v3t-st .v3t-cd.now{color:#ffd400}.v3t-st .v3t-tt{text-align:right;font-size:14px;color:#cfe0f5;white-space:nowrap}.v3t-st .v3t-tt b{font-size:16px;color:#fff}" +
+        ".v3t-b{border-radius:12px;padding:6px 10px;margin:6px 0}.v3t-walk,.v3t-x{background:#18212c}.v3t-ride{background:#22344a}.v3t-x.bad{background:rgba(255,77,77,.12);border:1px solid rgba(255,77,77,.45)}.v3t-x.tight{border:1px solid rgba(250,204,21,.35)}" +
+        ".v3t-r{display:grid;grid-template-columns:50px 16px minmax(0,1fr);gap:6px;align-items:start;padding:2px 0;line-height:1.3}.v3t-r .t{font-weight:800;font-size:15px;white-space:nowrap}.v3t-r .t.sm{font-weight:400;font-size:13px;color:#cbd5e1}" +
+        ".v3t-r .d{position:relative;align-self:stretch;min-height:20px}.v3t-r .d::before{content:'';position:absolute;left:6px;top:0;bottom:0;border-left:3px solid #60a5fa}.v3t-r .d::after{content:'';position:absolute;left:2px;top:5px;width:11px;height:11px;border-radius:50%;background:#0f1a27;border:2px solid #60a5fa}" +
+        ".v3t-r .d.sm::after{left:4px;top:7px;width:7px;height:7px;border-width:0;background:#93c5fd}.v3t-r .d.first::before{top:8px}.v3t-r .d.last::before{bottom:auto;height:8px}" +
+        ".v3t-ride.bus .d::before,.v3t-ride.bus .d::after{border-color:#4ade80}.v3t-ride.bus .d.sm::after{background:#86efac}.v3t-ride.tram .d::before,.v3t-ride.tram .d::after{border-color:#c084fc}.v3t-ride.tram .d.sm::after{background:#d8b4fe}" +
+        ".v3t-ride.trolley .d::before,.v3t-ride.trolley .d::after{border-color:#2dd4bf}.v3t-ride.trolley .d.sm::after{background:#5eead4}" +
+        ".v3t-walk .d::before{border-left:3px dotted #64748b}.v3t-walk .d::after{border-color:#64748b}.v3t-r .n{font-weight:700;font-size:15px;min-width:0;overflow-wrap:break-word}.v3t-r .n.sm{font-weight:400;font-size:13px;color:#cbd5e1}.v3t-r .n small{display:block;font-weight:400;font-size:12px;color:#9fb0c2}" +
+        ".v3t-r.past{opacity:.5}.v3t-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;font-weight:800;font-size:15.5px;margin:2px 0 4px}.v3t-h .dir{font-weight:400;color:#9fb0c2;font-size:13.5px}.v3t-h .rt{font-weight:400;color:#9fb0c2;font-size:12.5px}" +
+        ".v3t-xl{font-weight:800;font-size:14.5px}.v3t-xl.ok{color:#4ade80}.v3t-xl.tight{color:#facc15}.v3t-xl.bad{color:#ff6b6b}.v3t-xs{font-size:12.5px;color:#9fb0c2;margin-top:2px}.v3t-load{font-size:12.5px;color:#9fb0c2;padding:2px 0 2px 72px}";
+      document.head.appendChild(s);
+    }
+    // przystanki kursu GZM od wsiadania do wysiadki: [{t, n, past}] + opóźnienie na żywo (null = brak danych) — albo null (wczytywanie)
+    function v3GzStops(q, date) {
+      var p = netP[date];
+      if (!p || !p._net) { tripHtml(q.trip, date, q.from, q.to, true); return null; }
+      var net = p._net, ti = tripIndex(net, q.trip); if (ti < 0) return { rows: [], dl: null };
+      var tr = net.j.trips[ti], pat = net.j.pats[tr[0]], seq = pat[1], off = pat[2];
+      var rtT = rt && rt.trips && rt.trips[q.trip], dl = rtT && rtT[1] !== "X" ? Math.round((rtT[1] || 0) / 60) : null, cur = rtT ? rtT[0] : null;
+      var ib = -1, ia = -1;
+      seq.forEach(function (sx, i) { var nm = net.name[sx]; if (ib < 0 && nm === q.from) ib = i; else if (ib >= 0 && ia < 0 && nm === q.to) ia = i; });
+      if (ib < 0 || ia <= ib) return { rows: [], dl: dl };
+      var rows = []; for (var i = ib; i <= ia; i++) rows.push({ t: tr[1] + off[2 * i + 1], n: net.name[seq[i]] + stTag(net.j.stops[seq[i]][3]), past: cur != null && i < cur });
+      return { rows: rows, dl: dl };
+    }
+    // stacje pociągu od wsiadania do wysiadki z opóźnieniem na każdej (potwierdzone albo prognoza; null = brak)
+    function v3TrStops(leg, date) {
+      if (!leg || !leg.orderId) return { rows: [] };
+      var k = leg.scheduleId + "|" + leg.orderId + "|" + date, c = fTrainCache[k];
+      if (!c) { fTrainStops(leg, date); return null; }
+      if (c.p) return null;
+      if (c.err) return { err: k };
+      var route = c.d && Array.isArray(c.d.route) ? c.d.route : [], nn = function (v) { return String(v || "").trim().toLowerCase(); };
+      var ib = route.findIndex(function (x) { return nn(x.stationName) === nn(leg.board.stationName); }), ia = -1;
+      for (var i = Math.max(0, ib + 1); i < route.length; i++) if (nn(route[i].stationName) === nn(leg.alight.stationName)) { ia = i; break; }
+      if (ib < 0 || ia < 0) return { rows: [] };
+      var num = function (v) { return v == null || v === "" || !isFinite(+v) ? null : +v; };
+      var out = []; for (var j = ib; j <= ia; j++) {
+        var x = route[j], last = j === ia, pt = String((last ? x.plannedArrival : x.plannedDeparture) || x.plannedTime || x.plannedArrival || "").slice(0, 5);
+        var dl = x.status === "confirmed" ? num(last ? x.arrivalDelay : x.departureDelay) : num(last ? x.forecastArrivalDelay : x.forecastDepartureDelay);
+        var pl = x.platform && x.platform !== "-" ? x.platform : "", tk = x.track && x.track !== "-" ? x.track : "";
+        out.push({ t: C.hm(pt), n: x.stationName, dl: dl, past: x.status === "confirmed", plat: pl ? (tk ? T("gzm.c99PlatTr", { p: pl, t: tk }, "peron {p}, tor {t}").replace("{p}", pl).replace("{t}", tk) : T("gzm.c99Plat", { p: pl }, "peron {p}").replace("{p}", pl)) : "" });
+      }
+      return { rows: out };
+    }
+    function v3tRow(t, sup, name, sub, cls, dcls) {
+      return '<div class="v3t-r' + (cls ? " " + cls : "") + '"><div class="t' + (dcls && dcls.indexOf("sm") >= 0 ? " sm" : "") + '">' + (t != null ? C.fmt(t) : "") + (sup || "") + '</div><div class="d' + (dcls ? " " + dcls : "") + '"></div><div class="n' + (dcls && dcls.indexOf("sm") >= 0 ? " sm" : "") + '">' + name + (sub ? "<small>" + sub + "</small>" : "") + "</div></div>";
+    }
+    function v3Full(x, S) {
+      v3Css(); v3tCss();
+      var info = v3Info(x, S), now = nowOn(S.date), today = S.date === warsawNow().date, date = S.date;
+      var inLive = today && info.dep0 - now <= V3_LIVE_MIN;
+      if (!inLive) info.rides.forEach(function (q) { q.dDep = null; q.dArr = null; });
+      var bad = v3BadXfers(x, info), live = x.it && S.tLive && S.tLive[itKeyC(x)], lts = (live && live.transfers) || [], kT = 0;
+      var anyLive = info.rides.some(function (q) { return q.dDep != null; });
+      var mins = Math.ceil(info.dep0 - now - 1e-9), r0 = info.r0;
+      var cd = !today ? "📅 " + esc(S.date) : mins > V3_LIVE_MIN ? esc(T("gzm.v3At", { t: C.fmt(info.dep0) }, "o {t}").replace("{t}", C.fmt(info.dep0))) : mins <= 0 ? esc(T("gzm.v3Now", null, "teraz")) : esc(T("gzm.v3In", { t: mins >= 60 ? Math.floor(mins / 60) + " h " + (mins % 60) + " min" : mins + " min" }, "za {t}").replace("{t}", mins >= 60 ? Math.floor(mins / 60) + " h " + (mins % 60) + " min" : mins + " min"));
+      var head = '<div class="v3t-st c-head"><div class="v3t-cd' + (today && mins <= 0 ? " now" : "") + '"><small>' + esc(r0 ? T("gzm.v3Dep", null, "odjazd") : T("gzm.v3Leave", null, "wyjście")) + "</small>" + cd + "</div>" +
+        '<div class="v3t-tt"><b>' + C.fmt(info.leave) + " → " + C.fmt(x.final) + "</b><br>" + (bad.length ? '<span style="color:#ff6b6b;font-weight:800">(!) ---</span>' : esc(v2Total(x.final - info.leave))) +
+        (today && inLive && !anyLive ? ' · <span style="color:#94a3b8">' + esc(T("gzm.v3SchedAll", null, "wg rozkładu")) + "</span>" : "") + "</div></div>";
+      var out = [], st = info.steps, prevRide = null, pendW = null;
+      var walkTxt = function (w) { return esc(T("gzm.fWalkTo", { n: w.min, s: w.to }, "{n} min do: {s}").replace("{n}", w.min).replace("{s}", w.to || "")) + fMk(w) + (w.mb || "") + (w.pw ? myWalkHtml(w.pw) : ""); };
+      st.forEach(function (q, i) {
+        if (q.k === "walk") {
+          var nx = st[i + 1];
+          if (prevRide && nx && nx.k === "xfer") { pendW = pendW ? { min: pendW.min + q.min, from: pendW.from, to: q.to, mk: q.mk, mb: q.mb, pw: q.pw || pendW.pw } : q; return; }
+          if (!prevRide) out.push('<div class="v3t-b v3t-walk">' + v3tRow(info.leave, "", "🚶 <b>" + esc(i === 0 ? T("gzm.fLeave", null, "Wyjdź") : T("gzm.fGo", null, "Przejdź")) + "</b> · " + walkTxt(q), "", "", "first last") + "</div>");
+          else out.push('<div class="v3t-b v3t-walk">' + v3tRow(prevRide.arrReal, "", "🚶 <b>" + esc(T("gzm.fOnFoot", null, "Pieszo do celu")) + "</b> · " + walkTxt(q), "", "", "first last") + "</div>");
+          return;
+        }
+        if (q.k === "xfer") {
+          var pr = prevRide, nxR = null; for (var j = i + 1; j < st.length; j++) if (st[j].k === "ride") { nxR = st[j]; break; }
+          var sl = q.slack, isBad = bad.indexOf(i) >= 0, tight = q.st === "tight";
+          if (pr && nxR && pr.train && nxR.train) { var lt = lts[kT++]; if (lt && typeof lt.slack === "number") { sl = lt.slack - (lt.need || 0); tight = lt.status === "risk"; } }
+          var cls = isBad ? "bad" : tight ? "tight" : "ok";
+          var lbl = sl < 0 ? T("xfer.short", { n: -sl }, "{n} min za mało").replace("{n}", -sl) : isBad ? T("xfer.edge", { n: sl }, "{n} min — na granicy").replace("{n}", sl) : tight ? T("xfer.tight", { n: sl }, "{n} min zapasu — na styk").replace("{n}", sl) : T("xfer.spare", { n: sl }, "{n} min zapasu").replace("{n}", sl);
+          out.push('<div class="v3t-b v3t-x ' + cls + '"><div class="v3t-xl ' + cls + '">' + (isBad ? "(!) " : "🔁 ") + esc(T("gzm.v3tX", { s: q.at }, "Przesiadka: {s}").replace("{s}", q.at || "")) + " · " + esc(lbl) + "</div>" +
+            (pendW ? '<div class="v3t-xs">🚶 ' + esc(T("xfer.walk", { a: pendW.from, b: pendW.to }, "Przejście: {a} → {b}").replace("{a}", pendW.from || "").replace("{b}", pendW.to || "")) + " · " + pendW.min + " min" + fMk(pendW) + (pendW.mb || "") + (pendW.pw ? myWalkHtml(pendW.pw) : "") + "</div>" : "") +
+            (inLive && (anyLive || (pr && pr.live)) ? '<div class="v3t-xs">' + esc(T("gzm.v3tXLive", null, "zapas liczony z opóźnieniami na żywo")) + "</div>" : "") + "</div>");
+          pendW = null; return;
+        }
+        if (q.k !== "ride") return;
+        var kind = q.train ? "train" : q.icon === "🚋" ? "tram" : q.icon === "🚎" ? "trolley" : "bus";
+        var nm = q.train ? (gTrainName(q.leg) || q.line) : q.line, arrPlan = q.train ? (q.arrPlan != null ? q.arrPlan : q.arr) : q.arr - (q.live ? (q.delay || 0) : 0);
+        q.arrReal = arrPlan + (q.dArr || 0);
+        var rideMin = Math.round(arrPlan - q.depPlan);
+        var dir = q.head || ""; if (q.train && q.leg) { var tc = fTrainCache[q.leg.scheduleId + "|" + q.leg.orderId + "|" + date], trt = tc && tc.d && Array.isArray(tc.d.route) ? tc.d.route : null; if (trt && trt.length) dir = trt[trt.length - 1].stationName; }
+        var h = '<div class="v3t-h">' + q.icon + " " + esc(nm) + (dir ? ' <span class="dir">→ ' + esc(dir) + "</span>" : "") + ' <span class="rt">· ' + esc(T("gzm.v3tRide", { n: rideMin }, "jazda {n} min").replace("{n}", rideMin)) + "</span>" + (q.dDep != null ? v3Tag(q.dDep) : "") + "</div>";
+        var rows = [], data = q.train ? v3TrStops(q.leg, date) : v3GzStops(q, date);
+        var stand = function (n) { return n ? T("gzm.stand", { n: n }, "stan. {n}").replace("{n}", n) : ""; };
+        var p99 = q.train ? fTrainPlat(q.leg, date) : null;
+        if (data && data.rows && data.rows.length >= 2) {
+          var L = data.rows.length;
+          data.rows.forEach(function (r, j) {
+            var end = j === 0 || j === L - 1;
+            var d = !inLive ? null : q.train ? r.dl : data.dl;
+            if (q.train && d == null && r.past === false && j === 0) d = q.dDep;
+            rows.push(v3tRow(r.t, v3Sup(d), end ? esc(r.n) : esc(r.n), end ? (q.train ? esc(r.plat || "") : "") : "", r.past ? "past" : "", (end ? "" : "sm") + (j === 0 ? " first" : "") + (j === L - 1 ? " last" : "")));
+          });
+        } else {
+          rows.push(v3tRow(q.depPlan, v3Sup(q.dDep), esc(q.from), q.train ? esc((p99 && p99.b) || "") : esc(stand(q.fromSt)), "", "first"));
+          if (data === null) rows.push('<div class="v3t-load">' + esc(T("gzm.v3tLoad", null, "Wczytuję przystanki…")) + "</div>");
+          else if (data && data.err) rows.push('<div class="v3t-load" style="color:#fbbf24">⚠️ ' + esc(T("gzm.tLoadErr", null, "Nie udało się wczytać przystanków pociągu.")) + ' <button type="button" class="btn-sm secondary" data-trretry="' + esc(data.err) + '" style="padding:2px 9px">🔄 ' + esc(T("gzm.tRetry", null, "Spróbuj ponownie")) + "</button></div>");
+          rows.push(v3tRow(arrPlan, v3Sup(q.dArr), esc(q.to), q.train ? esc((p99 && p99.a) || "") : esc(stand(q.toSt)), "", "last"));
+        }
+        out.push('<div class="v3t-b v3t-ride ' + kind + '">' + h + rows.join("") + "</div>");
+        prevRide = q;
+      });
+      var lastD = info.rN ? (info.rN.train ? (info.rN.dArr != null ? (x.tDelay || 0) : null) : info.rN.dArr) : null;
+      out.push('<div class="v3t-b v3t-walk">' + v3tRow(x.final - (lastD || 0), v3Sup(inLive ? lastD : null), "🏁 <b>" + esc(T("gzm.fThere", null, "Na miejscu")) + "</b>" + (x.why ? ' <span style="color:var(--muted);font-weight:400">· ' + esc(x.why) + "</span>" : ""), "", "", "first last") + "</div>");
+      return head + out.join("") + (window.StopsView && StopsView.xNote && st.some(function (q) { return q.k === "xfer"; }) ? StopsView.xNote() : "");
     }
     function fRow(h, w, sm, cls) { return "<tr" + (cls ? ' class="' + cls + '"' : "") + '><td class="h">' + h + '</td><td class="w">' + w + (sm ? '<span class="f-sm">' + sm + "</span>" : "") + "</td></tr>"; }
     function fMk(q) { return q.mk ? " (" + esc(q.mk) + ")" : ""; }
