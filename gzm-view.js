@@ -2205,6 +2205,16 @@
       if (d < 0) return '<sup class="v3-d v3-early" title="' + esc(T("gzm.v3Early", { n: -d }, "przed czasem {n} min").replace("{n}", -d)) + '">−' + (-d) + "</sup>";
       return '<sup class="v3-d v3-ok" title="' + esc(T("gzm.v3OnTime", null, "punktualnie (na żywo)")) + '">OK</sup>';
     }
+    // stan na żywo w nagłówku odcinka (rozwinięta karta): po prawej, ten sam kod znaków co na liście
+    function v3Tag(d) {
+      v3Css();
+      var t, c;
+      if (d == null || !isFinite(d)) { t = T("gzm.v3TagPlan", null, "wg rozkładu"); c = "#94a3b8"; }
+      else if (d > 0) { t = "+" + d + " min"; c = "#ff8080"; }
+      else if (d < 0) { t = "−" + (-d) + " min"; c = "#7cc4ff"; }
+      else { t = "OK " + T("gzm.v3TagOk", null, "punktualnie"); c = "#4ade80"; }
+      return '<span style="margin-left:auto;font-size:13px;font-weight:800;color:' + c + ';white-space:nowrap">' + esc(t) + "</span>";
+    }
     // opóźnienia pociągu na stacji wsiadania i wysiadania (null = PLK jeszcze nic nie wie — pociąg nie ruszył)
     function v3TrainLive(leg) {
       var num = leg && leg.train && leg.train.number, d = num && cState && cState.tDet && cState.tDet[num];
@@ -2422,7 +2432,15 @@
         if (q.k !== "ride") return;
         var j = i + 1, w = null; if (steps[j] && steps[j].k === "walk" && j < lastRide) { w = steps[j]; j++; }
         var xq = steps[j] && steps[j].k === "xfer" ? steps[j] : null, det = [], warn = false;
-        if (q.live && q.delay) { warn = true; det.push('<span class="ce-tight">+' + q.delay + " min " + esc(T("gzm.ceLive", null, "na żywo")) + "</span>"); }
+        // TODO 138 (30.11, autor): stan na żywo na prawo od „T7 → kierunek” zamiast w „▸ szczegóły” (szczegóły tylko, gdy jest w nich coś więcej)
+        var v3t = v3On(), lvTag = "";
+        if (v3t) {
+          var dl = null;
+          if (q.train) { var tlv = v3TrainLive(q.leg); dl = tlv ? (tlv.dep != null ? tlv.dep : tlv.arr) : null; }
+          else if (q.live) dl = q.delay || 0;
+          lvTag = v3Tag(dl);
+        }
+        else if (q.live && q.delay) { warn = true; det.push('<span class="ce-tight">+' + q.delay + " min " + esc(T("gzm.ceLive", null, "na żywo")) + "</span>"); }
         else if (q.arrDelay) { warn = true; det.push('<span class="ce-tight">+' + q.arrDelay + " min " + esc(T("gzm.ceLive", null, "na żywo")) + "</span>"); }
         else if (q.live) det.push(esc(T("gzm.ceOnTime", null, "jedzie punktualnie")));
         if (w) det.push("🚶 " + esc(T("xfer.walk", { a: w.from, b: w.to }, "Przejście: {a} → {b}").replace("{a}", w.from).replace("{b}", w.to)) + " · " + w.min + " min" + fMk(w) + (w.mb || ""));
@@ -2432,7 +2450,7 @@
         var after = "";
         if (showStops) { var h = q.trip ? tripHtml(q.trip, date, q.from, q.to, true) : (q.leg && q.leg.orderId ? fTrainStops(q.leg, date) : ""); if (h) after = q.trip ? '<div class="gz-trip" style="margin:2px 0 6px;font-size:14px">' + h + "</div>" : h; }
         var tdir = ""; if (q.train && q.leg) { var tc = fTrainCache[q.leg.scheduleId + "|" + q.leg.orderId + "|" + date], trt = tc && tc.d && Array.isArray(tc.d.route) ? tc.d.route : null; if (trt && trt.length) tdir = trt[trt.length - 1].stationName; }
-        out.push(StopsView.legA({ icon: q.icon, label: "<b>" + esc(q.line) + "</b>", dir: q.head || tdir,
+        out.push(StopsView.legA({ icon: q.icon, label: "<b>" + esc(q.line) + "</b>", dir: q.head || tdir, tag: lvTag,
           dep: { time: C.fmt(q.delay ? q.dep : q.depPlan), plan: C.fmt(q.depPlan), station: q.from, plat: q.train ? (p99 && p99.b) || "" : stand(q.fromSt) },
           arr: { time: C.fmt(q.arrDelay ? q.arr : (q.arrPlan != null ? q.arrPlan : q.arr)), plan: C.fmt(q.arrPlan != null ? q.arrPlan : q.arr), station: q.to, plat: q.train ? (p99 && p99.a) || "" : stand(q.toSt) },
           xfer: xq ? { status: XS[xq.st] || "ok", slack: xq.slack } : null, details: det.join("<br>"), warn: warn, key: "f|" + detKey(x) + "|" + i, after: after }));
