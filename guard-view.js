@@ -334,6 +334,21 @@
       if (ta || tb) out.push(esc(T('guard.legTracks', { a: ta || '–', b: tb || '–' }, 'Tor: odjazd {a}, przyjazd {b}').replace('{a}', ta || '–').replace('{b}', tb || '–')));
       return out;
     }
+    // TODO 139 (notatka 30.11 15:38 „brak statusu dla S8”): przy każdym pociągu widoczna linijka stanu — także gdy jedzie punktualnie
+    // i nie ma przesiadki (ostatni pociąg). Tylko profil autora (showVersionBadge) do czasu wydania.
+    function liveOn() { try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }
+    function hhmm(v) { var m = String(v || '').match(/(\d\d:\d\d)/); return m ? m[1] : ''; }
+    function liveLine(c, rr, l) {
+      if (!liveOn()) return '';
+      var n = new Date(), today = n.getFullYear() + '-' + ('0' + (n.getMonth() + 1)).slice(-2) + '-' + ('0' + n.getDate()).slice(-2);
+      if (c.date && c.date !== today) return '';
+      var dl = function (x) { return x > 0 ? '<b style="color:' + (x >= 10 ? '#ff6b6b' : '#ffcc00') + '">+' + x + ' min</b>' : '<span style="color:#4ade80">' + esc(T('guard.liveOnTime', null, 'punktualnie')) + '</span>'; };
+      var s;
+      if (rr.arrived) s = '✅ ' + esc(T('guard.liveArr', null, 'dojechał')) + ': ' + esc(l.alight.stationName) + ' ' + esc(G.fmt(G.hm(rr.plannedArr) + (rr.delayArr || 0))) + ' · ' + dl(rr.delayArr || 0);
+      else if (rr.started) s = '🟢 ' + esc(T('guard.liveRun', null, 'jedzie')) + (rr.posName ? ' · ' + esc(T('guard.liveLast', null, 'ostatnio')) + ': ' + esc(rr.posName) + (hhmm(rr.posTime) ? ' ' + esc(hhmm(rr.posTime)) : '') : '') + ' · ' + dl(rr.delayArr || rr.delayDep || 0);
+      else s = '⏳ ' + esc(T('guard.liveNotYet', null, 'jeszcze nie wyjechał')) + (rr.delayDep > 0 ? ' · ' + esc(T('guard.liveFc', null, 'prognoza')) + ' ' + dl(rr.delayDep) : '');
+      return '<div style="flex-basis:100%;font-size:13px;color:#cfe0f5;font-weight:400;margin-top:2px">' + s + '</div>';
+    }
     function legAHtml(c, r, l, i) {
       var rr = r.legs ? r.legs[i] : null, d = rr && !rr.noData, nx = r.legs ? r.legs[i + 1] : null, t = i < c.legs.length - 1 && r.transfers ? r.transfers[i] : null;
       var tr = G.trainLabel(l.train) + (l.train && l.train.name ? ' ' + l.train.name : ''), gz = l.mode === 'gzm';
@@ -348,6 +363,7 @@
         var bad = G.rotationRisk(rr), rl = '🔁 ' + esc(G.rotationLine(rr.rotation, rr.originName, curLang()));
         if (bad) { warn = true; tag += '<div style="flex-basis:100%;font-size:13px;color:var(--yellow);font-weight:700">' + rl + '</div>'; } else det.push(rl);
       }
+      if (d && !gz && !rr.cancelled) tag += liveLine(c, rr, l);   // TODO 139 (30.11, profil autora): stan pociągu na wierzchu karty
       if (d && !gz && rotEarly()) det.push.apply(det, legState(r, rr, l, i));   // TODO 132 (27.11, profil autora): szczegóły przy każdym pociągu — także punktualnym
       if (d && (rr.delayDep || rr.delayArr)) det.push(esc(T('xfer.dDelay', { a: rr.delayDep || 0, b: rr.delayArr || 0 }, 'Opóźnienie: odjazd +{a} min, przyjazd +{b} min').replace('{a}', rr.delayDep || 0).replace('{b}', rr.delayArr || 0)) + (srcTxt(rr.arrSource || rr.depSource) ? ' (' + esc(srcTxt(rr.arrSource || rr.depSource)) + ')' : ''));
       if (t) {
