@@ -2429,6 +2429,7 @@
     // 25.11 (prośba: „tak samo czytelnie w Pociąg + GZM”): pod przejazdem jego przystanki — odcinek widoczny, przed i po zwinięte.
     // GZM: bieg kursu z rozkładu ZTM (tripHtml); pociąg: trasa z PLK (/api/train-details, wczytywana raz, pamiętana).
     var fTrainCache = {};
+    root.addEventListener("click", function (e) { var b = e.target.closest("[data-trretry]"); if (!b) return; e.stopPropagation(); delete fTrainCache[b.getAttribute("data-trretry")]; rerender(); }, true);
     // TODO 99 (26.11): perony i tory przy wsiadaniu i wysiadaniu — z biegu pociągu (to samo zapytanie i ta sama pamięć co „Trasa”)
     function fTrainPlat(leg, date) {
       if (!leg || !leg.orderId) return null;
@@ -2448,14 +2449,20 @@
         fTrainCache[k] = { p: true };
         fetch("/api/train-details?" + new URLSearchParams({ scheduleId: leg.scheduleId || "", orderId: leg.orderId || "", operatingDate: date || "", train: (leg.train && leg.train.number) || "", station: leg.board.stationName }).toString())
           .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
-          .then(function (d) { fTrainCache[k] = { d: d }; rerender(); });
+          // notatka 30.11 14:00 („trasy się nie rozwijają”): nieudane pobranie NIE zostaje w pamięci na stałe — ponowienie po 30 s albo przyciskiem
+          .then(function (d) { fTrainCache[k] = d && Array.isArray(d.route) && d.route.length ? { d: d } : { err: true, at: Date.now() }; rerender(); });
         c = fTrainCache[k];
       }
       if (c.p) return '<div class="gz-trip-pos" style="color:var(--muted)">' + esc(T("gzm.tLoading", null, "Wczytuję bieg kursu…")) + "</div>";
+      if (c.err) {
+        if (Date.now() - c.at > 30000) { delete fTrainCache[k]; return fTrainStops(leg, date); }
+        return '<div class="gz-trip-pos" style="color:#fbbf24;margin:4px 0">⚠️ ' + esc(T("gzm.tLoadErr", null, "Nie udało się wczytać przystanków pociągu.")) +
+          ' <button type="button" class="btn-sm secondary" data-trretry="' + esc(k) + '" style="padding:2px 9px">🔄 ' + esc(T("gzm.tRetry", null, "Spróbuj ponownie")) + "</button></div>";
+      }
       var route = c.d && Array.isArray(c.d.route) ? c.d.route : [], nn = function (v) { return String(v || "").trim().toLowerCase(); };
       var ib = route.findIndex(function (x) { return nn(x.stationName) === nn(leg.board.stationName); }), ia = -1;
       for (var i = Math.max(0, ib + 1); i < route.length; i++) if (nn(route[i].stationName) === nn(leg.alight.stationName)) { ia = i; break; }
-      if (ib < 0 || ia < 0) return "";
+      if (ib < 0 || ia < 0) return '<div class="gz-trip-pos" style="color:var(--muted);margin:4px 0">' + esc(T("gzm.tNoStops", null, "PLK nie podało przystanków tego odcinka.")) + "</div>";
       // TODO 103: wygląd „Biegu pociągu” (🚏/🏁 → dzienniczek, 🚌 → przesiadki GZM)
       if (window.StopsView) return StopsView.html(route, ib, ia, { leg: leg, date: date, key: "f|" + leg.orderId, onReady: rerender });
       var rows = route.map(function (x, i) {
