@@ -500,7 +500,10 @@
       "middle": "mezilehlé stanice: {n} — ukáže „Trasa“"
     },
     "noConnPlk": "Jízdní řád od PLK se teď nepodařilo načíst, výsledek by byl neúplný — neznamená to, že spojení neexistuje.",
-    "retry": "🔄 Zkusit znovu"
+    "retry": "🔄 Zkusit znovu",
+    "guardReplace": "🛡️ Hlídat místo starého",
+    "replaceBanner": "🗓️ Nový jízdní řád: vyberte spojení a klepněte na „🛡️ Hlídat místo starého“ — nahradí hlídané {route} ({date}, {time}) uložené podle starého jízdního řádu.",
+    "replaceDone": "✅ Hotovo — nové spojení je hlídané, staré odstraněno."
   },
   "tutorial": {
     "ui": {

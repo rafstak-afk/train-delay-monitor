@@ -500,7 +500,10 @@
       "middle": "stops in between: {n} — tap “Route”"
     },
     "noConnPlk": "Could not fetch the timetable from PLK right now, so the result would be incomplete — it does not mean there is no connection.",
-    "retry": "🔄 Try again"
+    "retry": "🔄 Try again",
+    "guardReplace": "🛡️ Watch instead of the old one",
+    "replaceBanner": "🗓️ New timetable: pick a connection and tap “🛡️ Watch instead of the old one” — it replaces the watched {route} ({date}, {time}) saved under the old timetable.",
+    "replaceDone": "✅ Done — the new connection is watched, the old one removed."
   },
   "tutorial": {
     "ui": {

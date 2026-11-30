@@ -500,7 +500,10 @@
       "middle": "stacje pośrednie: {n} — pokaże „Trasa”"
     },
     "noConnPlk": "Nie udało się teraz pobrać rozkładu z PLK, więc wynik byłby niepełny — to nie znaczy, że połączenia nie ma.",
-    "retry": "🔄 Spróbuj ponownie"
+    "retry": "🔄 Spróbuj ponownie",
+    "guardReplace": "🛡️ Pilnuj zamiast starego",
+    "replaceBanner": "🗓️ Nowy rozkład: wybierz połączenie i stuknij „🛡️ Pilnuj zamiast starego” — zastąpi pilnowane {route} ({date}, {time}) zapisane według starego rozkładu.",
+    "replaceDone": "✅ Gotowe — nowe połączenie jest pilnowane, stare usunięte."
   },
   "tutorial": {
     "ui": {

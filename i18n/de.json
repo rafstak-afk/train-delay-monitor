@@ -500,7 +500,10 @@
       "middle": "Zwischenhalte: {n} — unter „Strecke“"
     },
     "noConnPlk": "Der Fahrplan konnte gerade nicht von PLK geladen werden, das Ergebnis wäre unvollständig — das heißt nicht, dass es keine Verbindung gibt.",
-    "retry": "🔄 Erneut versuchen"
+    "retry": "🔄 Erneut versuchen",
+    "guardReplace": "🛡️ Statt der alten überwachen",
+    "replaceBanner": "🗓️ Neuer Fahrplan: wähle eine Verbindung und tippe auf „🛡️ Statt der alten überwachen“ — sie ersetzt die überwachte Verbindung {route} ({date}, {time}) aus dem alten Fahrplan.",
+    "replaceDone": "✅ Fertig — die neue Verbindung wird überwacht, die alte ist entfernt."
   },
   "tutorial": {
     "ui": {

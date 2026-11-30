@@ -500,7 +500,10 @@
       "middle": "paradas intermedias: {n} — en «Recorrido»"
     },
     "noConnPlk": "No se pudo obtener ahora el horario de PLK, el resultado estaría incompleto — no significa que no haya conexión.",
-    "retry": "🔄 Reintentar"
+    "retry": "🔄 Reintentar",
+    "guardReplace": "🛡️ Vigilar en lugar del antiguo",
+    "replaceBanner": "🗓️ Nuevo horario: elige una conexión y toca «🛡️ Vigilar en lugar del antiguo»; sustituirá la vigilada {route} ({date}, {time}) guardada con el horario antiguo.",
+    "replaceDone": "✅ Listo: la nueva conexión está vigilada y la antigua, eliminada."
   },
   "tutorial": {
     "ui": {
