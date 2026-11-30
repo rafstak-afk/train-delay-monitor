@@ -107,6 +107,21 @@
     return '<div class="sv">' + fold(rows.slice(0, bi), T("train.foldBefore", { n: bi }, "▸ wcześniejsze stacje (" + bi + ")"), "b") + rows.slice(bi, ai + 1).join("") +
       fold(rows.slice(ai + 1), T("train.foldAfter", { n: route.length - 1 - ai }, "▸ dalsze stacje (" + (route.length - 1 - ai) + ")"), "a") + "</div>";
   }
+  // 30.11 (TODO 138 etap 2): te same przyciski 🚏 / 🏁 / 🚌 dla wiersza osi czasu w Pociąg + GZM
+  function marks(route, i, bi, ai, o) {
+    o = o || {}; route = Array.isArray(route) ? route : []; var s = route[i]; if (!s) return "";
+    var ix = gzmIndex(o.onReady), leg = o.leg || {};
+    var url = function (b, a) { var u = o.leg ? trainUrl(o.leg, o.date) : ""; if (!u) return ""; return u + "&mb=" + encodeURIComponent(b) + "&ma=" + encodeURIComponent(a); };
+    var boardName = bi >= 0 ? route[bi].stationName : "", alightName = ai >= 0 ? route[ai].stationName : "";
+    var gid = ix && i > 0 ? ix[String(s.stationName).trim().toLowerCase()] : null, gzm = "";
+    if (gid) {
+      var p = new URLSearchParams({ gzm: String(gid), arr: sh(s.plannedArrival || s.plannedTime || s.plannedDeparture), date: o.date || "", orderId: leg.orderId || "", scheduleId: leg.scheduleId || "", train: (leg.train && leg.train.number) || "", from: route[0].stationName || "" });
+      gzm = '<a class="mark-btn gzm" href="/planer/?' + p.toString() + '" title="' + esc(T("train.gzmTitle", null, "Przesiadki GZM")) + '">🚌</a>';
+    }
+    var mb = url(s.stationName, i < ai ? alightName : (route[route.length - 1] || {}).stationName), ma = url(i > bi ? boardName : route[0].stationName, s.stationName);
+    return '<span class="mark-btns">' + (mb ? '<a class="mark-btn" href="' + esc(mb) + '" title="' + esc(T("train.boardHere", null, "Tu wsiadam")) + '">🚏</a>' : "") +
+      (ma ? '<a class="mark-btn" href="' + esc(ma) + '" title="' + esc(T("train.alightHere", null, "Tu wysiadam")) + '">🏁</a>' : "") + gzm + "</span>";
+  }
   // prośba 25.11: po rozwinięciu „Trasy” / „szczegółów” ekran staje na pierwszym pociągu (pod przyklejonym paskiem zakładek), bez przewijania
   function scrollTo(el) {
     if (!el || !el.getBoundingClientRect) return;
@@ -201,5 +216,5 @@
   }
   // dopisek pod przesiadkami — link do objaśnienia w „Jak działa aplikacja”
   function xNote() { return '<div style="font-size:12px;color:#8ea3ba;margin-top:6px;line-height:1.4">' + esc(T("xfer.note", null, "ℹ️ Zapas przesiadki liczymy po przejściu: doliczamy zmianę peronu i dojście pieszo.")) + ' <a href="/jak-dziala/#przesiadki" style="color:#8fb8f5">' + esc(T("xfer.more", null, "Jak to liczymy")) + " ›</a></div>"; }
-  window.StopsView = { xNote: xNote, legA: legA, isOpen: function (k) { return !!openMk[k]; }, scrollTo: scrollTo, html: html, xfer: xfer, trainUrl: trainUrl, ready: function () { gzmIndex(); return gzmP; } };
+  window.StopsView = { marks: marks, xNote: xNote, legA: legA, isOpen: function (k) { return !!openMk[k]; }, scrollTo: scrollTo, html: html, xfer: xfer, trainUrl: trainUrl, ready: function () { gzmIndex(); return gzmP; } };
 })();

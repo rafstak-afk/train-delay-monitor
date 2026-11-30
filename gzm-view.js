@@ -2441,25 +2441,26 @@
         ".v3t-ride.trolley .d::before,.v3t-ride.trolley .d::after{border-color:#2dd4bf}.v3t-ride.trolley .d.sm::after{background:#5eead4}" +
         ".v3t-walk .d::before{border-left:3px dotted #64748b}.v3t-walk .d::after{border-color:#64748b}.v3t-r .n{font-weight:700;font-size:15px;min-width:0;overflow-wrap:break-word}.v3t-r .n.sm{font-weight:400;font-size:13px;color:#cbd5e1}.v3t-r .n small{display:block;font-weight:400;font-size:12px;color:#9fb0c2}" +
         ".v3t-r.past{opacity:.5}.v3t-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;font-weight:800;font-size:15.5px;margin:2px 0 4px}.v3t-h .dir{font-weight:400;color:#9fb0c2;font-size:13.5px}.v3t-h .rt{font-weight:400;color:#9fb0c2;font-size:12.5px}" +
-        ".v3t-xl{font-weight:800;font-size:14.5px}.v3t-xl.ok{color:#4ade80}.v3t-xl.tight{color:#facc15}.v3t-xl.bad{color:#ff6b6b}.v3t-xs{font-size:12.5px;color:#9fb0c2;margin-top:2px}.v3t-load{font-size:12.5px;color:#9fb0c2;padding:2px 0 2px 90px}";
+        ".v3t-xl{font-weight:800;font-size:14.5px}.v3t-xl.ok{color:#4ade80}.v3t-xl.tight{color:#facc15}.v3t-xl.bad{color:#ff6b6b}.v3t-xs{font-size:12.5px;color:#9fb0c2;margin-top:2px}.v3t-load{font-size:12.5px;color:#9fb0c2;padding:2px 0 2px 90px}" +
+        ".v3t-fold>summary{cursor:pointer;color:#9fb0c2;font-size:12.5px;list-style:none;padding:3px 0 3px 90px}.v3t-fold>summary::-webkit-details-marker{display:none}.v3t-r.v3t-out{opacity:.6}" +
+        ".v3t-r .mark-btns{display:flex;gap:4px;margin-top:3px}.v3t-r .mark-btn{border:1.5px solid #8fa6bf;background:rgba(255,255,255,.08);border-radius:7px;padding:2px 6px;font-size:13.5px;line-height:1.2;text-decoration:none;color:inherit;display:inline-flex}.v3t-r .mark-btn.gzm{background:#7a1f2b;border-color:#a33}";
       document.head.appendChild(s);
     }
-    // przystanki kursu GZM od wsiadania do wysiadki: [{t, n, past}] + opóźnienie na żywo (null = brak danych) — albo null (wczytywanie)
+    // przystanki kursu GZM (cały kurs) + ib/ia wsiadania i wysiadki + opóźnienie na żywo (null = brak) — albo null (wczytywanie)
     function v3GzStops(q, date) {
       var p = netP[date];
       if (!p || !p._net) { tripHtml(q.trip, date, q.from, q.to, true); return null; }
-      var net = p._net, ti = tripIndex(net, q.trip); if (ti < 0) return { rows: [], dl: null };
+      var net = p._net, ti = tripIndex(net, q.trip); if (ti < 0) return { rows: [], ib: -1, ia: -1, dl: null };
       var tr = net.j.trips[ti], pat = net.j.pats[tr[0]], seq = pat[1], off = pat[2];
       var rtT = rt && rt.trips && rt.trips[q.trip], dl = rtT && rtT[1] !== "X" ? Math.round((rtT[1] || 0) / 60) : null, cur = rtT ? rtT[0] : null;
       var ib = -1, ia = -1;
       seq.forEach(function (sx, i) { var nm = net.name[sx]; if (ib < 0 && nm === q.from) ib = i; else if (ib >= 0 && ia < 0 && nm === q.to) ia = i; });
-      if (ib < 0 || ia <= ib) return { rows: [], dl: dl };
-      var rows = []; for (var i = ib; i <= ia; i++) rows.push({ t: tr[1] + off[2 * i + 1], n: net.name[seq[i]] + stTag(net.j.stops[seq[i]][3]), past: cur != null && i < cur });
-      return { rows: rows, dl: dl };
+      var rows = seq.map(function (sx, i) { return { t: tr[1] + off[2 * i + 1], n: net.name[sx] + stTag(net.j.stops[sx][3]), past: cur != null && i < cur }; });
+      return { rows: rows, ib: ib, ia: ia, dl: dl };
     }
-    // stacje pociągu od wsiadania do wysiadki z opóźnieniem na każdej (potwierdzone albo prognoza; null = brak)
+    // cały bieg pociągu z opóźnieniem na każdej stacji (potwierdzone albo prognoza; null = brak) + ib/ia + route (do przycisków 🚏 🏁 🚌)
     function v3TrStops(leg, date) {
-      if (!leg || !leg.orderId) return { rows: [] };
+      if (!leg || !leg.orderId) return { rows: [], ib: -1, ia: -1 };
       var k = leg.scheduleId + "|" + leg.orderId + "|" + date, c = fTrainCache[k];
       if (!c) { fTrainStops(leg, date); return null; }
       if (c.p) return null;
@@ -2467,15 +2468,14 @@
       var route = c.d && Array.isArray(c.d.route) ? c.d.route : [], nn = function (v) { return String(v || "").trim().toLowerCase(); };
       var ib = route.findIndex(function (x) { return nn(x.stationName) === nn(leg.board.stationName); }), ia = -1;
       for (var i = Math.max(0, ib + 1); i < route.length; i++) if (nn(route[i].stationName) === nn(leg.alight.stationName)) { ia = i; break; }
-      if (ib < 0 || ia < 0) return { rows: [] };
       var num = function (v) { return v == null || v === "" || !isFinite(+v) ? null : +v; };
-      var out = []; for (var j = ib; j <= ia; j++) {
-        var x = route[j], last = j === ia, pt = String((last ? x.plannedArrival : x.plannedDeparture) || x.plannedTime || x.plannedArrival || "").slice(0, 5);
-        var dl = x.status === "confirmed" ? num(last ? x.arrivalDelay : x.departureDelay) : num(last ? x.forecastArrivalDelay : x.forecastDepartureDelay);
+      var rows = route.map(function (x, j) {
+        var arrOnly = j === ia || !x.plannedDeparture, pt = String((arrOnly ? x.plannedArrival : x.plannedDeparture) || x.plannedTime || x.plannedArrival || "").slice(0, 5);
+        var dl = x.status === "confirmed" ? num(arrOnly ? x.arrivalDelay : x.departureDelay) : num(arrOnly ? x.forecastArrivalDelay : x.forecastDepartureDelay);
         var pl = x.platform && x.platform !== "-" ? x.platform : "", tk = x.track && x.track !== "-" ? x.track : "";
-        out.push({ t: C.hm(pt), n: x.stationName, dl: dl, past: x.status === "confirmed", plat: pl ? (tk ? T("gzm.c99PlatTr", { p: pl, t: tk }, "peron {p}, tor {t}").replace("{p}", pl).replace("{t}", tk) : T("gzm.c99Plat", { p: pl }, "peron {p}").replace("{p}", pl)) : "" });
-      }
-      return { rows: out };
+        return { t: C.hm(pt), n: x.stationName, dl: dl, past: x.status === "confirmed", plat: pl ? (tk ? T("gzm.c99PlatTr", { p: pl, t: tk }, "peron {p}, tor {t}").replace("{p}", pl).replace("{t}", tk) : T("gzm.c99Plat", { p: pl }, "peron {p}").replace("{p}", pl)) : "" };
+      });
+      return { rows: rows, ib: ib, ia: ia, route: route };
     }
     function v3tRow(t, sup, name, sub, cls, dcls) {
       return '<div class="v3t-r' + (cls ? " " + cls : "") + '"><div class="t' + (dcls && dcls.indexOf("sm") >= 0 ? " sm" : "") + '">' + (t != null ? C.fmt(t) : "") + (sup || "") + '</div><div class="d' + (dcls ? " " + dcls : "") + '"></div><div class="n' + (dcls && dcls.indexOf("sm") >= 0 ? " sm" : "") + '">' + name + (sub ? "<small>" + sub + "</small>" : "") + "</div></div>";
@@ -2523,15 +2523,27 @@
         var rows = [], data = q.train ? v3TrStops(q.leg, date) : v3GzStops(q, date);
         var stand = function (n) { return n ? T("gzm.stand", { n: n }, "stan. {n}").replace("{n}", n) : ""; };
         var p99 = q.train ? fTrainPlat(q.leg, date) : null;
-        if (data && data.rows && data.rows.length >= 2) {
-          var L = data.rows.length;
-          data.rows.forEach(function (r, j) {
-            var end = j === 0 || j === L - 1;
+        if (data && data.rows && data.ib >= 0 && data.ia > data.ib) {
+          var ib = data.ib, ia = data.ia, mk = q.train ? function (j) { return window.StopsView && StopsView.marks ? StopsView.marks(data.route, j, ib, ia, { leg: q.leg, date: date, onReady: rerender }) : ""; } : function () { return ""; };
+          var one = function (r, j, seg) {
+            var end = j === ib || j === ia;
             var d = !inLive ? null : q.train ? r.dl : data.dl;
-            if (q.train && d == null && r.past === false && j === 0) d = q.dDep;
-            if (!end && !d) d = null;   // stacje pośrednie: znak tylko przy opóźnieniu/przyspieszeniu (bez „OK” przy każdej)
-            rows.push(v3tRow(r.t, v3Sup(d), end ? esc(r.n) : esc(r.n), end ? (q.train ? esc(r.plat || "") : "") : "", r.past ? "past" : "", (end ? "" : "sm") + (j === 0 ? " first" : "") + (j === L - 1 ? " last" : "")));
-          });
+            if (q.train && d == null && !r.past && j === ib) d = q.dDep;
+            if (!end && !d) d = null;   // poza wsiadaniem i wysiadką znak tylko przy odchyleniu (bez „OK” przy każdej)
+            var lab = end ? '<span style="font-size:11.5px;font-weight:800;color:' + (j === ib ? "#93c5fd" : "#fca5a5") + '">' + esc(j === ib ? T("gzm.v3tOn", null, "▶ wsiadasz") : T("gzm.v3tOff", null, "⏹ wysiadasz")) + "</span> " : "";
+            var sub = (end && q.train ? esc(r.plat || "") : "") + mk(j);
+            return v3tRow(r.t, v3Sup(d), lab + esc(r.n), sub, (r.past ? "past" : "") + (seg ? "" : " v3t-out"), (end ? "" : "sm") + (j === ib ? " first" : "") + (j === ia ? " last" : ""));
+          };
+          var fk = (q.train ? "tr|" + (q.leg && q.leg.orderId) : "gz|" + q.trip);
+          var fold = function (a, b, side) {
+            if (b < a) return ""; var part = []; for (var j = a; j <= b; j++) part.push(one(data.rows[j], j, false));
+            var key = "v3f|" + side + "|" + fk, n = b - a + 1;
+            var txt = q.train ? (side === "b" ? T("gzm.tBefore", { n: n }, "▸ wcześniejsze stacje pociągu ({n})") : T("gzm.tAfter", { n: n }, "▸ dalsze stacje pociągu ({n})")) : (side === "b" ? T("gzm.tBeforeStop", { n: n }, "▸ wcześniejsze przystanki ({n})") : T("gzm.tAfterStop", { n: n }, "▸ dalsze przystanki ({n})"));
+            return '<details class="v3t-fold" data-mk="' + esc(key) + '"' + (moreOpen[key] ? " open" : "") + "><summary>" + esc(String(txt).replace("{n}", n)) + "</summary>" + part.join("") + "</details>";
+          };
+          rows.push(fold(0, ib - 1, "b"));
+          for (var jj = ib; jj <= ia; jj++) rows.push(one(data.rows[jj], jj, true));
+          rows.push(fold(ia + 1, data.rows.length - 1, "a"));
         } else {
           rows.push(v3tRow(q.depPlan, v3Sup(q.dDep), esc(q.from), q.train ? esc((p99 && p99.b) || "") : esc(stand(q.fromSt)), "", "first"));
           if (data === null) rows.push('<div class="v3t-load">' + esc(T("gzm.v3tLoad", null, "Wczytuję przystanki…")) + "</div>");
