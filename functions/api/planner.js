@@ -1092,7 +1092,7 @@ async function searchWithCSA({
       return true;
     });
     totalRoutesVolume += routes.length;
-    allConnections = allConnections.concat(flattenConnections(routes, excludeCarrierSet));
+    allConnections = mergeByDep(allConnections, flattenConnections(routes, excludeCarrierSet).sort((a, b) => a.depMin - b.depMin));
     return toFetch.length;
   }
 
@@ -1122,7 +1122,7 @@ async function searchWithCSA({
     if (CSA_SUBREQUEST_CEILING - subrequestsUsed < 3) { budgetExhausted = true; break; }
 
     round++;
-    const sorted = allConnections.slice().sort((a, b) => a.depMin - b.depMin);
+    const sorted = allConnections;   // już posortowane (mergeByDep)
     const { labels } = runMultiLabelCSA(sorted, String(from.id), floorMin, maxTransfers, transferMinutes);
     const frontier = [];
     for (const [stationId, labelArr] of labels) {
@@ -1149,7 +1149,7 @@ async function searchWithCSA({
     if (!added) break;
   }
 
-  const sortedFinal = allConnections.slice().sort((a, b) => a.depMin - b.depMin);
+  const sortedFinal = allConnections;   // już posortowane (mergeByDep)
   const rawLegs = findMultipleItineraries(
     sortedFinal,
     String(from.id),
@@ -1169,6 +1169,18 @@ async function searchWithCSA({
   const itineraries = rawLegs.concat(directLegs).map((legs) => csaLegsToItinerary(legs, from, to, stationNames, date));
 
   return { itineraries, apiLimitsList, fetchedCount, budgetExhausted, failedFetches };
+}
+
+// scalenie dwóch list posortowanych po depMin (stabilne: przy remisie najpierw starsze — jak dawniej concat + sort)
+function mergeByDep(a, b) {
+  if (!a.length) return b;
+  if (!b.length) return a;
+  const out = new Array(a.length + b.length);
+  let i = 0, j = 0, k = 0;
+  while (i < a.length && j < b.length) out[k++] = b[j].depMin < a[i].depMin ? b[j++] : a[i++];
+  while (i < a.length) out[k++] = a[i++];
+  while (j < b.length) out[k++] = b[j++];
+  return out;
 }
 
 function findAllDirectLegs(sortedConnections, sourceId, destId, floorMin) {
@@ -1356,6 +1368,12 @@ function liveTimeForStop(stopMap, stationId, isArrival) {
 
 // ============ Słownik ID stacji → nazwa (ten sam wzorzec co departures.js) ============
 function buildStationNameMap(dictionaryRaw) {
+  if (dictionaryRaw && typeof dictionaryRaw === "object" && NAME_MAPS.has(dictionaryRaw)) return NAME_MAPS.get(dictionaryRaw);
+  const map = buildStationNameMapRaw(dictionaryRaw);
+  if (dictionaryRaw && typeof dictionaryRaw === "object") NAME_MAPS.set(dictionaryRaw, map);
+  return map;
+}
+function buildStationNameMapRaw(dictionaryRaw) {
   const map = new Map();
   const possibleLists = [
     dictionaryRaw?.stations,
@@ -1404,13 +1422,34 @@ function composedCacheKey(parts) {
   });
 }
 
+// 30.11 (notatki 15:04/15:31, błąd 1102 exceededCpu przy Katowicach): przetworzone dane trzymamy w pamięci instancji
+// (do czasu ważności cache, najwyżej MEMO_MAX wpisów) — kolejne zapytanie nie parsuje znów ~1,2 MB rozkładu i słownika stacji.
+// Dane są tylko czytane (flattenConnections/buildStationNameMap nie zmieniają obiektów), więc współdzielenie jest bezpieczne.
+const MEMO = new Map();
+const MEMO_MAX = 16;
+function memoGet(url) {
+  const m = MEMO.get(url);
+  if (!m) return null;
+  if (Date.now() > m.until) { MEMO.delete(url); return null; }
+  MEMO.delete(url); MEMO.set(url, m);   // najświeższe na końcu (LRU)
+  return m.data;
+}
+function memoPut(url, data, ttlSeconds) {
+  MEMO.set(url, { data, until: Date.now() + Math.min(ttlSeconds, 1800) * 1000 });
+  while (MEMO.size > MEMO_MAX) MEMO.delete(MEMO.keys().next().value);
+}
+const NAME_MAPS = new WeakMap();
+
 async function getJsonCached(url, headers, ttlSeconds) {
+  const mem = memoGet(url);
+  if (mem) return { data: mem, apiLimits: { available: false, limit: null, remaining: null, reset: null }, cache: "HIT" };
   const cache = caches.default;
   const cacheKey = new Request("https://cache.local/" + btoa(url), { method: "GET" });
   const cachedResponse = await cache.match(cacheKey);
 
   if (cachedResponse) {
     const cachedData = await cachedResponse.json();
+    memoPut(url, cachedData, ttlSeconds);
     return {
       data: cachedData,
       apiLimits: { available: false, limit: null, remaining: null, reset: null },
@@ -1443,6 +1482,7 @@ async function getJsonCached(url, headers, ttlSeconds) {
     // zwracamy.
   }
 
+  memoPut(url, result.data, ttlSeconds);
   return { data: result.data, apiLimits: result.apiLimits, cache: "MISS" };
 }
 
