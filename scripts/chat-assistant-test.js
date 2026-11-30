@@ -684,6 +684,13 @@ test("125 (d) „czy S1 o 6:07 z Chorzowa Batorego jedzie?” — linia + godzin
   const all = c.log.all().filter(n => n.classList.contains("ca-bot")).map(n => n.textContent).join("\n");
   expect(/40658/.test(all), "nie znalazł pociągu: " + all.slice(-300));
 });
+test("39 (30.11) „czy S1 o 6:05 …” — godzina po zmianie rozkładu przesunięta: ±5 min + dopisek", async () => {
+  const c = await session({ author: true, fetch: trainFetch });
+  await c.say("czy S1 o 6:05 z Chorzowa Batorego jedzie?"); await flush(); await flush();
+  const all = c.log.all().filter(n => n.classList.contains("ca-bot")).map(n => n.textContent).join("\n");
+  expect(/40658/.test(all), "nie znalazł pociągu ±5 min: " + all.slice(-300));
+  expect(/najbliższy odjeżdża o 06:07/.test(all), "brak dopisku o innej godzinie: " + all.slice(-300));
+});
 test("125 (a) rower → zasady przewoźnika z linkami", async () => {
   const c = await session({ author: true });
   await c.say("czy mogę wziąć rower do pociągu?");
@@ -693,7 +700,7 @@ test("125 (a) rower → zasady przewoźnika z linkami", async () => {
 test("125 (e) powitanie ma „Jak pisać do asystenta”", async () => {
   const c = await session({ author: true });
   await c.click("Jak pisać do asystenta");
-  expectSaid(c, "gdzie jest 40658");
+  expectSaid(c, "gdzie jest 40450");
 });
 test("125 bez profilu autora — po staremu (bez nowych tematów i pytań o pociąg)", async () => {
   const c = await session();

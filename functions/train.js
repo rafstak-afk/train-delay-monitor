@@ -411,6 +411,8 @@ async function waitCause(data,stations){
     });
     if(!picks.length)return;
     const ws=await fetch('/data/czekanie.json').then(r=>r.ok?r.json():null).catch(()=>null);
+    // 30.11 (TODO 39): od 13.12 nowy rozkład — pary pociągów sprzed zmiany pomijamy (numery zmieniają właściciela, np. 40126)
+    const wsToday=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Warsaw'}).format(new Date()),wsPairsOk=!(ws&&wsToday>='2026-12-13'&&String(ws.paryOd||ws.od||'')<'2026-12-13');
     const me=String(data.trainNumber||'').trim(),rows=[];
     for(const pick of picks.slice(0,3)){
       const S=pick.st.stationName,pd=toMin(pick.st.plannedDeparture);if(pd==null)continue;
@@ -424,7 +426,7 @@ async function waitCause(data,stations){
         const fp=toMin(F.plannedArrivalTime),fr=toMin(F.arrivalTime);if(fp==null||fr==null)return;
         const plan=pd-fp,late=fr-fp,gap=ad-fr;
         if(plan<3||plan>15||late<2||gap<0||gap>6||fr<=pd)return;
-        const pair=ws&&ws.pary&&ws.pary[S+'|'+me+'|'+F.train];
+        const pair=ws&&wsPairsOk&&ws.pary&&ws.pary[S+'|'+me+'|'+F.train];
         const sc=(pair&&pair[1]>0?10:0)-gap;
         if(!best||sc>best.sc)best={F:F,late:late,sc:sc};
       });

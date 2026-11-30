@@ -942,7 +942,7 @@
   function greet() {
     resetState();
     memLog = [];
-    if (authorChat() && window.I18n && I18n.getLang && I18n.getLang() === "en") { addMsg("Hi! Write or say (🎤) where you want to go, e.g. „from Tarnowskie Góry to Katowice tomorrow at 7”, or ask about a train: „where is 40658?”.", "bot"); offerWizard(); return; }
+    if (authorChat() && window.I18n && I18n.getLang && I18n.getLang() === "en") { addMsg("Hi! Write or say (🎤) where you want to go, e.g. „from Tarnowskie Góry to Katowice tomorrow at 7”, or ask about a train: „where is 40450?”.", "bot"); offerWizard(); return; }
     addMsg(T("chat.greeting") + (cityFixOn() ? "\n\n" + T("chat.greetingAddr") : ""), "bot");
     offerWizard();
   }
@@ -1078,16 +1078,16 @@
   if (authorChat()) FAQ.push(
     { id: "rules", label: "🚲 Rowery, zwierzęta, bagaż", links: CARRIER_LINKS,
       re: / (rower\w*|zwierz\w*|pies|psa|psem|kot|kota|kotem|bagaz\w*|walizk\w*|hulajnog\w*|wozk\w*|narty|nart) /,
-      a: "🚲 Rower, zwierzę, duży bagaż — zasady (czy potrzebny bilet, ile miejsc, kaganiec, transporter) ustala PRZEWOŹNIK, którym jedziesz, i różnią się między nimi. Nie zgaduję ich za Ciebie — sprawdź na stronie przewoźnika (przyciski niżej). Którym przewoźnikiem jedziesz, zobaczysz w wyniku wyszukiwania albo napisz numer pociągu, np. „gdzie jest 40658”." },
+      a: "🚲 Rower, zwierzę, duży bagaż — zasady (czy potrzebny bilet, ile miejsc, kaganiec, transporter) ustala PRZEWOŹNIK, którym jedziesz, i różnią się między nimi. Nie zgaduję ich za Ciebie — sprawdź na stronie przewoźnika (przyciski niżej). Którym przewoźnikiem jedziesz, zobaczysz w wyniku wyszukiwania albo napisz numer pociągu, np. „gdzie jest 40450”." },
     { id: "lost", label: "🧳 Zgubiłem coś w pociągu", links: CARRIER_LINKS,
       re: / (zgubi\w*|zostawi\w*|zapomni\w*|zguba|znalezion\w*|biuro rzeczy) /,
-      a: "🧳 Rzecz zostawiona w pociągu — zgłoś ją od razu PRZEWOŹNIKOWI tego pociągu (formularz albo infolinia na jego stronie, przyciski niżej). Przygotuj: numer pociągu, datę i godzinę, stację wsiadania i wysiadania, wagon i miejsce, opis rzeczy. Numer pociągu znajdziesz w 📓 Dzienniczku albo w 🕘 Ostatnich — albo napisz „gdzie jest 40658”, sprawdzę ten pociąg." },
+      a: "🧳 Rzecz zostawiona w pociągu — zgłoś ją od razu PRZEWOŹNIKOWI tego pociągu (formularz albo infolinia na jego stronie, przyciski niżej). Przygotuj: numer pociągu, datę i godzinę, stację wsiadania i wysiadania, wagon i miejsce, opis rzeczy. Numer pociągu znajdziesz w 📓 Dzienniczku albo w 🕘 Ostatnich — albo napisz „gdzie jest 40450”, sprawdzę ten pociąg." },
     { id: "tickets", label: "🎫 Bilety i ulgi",  links: CARRIER_LINKS,
       re: / (bilet\w*|ulg\w*|cena|ceny|cennik\w*|kosztuj\w*|taryf\w*|miesieczn\w*) /,
       a: "🎫 Biletów nie sprzedaję. W menu ☰ „🎫 Dobierz bilet” podpowiem, jaki bilet pasuje do trasy. Ceny, ulgi i bilety okresowe — na stronach przewoźników (przyciski niżej)." },
     { id: "howto", label: "✍️ Jak pisać do asystenta",
       re: / (jak (pisac|pytac|rozmawiac|zapytac)|co (umiesz|potrafisz)|przyklad\w*|poradnik\w*) /,
-      a: "✍️ Pisz albo mów (🎤) tak, jak do człowieka. Przykłady:\n• „z Tarnowskich Gór do Katowic jutro o 7”\n• „muszę być w Gliwicach na 8:00, jadę z Bytomia”\n• „z Zawiercia do Tarnowskich Gór, mam czas, mogę przez Częstochowę”\n• „gdzie jest 40658?”, „czy S1 o 6:07 z Chorzowa Batorego jedzie?”\n• „powrót jutro o 16”\n• „z domu do pracy” (gdy masz ustawione 🏠 i 🏢)\n• „z Katowic do Castoramy w Tychach” — miejsce po nazwie znajdę na mapie\n• „jak liczysz dojście?”, „co znaczą kolory?”\nGdy czegoś nie zrozumiem — dopytam i dam przyciski do wyboru. English works too: „from Katowice to Gliwice tomorrow at 8”." }
+      a: "✍️ Pisz albo mów (🎤) tak, jak do człowieka. Przykłady:\n• „z Tarnowskich Gór do Katowic jutro o 7”\n• „muszę być w Gliwicach na 8:00, jadę z Bytomia”\n• „z Zawiercia do Tarnowskich Gór, mam czas, mogę przez Częstochowę”\n• „gdzie jest 40450?”, „czy S1 o 6:07 z Chorzowa Batorego jedzie?”\n• „powrót jutro o 16”\n• „z domu do pracy” (gdy masz ustawione 🏠 i 🏢)\n• „z Katowic do Castoramy w Tychach” — miejsce po nazwie znajdę na mapie\n• „jak liczysz dojście?”, „co znaczą kolory?”\nGdy czegoś nie zrozumiem — dopytam i dam przyciski do wyboru. English works too: „from Katowice to Gliwice tomorrow at 8”." }
   );
   var FAQ_Q = / (jak|jakie|jaki|dlaczego|czemu|skad|co|czy|ile|po co|kiedy|w jaki sposob|wyjasnij|opowiedz|powiedz) /;
   function faqTopics(f) { return FAQ.filter(function (t) { return t.re.test(" " + f + " "); }); }
@@ -1145,7 +1145,7 @@
     } catch (e) {}
   }
   try { setTimeout(chatStatFlush, 4000); } catch (e) {}
-  // ===== TODO 125 (d): „gdzie jest 40658?”, „czy S1 o 6:07 z Chorzowa Batorego jedzie?”, „co z pociągiem 40450”
+  // ===== TODO 125 (d): „gdzie jest 40450?”, „czy S1 o 6:07 z Chorzowa Batorego jedzie?”, „co z pociągiem 40450”
   var TRAINQ_WORDS = / (gdzie|czy|jedzie|jest|jada|opozn\w*|spozn\w*|pociag\w*|co z|status\w*|odwolan\w*|kursuje|bedzie|where|is|late|delay\w*|running) /;
   function trainQ(text) {
     if (!authorChat()) return null;
@@ -1179,10 +1179,16 @@
     var w = addMsg("🚆 Sprawdzam pociąg…", "bot", true); w.classList.add("ca-wait");
     var date = iso(today());
     var getNum = q.num ? Promise.resolve({ num: q.num }) :
-      fetch("/api/departures?" + new URLSearchParams({ station: station, date: date, time: (function () { var m = +q.time.slice(0, 2) * 60 + +q.time.slice(3) - 3; m = (m + 1440) % 1440; return pad(Math.floor(m / 60)) + ":" + pad(m % 60); })(), limit: "20" }).toString())
+      fetch("/api/departures?" + new URLSearchParams({ station: station, date: date, time: (function () { var m = +q.time.slice(0, 2) * 60 + +q.time.slice(3) - 6; m = (m + 1440) % 1440; return pad(Math.floor(m / 60)) + ":" + pad(m % 60); })(), limit: "20" }).toString())
         .then(function (r) { return r.json(); }).then(function (j) {
-          var d = (j && j.departures || []).filter(function (x) { return String(x.name || "").toUpperCase().indexOf(q.line) === 0 && (x.plannedTime || "").slice(0, 5) === q.time; })[0];
-          return d ? { num: String(d.train), scheduleId: d.scheduleId, orderId: d.orderId } : null;
+          // 30.11 (TODO 39): ±5 min — po zmianie rozkładu 13.12 godziny przesuwają się o kilka minut (S1 6:07 → 6:09), a ludzie pytają o stare
+          var want = +q.time.slice(0, 2) * 60 + +q.time.slice(3), d = null, best = 99;
+          (j && j.departures || []).forEach(function (x) {
+            var t = (x.plannedTime || "").slice(0, 5); if (String(x.name || "").toUpperCase().indexOf(q.line) !== 0 || !/^\d\d:\d\d$/.test(t)) return;
+            var diff = Math.abs(((+t.slice(0, 2) * 60 + +t.slice(3)) - want + 720 + 1440) % 1440 - 720);
+            if (diff <= 5 && diff < best) { best = diff; d = x; }
+          });
+          return d ? { num: String(d.train), scheduleId: d.scheduleId, orderId: d.orderId, at: (d.plannedTime || "").slice(0, 5) } : null;
         });
     getNum.then(function (n) {
       if (!n) { w.remove(); addMsg("Nie znalazłem " + q.line + " o " + q.time + " na stacji " + station + " (dziś). Sprawdź godzinę albo napisz numer pociągu.", "bot"); return null; }
@@ -1204,6 +1210,7 @@
             lines.push((me.status === "confirmed" ? "✔️ Odjechał ze stacji " : "🕒 Odjazd ze stacji ") + station + ": " + pdp + (dl ? " → ok. +" + dl + " min" : "") + (me.platform && me.platform !== "-" ? ", peron " + me.platform : ""));
           }
           (d && d.disruptions || []).slice(0, 2).forEach(function (x) { lines.push("⚠️ " + x.message); });
+          if (n.at && q.time && n.at !== q.time) lines.splice(1, 0, "ℹ️ Nie ma " + q.line + " dokładnie o " + q.time + " — najbliższy odjeżdża o " + n.at + ".");
           lines.push("Dane: PKP PLK.");
           addMsg(lines.join("\n"), "bot");
           addOptions([{ label: "🚆 Cały bieg pociągu", primary: true, onClick: function () { location.href = "/train?" + new URLSearchParams({ train: n.num, station: station, date: date }).toString(); } }]);

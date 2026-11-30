@@ -92,9 +92,17 @@
   // = [przypadków zagrożonej przesiadki, ile razy D czekał, najdłuższe czekanie min]. Najpierw para pociągów (≥ 2 przypadki),
   // potem para linii (≥ 3). „S1 KŁODNICA” → S1.
   function lineOf(n) { var m = String(n || "").match(/^S\d+/); return m ? m[0] : String(n || "").trim(); }
+  // 30.11 (TODO 39): od 13.12.2026 nowy rozkład — numery pociągów się zmieniają, a część numerów dostaje INNY pociąg
+  // (np. 40126: KŁODNICA 18:01 → kurs o 16:02). Pary pociągów zebrane przed zmianą wtedy pomijamy (paryOd = pierwszy dzień
+  // danych par; skrypt czekanie.mjs po zmianie liczy pary tylko z nowego rozkładu). Pary LINII (S1 na S8) zostają.
+  var TT_CHANGE = "2026-12-13";
+  function pairsValid(stats) {
+    var today; try { today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Warsaw" }).format(new Date()); } catch (e) { today = new Date().toISOString().slice(0, 10); }
+    return !(today >= TT_CHANGE && String(stats.paryOd || stats.od || "") < TT_CHANGE);
+  }
   function waitHint(stats, station, numB, numA, lineB, lineA) {
     if (!stats) return null;
-    var p = stats.pary && stats.pary[station + "|" + numB + "|" + numA];
+    var p = pairsValid(stats) && stats.pary && stats.pary[station + "|" + numB + "|" + numA];
     if (p && p[0] >= 2) return { n: p[0], w: p[1], max: p[2], level: "pair" };
     var l = lineB && lineA && stats.linie && stats.linie[station + "|" + lineB + "|" + lineA];
     if (l && l[0] >= 3) return { n: l[0], w: l[1], max: l[2], level: "line", lineB: lineB, lineA: lineA };
