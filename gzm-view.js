@@ -2174,6 +2174,142 @@
         '<div class="f-how"' + (oneLine ? ' style="margin-top:6px"' : "") + ">" + how + '</div><div class="f-meta">' + (oneLine ? "⏱️ " : "") + meta.join(" · ") + "</div>" +
         (fInline() ? '<div style="text-align:right;margin-top:6px"><button type="button" class="btn-sm secondary" data-trasa="' + esc(dk) + '">' + esc(T("gzm.v2Route", null, "▼ Trasa")) + "</button></div>" : "") + "</div>";
     }
+    // ===== TODO 138 etap 1 (30.11, NA RAZIE PROFIL AUTORA): karta „jak w aplikacji” — duże odliczanie, łańcuch podróży
+    // w kolorach, opóźnienie jako indeks przy godzinie (⁺5 czerwony, ⁻2 niebieski, OK zielony; bez indeksu = brak danych
+    // na żywo), zagrożona przesiadka „(!)” i „---” zamiast czasu podróży, odjechane wyszarzone u góry.
+    function v3On() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+    var V3_LIVE_MIN = 180;   // dane na żywo tylko dla odjazdów w ciągu 3 h
+    function v3Css() {
+      if (document.getElementById("v3-css")) return;
+      var s = document.createElement("style"); s.id = "v3-css";
+      s.textContent = ".gz .gv .v3{padding:10px 12px}.v3-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}" +
+        ".v3-cd{font-size:13px;color:#9fb0c2;line-height:1.15}.v3-cd b{display:block;font-size:26px;color:#fff;letter-spacing:-.3px}.v3-cd b.v3-now{color:#ffd400}.v3-cd b.v3-far{font-size:20px}" +
+        ".v3-tt{text-align:right;white-space:nowrap;font-size:16px}.v3-tt b{font-size:17px}.v3-dur{font-size:13px;color:#cfe0f5;margin-top:2px}.v3-dur.v3-bad{color:#ff6b6b;font-weight:800;letter-spacing:2px}" +
+        ".v3-ends{font-size:12.5px;color:#9fb0c2;margin-top:3px}.v3-leave{font-size:13px;color:#e2e8f0;margin-top:4px}" +
+        ".v3-chain{display:flex;flex-wrap:wrap;align-items:stretch;gap:4px;margin-top:8px}" +
+        ".v3-s{border-radius:8px;padding:3px 8px;font-size:13.5px;line-height:1.25;display:flex;flex-direction:column;justify-content:center}" +
+        ".v3-s .v3-n{font-weight:800;white-space:nowrap}.v3-s .v3-t{font-size:12px;opacity:.95;white-space:nowrap}" +
+        ".v3-train{background:#1e3a8a;color:#dbeafe}.v3-bus{background:#14532d;color:#dcfce7}.v3-tram{background:#581c87;color:#f3e8ff}.v3-trolley{background:#134e4a;color:#ccfbf1}" +
+        ".v3-walk{border:1px dashed #64748b;color:#cbd5e1;background:transparent}" +
+        ".v3-x{align-self:center;color:#6b7c90;font-weight:700}.v3-x.v3-bad{color:#ff6b6b;font-weight:900;font-size:15px}" +
+        "sup.v3-d{font-size:10.5px;font-weight:800;margin-left:1px;vertical-align:super;line-height:0}sup.v3-late{color:#ff8080}sup.v3-early{color:#7cc4ff}sup.v3-ok{color:#4ade80}" +
+        ".v3-s sup.v3-late{color:#ffb4b4}.v3-s sup.v3-ok{color:#86efac}.v3-s sup.v3-early{color:#bae6fd}" +
+        ".v3-gone{opacity:.5;filter:grayscale(.8);cursor:default!important}.v3-gone .v3-cd b{font-size:16px;color:#cbd5e1}";
+      document.head.appendChild(s);
+    }
+    // indeks przy godzinie: d = opóźnienie w min (null = brak danych na żywo → bez indeksu); znak niesie stan, nie tylko kolor
+    function v3Sup(d) {
+      if (d == null || !isFinite(d)) return "";
+      if (d > 0) return '<sup class="v3-d v3-late" title="' + esc(T("gzm.v3Late", { n: d }, "opóźnienie {n} min").replace("{n}", d)) + '">+' + d + "</sup>";
+      if (d < 0) return '<sup class="v3-d v3-early" title="' + esc(T("gzm.v3Early", { n: -d }, "przed czasem {n} min").replace("{n}", -d)) + '">−' + (-d) + "</sup>";
+      return '<sup class="v3-d v3-ok" title="' + esc(T("gzm.v3OnTime", null, "punktualnie (na żywo)")) + '">OK</sup>';
+    }
+    // opóźnienia pociągu na stacji wsiadania i wysiadania (null = PLK jeszcze nic nie wie — pociąg nie ruszył)
+    function v3TrainLive(leg) {
+      var num = leg && leg.train && leg.train.number, d = num && cState && cState.tDet && cState.tDet[num];
+      if (!d || !window.GuardCore) return null;
+      var r; try { r = GuardCore.readLeg({ board: { stationName: leg.board.stationName, time: leg.board.time }, alight: { stationName: leg.alight.stationName, time: leg.alight.time } }, d); } catch (e) { return null; }
+      if (!r || r.noData) return null;
+      return { dep: r.depSource === "notStarted" ? null : (Number(r.delayDep) || 0), arr: r.arrSource === "notStarted" ? null : (Number(r.delayArr) || 0) };
+    }
+    function v3Info(x, S) {
+      var steps = ceSteps(x, S), leave = ceLeave(x), rides = steps.filter(function (q) { return q.k === "ride"; });
+      rides.forEach(function (q) {
+        if (q.train) { var lv = v3TrainLive(q.leg); q.dDep = lv ? lv.dep : null; q.dArr = lv ? lv.arr : null; q.depReal = q.depPlan + (q.dDep || 0); }
+        else { q.dDep = q.live ? (q.delay || 0) : null; q.dArr = q.dDep; q.depReal = q.dep; }
+      });
+      var r0 = rides[0], rN = rides[rides.length - 1];
+      return { steps: steps, rides: rides, leave: leave, dep0: r0 ? r0.depReal : leave, r0: r0, rN: rN };
+    }
+    // przesiadki zagrożone: zapas < dojście (także pociąg–pociąg na żywo z GuardCore.evaluate)
+    function v3BadXfers(x, info) {
+      var bad = [], live = x.it && cState && cState.tLive && cState.tLive[itKeyC(x)], ts = (live && live.transfers) || [], k = 0, prev = null;
+      info.steps.forEach(function (q, i) {
+        if (q.k === "ride") { prev = q; return; }
+        if (q.k !== "xfer") return;
+        var next = null; for (var j = i + 1; j < info.steps.length; j++) if (info.steps[j].k === "ride") { next = info.steps[j]; break; }
+        var b = q.st === "missed" || q.st === "edge";
+        if (prev && next && prev.train && next.train) { var t = ts[k++]; if (t && t.status === "broken" && t.phase !== "held" && t.phase !== "heldTight") b = true; }
+        if (b) bad.push(i);
+      });
+      return bad;
+    }
+    function v3Chain(info, bad) {
+      var segs = [], wk = 0;
+      var flushW = function () { if (wk) segs.push('<span class="v3-s v3-walk"><span class="v3-n">🚶 ' + wk + " min</span></span>"); wk = 0; };
+      info.steps.forEach(function (q, i) {
+        if (q.k === "walk") { wk += q.min || 0; return; }
+        if (q.k === "xfer") { if (bad.indexOf(i) >= 0) { flushW(); segs.push('<span class="v3-x v3-bad" title="' + esc(T("gzm.v3XferBad", { s: q.at }, "przesiadka zagrożona: {s}").replace("{s}", q.at || "")) + '">(!)</span>'); } return; }
+        flushW();
+        var cls = q.train ? "v3-train" : q.icon === "🚋" ? "v3-tram" : q.icon === "🚎" ? "v3-trolley" : "v3-bus";
+        var nm = q.train ? (q.short || q.line) : q.line;
+        segs.push('<span class="v3-s ' + cls + '"><span class="v3-n">' + q.icon + " " + esc(String(nm).trim()) + '</span><span class="v3-t">' + C.fmt(q.depPlan) + v3Sup(q.dDep) + "</span></span>");
+      });
+      flushW();
+      return '<div class="v3-chain">' + segs.join('<span class="v3-x">›</span>').replace(/<span class="v3-x">›<\/span>(<span class="v3-x v3-bad")/g, "$1").replace(/(\(!\)<\/span>)<span class="v3-x">›<\/span>/g, "$1") + "</div>";
+    }
+    function v3Cd(mins, label, far, depReal) {
+      if (far) return '<div class="v3-cd">' + esc(label) + '<b class="v3-far">' + esc(T("gzm.v3At", { t: C.fmt(depReal) }, "o {t}").replace("{t}", C.fmt(depReal))) + "</b></div>";
+      if (mins <= 0) return '<div class="v3-cd">' + esc(label) + '<b class="v3-now">' + esc(T("gzm.v3Now", null, "teraz")) + "</b></div>";
+      var h = Math.floor(mins / 60), m = mins % 60, t = h ? h + " h " + m + " min" : mins + " min";
+      return '<div class="v3-cd">' + esc(label) + "<b>" + esc(T("gzm.v3In", { t: t }, "za {t}").replace("{t}", t)) + "</b></div>";
+    }
+    function v3Card(x, S, dk, gone) {
+      v3Css();
+      var info = v3Info(x, S), now = nowOn(S.date), today = S.date === warsawNow().date;
+      var inLive = today && info.dep0 - now <= V3_LIVE_MIN;
+      if (!inLive) info.rides.forEach(function (q) { q.dDep = null; q.dArr = null; });   // dalsze — rozkładowo
+      var bad = gone ? [] : v3BadXfers(x, info), lst = x.it ? liveStateC(x) : null, isBad = bad.length > 0 || lst === "broken";
+      var r0 = info.r0, rN = info.rN, st = ceWorst(info.steps);
+      var lastD = rN ? (rN.train ? (rN.dArr != null ? (x.tDelay || 0) : null) : rN.dArr) : null;
+      var finPlan = x.final - (lastD || 0);
+      var label = r0 ? T(r0.train ? "gzm.v3DepTrain" : "gzm.v3Dep", null, "odjazd") : T("gzm.v3Leave", null, "wyjście");
+      var mins = Math.ceil(info.dep0 - now - 1e-9), top;
+      if (gone) {
+        var ago = Math.max(0, Math.round(now - info.dep0));
+        top = '<div class="v3-cd"><b>' + esc(info.dep0 <= now ? T("gzm.v3Gone", { n: ago }, "odjechał {n} min temu").replace("{n}", ago) : T("gzm.v3Missed", { t: C.fmt(info.leave) }, "nie zdążysz — wyjście było o {t}").replace("{t}", C.fmt(info.leave))) + "</b></div>";
+      } else top = today ? v3Cd(mins, label, mins > V3_LIVE_MIN, info.dep0) : '<div class="v3-cd">📅 ' + esc(S.date) + "<b class=\"v3-far\">" + C.fmt(info.dep0) + "</b></div>";
+      var depTxt = r0 ? C.fmt(r0.depPlan) + v3Sup(r0.dDep) : C.fmt(info.leave);
+      var dur = isBad ? '<div class="v3-dur v3-bad" title="' + esc(T("gzm.v3BadHint", null, "przesiadka zagrożona — czas podróży niepewny")) + '">---</div>' : '<div class="v3-dur">' + esc(v2Total(x.final - info.leave)) + "</div>";
+      var tt = '<div class="v3-tt"><b>' + depTxt + "</b> → <b>" + C.fmt(finPlan) + v3Sup(lastD) + "</b>" + dur + "</div>";
+      var s0 = info.steps[0], sl = info.steps[info.steps.length - 1];
+      var fromN = s0 ? (s0.k === "walk" ? s0.from : s0.from) : "", toN = sl ? sl.to : "";
+      var ends = fromN || toN ? '<div class="v3-ends">' + esc(fromN) + " → " + esc(toN) + "</div>" : "";
+      var leaveL = "";
+      if (!gone && today && r0 && info.leave < r0.depPlan - 0.5 && mins <= V3_LIVE_MIN) {
+        var lm = Math.ceil(info.leave - now - 1e-9);
+        leaveL = '<div class="v3-leave">🚶 ' + esc(lm <= 0 ? T("gzm.v3LeaveNow", { t: C.fmt(info.leave) }, "wyjdź teraz (plan {t})").replace("{t}", C.fmt(info.leave)) : T("gzm.v3LeaveIn", { t: C.fmt(info.leave), n: lm }, "wyjdź o {t} — za {n} min").replace("{t}", C.fmt(info.leave)).replace("{n}", lm)) + "</div>";
+      }
+      var xs = info.steps.filter(function (q) { return q.k === "xfer"; }).length, walk = info.steps.reduce(function (a, q) { return a + (q.k === "walk" ? q.min : 0); }, 0), meta = [];
+      if (st !== "ok" && !isBad) meta.push('<span class="' + F_CLS[st] + '">' + esc(fStTxt(st)) + "</span>");
+      if (isBad) meta.push('<span class="ce-missed" style="font-weight:800">(!) ' + esc(T("gzm.v3BadHint", null, "przesiadka zagrożona — czas podróży niepewny")) + "</span>");
+      meta.push(esc(xs ? T(xs === 1 ? "gzm.v2cX1" : "gzm.v2cXn", { n: xs }, xs === 1 ? "1 przesiadka" : "{n} przesiadki").replace("{n}", xs) : T("gzm.v2Direct", null, "bez przesiadek")));
+      if (walk) meta.push(esc(T("gzm.fWalk", { n: walk }, "pieszo {n} min").replace("{n}", walk)));
+      var slw = x.net && x.net.slower;
+      if (slw) meta.unshift('<span style="color:var(--muted)">⏬ ' + esc(T("gzm.slowerBadge", null, "później na miejscu")) + " · " + esc(T("gzm.slowerHint", { l: slw.line, d: C.fmt(slw.dep), a: C.fmt(slw.arr) }, "szybciej: {l} o {d} → {a}").replace("{l}", slw.line).replace("{d}", C.fmt(slw.dep)).replace("{a}", C.fmt(slw.arr))) + "</span>");
+      if (x.why) meta.push(esc(x.why));
+      if (!gone && today && !inLive) meta.push('<span style="color:var(--muted)">' + esc(T("gzm.v3Sched", null, "wg rozkładu (na żywo od 3 h przed odjazdem)")) + "</span>");
+      var cls = gone ? "v3-gone" : slw ? "" : isBad ? CE_ST.missed : CE_ST[st];
+      return '<div class="card v2c v3 ' + cls + '"' + (gone ? "" : ' data-det="' + esc(dk) + '" role="button" tabindex="0"') + (slw ? ' style="border-left-color:#64748b"' : "") + ">" +
+        '<div class="v3-top">' + top + tt + "</div>" + ends + leaveL + v3Chain(info, bad) +
+        '<div class="f-meta">' + meta.join(" · ") + "</div>" +
+        (!gone && fInline() ? '<div style="text-align:right;margin-top:6px"><button type="button" class="btn-sm secondary" data-trasa="' + esc(dk) + '">' + esc(T("gzm.v2Route", null, "▼ Trasa")) + "</button></div>" : "") + "</div>";
+    }
+    // odjechane (albo już nie do złapania) z poprzednich odświeżeń — wyszarzone u góry, najwyżej 2, do 30 min po odjeździe
+    function v3Gone(S, out, now) {
+      var keyNow = {}; out.forEach(function (x) { keyNow[detKey(x)] = 1; });
+      var seenG = {}, gone = [];
+      (S.v3gone || []).concat(S.v3prev || []).forEach(function (x) {
+        var k = detKey(x); if (keyNow[k] || seenG[k]) return; seenG[k] = 1;
+        if (!(x.start < now)) return;   // wypadła z listy z innego powodu (np. limit kart) — nie „odjechała”
+        var d0; try { d0 = v3Info(x, S).dep0; } catch (e) { return; }
+        if (now - d0 > 30) return;
+        gone.push(x);
+      });
+      gone.sort(function (a, b) { return a.start - b.start; });
+      S.v3gone = gone.slice(-2); S.v3prev = out.slice();
+      return S.v3gone;
+    }
     function fRow(h, w, sm, cls) { return "<tr" + (cls ? ' class="' + cls + '"' : "") + '><td class="h">' + h + '</td><td class="w">' + w + (sm ? '<span class="f-sm">' + sm + "</span>" : "") + "</td></tr>"; }
     function fMk(q) { return q.mk ? " (" + esc(q.mk) + ")" : ""; }
     // 25.11 (prośba: „tak samo czytelnie w Pociąg + GZM”): pod przejazdem jego przystanki — odcinek widoczny, przed i po zwinięte.
@@ -2575,11 +2711,12 @@
       out.sort(function (a, b) { return a.start - b.start || a.final - b.final || walkSum(a) - walkSum(b); });
       var guardOk = !!(window.GuardStore && window.GuardCore && GuardStore.enabled && GuardStore.enabled());
       cState.shown = out;   // TODO 136: przed rysowaniem — karty widzą sąsiadów („➡️ Zamiast”)
-      res.innerHTML = gpsWarn(S) + walkTop + (S.date !== warsawNow().date ? '<div class="gz-live off" style="margin:4px 2px">📅 ' + esc(T("gzm.uSched", { d: S.date }, "{d} — godziny wg rozkładu")) + "</div>" : '<div class="gz-live ' + (rtOk ? "on" : "off") + '" style="margin:4px 2px">' + (rtOk ? "● " + esc(T("gzm.liveOn", null, "na żywo")) : "○ " + esc(T("gzm.liveOff", null, "dane na żywo niedostępne, pokazuję rozkład"))) + "</div>") +
+      var goneH = v3On() && S.date === warsawNow().date ? v3Gone(S, out, now).map(function (x) { try { return v3Card(x, S, detKey(x), true); } catch (e) { return ""; } }).join("") : "";
+      res.innerHTML = gpsWarn(S) + walkTop + goneH + (S.date !== warsawNow().date ? '<div class="gz-live off" style="margin:4px 2px">📅 ' + esc(T("gzm.uSched", { d: S.date }, "{d} — godziny wg rozkładu")) + "</div>" : '<div class="gz-live ' + (rtOk ? "on" : "off") + '" style="margin:4px 2px">' + (rtOk ? "● " + esc(T("gzm.liveOn", null, "na żywo")) : "○ " + esc(T("gzm.liveOff", null, "dane na żywo niedostępne, pokazuję rozkład"))) + "</div>") +
         out.map(function (x, i) {
           v2Cur[i] = x;
           // TODO 76 (profil autora): lista jak w oficjalnych wyszukiwarkach — 3 linijki, szczegóły po stuknięciu
-          { var dk = detKey(x); if (!detOpen[dk]) return cancelWrap(x, ceOn() ? ceCompact(x, S, dk) : v2Compact(x, S, dk)); }
+          { var dk = detKey(x); if (!detOpen[dk]) return cancelWrap(x, v3On() ? v3Card(x, S, dk) : ceOn() ? ceCompact(x, S, dk) : v2Compact(x, S, dk)); }
           var full = x.net ? v2NetCard(x.net, guardOk ? i : null, x) : v2TrainCard(x, guardOk ? i : null, S);
           return cancelWrap(x, '<div class="v2c-open" data-detk="' + esc(detKey(x)) + '"><button type="button" class="v2c-hide" data-det="' + esc(detKey(x)) + '">▴ ' + esc(T("gzm.v2cHide", null, "zwiń do listy")) + "</button>" + full + "</div>");
         }).join("") +
@@ -2718,11 +2855,14 @@
       if (!cState || !cState.shown || !window.GuardCore) return Promise.resolve();   // TODO 133: dla wszystkich od razu (27.11, Twoja decyzja)
       cState.tChk = cState.tChk || {}; cState.tCancel = cState.tCancel || {}; cState.tDet = cState.tDet || {}; cState.tLive = cState.tLive || {};
       // TODO 136 etap 5 (27.11): wszystkie pociągi 4 pierwszych propozycji (co najwyżej co 2 min) i ocena przesiadek jak w Pilnowanych
-      var au = lvAuthor(), jobs = [], xs = cState.shown.filter(function (x) { return x.it && x.it.legs; }).slice(0, au ? 4 : 3);
+      var au = lvAuthor(), v3 = v3On(), jobs = [], nw = nowOn(cState.date);
+      // TODO 138 (autor): wszystkie propozycje z pociągiem, które ruszają w ciągu 3 h (najwyżej 6), co 60 s (serwer trzyma ruch 60 s)
+      var xs = v3 ? cState.shown.filter(function (x) { return x.it && x.it.legs && x.start != null && x.start - nw <= V3_LIVE_MIN && x.start - nw > -30; }).slice(0, 6)
+        : cState.shown.filter(function (x) { return x.it && x.it.legs; }).slice(0, au ? 4 : 3);
       xs.forEach(function (x) {
         x.it.legs.forEach(function (l) {
           var num = l.train && l.train.number; if (!num || !l.orderId) return;
-          if (cState.tChk[num] && (!au || Date.now() - cState.tChk[num] < 120000)) return;
+          if (cState.tChk[num] && (!au || Date.now() - cState.tChk[num] < (v3 ? 55000 : 120000))) return;
           cState.tChk[num] = Date.now();
           var q = new URLSearchParams({ scheduleId: l.scheduleId || "", orderId: l.orderId, operatingDate: cState.date, train: num });
           jobs.push(fetch("/api/train-details?" + q, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
@@ -2738,6 +2878,11 @@
           var rs = x.it.legs.map(function (l) { return (l.train && cState.tDet[l.train.number]) || null; });
           if (rs.some(function (d) { return !d; })) return;
           try { cState.tLive[itKeyC(x)] = GuardCore.evaluate(GuardCore.fromItinerary(x.it, { date: cState.date }), rs, { minTransfer: 3, xfer2: true }); } catch (e) {}
+          if (v3) {   // przyjazd ostatniego pociągu z tych samych danych (bez osobnego zapytania z trainLiveC)
+            var l = x.it.legs[x.it.legs.length - 1], d = rs[rs.length - 1];
+            try { var rd = GuardCore.readLeg({ board: { stationName: l.board.stationName, time: l.board.time }, alight: { stationName: l.alight.stationName, time: l.alight.time } }, d);
+              if (!rd.noData) { var dv = { d: Number(rd.delayArr) || 0, src: rd.arrSource, arrived: rd.arrived }, k2 = trKey(x.it); cState.tDelay[cKey(x.p, x.it)] = dv; if (k2) cState.tDelay[k2] = dv; } } catch (e) {}
+          }
         });
         renderC();
       }) : Promise.resolve();
@@ -2824,6 +2969,7 @@
     }
     function trainLiveC() {
       if (!cState || !cState.shown || !window.GuardCore) return Promise.resolve();
+      if (v3On()) return trainCancelC().then(function () { renderC(); });   // TODO 138: jedno źródło (tDet), bez podwójnych zapytań
       trainCancelC();
       return Promise.all(cState.shown.filter(function (x) { return x.it && x.it.legs; }).slice(0, 2).map(function (x) {
         var l = x.it.legs && x.it.legs[x.it.legs.length - 1]; if (!l || !l.orderId) return null;
