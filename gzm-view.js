@@ -2242,7 +2242,8 @@
         if (q.k === "xfer") { if (bad.indexOf(i) >= 0) { flushW(); segs.push('<span class="v3-x v3-bad" title="' + esc(T("gzm.v3XferBad", { s: q.at }, "przesiadka zagrożona: {s}").replace("{s}", q.at || "")) + '">(!)</span>'); } return; }
         flushW();
         var cls = q.train ? "v3-train" : q.icon === "🚋" ? "v3-tram" : q.icon === "🚎" ? "v3-trolley" : "v3-bus";
-        var nm = q.train ? (q.short || q.line) : q.line;
+        var tt0 = (q.train && q.leg && q.leg.train) || {}, sm = /^S\d+/.exec(tt0.name || "");
+        var nm = q.train ? ((sm ? sm[0] : tt0.category || "") + " " + (tt0.number || "")).trim() || q.short || q.line : q.line;
         segs.push('<span class="v3-s ' + cls + '"><span class="v3-n">' + q.icon + " " + esc(String(nm).trim()) + '</span><span class="v3-t">' + C.fmt(q.depPlan) + v3Sup(q.dDep) + "</span></span>");
       });
       flushW();
