@@ -80,7 +80,11 @@
     // tylko dziś: dane o ruchu PLK wygasają po ok. 2–3 dniach (20.11 już 404), więc dla starszych dni 404 nic nie znaczy
     // PLK ma dane o ruchu ok. 2–3 h przed startem (23.11: o 19:38 były dla 21:57, nie dla 22:55) — brak na 60 min przed
     // wyjazdem z początku trasy jest już podejrzany (TODO 89: wcześniejsze ostrzeżenie).
-    return day === n.date && n.min >= t - 60;
+    // 30.11 (TODO 137, decyzja a): pociągi dalekobieżne (PKP Intercity, RegioJet, Leo Express…) dostają dane o ruchu
+    // później — TLK 73100 SPODEK 28.11 nie miał ich 41 min przed startem z Poznania (dwa fałszywe „prawdopodobnie
+    // odwołany” jednego dnia). Dla nich dopiero 10 min po planowym starcie; regionalne bez zmian (60 min przed).
+    var longDist = /^(TLK|IC|EIC|EIP|EC|EN|EX|RJ|LE|LEO|ICE|IR|MP|NJ)\b/i.test(String(data.category || "").trim());
+    return day === n.date && n.min >= (longDist ? t + 10 : t - 60);
   }
 
   // ===== 24.11: teksty nowych funkcji (obieg, czekanie, skrót, plan B) w 6 językach =====
