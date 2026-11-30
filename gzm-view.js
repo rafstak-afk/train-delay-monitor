@@ -1446,6 +1446,8 @@
       else if (d.gzmWalkPrefs === null && load(WP_LS, null)) { try { localStorage.removeItem(WP_LS); } catch (e) {} chg = true; }
       if (Array.isArray(d.gzmHideLines) && JSON.stringify(load(HIDE_LS, null)) !== JSON.stringify(d.gzmHideLines)) { save(HIDE_LS, d.gzmHideLines); chg = true; }
       else if (d.gzmHideLines === null && load(HIDE_LS, null)) { try { localStorage.removeItem(HIDE_LS); } catch (e) {} chg = true; }
+      if (d.gzmPlatWalks && typeof d.gzmPlatWalks === "object" && JSON.stringify(load(PW_LS, null)) !== JSON.stringify(d.gzmPlatWalks)) { save(PW_LS, d.gzmPlatWalks); chg = true; }
+      else if (d.gzmPlatWalks === null && load(PW_LS, null)) { try { localStorage.removeItem(PW_LS); } catch (e) {} chg = true; }
       if (d.gzmModes && typeof d.gzmModes === "object" && JSON.stringify(load(MODES_LS, null)) !== JSON.stringify(d.gzmModes)) { save(MODES_LS, d.gzmModes); chg = true; }
       else if (d.gzmModes === null && load(MODES_LS, null)) { try { localStorage.removeItem(MODES_LS); } catch (e) {} chg = true; }
       if (!chg) return false;
@@ -1758,9 +1760,42 @@
         });
       }).catch(function (e) { if (e !== "handled") searchCOld(); });
     }
+    // ===== 30.11 (prośba, NA RAZIE PROFIL AUTORA): Twój czas dojścia peron ↔ przystanek przy stacji (np. Katowice → Kopernika Dworzec 3 min)
+    // localStorage gzmPlatWalksV1 + profil gzmPlatWalks { "idStacji|nazwa przystanku": minuty }; zapis: pobierz profil → zmień jeden wpis → wyślij
+    var PW_LS = "gzmPlatWalksV1", myWalkEdit = null;
+    function platWalks() { return v3On() ? load(PW_LS, {}) || {} : {}; }
+    function setPlatWalk(k, v) {
+      var o = load(PW_LS, {}) || {}; if (v == null) delete o[k]; else o[k] = v; save(PW_LS, o);
+      if (profOn() && ProfileSync.pull) ProfileSync.pull().then(function (d) {
+        var cur = d && d.gzmPlatWalks && typeof d.gzmPlatWalks === "object" ? d.gzmPlatWalks : {};
+        if (v == null) delete cur[k]; else cur[k] = v;
+        ProfileSync.push({ gzmPlatWalks: Object.keys(cur).length ? cur : null });
+      }).catch(function () {});
+    }
+    function myWalkHtml(pw) {
+      if (!v3On()) return "";
+      if (myWalkEdit !== pw.k) return ' <button type="button" class="btn-sm secondary" data-mywalk="' + esc(pw.k) + '" style="padding:2px 8px;font-size:12px">⏱️ ' + esc(T("gzm.myWalkBtn", null, "mój czas")) + "</button>";
+      var cur = platWalks()[pw.k], b = [];
+      for (var m = 1; m <= 8; m++) b.push('<button type="button" class="btn-sm ' + (cur === m ? "" : "secondary") + '" data-mywset="' + m + '" style="padding:3px 9px;min-width:34px">' + m + "</button>");
+      return '<div data-mywbox="' + esc(pw.k) + '" style="margin:6px 0 2px;display:flex;flex-wrap:wrap;gap:5px;align-items:center"><span style="color:#cfe0f5">' + esc(T("gzm.myWalkQ", null, "Ile idziesz (min)?")) + "</span>" + b.join("") +
+        (cur != null ? '<button type="button" class="btn-sm secondary" data-mywset="x" style="padding:3px 9px">↺ ' + esc(T("gzm.myWalkReset", null, "wg mapy")) + "</button>" : "") +
+        '<button type="button" class="btn-sm secondary" data-mywset="c" style="padding:3px 9px">✕</button></div>';
+    }
+    root.addEventListener("click", function (e) {
+      var o = e.target.closest("[data-mywalk]");
+      if (o) { e.stopPropagation(); e.preventDefault(); myWalkEdit = o.getAttribute("data-mywalk"); rerender(); return; }
+      var sb = e.target.closest("[data-mywset]"); if (!sb) return;
+      e.stopPropagation(); e.preventDefault();
+      var box = sb.closest("[data-mywbox]"), k = box && box.getAttribute("data-mywbox"), v = sb.getAttribute("data-mywset");
+      myWalkEdit = null;
+      if (!k || v === "c") { rerender(); return; }
+      setPlatWalk(k, v === "x" ? null : +v);
+      if (cState) { cState.cache = {}; cState.netRes = null; }
+      rerender();
+    }, true);
     // słupki stacji: indeks w sieci + dojście peron ↔ słupek (górna granica)
     function poleWalk(p) { return window.GzmWalkAdj(p[3], p[4] == null || p[4] === -2 ? undefined : p[4], p[5]); }
-    function polesOf(stn) { var out = []; (stn.s || []).forEach(function (p) { var i = cState.code[p[0]]; if (i == null) return; var a = poleWalk(p); out.push({ s: i, walk: a.min, warn: a.warn, chk: p[6] === 1 }); });
+    function polesOf(stn) { var out = [], pwMine = platWalks(); (stn.s || []).forEach(function (p) { var i = cState.code[p[0]]; if (i == null) return; var a = poleWalk(p), ov = pwMine[stn.id + "|" + cState.net.name[i]]; out.push(ov != null ? { s: i, walk: ov, mine: true, chk: false } : { s: i, walk: a.min, warn: a.warn, chk: p[6] === 1 }); });
       if (walkPrefs().noStairs && out.some(function (x) { return x.warn !== "stairs"; })) out = out.filter(function (x) { return x.warn !== "stairs"; });
       return out; }
     // wiersz podróży GZM (może mieć przesiadki), z dopiskiem i statusem
@@ -2088,7 +2123,7 @@
       if (L) {
         ceJourney(L.jn, out);
         var lastL = L.jn.legs[L.jn.legs.length - 1], poleA = lastL && lastL.to, pA = poleA != null ? (polesOf(x.p.cb.a.st).find(function (q) { return q.s === poleA; }) || {}) : {};
-        if (pA.walk != null) out.push({ k: "walk", min: pA.walk, from: S.net.name[poleA], to: T("gzm.v2Plat", { s: x.p.cb.a.st.n }, "peron · {s}"), mk: pA.chk ? "⚠️ " + T("gzm.wChk", null, "sprawdź") : "", mb: mapBtn("data-pwmap", x.p.cb.a.st.id + "|" + x.p.cb.a.st.n + "|" + poleA + "|1") });
+        if (pA.walk != null) out.push({ k: "walk", min: pA.walk, from: S.net.name[poleA], to: T("gzm.v2Plat", { s: x.p.cb.a.st.n }, "peron · {s}"), pw: { k: x.p.cb.a.st.id + "|" + S.net.name[poleA], mine: !!pA.mine }, mk: pA.mine ? T("gzm.jFixed", null, "Twój czas") : pA.chk ? "⚠️ " + T("gzm.wChk", null, "sprawdź") : "", mb: mapBtn("data-pwmap", x.p.cb.a.st.id + "|" + x.p.cb.a.st.n + "|" + poleA + "|1") });
         out.push({ k: "xfer", slack: L.slack, st: L.status === "missed" ? "missed" : ceXst(L.slack), at: x.p.cb.a.st.n, walk: pA.walk || 0, plat: true });
       }
       L0.forEach(function (l, j) {
@@ -2108,7 +2143,7 @@
         var rest = e0;
         if (pE.walk != null) {
           var lastW = lead[lead.length - 1], chain = lead.filter(function (q) { return typeof q.from === "number" && typeof q.to === "number" && q.from !== q.to; }).map(function (q) { return q.from + ">" + q.to; }).join(",");
-          out.push({ k: "walk", min: pE.walk + wk, from: T("gzm.v2Plat", { s: x.p.cb.e.st.n }, "peron · {s}"), to: lastW ? lastW.toName : S.net.name[poleE], mk: pE.chk ? "⚠️ " + T("gzm.wChk", null, "sprawdź") : "",
+          out.push({ k: "walk", min: pE.walk + wk, from: T("gzm.v2Plat", { s: x.p.cb.e.st.n }, "peron · {s}"), to: lastW ? lastW.toName : S.net.name[poleE], pw: { k: x.p.cb.e.st.id + "|" + S.net.name[poleE], mine: !!pE.mine }, mk: pE.mine ? T("gzm.jFixed", null, "Twój czas") : pE.chk ? "⚠️ " + T("gzm.wChk", null, "sprawdź") : "",
             mb: mapBtn("data-pwmap", x.p.cb.e.st.id + "|" + x.p.cb.e.st.n + "|" + poleE + "|0" + (chain ? "|" + chain : "")) });
           rest = Object.assign({}, e0, { legs: e0.legs.slice(lead.length) });
         }
@@ -2444,7 +2479,7 @@
         else if (q.live && q.delay) { warn = true; det.push('<span class="ce-tight">+' + q.delay + " min " + esc(T("gzm.ceLive", null, "na żywo")) + "</span>"); }
         else if (q.arrDelay) { warn = true; det.push('<span class="ce-tight">+' + q.arrDelay + " min " + esc(T("gzm.ceLive", null, "na żywo")) + "</span>"); }
         else if (q.live) det.push(esc(T("gzm.ceOnTime", null, "jedzie punktualnie")));
-        if (w) det.push("🚶 " + esc(T("xfer.walk", { a: w.from, b: w.to }, "Przejście: {a} → {b}").replace("{a}", w.from).replace("{b}", w.to)) + " · " + w.min + " min" + fMk(w) + (w.mb || ""));
+        if (w) det.push("🚶 " + esc(T("xfer.walk", { a: w.from, b: w.to }, "Przejście: {a} → {b}").replace("{a}", w.from).replace("{b}", w.to)) + " · " + w.min + " min" + fMk(w) + (w.mb || "") + (w.pw ? myWalkHtml(w.pw) : ""));
         if (xq && xq.st === "missed") det.unshift('<span style="color:#ff6b6b;font-weight:700">' + esc(T("gzm.ceMiss", { n: -xq.slack }, "brakuje {n} min — możesz nie zdążyć")) + "</span>");
         var p99 = q.train ? fTrainPlat(q.leg, date) : null;
         var stand = function (n) { return n ? T("gzm.stand", { n: n }, "stan. {n}").replace("{n}", n) : ""; };
