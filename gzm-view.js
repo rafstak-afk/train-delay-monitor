@@ -2442,7 +2442,7 @@
         ".v3t-walk .d::before{border-left:3px dotted #64748b}.v3t-walk .d::after{border-color:#64748b}.v3t-r .n{font-weight:700;font-size:15px;min-width:0;overflow-wrap:break-word}.v3t-r .n.sm{font-weight:400;font-size:13px;color:#cbd5e1}.v3t-r .n small{display:block;font-weight:400;font-size:12px;color:#9fb0c2}" +
         ".v3t-r.past{opacity:.5}.v3t-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;font-weight:800;font-size:15.5px;margin:2px 0 4px}.v3t-h .dir{font-weight:400;color:#9fb0c2;font-size:13.5px}.v3t-h .rt{font-weight:400;color:#9fb0c2;font-size:12.5px}" +
         ".v3t-xl{font-weight:800;font-size:14.5px}.v3t-xl.ok{color:#4ade80}.v3t-xl.tight{color:#facc15}.v3t-xl.bad{color:#ff6b6b}.v3t-xs{font-size:12.5px;color:#9fb0c2;margin-top:2px}.v3t-load{font-size:12.5px;color:#9fb0c2;padding:2px 0 2px 90px}" +
-        ".v3t-fold>summary{cursor:pointer;color:#9fb0c2;font-size:12.5px;list-style:none;padding:3px 0 3px 90px}.v3t-fold>summary::-webkit-details-marker{display:none}.v3t-r.v3t-out{opacity:.6}" +
+        ".v3t-fold>summary{cursor:pointer;color:#9fb0c2;font-size:12.5px;list-style:none;padding:3px 0 3px 90px}.v3t-fold>summary::-webkit-details-marker{display:none}.v3t-ar::before{content:'▸'}.v3t-fold[open]>summary .v3t-ar::before{content:'▾'}.v3t-r.v3t-out{opacity:.6}" +
         ".v3t-r .mark-btns{display:flex;gap:4px;margin-top:3px}.v3t-r .mark-btn{border:1.5px solid #8fa6bf;background:rgba(255,255,255,.08);border-radius:7px;padding:2px 6px;font-size:13.5px;line-height:1.2;text-decoration:none;color:inherit;display:inline-flex}.v3t-r .mark-btn.gzm{background:#7a1f2b;border-color:#a33}";
       document.head.appendChild(s);
     }
@@ -2531,7 +2531,7 @@
             if (q.train && d == null && !r.past && j === ib) d = q.dDep;
             if (!end && !d) d = null;   // poza wsiadaniem i wysiadką znak tylko przy odchyleniu (bez „OK” przy każdej)
             var lab = end ? '<span style="font-size:11.5px;font-weight:800;color:' + (j === ib ? "#93c5fd" : "#fca5a5") + '">' + esc(j === ib ? T("gzm.v3tOn", null, "▶ wsiadasz") : T("gzm.v3tOff", null, "⏹ wysiadasz")) + "</span> " : "";
-            var sub = (end && q.train ? esc(r.plat || "") : "") + mk(j);
+            var sub = (q.train ? esc(r.plat || "") : "") + mk(j);
             return v3tRow(r.t, v3Sup(d), lab + esc(r.n), sub, (r.past ? "past" : "") + (seg ? "" : " v3t-out"), (end ? "" : "sm") + (j === ib ? " first" : "") + (j === ia ? " last" : ""));
           };
           var fk = (q.train ? "tr|" + (q.leg && q.leg.orderId) : "gz|" + q.trip);
@@ -2539,7 +2539,7 @@
             if (b < a) return ""; var part = []; for (var j = a; j <= b; j++) part.push(one(data.rows[j], j, false));
             var key = "v3f|" + side + "|" + fk, n = b - a + 1;
             var txt = q.train ? (side === "b" ? T("gzm.tBefore", { n: n }, "▸ wcześniejsze stacje pociągu ({n})") : T("gzm.tAfter", { n: n }, "▸ dalsze stacje pociągu ({n})")) : (side === "b" ? T("gzm.tBeforeStop", { n: n }, "▸ wcześniejsze przystanki ({n})") : T("gzm.tAfterStop", { n: n }, "▸ dalsze przystanki ({n})"));
-            return '<details class="v3t-fold" data-mk="' + esc(key) + '"' + (moreOpen[key] ? " open" : "") + "><summary>" + esc(String(txt).replace("{n}", n)) + "</summary>" + part.join("") + "</details>";
+            return '<details class="v3t-fold" data-mk="' + esc(key) + '"' + (moreOpen[key] ? " open" : "") + '><summary><span class="v3t-ar"></span> ' + esc(String(txt).replace("{n}", n).replace(/^\s*[▸▾]\s*/, "")) + "</summary>" + part.join("") + "</details>";
           };
           rows.push(fold(0, ib - 1, "b"));
           for (var jj = ib; jj <= ia; jj++) rows.push(one(data.rows[jj], jj, true));
