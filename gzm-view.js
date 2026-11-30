@@ -2192,14 +2192,15 @@
         ".v3-train{background:#1e3a8a;color:#dbeafe}.v3-bus{background:#14532d;color:#dcfce7}.v3-tram{background:#581c87;color:#f3e8ff}.v3-trolley{background:#134e4a;color:#ccfbf1}" +
         ".v3-walk{border:1px dashed #64748b;color:#cbd5e1;background:transparent}" +
         ".v3-x{align-self:center;color:#6b7c90;font-weight:700}.v3-x.v3-bad{color:#ff6b6b;font-weight:900;font-size:15px}" +
-        "sup.v3-d{font-size:10.5px;font-weight:800;margin-left:1px;vertical-align:super;line-height:0}sup.v3-late{color:#ff8080}sup.v3-early{color:#7cc4ff}sup.v3-ok{color:#4ade80}" +
+        "sup.v3-d{font-size:10.5px;font-weight:800;margin-left:1px;vertical-align:super;line-height:0}sup.v3-late{color:#ff8080}sup.v3-early{color:#7cc4ff}sup.v3-ok{color:#4ade80}sup.v3-plan{color:#94a3b8;font-weight:600}.v3-s sup.v3-plan{color:#cbd5e1;opacity:.8}" +
         ".v3-s sup.v3-late{color:#ffb4b4}.v3-s sup.v3-ok{color:#86efac}.v3-s sup.v3-early{color:#bae6fd}" +
         ".v3-gone{opacity:.5;filter:grayscale(.8);cursor:default!important}.v3-gone .v3-cd b{font-size:16px;color:#cbd5e1}";
       document.head.appendChild(s);
     }
     // indeks przy godzinie: d = opóźnienie w min (null = brak danych na żywo → bez indeksu); znak niesie stan, nie tylko kolor
     function v3Sup(d) {
-      if (d == null || !isFinite(d)) return "";
+      // brak danych na żywo → szary dopisek „rozkł.” (prośba 30.11: sama godzina bez znaku była niejasna)
+      if (d == null || !isFinite(d)) return '<sup class="v3-d v3-plan" title="' + esc(T("gzm.v3PlanT", null, "wg rozkładu — brak jeszcze danych na żywo")) + '">' + esc(T("gzm.v3Plan", null, "rozkł.")) + "</sup>";
       if (d > 0) return '<sup class="v3-d v3-late" title="' + esc(T("gzm.v3Late", { n: d }, "opóźnienie {n} min").replace("{n}", d)) + '">+' + d + "</sup>";
       if (d < 0) return '<sup class="v3-d v3-early" title="' + esc(T("gzm.v3Early", { n: -d }, "przed czasem {n} min").replace("{n}", -d)) + '">−' + (-d) + "</sup>";
       return '<sup class="v3-d v3-ok" title="' + esc(T("gzm.v3OnTime", null, "punktualnie (na żywo)")) + '">OK</sup>';
