@@ -86,6 +86,30 @@ export async function onRequest(context) {
     }, 500);
   }
 
+  // 30.11 (TODO 32): dziennik licznika co godzinę. Worker push-tick-cron woła POST ?mode=record o :01 (z PUSH_TICK_SECRET):
+  // odczyt licznika → klucz KV plk:counter-log (ostatnie 96 odczytów, 24 zapisy na dobę). Akcja limity-plk raz na dobę
+  // pobiera GET ?mode=log i dopisuje wiersze do raporty/limity-plk.csv (zegar GitHuba co godzinę ruszał ok. 3 razy na dobę).
+  const mode0 = new URL(context.request.url).searchParams.get('mode');
+  if (mode0 === 'record') {
+    const env = context.env || {};
+    if (context.request.method !== 'POST' || !env.PUSH_TICK_SECRET || context.request.headers.get('Authorization') !== `Bearer ${env.PUSH_TICK_SECRET}`) return json({ ok: false, error: 'unauthorized' }, 401);
+    if (!env.USER_PROFILES) return json({ ok: false, error: 'brak KV' }, 500);
+    const c = await probe('/apikey/info', key);
+    const tot = c.body && c.body.data && c.body.data.totalRequests;
+    let log = [];
+    try { log = JSON.parse((await env.USER_PROFILES.get('plk:counter-log')) || '[]') || []; } catch (e) {}
+    log.push([new Date().toISOString().slice(0, 16) + 'Z', tot == null ? null : Number(tot)]);
+    log = log.slice(-96);
+    await env.USER_PROFILES.put('plk:counter-log', JSON.stringify(log));
+    return json({ ok: true, last: log[log.length - 1], n: log.length });
+  }
+  if (mode0 === 'log') {
+    const env = context.env || {};
+    let log = [];
+    try { log = JSON.parse((env.USER_PROFILES && await env.USER_PROFILES.get('plk:counter-log')) || '[]') || []; } catch (e) {}
+    return json({ ok: true, log });
+  }
+
   // pkt 78 (20.11): 60 s w pamięci podręcznej — inaczej każde wywołanie tej publicznej strony pytało PLK
   const cacheKey = new Request(new URL('/__cache/limit/' + (new URL(context.request.url).searchParams.get('mode') || 'full'), context.request.url).toString());
   try { const hit = await caches.default.match(cacheKey); if (hit) return new Response(hit.body, { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Cache': 'HIT' } }); } catch (e) {}

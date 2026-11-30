@@ -8,6 +8,7 @@
 //  • 24.11: akcje w repozytorium notatek (zaplanowane w GitHubie ruszały z kilkugodzinnym opóźnieniem albo wcale):
 //    archiwum komunikatów „utrudnienia” co 30 min 4:00–21:30, zbieranie tablic „skomunikowania” o 4:20,
 //    „raport-tygodniowy” w poniedziałki o 6:00. Co 30 min, nie 15 — limit 2000 min akcji/mies. w prywatnym repozytorium.
+//  • 30.11: licznik zapytań PLK co godzinę o :01 (/api/limit?mode=record → KV), o 23:50 akcja „limity-plk” przepisuje go do CSV.
 // Cała logika zostaje w funkcjach Pages / w Action; ten Worker tylko je wywołuje.
 
 const ORIGIN = "https://train-delay-monitor1.pages.dev";
@@ -72,6 +73,8 @@ export default {
     if ((w.hour === 7 && w.minute === 30) || (w.hour === 8 && w.minute === 30) || (w.hour === 10 && w.minute === 0) || (w.hour === 13 && w.minute === 0) || (w.hour === 17 && w.minute === 0)) jobs.push(checkGzm(env, event.scheduledTime));
     if (w.hour >= 4 && w.hour <= 21 && (w.minute === 7 || w.minute === 37)) jobs.push(dispatchNotes(env, "utrudnienia.yml"));
     if (w.hour === 4 && w.minute === 20) jobs.push(dispatchNotes(env, "skomunikowania.yml"));
+    if (w.minute === 1) jobs.push(call(env, "/api/limit?mode=record"));   // 30.11: licznik PLK co godzinę → KV (zegar GitHuba ruszał ok. 3 razy na dobę)
+    if (w.hour === 23 && w.minute === 50) jobs.push(dispatchNotes(env, "limity-plk.yml"));   // raz na dobę: dziennik licznika → raporty/limity-plk.csv
     if (w.weekday === "Mon" && w.hour === 6 && w.minute === 0) jobs.push(dispatchNotes(env, "raport-tygodniowy.yml"));
     ctx.waitUntil(Promise.allSettled(jobs));
   },

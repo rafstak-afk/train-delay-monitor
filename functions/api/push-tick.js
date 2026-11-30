@@ -629,10 +629,38 @@ function guardHot(c, now, nowMinutes) {
   const rel = nowMinutes + dayDiff(now.date, c.date) * 1440;
   return c.legs.slice(0, -1).some(l => { const t = GuardCore.hm(l.alight.time); return t != null && t >= rel - 10 && t <= rel + 60; });
 }
+// 30.11 (zgoda autora): hamulec — gdy w ostatniej godzinie poszło do PLK ponad PLK_HOUR_BRAKE zapytań (limit 2000/h),
+// przebiegi co minutę wstrzymane (zostaje pełny co 5 min). Licznik klucza PLK (/api/limit?mode=counter) nie zużywa limitu;
+// odczyt najwyżej co 5 min i tylko gdy są „gorące” połączenia; próbki z ostatniej godziny w pamięci brzegowej (bez zapisów KV).
+const PLK_HOUR_BRAKE = 1500;
+async function plkHourUsage(origin) {
+  const key = new Request(origin + "/__cache/plk-hour");
+  let samples = [];
+  try { const hit = await caches.default.match(key); if (hit) samples = (await hit.json()).s || []; } catch (e) {}
+  const t = Date.now();
+  samples = samples.filter(x => t - x[0] <= 75 * 60000);
+  const last = samples[samples.length - 1];
+  if (!last || t - last[0] >= 5 * 60000) {
+    const j = await fetchJson(origin, "/api/limit?mode=counter");
+    const tot = j && Number(j.totalRequests);
+    if (tot > 0) {
+      samples.push([t, tot]);
+      try { await caches.default.put(key, new Response(JSON.stringify({ s: samples }), { headers: { "Content-Type": "application/json", "Cache-Control": "max-age=5400" } })); } catch (e) {}
+    }
+  }
+  if (samples.length < 2) return null;
+  const a = samples[0], b = samples[samples.length - 1], min = (b[0] - a[0]) / 60000;
+  if (min < 4) return null;
+  return Math.round((b[1] - a[1]) * Math.max(1, 60 / min));   // zużycie w ostatniej godzinie (krótsza historia — przeliczone na godzinę)
+}
 async function guardMinute(env, origin, now, nowMinutes, fetchGuardTrain, summary) {
   let hot = [];
   try { hot = JSON.parse((await env.USER_PROFILES.get(GUARD_HOT_KEY)) || "[]") || []; } catch (e) {}
   summary.source = "guard-hot"; summary.hot = hot.length;
+  if (!hot.length) return summary;
+  const used = await plkHourUsage(origin).catch(() => null);
+  summary.plkHour = used;
+  if (used != null && used > PLK_HOUR_BRAKE) { summary.brake = true; return summary; }
   for (const token of hot) {
     let profile = null;
     try { profile = JSON.parse((await env.USER_PROFILES.get(token)) || "null"); } catch (e) {}
