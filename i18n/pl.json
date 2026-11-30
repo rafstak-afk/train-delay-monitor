@@ -1268,6 +1268,12 @@
     "rotLoading": "Sprawdzam, skąd przyjeżdża skład",
     "legNotStarted": "Jeszcze nie wyruszył (start: {s} {t})",
     "legOnTime": "Punktualnie wg PLK",
+    "liveOnTime": "punktualnie",
+    "liveArr": "dojechał",
+    "liveRun": "jedzie",
+    "liveLast": "ostatnio",
+    "liveNotYet": "jeszcze nie wyjechał",
+    "liveFc": "prognoza",
     "legNow": "W drodze — ostatnio: {s} {t}",
     "legDone": "Dojechał: {s} {t}",
     "legTracks": "Tor: odjazd {a}, przyjazd {b}"

@@ -1268,6 +1268,12 @@
     "rotLoading": "Prüfe, woher der Zug kommt",
     "legNotStarted": "Noch nicht abgefahren (Start: {s} {t})",
     "legOnTime": "Pünktlich laut PLK",
+    "liveOnTime": "pünktlich",
+    "liveArr": "angekommen",
+    "liveRun": "unterwegs",
+    "liveLast": "zuletzt",
+    "liveNotYet": "noch nicht abgefahren",
+    "liveFc": "Prognose",
     "legNow": "Unterwegs — zuletzt: {s} {t}",
     "legDone": "Angekommen: {s} {t}",
     "legTracks": "Gleis: Abfahrt {a}, Ankunft {b}"

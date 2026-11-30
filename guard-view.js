@@ -336,7 +336,7 @@
     }
     // TODO 139 (notatka 30.11 15:38 „brak statusu dla S8”): przy każdym pociągu widoczna linijka stanu — także gdy jedzie punktualnie
     // i nie ma przesiadki (ostatni pociąg). Tylko profil autora (showVersionBadge) do czasu wydania.
-    function liveOn() { try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }
+    function liveOn() { return true; }   // TODO 139: dla wszystkich od 30.11 (v7.97)
     function hhmm(v) { var m = String(v || '').match(/(\d\d:\d\d)/); return m ? m[1] : ''; }
     function liveLine(c, rr, l) {
       if (!liveOn()) return '';
