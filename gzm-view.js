@@ -2501,6 +2501,12 @@
       });
       return { rows: rows, ib: ib, ia: ia, route: route, tpos: tpos };
     }
+    // liczba stacji/przystanków przed Tobą: PL z odmianą, inne języki z tłumaczenia (gzm.v3pLeftT / v3pLeftG)
+    function v3Left(n, tr) {
+      var k = tr ? "gzm.v3pLeftT" : "gzm.v3pLeftG", lg = window.I18n && I18n.getLang ? I18n.getLang() : "pl";
+      if (lg !== "pl" && window.I18n) { var v = I18n.t(k, { n: n }); if (v !== k) return v; }
+      return n + " " + (tr ? v3Pl(n, "stacja", "stacje", "stacji") : v3Pl(n, "przystanek", "przystanki", "przystanków")) + " " + T("gzm.v3pBefore", null, "przed Tobą");
+    }
     function v3Pl(n, a, b, c) { var m10 = n % 10, m100 = n % 100; return n === 1 ? a : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) ? b : c; }
     function v3tAt(v) { var m = /(\d{1,2}):(\d{2})/.exec(String(v || "")); return m ? (m[1].length < 2 ? "0" : "") + m[1] + ":" + m[2] : ""; }
     // stan pojazdu pod nazwą linii/pociągu (uzgodnione 30.11): jedzie / stoi / nie wyjechał / dojechał / odwołany / brak danych
@@ -2606,7 +2612,7 @@
             if (side === "b" && hereIdx >= a && hereIdx <= b) {
               var left = ib - hereIdx;
               posTxt = " · " + (q.train ? "🚆 " + T("gzm.v3pFoldT", { s: data.rows[hereIdx].n }, "pociąg teraz: {s}").replace("{s}", data.rows[hereIdx].n) : q.icon + " " + T("gzm.v3pFoldG", { s: data.rows[hereIdx].n }, "pojazd teraz: {s}").replace("{s}", data.rows[hereIdx].n)) +
-                ", " + left + " " + (q.train ? v3Pl(left, "stacja", "stacje", "stacji") : v3Pl(left, "przystanek", "przystanki", "przystanków")) + " " + T("gzm.v3pBefore", null, "przed Tobą");
+                ", " + v3Left(left, q.train);
             }
             var txt = q.train ? (side === "b" ? T("gzm.tBefore", { n: n }, "▸ wcześniejsze stacje pociągu ({n})") : T("gzm.tAfter", { n: n }, "▸ dalsze stacje pociągu ({n})")) : (side === "b" ? T("gzm.tBeforeStop", { n: n }, "▸ wcześniejsze przystanki ({n})") : T("gzm.tAfterStop", { n: n }, "▸ dalsze przystanki ({n})"));
             return '<details class="v3t-fold" data-mk="' + esc(key) + '"' + (moreOpen[key] ? " open" : "") + '><summary><span class="v3t-ar"></span> ' + esc(String(txt).replace("{n}", n).replace(/^\s*[▸▾]\s*/, "")) + (posTxt ? '<b style="color:#ffd400">' + esc(posTxt) + "</b>" : "") + "</summary>" + part.join("") + "</details>";
