@@ -2434,14 +2434,14 @@
       s.textContent = ".v3t-st{position:sticky;top:58px;z-index:4;background:#0f1a27;border:1px solid #2b3b4f;border-radius:12px;padding:8px 12px;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.35)}" +
         ".v3t-st .v3t-cd{font-size:20px;font-weight:900;color:#fff}.v3t-st .v3t-cd small{display:block;font-size:12px;font-weight:400;color:#9fb0c2}.v3t-st .v3t-cd.now{color:#ffd400}.v3t-st .v3t-tt{text-align:right;font-size:14px;color:#cfe0f5;white-space:nowrap}.v3t-st .v3t-tt b{font-size:16px;color:#fff}" +
         ".v3t-b{border-radius:12px;padding:6px 10px;margin:6px 0}.v3t-walk,.v3t-x{background:#18212c}.v3t-ride{background:#22344a}.v3t-x.bad{background:rgba(255,77,77,.12);border:1px solid rgba(255,77,77,.45)}.v3t-x.tight{border:1px solid rgba(250,204,21,.35)}" +
-        ".v3t-r{display:grid;grid-template-columns:50px 16px minmax(0,1fr);gap:6px;align-items:start;padding:2px 0;line-height:1.3}.v3t-r .t{font-weight:800;font-size:15px;white-space:nowrap}.v3t-r .t.sm{font-weight:400;font-size:13px;color:#cbd5e1}" +
+        ".v3t-r{display:grid;grid-template-columns:68px 16px minmax(0,1fr);gap:6px;align-items:start;padding:2px 0;line-height:1.3}.v3t-r .t{font-weight:800;font-size:15px;white-space:nowrap}.v3t-r .t.sm{font-weight:400;font-size:13px;color:#cbd5e1}" +
         ".v3t-r .d{position:relative;align-self:stretch;min-height:20px}.v3t-r .d::before{content:'';position:absolute;left:6px;top:0;bottom:0;border-left:3px solid #60a5fa}.v3t-r .d::after{content:'';position:absolute;left:2px;top:5px;width:11px;height:11px;border-radius:50%;background:#0f1a27;border:2px solid #60a5fa}" +
         ".v3t-r .d.sm::after{left:4px;top:7px;width:7px;height:7px;border-width:0;background:#93c5fd}.v3t-r .d.first::before{top:8px}.v3t-r .d.last::before{bottom:auto;height:8px}" +
         ".v3t-ride.bus .d::before,.v3t-ride.bus .d::after{border-color:#4ade80}.v3t-ride.bus .d.sm::after{background:#86efac}.v3t-ride.tram .d::before,.v3t-ride.tram .d::after{border-color:#c084fc}.v3t-ride.tram .d.sm::after{background:#d8b4fe}" +
         ".v3t-ride.trolley .d::before,.v3t-ride.trolley .d::after{border-color:#2dd4bf}.v3t-ride.trolley .d.sm::after{background:#5eead4}" +
         ".v3t-walk .d::before{border-left:3px dotted #64748b}.v3t-walk .d::after{border-color:#64748b}.v3t-r .n{font-weight:700;font-size:15px;min-width:0;overflow-wrap:break-word}.v3t-r .n.sm{font-weight:400;font-size:13px;color:#cbd5e1}.v3t-r .n small{display:block;font-weight:400;font-size:12px;color:#9fb0c2}" +
         ".v3t-r.past{opacity:.5}.v3t-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;font-weight:800;font-size:15.5px;margin:2px 0 4px}.v3t-h .dir{font-weight:400;color:#9fb0c2;font-size:13.5px}.v3t-h .rt{font-weight:400;color:#9fb0c2;font-size:12.5px}" +
-        ".v3t-xl{font-weight:800;font-size:14.5px}.v3t-xl.ok{color:#4ade80}.v3t-xl.tight{color:#facc15}.v3t-xl.bad{color:#ff6b6b}.v3t-xs{font-size:12.5px;color:#9fb0c2;margin-top:2px}.v3t-load{font-size:12.5px;color:#9fb0c2;padding:2px 0 2px 72px}";
+        ".v3t-xl{font-weight:800;font-size:14.5px}.v3t-xl.ok{color:#4ade80}.v3t-xl.tight{color:#facc15}.v3t-xl.bad{color:#ff6b6b}.v3t-xs{font-size:12.5px;color:#9fb0c2;margin-top:2px}.v3t-load{font-size:12.5px;color:#9fb0c2;padding:2px 0 2px 90px}";
       document.head.appendChild(s);
     }
     // przystanki kursu GZM od wsiadania do wysiadki: [{t, n, past}] + opóźnienie na żywo (null = brak danych) — albo null (wczytywanie)
@@ -2529,6 +2529,7 @@
             var end = j === 0 || j === L - 1;
             var d = !inLive ? null : q.train ? r.dl : data.dl;
             if (q.train && d == null && r.past === false && j === 0) d = q.dDep;
+            if (!end && !d) d = null;   // stacje pośrednie: znak tylko przy opóźnieniu/przyspieszeniu (bez „OK” przy każdej)
             rows.push(v3tRow(r.t, v3Sup(d), end ? esc(r.n) : esc(r.n), end ? (q.train ? esc(r.plat || "") : "") : "", r.past ? "past" : "", (end ? "" : "sm") + (j === 0 ? " first" : "") + (j === L - 1 ? " last" : "")));
           });
         } else {
