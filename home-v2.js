@@ -24,7 +24,7 @@
     ".v2-c button{border:0;color:#fff;font:inherit;font-weight:700;cursor:pointer}" +
     ".v2-c .n{background:#0b57d0;padding:10px 14px;font-size:15px}.v2-c .n:hover{background:#084298}" +
     ".v2-c .x{background:#09449f;color:#cfe0ff;padding:10px;font-size:13px;border-left:1px solid rgba(255,255,255,.2)}.v2-c .x:hover{background:#073a87}" +
-    ".v2-more{border:1px dashed #4b6584;background:none;color:#9fb0c2;border-radius:10px;padding:9px 12px;font:inherit;font-size:14px;cursor:pointer}" +
+    ".v2-more,.v2-add{border:1px dashed #4b6584;background:none;color:#9fb0c2;border-radius:10px;padding:9px 12px;font:inherit;font-size:14px;cursor:pointer}" +
     // przyciski przy polu stacji: „Pokaż odjazdy” + mały „PLK ↗”
     "html.home-v2 .search-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px}html.home-v2 .search-actions .btn-api{order:1}html.home-v2 .search-actions .btn-official{order:2}html.home-v2 .search-actions #alertButton{order:3}html.home-v2 .search-actions #alertButton~*{order:4}" +
     // 27.11 (prośba): mniejsze „Pokaż odjazdy” i „Alarm”
@@ -86,12 +86,13 @@
     var m = (btn.getAttribute("onclick") || "").match(new RegExp(fn + "\\('((?:\\\\.|[^'])*)'\\)"));
     return m ? m[1].replace(/\\(.)/g, "$1") : (btn.textContent || "").replace(/[🔔⭐★]/g, "").trim();
   }
+  var hasSlot = false;   // 30.11: gość bez profilu i bez ulubionych — stara strona ma puste pola „+” (fav-slot-empty), to NIE są stacje
   function collect() {
-    var out = [], seen = {};
+    var out = [], seen = {}; hasSlot = false;
     var add = function (name, html) { var k = String(name).toLowerCase(); if (!name || seen[k]) return; seen[k] = 1; out.push({ name: name, html: html }); };
     // 27.11 (prośba): na wierzchu dwie OSTATNIO oglądane stacje — najpierw historia (od najnowszej), potem ulubione
     if (sugEl) sugEl.querySelectorAll("button").forEach(function (b) { add(nameOf(b, "chooseStation"), b.innerHTML); });
-    if (favEl) favEl.querySelectorAll("button").forEach(function (b) { add(nameOf(b, "openStation"), b.innerHTML); });
+    if (favEl) favEl.querySelectorAll("button").forEach(function (b) { if (b.classList.contains("fav-slot-empty")) { hasSlot = true; return; } add(nameOf(b, "openStation"), b.innerHTML); });
     return out;
   }
   function render() {
@@ -102,6 +103,7 @@
     row.innerHTML = shown.map(function (s, i) {
       return '<span class="v2-c"><button type="button" class="n" data-i="' + i + '">' + s.html + '</button><button type="button" class="x" data-x="' + i + '" title="' + esc(T("index.v2.plkTitle", null, "Wyświetlacz stacyjny PLK")) + '" aria-label="' + esc(T("index.v2.plkTitle", null, "Wyświetlacz stacyjny PLK")) + '">' + (phone ? "↗" : "PLK ↗") + '</button></span>';
     }).join("") + (!phone && list.length > MAX ? '<button type="button" class="v2-more">' + esc(open ? T("index.v2.less", null, "▴ mniej") : T("index.v2.more", { n: list.length - MAX }, "▾ więcej ({n})")) + "</button>" : "");
+    if (!list.length && hasSlot) row.innerHTML = '<button type="button" class="v2-add">' + esc("+ " + T("index.addFavoriteTitle", null, "Dodaj ulubioną stację")) + "</button>";
     row._list = shown;
   }
   function buildRow() {
@@ -112,6 +114,7 @@
     row.addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b) return;
       if (b.classList.contains("v2-more")) { open = !open; render(); return; }
+      if (b.classList.contains("v2-add")) { if (typeof focusFavoriteAdd === "function") focusFavoriteAdd(); return; }
       var s = row._list[+(b.getAttribute("data-i") || b.getAttribute("data-x"))]; if (!s) return;
       if (b.hasAttribute("data-x")) { if (typeof openStation === "function") openStation(s.name); }        // jak dotąd górny rząd: wyświetlacz PLK
       else if (typeof chooseStation === "function") chooseStation(s.name);                                   // jak dotąd dolny rząd: nasza tablica
