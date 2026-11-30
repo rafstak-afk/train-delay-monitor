@@ -1573,7 +1573,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
     var savedLine=e.createdAt?'<div class="saved-at">'+escapeHtml(T('planer.savedAt',{date:new Date(e.createdAt).toLocaleString(dateLocale())}))+'</div>':'';
     var acts='';
     if(past){
-      acts='<button type="button" class="btn-sm gzs-fresh" data-gzs="'+k+'">'+escapeHtml(freshLabel(freshWhen(g.leave||q.time)))+'</button>'+datePickHtml('data-gzsd',e._key)+
+      acts='<button type="button" class="btn-sm gzs-fresh" data-gzs="'+k+'">'+escapeHtml(freshLabel(freshWhen(q.time)))+'</button>'+datePickHtml('data-gzsd',e._key)+
         '<button type="button" class="btn-sm secondary gzs-remove" data-gzs="'+k+'">'+escapeHtml(T('planer.removeBtn'))+'</button>';
     }else{
       acts='<button type="button" class="btn-sm secondary gzs-remove" data-gzs="'+k+'">'+escapeHtml(T('planer.removeBtn'))+'</button>'+
@@ -1594,7 +1594,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
     e.stopPropagation();
     var en=gzmSavedFind(b.getAttribute('data-gzs'));if(!en)return;
     if(b.classList.contains('gzs-remove')){removeSavedResult(en._key);return}
-    if(b.classList.contains('gzs-fresh')){if(!gzmView)return;var q=en.query||{},past=isPastDate(q.date),w=past?freshWhen((en.gzm&&en.gzm.leave)||q.time):{date:q.date,time:q.time};showTab('gzm');gzmView.rerun({from:q.from,to:q.to,date:w.date,time:w.time});return}
+    if(b.classList.contains('gzs-fresh')){if(!gzmView)return;var q=en.query||{},past=isPastDate(q.date),w=past?freshWhen(q.time):{date:q.date,time:q.time};showTab('gzm');gzmView.rerun({from:q.from,to:q.to,date:w.date,time:w.time});return}
     if(b.classList.contains('gzs-plan')){if(en.rail){b.textContent=planAddedLabel(addItineraryToJournalPlan(en.rail,{from:en.query.from,to:en.query.to,date:en.query.date}));b.disabled=true}return}
     if(b.classList.contains('gzs-guard')&&en.conn&&window.GuardStore){
       b.disabled=true;
@@ -1607,7 +1607,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
     var di=e.target.closest('input[data-gzsd]');if(!di||!di.value||!gzmView)return;
     e.stopPropagation();
     var en=gzmSavedFind(di.getAttribute('data-gzsd'));if(!en)return;
-    showTab('gzm');gzmView.rerun({from:en.query.from,to:en.query.to,date:di.value,time:(en.gzm&&en.gzm.leave)||en.query.time});
+    showTab('gzm');gzmView.rerun({from:en.query.from,to:en.query.to,date:di.value,time:en.query.time});
   },true);
   $('savedList').addEventListener('click',function(e){
     var legRow=e.target.closest('.leg-row');

@@ -2015,7 +2015,7 @@
       var conn = null; try { conn = connOf(x); } catch (er) {}
       var f = root.querySelector("#gzCFrom"), t = root.querySelector("#gzCTo"), k = gSaveKey(x);
       window.dispatchEvent(new CustomEvent("gzmsave", { detail: { key: k,
-        query: { gzm: true, from: f ? f.value.trim() : "", to: t ? t.value.trim() : "", date: cState.date, time: C.fmt(ceLeave(x)) },
+        query: { gzm: true, from: f ? f.value.trim() : "", to: t ? t.value.trim() : "", date: cState.date, time: C.fmt(Math.max(0, ceLeave(x) - 5)) },   // 5 min wcześniej — sam zapisany kurs ma się zmieścić w wynikach
         gzm: gSnap(x), conn: conn, rail: x.it && x.it.legs && x.it.legs.length ? x.it : null } }));
       gSavedKeys[k] = 1; b.disabled = true; b.textContent = T("gzm.savedOk", null, "📌 Zapisane ✓");
     }, true);
