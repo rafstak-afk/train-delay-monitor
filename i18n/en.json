@@ -96,7 +96,11 @@
       "from": "from {d} {t}",
       "otherDt": "📅 another date / time",
       "hideDt": "▴ hide date and time",
-      "credit": "Claude Code & RafStaK"
+      "credit": "Claude Code & RafStaK",
+      "focusFavHint": "Type a station name, tap “Show departures”, then ☆ next to the board title to add it to favorites.",
+      "tutApi": "Tap “Show departures” to see departures with real delays, not just the timetable.",
+      "tutStations": "Your stations: the two most recently viewed on top, the rest under “more”. The name opens our board, “PLK ↗” the PLK display. Add your own with ☆ next to the board.",
+      "howtoFav0": "Type a station name and tap “Show departures” to see the departure board."
     },
     "trainWord": "train",
     "lastTrain": "🚆 Last viewed: {label} →",

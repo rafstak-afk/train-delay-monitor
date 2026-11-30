@@ -96,7 +96,11 @@
       "from": "od {d} {t}",
       "otherDt": "📅 jiné datum / čas",
       "hideDt": "▴ skrýt datum a čas",
-      "credit": "Claude Code a RafStaK"
+      "credit": "Claude Code a RafStaK",
+      "focusFavHint": "Zadejte název stanice, klepněte na „Zobrazit odjezdy“ a pak na ☆ vedle názvu tabule, abyste ji přidali do oblíbených.",
+      "tutApi": "Klepněte na „Zobrazit odjezdy“ a uvidíte odjezdy se skutečným zpožděním, ne jen jízdní řád.",
+      "tutStations": "Vaše stanice: nahoře dvě naposledy zobrazené, ostatní pod „více“. Název otevře naši tabuli, „PLK ↗“ displej PLK. Vlastní přidáte hvězdičkou ☆ u tabule.",
+      "howtoFav0": "Zadejte název stanice a klepněte na „Zobrazit odjezdy“ — uvidíte tabuli odjezdů."
     },
     "trainWord": "vlak",
     "lastTrain": "🚆 Naposledy zobrazený: {label} →",

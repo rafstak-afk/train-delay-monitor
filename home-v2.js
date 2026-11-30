@@ -65,7 +65,10 @@
     "index.apiPanelTitle": "index.v2.title", "index.apiPanelTitleWithStation": "index.v2.titleSt", "index.apiMetaHint": "index.v2.metaHint",
     // 27.11: reszta komunikatów bez „API”
     "index.apiMetaLoading": "index.v2.metaLoading", "index.apiMetaFetchFailed": "index.v2.fetchFailed",
-    "index.status.cancelledNoteFull": "index.v2.cancelFull", "index.status.cancelledNoteShort": "index.v2.cancelShort" };
+    "index.status.cancelledNoteFull": "index.v2.cancelFull", "index.status.cancelledNoteShort": "index.v2.cancelShort",
+    // 30.11 (przed udostępnieniem): podpowiedź „+ Dodaj ulubioną stację” i samouczek — nowe nazwy przycisków, nowy rząd stacji
+    "index.focusFavoriteHint": "index.v2.focusFavHint", "tutorial.index.s1.text": "index.v2.tutApi", "tutorial.index.s2.text": "index.v2.tutStations",
+    "tutorial.howto.ulubione.s0.text": "index.v2.howtoFav0" };
   function rekey() {
     Object.keys(KEYS).forEach(function (k) { document.querySelectorAll('[data-i18n="' + k + '"]').forEach(function (el) { el.setAttribute("data-i18n", KEYS[k]); }); });
     var t = document.getElementById("apiPanelTitle"); if (t && !t.getAttribute("data-i18n")) t.setAttribute("data-i18n", "index.v2.title");

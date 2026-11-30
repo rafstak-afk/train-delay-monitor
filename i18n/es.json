@@ -96,7 +96,11 @@
       "from": "desde {d} {t}",
       "otherDt": "📅 otra fecha / hora",
       "hideDt": "▴ ocultar fecha y hora",
-      "credit": "Claude Code y RafStaK"
+      "credit": "Claude Code y RafStaK",
+      "focusFavHint": "Escribe el nombre de una estación, toca «Mostrar salidas» y luego ☆ junto al título del panel para añadirla a favoritos.",
+      "tutApi": "Toca «Mostrar salidas» para ver las salidas con los retrasos reales, no solo el horario.",
+      "tutStations": "Tus estaciones: arriba las dos vistas más recientemente, el resto en «más». El nombre abre nuestro panel, «PLK ↗» la pantalla de PLK. Añade las tuyas con ☆ junto al panel.",
+      "howtoFav0": "Escribe el nombre de la estación y toca «Mostrar salidas»: verás el panel de salidas."
     },
     "trainWord": "tren",
     "lastTrain": "🚆 Último visto: {label} →",

@@ -96,7 +96,11 @@
       "from": "od {d} {t}",
       "otherDt": "📅 inna data / godzina",
       "hideDt": "▴ schowaj datę i godzinę",
-      "credit": "Claude Code i RafStaK"
+      "credit": "Claude Code i RafStaK",
+      "focusFavHint": "Wpisz nazwę stacji, stuknij „Pokaż odjazdy”, a potem ☆ obok tytułu tablicy, żeby dodać ją do ulubionych.",
+      "tutApi": "Stuknij „Pokaż odjazdy”, żeby zobaczyć odjazdy z realnymi opóźnieniami, nie tylko planem.",
+      "tutStations": "Twoje stacje: na wierzchu dwie ostatnio oglądane, reszta pod „więcej”. Nazwa otwiera naszą tablicę, „PLK ↗” wyświetlacz PLK. Dodaj własne gwiazdką ☆ przy tablicy.",
+      "howtoFav0": "Wpisz nazwę stacji i stuknij „Pokaż odjazdy” — zobaczysz tablicę odjazdów."
     },
     "trainWord": "pociąg",
     "lastTrain": "🚆 Ostatnio oglądany: {label} →",

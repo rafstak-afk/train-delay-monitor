@@ -96,7 +96,11 @@
       "from": "ab {d} {t}",
       "otherDt": "📅 anderes Datum / Uhrzeit",
       "hideDt": "▴ Datum und Uhrzeit ausblenden",
-      "credit": "Claude Code & RafStaK"
+      "credit": "Claude Code & RafStaK",
+      "focusFavHint": "Gib einen Bahnhofsnamen ein, tippe auf „Abfahrten zeigen“ und dann auf ☆ neben dem Tafeltitel, um ihn zu den Favoriten hinzuzufügen.",
+      "tutApi": "Tippe auf „Abfahrten zeigen“, um Abfahrten mit echten Verspätungen zu sehen, nicht nur den Fahrplan.",
+      "tutStations": "Deine Bahnhöfe: oben die zwei zuletzt angesehenen, der Rest unter „mehr“. Der Name öffnet unsere Tafel, „PLK ↗“ die PLK-Anzeige. Eigene fügst du mit ☆ an der Tafel hinzu.",
+      "howtoFav0": "Gib einen Bahnhof ein und tippe auf „Abfahrten zeigen“ — du siehst die Abfahrtstafel."
     },
     "trainWord": "Zug",
     "lastTrain": "🚆 Zuletzt angesehen: {label} →",
