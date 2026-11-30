@@ -1546,12 +1546,69 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
     var el=$('savedList');
     if(!list.length){el.innerHTML=(myGuardN&&!splitTabs)?'':'<div class="empty">'+escapeHtml(T(guardOn?'planer.myEmpty':'planer.savedEmpty'))+'</div>';return}
     el.innerHTML=list.slice().reverse().map(function(e){
+      if(e.gzm)return gzmSavedHtml(e);   // 30.11: zapisane z „Pociąg + GZM”
       return (savedOldTimetable(e)?'<div class="itin-old-tt" style="margin:10px 0 -4px;padding:8px 10px;border:1px solid #f59e0b;border-radius:10px;color:#fbbf24;font-size:13px">🗓️ '+escapeHtml(T('planer.oldTt'))+' <button type="button" class="btn-sm secondary itin-fresh" data-saved-key="'+escapeHtml(e._key)+'">'+escapeHtml(T('planer.oldTtSearch'))+'</button></div>':'')+
         itineraryHtml(e.snapshot,{savedKey:e._key,savedAt:e.createdAt});
     }).join('');
     var today=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Warsaw'});
-    list.slice().reverse().filter(function(e){return e.query&&e.query.date>=today}).slice(0,5).forEach(function(e){cxlCheck([e.snapshot],e.query.date,renderSavedPanel)});
+    list.slice().reverse().filter(function(e){return !e.gzm&&e.snapshot&&e.query&&e.query.date>=today}).slice(0,5).forEach(function(e){cxlCheck([e.snapshot],e.query.date,renderSavedPanel)});
   }
+  // ===== 30.11: zapisane z „🚆🚌 Pociąg + GZM” (gzm-view.js wysyła „gzmsave”) — ta sama lista, te same zasady co pociągi
+  window.PlanerSaved={has:function(k){return getSavedResults().some(function(x){return x._key===k})}};
+  window.addEventListener('gzmsave',function(ev){
+    var d=ev.detail||{};if(!d.key||!d.query||!d.gzm)return;
+    var list=getSavedResults(),entry={_key:d.key,createdAt:new Date().toISOString(),query:d.query,gzm:d.gzm,conn:d.conn||null,rail:d.rail||null};
+    var idx=-1;for(var i=0;i<list.length;i++){if(list[i]._key===d.key){idx=i;break}}
+    if(idx>=0)list[idx]=entry;else list.push(entry);
+    saveSavedResultsList(list);renderSavedPanel();bumpCount('savedCount');
+  });
+  function gzmSavedHtml(e){
+    var g=e.gzm||{},q=e.query||{},past=isPastDate(q.date),k=escapeHtml(e._key);
+    var tot=g.total>0?(Math.floor(g.total/60)?Math.floor(g.total/60)+' h ':'')+(g.total%60)+' min':'';
+    var rows=(g.steps||[]).map(function(st){
+      if(st.k==='walk')return '<div class="gzs-r" style="color:var(--muted);padding:2px 0">🚶 '+escapeHtml(st.min+' min')+(st.to?' → '+escapeHtml(st.to):'')+'</div>';
+      return '<div class="gzs-r" style="padding:3px 0"><b>'+escapeHtml(st.dep)+'</b> '+escapeHtml(st.icon||'')+' <b>'+escapeHtml(st.line||'')+'</b> '+escapeHtml(st.from||'')+' → <b>'+escapeHtml(st.arr)+'</b> '+escapeHtml(st.to||'')+'</div>';
+    }).join('');
+    var dateLine=q.date?'<div class="saved-date'+(past?' past':'')+'">'+escapeHtml(T(past?'planer.savedPast':'planer.savedFor',{date:shortDate(q.date)}))+'</div>':'';
+    var savedLine=e.createdAt?'<div class="saved-at">'+escapeHtml(T('planer.savedAt',{date:new Date(e.createdAt).toLocaleString(dateLocale())}))+'</div>':'';
+    var acts='';
+    if(past){
+      acts='<button type="button" class="btn-sm gzs-fresh" data-gzs="'+k+'">'+escapeHtml(freshLabel(freshWhen(g.leave||q.time)))+'</button>'+datePickHtml('data-gzsd',e._key)+
+        '<button type="button" class="btn-sm secondary gzs-remove" data-gzs="'+k+'">'+escapeHtml(T('planer.removeBtn'))+'</button>';
+    }else{
+      acts='<button type="button" class="btn-sm secondary gzs-remove" data-gzs="'+k+'">'+escapeHtml(T('planer.removeBtn'))+'</button>'+
+        (e.rail?'<button type="button" class="btn-sm secondary gzs-plan" data-gzs="'+k+'">'+escapeHtml(T('planer.addPlan'))+'</button>':'')+
+        (e.conn&&window.GuardStore&&GuardStore.enabled()?'<button type="button" class="btn-sm secondary gzs-guard" data-gzs="'+k+'">'+escapeHtml(T('planer.guard'))+'</button>':'')+
+        '<button type="button" class="btn-sm secondary gzs-fresh" data-gzs="'+k+'">🔄 '+escapeHtml((function(){var v=T('gzm.gzsShow');return v==='gzm.gzsShow'?'Pokaż na żywo':v})())+'</button>';
+    }
+    return '<div class="entry">'+
+      '<div class="itin-head"><span class="itin-time">'+escapeHtml(g.leave||'')+'</span><span class="itin-arrow">→</span><span class="itin-time">'+escapeHtml(g.arr||'')+'</span><span class="itin-dur">'+escapeHtml(tot)+'</span><span style="margin-left:auto;font-size:12.5px;color:var(--muted)">🚆🚌 GZM</span></div>'+
+      '<div style="font-size:13px;color:var(--muted);margin:2px 0 4px">'+escapeHtml((q.from||'')+(q.to?' → '+q.to:''))+'</div>'+
+      '<div class="itin-legs" style="font-size:14px">'+rows+'</div>'+
+      (g.why?'<div style="font-size:12.5px;color:var(--muted);margin-top:4px">'+escapeHtml(g.why)+'</div>':'')+
+      dateLine+savedLine+'<div class="itin-actions">'+acts+'</div></div>';
+  }
+  function gzmSavedFind(k){return getSavedResults().find(function(x){return x._key===k})}
+  $('savedList').addEventListener('click',function(e){
+    var b=e.target.closest('[data-gzs]');if(!b)return;
+    e.stopPropagation();
+    var en=gzmSavedFind(b.getAttribute('data-gzs'));if(!en)return;
+    if(b.classList.contains('gzs-remove')){removeSavedResult(en._key);return}
+    if(b.classList.contains('gzs-fresh')){if(!gzmView)return;var q=en.query||{},past=isPastDate(q.date),w=past?freshWhen((en.gzm&&en.gzm.leave)||q.time):{date:q.date,time:q.time};showTab('gzm');gzmView.rerun({from:q.from,to:q.to,date:w.date,time:w.time});return}
+    if(b.classList.contains('gzs-plan')){if(en.rail){b.textContent=planAddedLabel(addItineraryToJournalPlan(en.rail,{from:en.query.from,to:en.query.to,date:en.query.date}));b.disabled=true}return}
+    if(b.classList.contains('gzs-guard')&&en.conn&&window.GuardStore){
+      b.disabled=true;
+      var have=GuardStore.manual().some(function(c){return c.id===en.conn.id});
+      (have?Promise.resolve():GuardStore.add(en.conn)).then(function(){removeSavedResult(en._key);if(guardView){if(splitTabs)showTab('guard');guardView.start();guardView.focus(en.conn.id)}}).catch(function(){b.disabled=false});
+      return;
+    }
+  },true);
+  $('savedList').addEventListener('change',function(e){
+    var di=e.target.closest('input[data-gzsd]');if(!di||!di.value||!gzmView)return;
+    e.stopPropagation();
+    var en=gzmSavedFind(di.getAttribute('data-gzsd'));if(!en)return;
+    showTab('gzm');gzmView.rerun({from:en.query.from,to:en.query.to,date:di.value,time:(en.gzm&&en.gzm.leave)||en.query.time});
+  },true);
   $('savedList').addEventListener('click',function(e){
     var legRow=e.target.closest('.leg-row');
     if(legRow){

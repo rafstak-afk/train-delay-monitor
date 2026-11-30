@@ -1980,12 +1980,45 @@
     }
     function v2Btn(html) { return html.replace(/class="gz-btn sec"/g, 'class="btn-sm secondary"'); }
     function v2Foot(i, tKey, open, meta) {
-      return '<div class="c-foot"><span class="c-meta">' + (meta || "") + '</span><span class="c-actions">' +
+      return '<div class="c-foot"><span class="c-meta">' + (meta || "") + '</span><span class="c-actions">' + gSaveBtn() +
         (i != null ? '<button type="button" class="btn-sm secondary" data-guard="' + i + '">🛡️ ' + esc(T("gzm.v2Guard", null, "Pilnuj")) + "</button>" : "") +
         (i != null ? v2Btn(remBtnHtml(v2Cur[i], i)) : "") +
         '<button type="button" class="btn-sm secondary" data-tx="' + esc(tKey) + '">' + esc(open ? T("gzm.v2Hide", null, "▲ Zwiń trasę") : T("gzm.v2Route", null, "▼ Trasa")) + "</button></span></div>";
     }
-    var v2Cur = [];
+    var v2Cur = [], v2FootIdx = null;
+    // ===== 30.11 (prośba, NA RAZIE PROFIL AUTORA): „📌 Zapisz” także w Pociąg + GZM — do tej samej listy 📌 Zapisane co pociągi
+    // (planer/index.html słucha zdarzenia „gzmsave”; wpis: query {gzm:true…}, gzm = podsumowanie do wyświetlenia, conn = do „Pilnuj”, rail = pociągi do dzienniczka)
+    var gSavedKeys = {};
+    function gSaveBtn() {
+      if (!v3On() || v2FootIdx == null || !v2Cur[v2FootIdx]) return "";
+      var k = gSaveKey(v2Cur[v2FootIdx]), done = gSavedKeys[k] || (window.PlanerSaved && PlanerSaved.has(k));
+      return '<button type="button" class="btn-sm secondary" data-gsave="' + v2FootIdx + '"' + (done ? " disabled" : "") + ">" + esc(done ? T("gzm.savedOk", null, "📌 Zapisane ✓") : T("gzm.saveBtn", null, "📌 Zapisz")) + "</button>";
+    }
+    function gTrainName(l) { var t = (l && l.train) || {}, sm = /^S\d+/.exec(t.name || ""); return ((sm ? sm[0] : t.category || "") + " " + (t.number || "")).trim(); }
+    function gSaveKey(x) {
+      var st = ceSteps(x, cState);
+      return "gzm|" + cState.date + "|" + C.fmt(ceLeave(x)) + "|" + st.filter(function (q) { return q.k === "ride"; }).map(function (q) { return q.train ? gTrainName(q.leg) : q.line + "@" + C.fmt(q.depPlan); }).join(">");
+    }
+    function gSnap(x) {
+      var S = cState, leave = ceLeave(x);
+      return { leave: C.fmt(leave), arr: C.fmt(x.final), total: Math.round(x.final - leave), why: x.why || "",
+        steps: ceSteps(x, S).filter(function (q) { return q.k === "walk" || q.k === "ride"; }).map(function (q) {
+          if (q.k === "walk") return { k: "walk", min: q.min, to: String(q.to || "") };
+          return { k: "ride", train: !!q.train, icon: q.icon, line: q.train ? gTrainName(q.leg) || q.line : q.line, head: q.head || "", from: q.from, to: q.to,
+            dep: C.fmt(q.depPlan), arr: C.fmt(q.arrPlan != null ? q.arrPlan : q.arr - (q.live ? (q.delay || 0) : 0)) };
+        }) };
+    }
+    root.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-gsave]"); if (!b) return;
+      e.stopPropagation(); e.preventDefault();
+      var x = v2Cur[+b.getAttribute("data-gsave")]; if (!x || !cState) return;
+      var conn = null; try { conn = connOf(x); } catch (er) {}
+      var f = root.querySelector("#gzCFrom"), t = root.querySelector("#gzCTo"), k = gSaveKey(x);
+      window.dispatchEvent(new CustomEvent("gzmsave", { detail: { key: k,
+        query: { gzm: true, from: f ? f.value.trim() : "", to: t ? t.value.trim() : "", date: cState.date, time: C.fmt(ceLeave(x)) },
+        gzm: gSnap(x), conn: conn, rail: x.it && x.it.legs && x.it.legs.length ? x.it : null } }));
+      gSavedKeys[k] = 1; b.disabled = true; b.textContent = T("gzm.savedOk", null, "📌 Zapisane ✓");
+    }, true);
     // rozwinięte sekcje „Inne dojazdy…” — przetrwają odświeżanie wyników (co kilka sekund)
     var moreOpen = {};
     root.addEventListener("toggle", function (e) { var d = e.target; if (d && d.dataset && d.dataset.mk) { if (d.open) moreOpen[d.dataset.mk] = 1; else delete moreOpen[d.dataset.mk]; } }, true);
@@ -2806,7 +2839,9 @@
           v2Cur[i] = x;
           // TODO 76 (profil autora): lista jak w oficjalnych wyszukiwarkach — 3 linijki, szczegóły po stuknięciu
           { var dk = detKey(x); if (!detOpen[dk]) return cancelWrap(x, v3On() ? v3Card(x, S, dk) : ceOn() ? ceCompact(x, S, dk) : v2Compact(x, S, dk)); }
+          v2FootIdx = i;
           var full = x.net ? v2NetCard(x.net, guardOk ? i : null, x) : v2TrainCard(x, guardOk ? i : null, S);
+          v2FootIdx = null;
           return cancelWrap(x, '<div class="v2c-open" data-detk="' + esc(detKey(x)) + '"><button type="button" class="v2c-hide" data-det="' + esc(detKey(x)) + '">▴ ' + esc(T("gzm.v2cHide", null, "zwiń do listy")) + "</button>" + full + "</div>");
         }).join("") +
         ('<div style="display:flex;gap:8px;justify-content:space-between;margin:10px 2px">' +
