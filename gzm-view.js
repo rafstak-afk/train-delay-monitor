@@ -941,7 +941,7 @@
       function pick(n) { clearTimeout(timer); inp.value = n; picked = true; pickedVal = n; pickedAt = Date.now(); close(); }
       inp._ddPick = pick;   // wybór z zewnątrz (🏠/🏢/📍 pod polami) — też zwija listę
       // notatka 20.11: klawiatura Androida po stuknięciu w podpowiedź zatwierdza jeszcze wpisywany tekst (zdarzenie „input”) — to nie jest nowe wpisywanie
-      inp.addEventListener("input", function () { if (picked && (inp.value === pickedVal || Date.now() - pickedAt < 800)) { if (inp.value !== pickedVal) inp.value = pickedVal; return; } picked = false; nearBusy = false; clearTimeout(timer); timer = setTimeout(show, 150); });
+      inp.addEventListener("input", function () { if (nearBusy && document.activeElement !== inp) return; if (picked && (inp.value === pickedVal || Date.now() - pickedAt < 800)) { if (inp.value !== pickedVal) inp.value = pickedVal; return; } picked = false; nearBusy = false; clearTimeout(timer); timer = setTimeout(show, 150); });
       // notatka 25.11 (14:10, „nie zwija się lista w polu dokąd”): zwijamy też po stuknięciu poza listą i po schowaniu klawiatury
       // (Android: wstecz / „Gotowe” chowa klawiaturę, ale pole zostaje aktywne, więc „blur” nie przychodzi)
       document.addEventListener("pointerdown", function (e) { if (dd.classList.contains("open") && !w.contains(e.target)) { nearBusy = false; close(); } }, true);
@@ -965,6 +965,7 @@
         // 📍 Najbliższe stacje — lista w tym samym okienku; po wyborze „Skąd” przejście do pustego „Dokąd”
         if (e.target.closest("[data-near-open]")) {
           e.stopPropagation(); nearBusy = true;
+          try { inp.blur(); } catch (er) {}   // 30.11 (prośba): po „Najbliższe stacje” chowamy klawiaturę
           var otherInp = root.querySelector(inp.id === "gzCFrom" ? "#gzCTo" : "#gzCFrom");
           NearestStations.openIn(dd, function (s) {
             nearBusy = false; pick(s.name);

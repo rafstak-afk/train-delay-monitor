@@ -624,6 +624,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
   ['from','to'].forEach(function(side){
     var clearBtn=document.querySelector('.field-clear[data-side="'+side+'"]');
     $(side+'Input').addEventListener('input',function(){
+      if(this._nearOpen&&document.activeElement!==this)return;   // 30.11: klawiatura schowana po „Najbliższe stacje” — nie podmieniaj listy
       selected[side]={id:'',name:''};
       updateClearVisibility(clearBtn,this);
       var q=this.value.trim();
@@ -645,7 +646,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
     });
     $(side+'Dropdown').addEventListener('click',function(e){
       // 📍 Najbliższe stacje — lista w tym samym okienku; po wyborze „Skąd” przejście do pustego „Dokąd”
-      if(e.target.closest('[data-near-open]')){e.stopPropagation();var dd=this,otherSide=side==='from'?'to':'from';NearestStations.openIn(dd,function(s){selected[side]={id:s.id||'',name:s.name};$(side+'Input').value=s.name;updateClearVisibility(clearBtn,$(side+'Input'));hideDropdown(side);if(side==='from'&&!$('toInput').value.trim())$('toInput').focus()},null,(selected[otherSide]&&selected[otherSide].name)||$(otherSide+'Input').value);return}
+      if(e.target.closest('[data-near-open]')){e.stopPropagation();$(side+'Input')._nearOpen=true;try{$(side+'Input').blur()}catch(er){}var dd=this,otherSide=side==='from'?'to':'from';NearestStations.openIn(dd,function(s){$(side+'Input')._nearOpen=false;selected[side]={id:s.id||'',name:s.name};$(side+'Input').value=s.name;updateClearVisibility(clearBtn,$(side+'Input'));hideDropdown(side);if(side==='from'&&!$('toInput').value.trim())$('toInput').focus()},null,(selected[otherSide]&&selected[otherSide].name)||$(otherSide+'Input').value);return}
       var btn=e.target.closest('.station-dd-item');
       if(!btn)return;
       selected[side]={id:btn.dataset.id,name:btn.dataset.name};
