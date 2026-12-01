@@ -2500,7 +2500,8 @@
       var k = leg.scheduleId + "|" + leg.orderId + "|" + date, c = fTrainCache[k];
       if (!c) { fTrainStops(leg, date); return null; }
       if (c.p) return null;
-      if (c.err) return { err: k };
+      // notatka 1.12 269hfh: po nieudanym pobraniu oś czasu też ponawia sama po 30 s (wcześniej tylko przyciskiem)
+      if (c.err) { if (Date.now() - c.at > 30000) { delete fTrainCache[k]; fTrainStops(leg, date); return null; } return { err: k }; }
       var isToday = date === warsawNow().date;
       if (isToday && c.d && !c.re && Date.now() - (c.at || 0) > 60000) {
         c.re = true;
@@ -2525,7 +2526,7 @@
         var pl = x.platform && x.platform !== "-" ? x.platform : "", tk = x.track && x.track !== "-" ? x.track : "";
         return { t: C.hm(pt), n: x.stationName, dl: dl, past: x.status === "confirmed", plat: pl ? (tk ? T("gzm.c99PlatTr", { p: pl, t: tk }, "peron {p}, tor {t}").replace("{p}", pl).replace("{t}", tk) : T("gzm.c99Plat", { p: pl }, "peron {p}").replace("{p}", pl)) : "" };
       });
-      return { rows: rows, ib: ib, ia: ia, route: route, tpos: tpos };
+      return { rows: rows, ib: ib, ia: ia, route: route, tpos: tpos, ms: c.ms || 0 };
     }
     // liczba stacji/przystanków przed Tobą: PL z odmianą, inne języki z tłumaczenia (gzm.v3pLeftT / v3pLeftG)
     function v3Left(n, tr) {
@@ -2538,7 +2539,9 @@
     // stan pojazdu pod nazwą linii/pociągu (uzgodnione 30.11): jedzie / stoi / nie wyjechał / dojechał / odwołany / brak danych
     function v3PosLine(q, data) {
       if (!data || !data.rows) return "";
-      var L = function (txt, cls) { return '<div class="v3t-pos' + (cls ? " " + cls : "") + '">' + txt + "</div>"; };
+      // notatka 1.12 269hfh: gdy dane pociągu wczytywały się dłużej niż 2 s — czas wczytania przy stanie (do diagnozy)
+      var slow = q.train && data.ms > 2000 ? ' <span style="color:#94a3b8;font-size:11px">⏱ ' + (data.ms / 1000).toFixed(1).replace(".", ",") + " s</span>" : "";
+      var L = function (txt, cls) { return '<div class="v3t-pos' + (cls ? " " + cls : "") + '">' + txt + slow + "</div>"; };
       if (q.train) {
         var t = data.tpos; if (!t) return "";
         if (t.cx) return L("⚫ " + esc(t.cxLikely ? T("gzm.v3pCxLikely", null, "prawdopodobnie odwołany") : T("gzm.v3pCx", null, "odwołany (wg PLK)")), "bad");
@@ -2682,10 +2685,11 @@
       var k = leg.scheduleId + "|" + leg.orderId + "|" + date, c = fTrainCache[k];
       if (!c) {
         fTrainCache[k] = { p: true };
+        var t0 = Date.now();   // notatka 1.12 269hfh: czas wczytania (autor widzi go przy stanie pociągu, gdy > 2 s)
         fetch("/api/train-details?" + new URLSearchParams({ scheduleId: leg.scheduleId || "", orderId: leg.orderId || "", operatingDate: date || "", train: (leg.train && leg.train.number) || "", station: leg.board.stationName }).toString())
           .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
           // notatka 30.11 14:00 („trasy się nie rozwijają”): nieudane pobranie NIE zostaje w pamięci na stałe — ponowienie po 30 s albo przyciskiem
-          .then(function (d) { fTrainCache[k] = d && Array.isArray(d.route) && d.route.length ? { d: d, at: Date.now() } : { err: true, at: Date.now() }; rerender(); });
+          .then(function (d) { fTrainCache[k] = d && Array.isArray(d.route) && d.route.length ? { d: d, at: Date.now(), ms: Date.now() - t0 } : { err: true, at: Date.now(), ms: Date.now() - t0 }; rerender(); });
         c = fTrainCache[k];
       }
       if (c.p) return '<div class="gz-trip-pos" style="color:var(--muted)">' + esc(T("gzm.tLoading", null, "Wczytuję bieg kursu…")) + "</div>";
