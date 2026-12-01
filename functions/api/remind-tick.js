@@ -17,7 +17,7 @@ function warsawNow() {
   return { date: p.year + "-" + p.month + "-" + p.day, min: (+p.hour % 24) * 60 + (+p.minute) };
 }
 async function fetchJson(origin, path) {
-  try { const r = await fetch(origin + path, { headers: { Accept: "application/json" } }); return r.ok ? await r.json() : null; } catch (e) { return null; }
+  try { const r = await fetch(origin + path, { headers: { Accept: "application/json", "X-CZ-Src": "przypomnienia" } }); return r.ok ? await r.json() : null; } catch (e) { return null; }
 }
 async function sendPush(env, subscription, payload) {
   if (payload && typeof payload === "object") payload = Object.assign({}, payload, { sent: Date.now() });   // TODO 140

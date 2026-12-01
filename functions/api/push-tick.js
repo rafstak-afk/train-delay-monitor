@@ -103,9 +103,11 @@ function boardRowCancelled(d, stationName) {
   return !(m && normalizeStationText(m[1]) === normalizeStationText(stationName));
 }
 
+// TODO 144: etykieta w pomiarze zapytań PLK (functions/_middleware.js) — pełny przebieg co 5 min albo strażnik co minutę
+let CZ_SRC = "push-tick";
 async function fetchJson(origin, path) {
   try {
-    const res = await fetch(origin + path, { headers: { Accept: "application/json" }, cf: { cacheTtl: 0 } });
+    const res = await fetch(origin + path, { headers: { Accept: "application/json", "X-CZ-Src": CZ_SRC }, cf: { cacheTtl: 0 } });
     if (!res.ok) return null;
     return await res.json();
   } catch (e) {
@@ -969,6 +971,7 @@ export async function onRequestPost(context) {
   const now = warsawNow();
   const nowMinutes = minutesOf(now.time);
   const fetchGuardTrain = guardTrainFetcher(origin);
+  CZ_SRC = new URL(request.url).searchParams.get("guard") === "1" ? "pilnowane-co-minute" : "push-tick";
   if (new URL(request.url).searchParams.get("guard") === "1") return json({ ok: true, ...(await guardMinute(env, origin, now, nowMinutes, fetchGuardTrain, summary)) });
   const hotTokens = [];
 

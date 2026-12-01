@@ -103,6 +103,25 @@ export async function onRequest(context) {
     await env.USER_PROFILES.put('plk:counter-log', JSON.stringify(log));
     return json({ ok: true, last: log[log.length - 1], n: log.length });
   }
+  // TODO 144: zestawienie zapytań PLK wg funkcji z Analytics Engine (zbiór plk_calls, zapis w functions/_middleware.js).
+  // Wymaga zmiennych CF_ACCOUNT_ID i CF_AE_TOKEN (token API z uprawnieniem „Account Analytics: Read”). ?mode=feat&h=24
+  if (mode0 === 'feat') {
+    const env = context.env || {};
+    if (!env.CF_ACCOUNT_ID || !env.CF_AE_TOKEN) return json({ ok: false, error: 'brak CF_ACCOUNT_ID / CF_AE_TOKEN w ustawieniach Pages' }, 500);
+    const h = Math.max(1, Math.min(168, parseInt(new URL(context.request.url).searchParams.get('h') || '24', 10) || 24));
+    const q = async (sql) => {
+      const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/analytics_engine/sql`, { method: 'POST', headers: { Authorization: `Bearer ${env.CF_AE_TOKEN}` }, body: sql });
+      const t = await r.text();
+      try { return JSON.parse(t).data || []; } catch (e) { return { error: r.status + ' ' + t.slice(0, 200) }; }
+    };
+    const W = `WHERE timestamp > NOW() - INTERVAL '${h}' HOUR`;
+    const [byFeat, byEp, byHour] = await Promise.all([
+      q(`SELECT blob1 AS funkcja, SUM(_sample_interval) AS zapytan FROM plk_calls ${W} GROUP BY funkcja ORDER BY zapytan DESC`),
+      q(`SELECT blob1 AS funkcja, blob2 AS nasz_punkt, blob3 AS plk_punkt, SUM(_sample_interval) AS zapytan FROM plk_calls ${W} GROUP BY funkcja, nasz_punkt, plk_punkt ORDER BY zapytan DESC LIMIT 40`),
+      q(`SELECT toStartOfHour(timestamp) AS godzina, SUM(_sample_interval) AS zapytan FROM plk_calls ${W} GROUP BY godzina ORDER BY godzina`)
+    ]);
+    return json({ ok: true, godzin: h, wgFunkcji: byFeat, szczegoly: byEp, wgGodzin: byHour });
+  }
   if (mode0 === 'log') {
     const env = context.env || {};
     let log = [];
