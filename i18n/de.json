@@ -1680,7 +1680,8 @@
     "otherTime": "andere Tageszeit, prüfe, ob es derselbe Zug ist",
     "onlySat": "am Montag 14.12 nicht gefunden, fährt am Samstag",
     "onlySun": "am Montag 14.12 nicht gefunden, fährt am Sonntag",
-    "note": "„Unter dieser Nummer nicht gefunden“ heißt nicht, dass der Zug entfällt: Er kann eine neue Nummer haben, und PLK ergänzt den Fahrplan womöglich noch. Deine Liste bleibt, bis du sie änderst."
+    "note": "„Unter dieser Nummer nicht gefunden“ heißt nicht, dass der Zug entfällt: Er kann eine neue Nummer haben, und PLK ergänzt den Fahrplan womöglich noch. Deine Liste bleibt, bis du sie änderst.",
+    "sug": "Wahrscheinlich ersetzt durch: {train} um {time} → {dest}"
   },
   "wm": {
     "title": "Fußweg messen",

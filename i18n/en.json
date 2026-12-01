@@ -1680,7 +1680,8 @@
     "otherTime": "different time of day, check that it is the same train",
     "onlySat": "not found on Monday 14.12, runs on Saturday",
     "onlySun": "not found on Monday 14.12, runs on Sunday",
-    "note": "“Not found under this number” does not mean the train is gone: it may have a new number, and PLK may still be completing the timetable. Your list stays as it is until you change it."
+    "note": "“Not found under this number” does not mean the train is gone: it may have a new number, and PLK may still be completing the timetable. Your list stays as it is until you change it.",
+    "sug": "Probably replaced by: {train} at {time} → {dest}"
   },
   "wm": {
     "title": "Measure the walk",

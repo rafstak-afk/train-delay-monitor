@@ -1680,7 +1680,8 @@
     "otherTime": "jiná denní doba, ověř, zda jde o stejný vlak",
     "onlySat": "v pondělí 14.12 nenalezen, jede v sobotu",
     "onlySun": "v pondělí 14.12 nenalezen, jede v neděli",
-    "note": "„Pod tímto číslem nenalezen“ neznamená, že vlak nepojede: mohl dostat nové číslo a PLK může jízdní řád ještě doplňovat. Tvůj seznam zůstane, dokud ho nezměníš."
+    "note": "„Pod tímto číslem nenalezen“ neznamená, že vlak nepojede: mohl dostat nové číslo a PLK může jízdní řád ještě doplňovat. Tvůj seznam zůstane, dokud ho nezměníš.",
+    "sug": "Pravděpodobně ho nahrazuje: {train} v {time} → {dest}"
   },
   "wm": {
     "title": "Měření pěší cesty",

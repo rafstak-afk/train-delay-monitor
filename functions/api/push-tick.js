@@ -594,6 +594,16 @@ const TT_MISS = {
   es: ["🗓️ Tren fuera del nuevo horario", "Ya no aparece: {list}. Sus alertas se detuvieron: elige otro tren en «Mis trenes»."],
   uk: ["🗓️ Поїзда немає в новому розкладі", "Більше не знайдено: {list}. Сповіщення не працюють — обери новий поїзд у «Мої поїзди»."]
 };
+// 1.12: osobiste powiadomienie przed zmianą rozkładu (pełny przebieg co 5 min — jedno okno 18:00–18:04 dnia 8.12)
+const TT_ADV = {
+  pl: ["🗓️ Od 13.12 nowy rozkład — Twoje pociągi", "Znika: {miss} ({list}), zmienia godzinę: {moved}. Sprawdź „Moje pociągi” — są podpowiedzi zastępstw."],
+  en: ["🗓️ New timetable from 13 Dec — your trains", "Gone: {miss} ({list}), new time: {moved}. Check “My trains” for suggested replacements."],
+  de: ["🗓️ Ab 13.12 neuer Fahrplan — deine Züge", "Entfällt: {miss} ({list}), neue Zeit: {moved}. Prüfe „Meine Züge“ — mit Ersatzvorschlägen."],
+  cs: ["🗓️ Od 13.12 nový jízdní řád — tvoje vlaky", "Mizí: {miss} ({list}), mění čas: {moved}. Zkontroluj „Moje vlaky“ — jsou tam návrhy náhrad."],
+  es: ["🗓️ Nuevo horario desde el 13.12 — tus trenes", "Desaparecen: {miss} ({list}), cambian de hora: {moved}. Revisa «Mis trenes»: hay sugerencias."],
+  uk: ["🗓️ З 13.12 новий розклад — твої поїзди", "Зникає: {miss} ({list}), змінює час: {moved}. Перевір «Мої поїзди» — там є підказки заміни."]
+};
+function ttAdvanceDue(now, nowMinutes) { return now.date === "2026-12-08" && nowMinutes >= 1080 && nowMinutes < 1085; }
 function ttNoticeDue(now, nowMinutes) { return now.date === "2026-12-12" && nowMinutes >= 1080 && nowMinutes < 1085; }
 function ttNoticePayload(lang) { const m = TT_NOTICE[lang] || TT_NOTICE.pl; return { title: m[0], body: m[1], url: "/moje-pociagi/" }; }
 
@@ -1016,6 +1026,31 @@ export async function onRequestPost(context) {
         }
       }
       const trains = Array.isArray(profile.trains) ? profile.trains : [];
+      // 1.12 (prośba autora, NA RAZIE PROFIL AUTORA): osobiste powiadomienie z wyprzedzeniem — 8.12 o 18:00 policz, ile pociągów
+      // z „Moich pociągów” znika albo zmienia godzinę od 13.12 (smart-lookup na 14.12, gdy brak — 19.12 i 20.12).
+      if (ttAdvanceDue(now, nowMinutes) && trains.length && profile.showVersion === true && await isAuthor(env, token)) {
+        try {
+          const miss = [], moved = [];
+          for (const it of trains.slice(0, 30)) {
+            let found = null;
+            for (const d of ["2026-12-14", "2026-12-19", "2026-12-20"]) {
+              const j = await fetchJson(origin, "/api/v2/smart-lookup?" + new URLSearchParams({ train: it.trainNum, station: it.station, date: d }));
+              if (j && j.ok && j.orderId) { found = j; break; }
+            }
+            if (!found) { miss.push(it.trainNum); continue; }
+            const a = GuardCore.hm(it.planTime || ""), b = GuardCore.hm(String(found.stationTime || "").slice(0, 5));
+            if (a != null && b != null && a !== b) moved.push(it.trainNum);
+          }
+          if (miss.length || moved.length) {
+            const lang = typeof profile.language === "string" ? profile.language : "pl", m = TT_ADV[lang] || TT_ADV.pl;
+            const body = m[1].replace("{miss}", miss.length).replace("{moved}", moved.length).replace("{list}", miss.slice(0, 6).join(", ") || "—");
+            for (const sub of subs) {
+              try { const st = await sendPush(env, sub, { title: m[0], body, url: "/moje-pociagi/", tag: "tt-advance" }); if (st >= 200 && st < 300) summary.pushSent++; }
+              catch (e) { summary.errors.push(`${token} push (tt advance): ${e.message}`); }
+            }
+          }
+        } catch (e) { summary.errors.push(`${token} tt advance: ${e.message}`); }
+      }
       if (ttNoticeDue(now, nowMinutes) && profile.alarmEnabled && trains.length) {
         for (const sub of subs) {
           try { await sendPush(env, sub, ttNoticePayload(typeof profile.language === "string" ? profile.language : "pl")); summary.pushSent++; }

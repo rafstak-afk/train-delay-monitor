@@ -1680,7 +1680,8 @@
     "otherTime": "otra hora del día, comprueba si es el mismo tren",
     "onlySat": "no encontrado el lunes 14.12, circula el sábado",
     "onlySun": "no encontrado el lunes 14.12, circula el domingo",
-    "note": "«No encontrado con este número» no significa que el tren desaparezca: puede tener un número nuevo y PLK puede seguir completando el horario. Tu lista no cambia hasta que la cambies tú."
+    "note": "«No encontrado con este número» no significa que el tren desaparezca: puede tener un número nuevo y PLK puede seguir completando el horario. Tu lista no cambia hasta que la cambies tú.",
+    "sug": "Probablemente lo sustituye: {train} a las {time} → {dest}"
   },
   "wm": {
     "title": "Medir el trayecto a pie",

@@ -1680,7 +1680,8 @@
     "otherTime": "inna pora dnia, sprawdź, czy to ten sam pociąg",
     "onlySat": "w poniedziałek 14.12 nie znalazłem, jeździ w sobotę",
     "onlySun": "w poniedziałek 14.12 nie znalazłem, jeździ w niedzielę",
-    "note": "„Nie ma pod tym numerem” nie znaczy, że pociągu nie będzie: mógł dostać nowy numer, a PLK może jeszcze uzupełniać rozkład. Twoja lista się nie zmienia, dopóki sam jej nie zmienisz."
+    "note": "„Nie ma pod tym numerem” nie znaczy, że pociągu nie będzie: mógł dostać nowy numer, a PLK może jeszcze uzupełniać rozkład. Twoja lista się nie zmienia, dopóki sam jej nie zmienisz.",
+    "sug": "Prawdopodobnie zastępuje go: {train} o {time} → {dest}"
   },
   "wm": {
     "title": "Pomiar dojścia pieszo",

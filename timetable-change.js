@@ -57,6 +57,40 @@
     }
     return { st: failed ? "unknown" : "missing" };
   }
+  // ===== 1.12 (prośba autora, NA RAZIE PROFIL AUTORA): podpowiedź zastępstwa dla pociągu, którego nie ma w nowym rozkładzie.
+  // Stary kurs z tablicy stacji przed zmianą (11.12, gdy brak — 12.12 i 6.12): cel, pierwsza stacja „przez”, linia (S1…).
+  // Nowe odjazdy z tej stacji 14.12 (19/20.12 dla weekendowych) ±40 min; punkty: ten sam cel +3, ten sam kierunek (pierwsza
+  // stacja „przez”) +3, ta sama linia +2, ta sama kategoria +1, minus różnica czasu / 10. Pokazujemy najlepszy (≥ 4 pkt).
+  function sugOn() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  var OLD_DAYS = ["2026-12-11", "2026-12-12", "2026-12-06"];
+  function numOf(d) { return String(d.train || d.trainNumber || d.number || "").split("/")[0].replace(/\D/g, ""); }
+  function lineOf(d) { var m = /\bS\d+\b/.exec(String(d.name || "")); return m ? m[0] : ""; }
+  function via1(d) { return String(d.via || "").split(",")[0].trim().toLowerCase(); }
+  async function deps(station, date, time) {
+    var q = new URLSearchParams({ station: station, date: date, time: time, limit: "15" });
+    try { var j = await (await fetch("/api/departures?" + q.toString())).json(); return (j && j.departures) || []; } catch (e) { return []; }
+  }
+  async function suggest(x) {
+    var t0 = hm(x.t.planTime); if (t0 == null) return null;
+    var old = null;
+    for (var i = 0; i < OLD_DAYS.length && !old; i++) { await sleep(GAP_MS); old = (await deps(x.t.station, OLD_DAYS[i], pad(t0 - 5))).find(function (d) { return numOf(d) === String(x.t.trainNum).replace(/\D/g, ""); }) || null; }
+    if (!old) return { none: true };
+    var best = null;
+    for (var k = 0; k < PROBES.length && !best; k++) {
+      await sleep(GAP_MS);
+      (await deps(x.t.station, PROBES[k], pad(t0 - 40))).forEach(function (d) {
+        var tm = hm(d.plannedTime || d.time); if (tm == null || Math.abs(tm - t0) > 40) return;
+        var sc = (d.destination === old.destination ? 3 : 0) + (via1(d) && via1(d) === via1(old) ? 3 : 0) + (lineOf(d) && lineOf(d) === lineOf(old) ? 2 : 0) + (d.category === old.category ? 1 : 0) - Math.abs(tm - t0) / 10;
+        if (sc >= 4 && (!best || sc > best.sc)) best = { sc: sc, num: numOf(d), time: hhmm(tm), label: [d.category, numOf(d), d.name].filter(Boolean).join(" "), dest: d.destination || "", d: tm - t0 };
+      });
+    }
+    return best || { none: true };
+  }
+  function sugHtml(x, i) {
+    var g = x.sg; if (!g || g.none) return "";
+    return '<div style="margin-top:4px">💡 ' + esc(t("sug", { train: g.label, time: fmt(hm(g.time)), dest: g.dest })) + (g.d ? " (" + (g.d > 0 ? "+" : "−") + Math.abs(g.d) + " min)" : "") + " " +
+      btn('data-ttswap="' + i + "|" + esc(g.num) + "|" + esc(g.time) + '"', t(afterChange() ? "swapNow" : "swapLater")) + "</div>";
+  }
   var ROW = '<div style="margin:8px 0">';
   function btn(attrs, label) { return '<button type="button" class="btn-small" ' + attrs + ' style="margin:4px 6px 0 0">' + esc(label) + "</button>"; }
   function pendingHtml(x) {
@@ -67,7 +101,7 @@
   function rowHtml(x, i) {
     var name = esc(x.t.trainNum) + " · " + esc(x.t.station), old = hm(x.t.planTime), now = hm(x.r.time), pend = pendingHtml(x);
     if (x.r.st === "missing") return ROW + "<b>❌ " + name + (old != null ? " " + fmt(old) : "") + "</b> — " + esc(t("missing")) +
-      (pend || "<br>" + btn('data-ttnear="' + i + '"', t("nearBtn"))) + '<div data-ttout="' + i + '"></div></div>';
+      (pend || sugHtml(x, i) + "<br>" + btn('data-ttnear="' + i + '"', t("nearBtn"))) + '<div data-ttout="' + i + '"></div></div>';
     if (x.r.st === "unknown") return ROW + "❔ " + name + " — " + esc(t("unknown")) + "</div>";
     var note = x.r.date !== PROBES[0] ? " (" + esc(t(x.r.date === PROBES[1] ? "onlySat" : "onlySun")) + ")" : "";
     if (old == null || now == null) return ROW + "🕐 " + name + (now != null ? " " + fmt(now) : "") + note + "</div>";
@@ -127,12 +161,20 @@
     var box = document.createElement("div"); box.id = "ttChange"; main.parentNode.insertBefore(box, main);
     var msg = applied ? t("applied", { n: applied }) : "";
     var sig = list.map(function (x) { return x.trainNum + "|" + x.station + "|" + x.planTime; }).join(";"), cached = readJson(CACHE_KEY, null);
-    if (cached && cached.ts && Date.now() - cached.ts < KEEP_MS && cached.sig === sig) { render(box, cached.rows, msg); return; }
+    async function addSug(rows, save) {
+      if (!sugOn()) return;
+      var todo = rows.filter(function (x) { return x.r.st === "missing" && !x.sg; }); if (!todo.length) return;
+      for (var k = 0; k < todo.length; k++) todo[k].sg = await suggest(todo[k]);
+      render(box, rows, msg); if (save) writeJson(CACHE_KEY, { ts: save, sig: sig, rows: rows });
+    }
+    if (cached && cached.ts && Date.now() - cached.ts < KEEP_MS && cached.sig === sig) { render(box, cached.rows, msg); addSug(cached.rows, cached.ts); return; }
     box.innerHTML = '<div class="panel" style="margin:10px 0;padding:12px;font-size:14px">🗓️ ' + esc(t("checking")) + "</div>";
     var rows = [];
     for (var i = 0; i < list.length; i++) rows.push({ t: { trainNum: list[i].trainNum, station: list[i].station, planTime: list[i].planTime }, r: await probe(list[i]) });
     render(box, rows, msg);
-    if (!rows.some(function (x) { return x.r.st === "unknown"; })) writeJson(CACHE_KEY, { ts: Date.now(), sig: sig, rows: rows });
+    var ok = !rows.some(function (x) { return x.r.st === "unknown"; }), ts = Date.now();
+    if (ok) writeJson(CACHE_KEY, { ts: ts, sig: sig, rows: rows });
+    addSug(rows, ok ? ts : 0);
   }
   window.addEventListener("load", function () { setTimeout(run, START_MS); });
 })();
