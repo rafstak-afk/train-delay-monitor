@@ -412,6 +412,7 @@ function plainText(x, t) {
 }
 
 async function sendPush(env, subscription, payload) {
+  if (payload && typeof payload === "object") payload = Object.assign({}, payload, { sent: Date.now() });   // TODO 140: czas wysłania — telefon oznaczy spóźnione
   const { endpoint, headers, body } = await buildPushHTTPRequest({
     privateJWK: env.VAPID_PRIVATE_KEY,
     subscription,

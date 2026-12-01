@@ -20,6 +20,7 @@ async function fetchJson(origin, path) {
   try { const r = await fetch(origin + path, { headers: { Accept: "application/json" } }); return r.ok ? await r.json() : null; } catch (e) { return null; }
 }
 async function sendPush(env, subscription, payload) {
+  if (payload && typeof payload === "object") payload = Object.assign({}, payload, { sent: Date.now() });   // TODO 140
   const { endpoint, headers, body } = await buildPushHTTPRequest({ privateJWK: env.VAPID_PRIVATE_KEY, subscription, message: { payload, adminContact: ADMIN_CONTACT, options: { ttl: 900 } } });
   const res = await fetch(endpoint, { method: "POST", headers, body });
   return res.status;

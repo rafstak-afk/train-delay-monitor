@@ -61,7 +61,15 @@ self.addEventListener("push", event => {
     uk: ["Тривога про поїзди", "Перевірте поточний стан у Моїх поїздах."]
   }[String((self.navigator && self.navigator.language) || "pl").slice(0, 2)] || ["Alarm pociągów", "Sprawdź aktualny status na Moich pociągach."];
   const title = data.title || fb[0];
-  const body = data.body || fb[1];
+  let body = data.body || fb[1];
+  // TODO 140 (1.12): powiadomienie dostarczone ponad 15 min po wysłaniu (np. telefon uśpił Chrome) — dopisek z czasem wysłania, bez wibracji
+  const late = typeof data.sent === "number" && Date.now() - data.sent > 15 * 60000;
+  if (late) {
+    const lg = String((self.navigator && self.navigator.language) || "pl").slice(0, 2), d = new Date(data.sent);
+    const at = d.toLocaleDateString("pl-PL", { timeZone: "Europe/Warsaw", day: "numeric", month: "numeric" }) + " " + d.toLocaleTimeString("pl-PL", { timeZone: "Europe/Warsaw", hour: "2-digit", minute: "2-digit" });
+    const lt = { pl: "⌛ Spóźnione — wysłane {t}", en: "⌛ Delayed — sent {t}", de: "⌛ Verspätet — gesendet {t}", cs: "⌛ Opožděné — odesláno {t}", es: "⌛ Con retraso — enviado {t}", uk: "⌛ Із запізненням — надіслано {t}" }[lg] || "⌛ Spóźnione — wysłane {t}";
+    body = lt.replace("{t}", at) + "\n" + body;
+  }
   const url = data.url || "/moje-pociagi/";
   event.waitUntil(
     // Wibracja w rytmie "ta-dam ta-dam" (stukot kół) — dźwięku powiadomienia
@@ -69,11 +77,13 @@ self.addEventListener("push", event => {
     // tag: nowe powiadomienie tego samego rodzaju ZASTĘPUJE poprzednie (renotify = znowu dzwoni),
     // zamiast układać się w paczkę — w zgrupowaną paczkę Androida nie zawsze da się „wejść”.
     // Przypomnienie o wyjściu: jak budzik — dłuższa wibracja, nie znika samo (requireInteraction; Android i tak je trzyma na liście).
-    self.registration.showNotification(title, data.kind === "remind"
+    self.registration.showNotification(title, late
+      ? { body, silent: true, data: { url }, tag: data.tag || data.kind || "alarm", renotify: false }
+      : data.kind === "remind"
       ? { body, vibrate: [500, 200, 500, 200, 500, 600, 900], requireInteraction: true, data: { url }, tag: data.tag || "remind", renotify: true }
       : { body, vibrate: [120,80,120,400,120,80,120], data: { url }, tag: data.tag || data.kind || "alarm", renotify: true })
       // Strażnik i przypomnienia: otwarta aplikacja zagra Rp1 (alarm-sound.js), przypomnienie pokaże też duży baner.
-      .then(() => (data.kind === "guard" || data.kind === "remind") ? self.clients.matchAll({ type: "window", includeUncontrolled: true }) : [])
+      .then(() => !late && (data.kind === "guard" || data.kind === "remind") ? self.clients.matchAll({ type: "window", includeUncontrolled: true }) : [])
       .then(list => { (list || []).forEach(c => { try { c.postMessage(data.kind === "remind" ? { type: "remindBanner", title, body, url } : { type: "playAlarm" }); } catch (e) {} }); })
   );
 });
