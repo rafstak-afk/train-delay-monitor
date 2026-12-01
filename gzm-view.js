@@ -1809,12 +1809,15 @@
       save(RT_LS, !!on);
       if (profOn() && ProfileSync.push) ProfileSync.push({ gzmRealTimes: on ? true : null });
     }
-    function v3Time(plan, d) {
+    // axis = oś czasu (wąska kolumna): planowa przekreślona + wartość opóźnienia w małej linii NAD godziną rzeczywistą
+    function v3Time(plan, d, axis) {
       if (plan == null) return "";
       if (!realTimes() || d == null || !isFinite(d)) return C.fmt(plan) + v3Sup(d);
       var c = d < 0 ? "#7cc4ff" : d >= 10 ? "#ff8080" : d >= 3 ? "#fbbf24" : "#4ade80";
       var real = '<span class="v3-rt" style="color:' + c + '" title="' + esc(d > 0 ? T("gzm.v3Late", { n: d }, "opóźnienie {n} min").replace("{n}", d) : d < 0 ? T("gzm.v3Early", { n: -d }, "przed czasem {n} min").replace("{n}", -d) : T("gzm.v3OnTime", null, "punktualnie (na żywo)")) + '">' + C.fmt(plan + d) + "</span>";
-      return d ? '<s class="v3-pl">' + C.fmt(plan) + "</s> " + real : real;
+      if (!d) return real;
+      var dv = '<b class="v3-rd" style="color:' + c + ';font-size:.8em">' + (d > 0 ? "+" + d : "−" + (-d)) + "</b>";   // prośba 1.12: wartość opóźnienia też widoczna
+      return axis ? '<span class="v3-pl"><s>' + C.fmt(plan) + "</s> " + dv + "</span>" + real : '<s class="v3-pl">' + C.fmt(plan) + "</s> " + real + " " + dv;
     }
     function rtPrefsHtml() {
       if (!v3On()) return "";
@@ -2460,7 +2463,7 @@
       s.textContent = ".v3t-st{position:sticky;top:58px;z-index:4;background:#0f1a27;border:1px solid #2b3b4f;border-radius:12px;padding:8px 12px;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.35)}" +
         ".v3t-st .v3t-cd{font-size:20px;font-weight:900;color:#fff}.v3t-st .v3t-cd small{display:block;font-size:12px;font-weight:400;color:#9fb0c2}.v3t-st .v3t-cd.now{color:#ffd400}.v3t-st .v3t-tt{text-align:right;font-size:14px;color:#cfe0f5;white-space:nowrap}.v3t-st .v3t-tt b{font-size:16px;color:#fff}" +
         ".v3t-b{border-radius:12px;padding:6px 10px;margin:6px 0}.v3t-walk,.v3t-x{background:#18212c}.v3t-ride{background:#22344a}.v3t-x.bad{background:rgba(255,77,77,.12);border:1px solid rgba(255,77,77,.45)}.v3t-x.tight{border:1px solid rgba(250,204,21,.35)}" +
-        ".v3t-r{display:grid;grid-template-columns:68px 16px minmax(0,1fr);gap:6px;align-items:start;padding:2px 0;line-height:1.3}.v3t-r .t{font-weight:800;font-size:15px;white-space:nowrap}.v3t-r .t .v3-pl{display:block;font-size:11px;font-weight:400;color:#94a3b8;line-height:1.1}.v3t-r .t .v3-pl+.v3-rt{display:block}.v3t-r .t.sm{font-weight:400;font-size:13px;color:#cbd5e1}" +
+        ".v3t-r{display:grid;grid-template-columns:68px 16px minmax(0,1fr);gap:6px;align-items:start;padding:2px 0;line-height:1.3}.v3t-r .t{font-weight:800;font-size:15px;white-space:nowrap}.v3t-r .t .v3-pl{display:block;font-size:11px;font-weight:400;color:#94a3b8;line-height:1.1}.v3t-r .t .v3-pl+.v3-rt{display:block}.v3t-r .t .v3-pl .v3-rd{font-size:11px}.v3t-r .t.sm{font-weight:400;font-size:13px;color:#cbd5e1}" +
         ".v3t-r .d{position:relative;align-self:stretch;min-height:20px}.v3t-r .d::before{content:'';position:absolute;left:6px;top:0;bottom:0;border-left:3px solid #60a5fa}.v3t-r .d::after{content:'';position:absolute;left:2px;top:5px;width:11px;height:11px;border-radius:50%;background:#0f1a27;border:2px solid #60a5fa}" +
         ".v3t-r .d.sm::after{left:4px;top:7px;width:7px;height:7px;border-width:0;background:#93c5fd}.v3t-r .d.first::before{top:8px}.v3t-r .d.last::before{bottom:auto;height:8px}" +
         ".v3t-ride.bus .d::before,.v3t-ride.bus .d::after{border-color:#4ade80}.v3t-ride.bus .d.sm::after{background:#86efac}.v3t-ride.tram .d::before,.v3t-ride.tram .d::after{border-color:#c084fc}.v3t-ride.tram .d.sm::after{background:#d8b4fe}" +
@@ -2570,7 +2573,7 @@
       return L("❔ " + esc(T("gzm.v3pGzNoData", null, "brak danych na żywo — godziny wg rozkładu")), "old");
     }
     function v3tRow(t, sup, name, sub, cls, dcls) {
-      return '<div class="v3t-r' + (cls ? " " + cls : "") + '"><div class="t' + (dcls && dcls.indexOf("sm") >= 0 ? " sm" : "") + '">' + (t != null ? (sup && typeof sup === "object" ? v3Time(t, sup.d) : C.fmt(t) + (sup || "")) : "") + '</div><div class="d' + (dcls ? " " + dcls : "") + '"></div><div class="n' + (dcls && dcls.indexOf("sm") >= 0 ? " sm" : "") + '">' + name + (sub ? "<small>" + sub + "</small>" : "") + "</div></div>";
+      return '<div class="v3t-r' + (cls ? " " + cls : "") + '"><div class="t' + (dcls && dcls.indexOf("sm") >= 0 ? " sm" : "") + '">' + (t != null ? (sup && typeof sup === "object" ? v3Time(t, sup.d, true) : C.fmt(t) + (sup || "")) : "") + '</div><div class="d' + (dcls ? " " + dcls : "") + '"></div><div class="n' + (dcls && dcls.indexOf("sm") >= 0 ? " sm" : "") + '">' + name + (sub ? "<small>" + sub + "</small>" : "") + "</div></div>";
     }
     function v3Full(x, S) {
       v3Css(); v3tCss();

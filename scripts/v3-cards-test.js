@@ -59,6 +59,9 @@ t("tryb rzeczywisty: +12 czerwona", /color:#ff8080[^>]*>10:11</.test(ctx.v3Time(
 t("tryb rzeczywisty: 0 → sama godzina na zielono", /^<span class="v3-rt" style="color:#4ade80"[^>]*>09:59<\/span>$/.test(ctx.v3Time(599, 0)), ctx.v3Time(599, 0));
 t("tryb rzeczywisty: −2 → niebieska 09:57", /color:#7cc4ff[^>]*>09:57</.test(ctx.v3Time(599, -2)));
 t("tryb rzeczywisty: brak danych → sama planowa", ctx.v3Time(599, null) === "09:59");
+t("tryb rzeczywisty (karta): „09:59 10:02 +3” — wartość opóźnienia widoczna", strip(ctx.v3Time(599, 3)) === "09:59 10:02 +3", strip(ctx.v3Time(599, 3)));
+t("tryb rzeczywisty (karta): przed czasem „−2”", strip(ctx.v3Time(599, -2)) === "09:59 09:57 −2");
+t("tryb rzeczywisty (oś): planowa i +3 w linii nad godziną", /^<span class="v3-pl"><s>09:59<\/s> <b class="v3-rd"[^>]*>\+3<\/b><\/span><span class="v3-rt"[^>]*>10:02<\/span>$/.test(ctx.v3Time(599, 3, true)), ctx.v3Time(599, 3, true));
 ctx.RT = false;
 
 // ---------- indeksy przy godzinie ----------
