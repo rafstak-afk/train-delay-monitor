@@ -3240,7 +3240,7 @@
       // TODO 136 etap 5 (27.11): wszystkie pociągi 4 pierwszych propozycji (co najwyżej co 2 min) i ocena przesiadek jak w Pilnowanych
       var au = lvAuthor(), v3 = v3On(), jobs = [], nw = nowOn(cState.date);
       // TODO 138 (autor): wszystkie propozycje z pociągiem, które ruszają w ciągu 3 h (najwyżej 6), co 60 s (serwer trzyma ruch 60 s)
-      var xs = v3 ? cState.shown.filter(function (x) { return x.it && x.it.legs && x.start != null && x.start - nw <= V3_LIVE_MIN && x.start - nw > -30; }).slice(0, 6)
+      var xs = v3 ? cState.shown.filter(function (x) { return x.it && x.it.legs && x.start != null && x.start - nw <= V3_LIVE_MIN && (x.final != null ? x.final : x.start + 30) > nw - 10; }).slice(0, 6)   /* 1.12 (zrzut j41iup): podróż w trakcie też na żywo — do 10 min po przyjeździe, nie tylko 30 min po odjeździe */
         : cState.shown.filter(function (x) { return x.it && x.it.legs; }).slice(0, au ? 4 : 3);
       xs.forEach(function (x) {
         x.it.legs.forEach(function (l) {
