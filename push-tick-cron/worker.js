@@ -41,7 +41,7 @@ async function checkGzm(env, ts) {
   if (runs.some(r => r.conclusion === "success")) { console.log("gzm-data kontrola: dziś OK"); return; }
   if (runs.some(r => r.status !== "completed")) { console.log("gzm-data kontrola: aktualizacja w toku"); return; }
   console.log("gzm-data kontrola: dziś brak udanej aktualizacji (" + runs.map(r => r.conclusion).join(",") + ") — ponawiam");
-  await dispatchGzm(env, false);
+  await dispatchGzm(env, warsaw(ts).day === 1);   // 1.12: 1. dnia miesiąca ponowienie też z pełnym przeliczeniem dojść (o 2:00 portal ZTM nie odpowiadał)
 }
 
 async function dispatchGzm(env, fullWalk) {
