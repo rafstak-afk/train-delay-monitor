@@ -203,6 +203,7 @@ function buildStops(routeStations, opStations, stationNames) {
       plannedDeparture: plannedDepartureRaw ? shortTime(plannedDepartureRaw) : "",
       actualDeparture: (isConfirmed && plannedDepartureRaw) ? shortTime(actualDepartureRaw || plannedDepartureRaw) : "",
       departureDelay,
+      depReal: !!(isConfirmed && op?.actualDeparture),   // TODO 141: PLK podał rzeczywisty odjazd (nie szacunek)
       forecastArrival: fArr.time,
       forecastArrivalDelay: fArr.delay,
       forecastDeparture: fDep.time,
@@ -211,6 +212,43 @@ function buildStops(routeStations, opStations, stationNames) {
       track: station.departureTrack || station.arrivalTrack || "-"
     };
   });
+}
+
+// TODO 141 (1.12, zgoda autora; notatka a1imjw): postój „zjada” opóźnienie. PLK w API przenosi bieżące opóźnienie na odjazd
+// i dalsze stacje bez uwzględnienia dłuższego postoju (S8 40450: Bytom przyjazd +2, postój 5 min, odjazd punktualnie 5:44 —
+// u nas „(05:46) +2” aż do Katowic, Portal Pasażera pokazywał 0). Od ostatniej potwierdzonej stacji: odjazd ze stacji z postojem
+// = max(plan, przyjazd + 1 min); dalej opóźnienie nie większe niż tak policzone. Bierzemy MNIEJSZĄ z wartości (PLK, nasza) —
+// nigdy nie dokładamy opóźnienia, którego PLK nie podał, i nie tworzymy prognozy, gdy PLK jej nie ma.
+function absorbDwell(stops) {
+  let li = -1;
+  for (let i = stops.length - 1; i >= 0; i--) if (stops[i].status === "confirmed") { li = i; break; }
+  if (li < 0) return;
+  const mm = (t) => minutesFromTime(t);
+  const fmt = (m) => { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
+  const dwellOf = (s) => { const a = mm(s.plannedArrival), d = mm(s.plannedDeparture); return a == null || d == null ? 0 : ((d - a) + 1440) % 1440; };
+  const absorb = (arrD, s) => Math.max(0, arrD - Math.max(0, dwellOf(s) - 1));
+  const L = stops[li];
+  let D;
+  if (L.plannedDeparture && !L.depReal) {
+    const arrD = L.arrivalDelay ?? L.departureDelay ?? 0;
+    const dep = absorb(arrD, L);
+    if (typeof L.departureDelay === "number" && dep < L.departureDelay) {
+      L.departureDelay = dep; L.actualDeparture = fmt(mm(L.plannedDeparture) + dep); L.depAbsorbed = true;
+    }
+    D = typeof L.departureDelay === "number" ? L.departureDelay : dep;
+  } else D = L.departureDelay ?? L.arrivalDelay ?? 0;
+  for (let k = li + 1; k < stops.length; k++) {
+    const s = stops[k];
+    if (typeof s.forecastArrivalDelay === "number") {
+      if (s.forecastArrivalDelay > D && s.plannedArrival) { s.forecastArrivalDelay = D; s.forecastArrival = fmt(mm(s.plannedArrival) + D); s.absorbed = true; }
+      D = Math.min(D, s.forecastArrivalDelay);
+    }
+    const dd = s.plannedArrival ? absorb(D, s) : D;
+    if (typeof s.forecastDepartureDelay === "number") {
+      if (s.forecastDepartureDelay > dd && s.plannedDeparture) { s.forecastDepartureDelay = dd; s.forecastDeparture = fmt(mm(s.plannedDeparture) + dd); s.absorbed = true; }
+      D = Math.min(dd, s.forecastDepartureDelay);
+    } else D = dd;
+  }
 }
 
 function lastConfirmed(stops) {
@@ -388,6 +426,7 @@ export async function onRequestGet(context) {
     const opStations = Array.isArray(operation.stations) ? operation.stations : [];
 
     const stops = buildStops(routeStations, opStations, stationNames);
+    try { absorbDwell(stops); } catch (e) {}   // TODO 141
     // (2) tablica stacji: potwierdzenie albo prognoza tylko dla stacji, z której otwarto stronę
     let boardDelay = null;
     const stBoard = url.searchParams.get("station") || "";
