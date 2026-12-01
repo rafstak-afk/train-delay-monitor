@@ -1646,7 +1646,10 @@
     "v3pBefore": "vor dir",
     "v3pLeftT": "noch {n} Halte vor dir",
     "v3pLeftG": "noch {n} Haltestellen vor dir",
-    "v3tLoad": "Halte werden geladen…"
+    "v3tLoad": "Halte werden geladen…",
+    "rtLbl": "🕒 Zeiten in den Ergebnissen:",
+    "rtPlan": "Plan mit Abweichung (09:59⁺³)",
+    "rtReal": "mit Verspätung (10:02)"
   },
   "tt": {
     "swapLater": "Ab 13.12 ersetzen",

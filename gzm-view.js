@@ -819,6 +819,8 @@
           if (fH && fH.value.trim() && rH && rH.innerHTML.trim()) searchC();
         };
         mWrap.addEventListener("click", function (ev) {
+          var rtb = ev.target.closest("[data-rtmode]");
+          if (rtb) { setRealTimes(rtb.getAttribute("data-rtmode") === "1"); hideRedo(); return; }
           var pd = ev.target.closest("[data-pwdel]");
           if (pd) { setPlatWalk(pd.getAttribute("data-pwdel"), null); if (cState) { cState.cache = {}; cState.netRes = null; } hideRedo(); return; }
           if (ev.target.closest("[data-pwadd]")) {
@@ -1381,7 +1383,7 @@
       var m = modes(), L = { train: T("gzm.mTrain", null, "🚆 Pociąg"), bus: T("gzm.mBus", null, "🚌 Autobus"), tram: T("gzm.mTram", null, "🚋 Tramwaj"), trolley: T("gzm.mTrolley", null, "🚎 Trolejbus") };
       return '<span class="gz-modes-l">' + esc(T("gzm.modesLbl", null, "Środki transportu:")) + "</span>" + ["train", "bus", "tram", "trolley"].map(function (k) {
         return '<label class="gz-mode"><input type="checkbox" data-mode="' + k + '"' + (m[k] ? " checked" : "") + "> " + esc(L[k]) + "</label>";
-      }).join("") + walkPrefsHtml() + hideHtml() + pwPrefsHtml();
+      }).join("") + walkPrefsHtml() + hideHtml() + pwPrefsHtml() + rtPrefsHtml();
     }
     // 30.11 (autor): Twoje czasy peron → przystanek także z preferencji — przystanek, którego wyszukiwarka nie wybiera
     // (np. Kopernika Dworzec liczony 9 min), inaczej nie miałby gdzie dostać przycisku „mój czas”
@@ -1481,6 +1483,8 @@
       else if (d.gzmHideLines === null && load(HIDE_LS, null)) { try { localStorage.removeItem(HIDE_LS); } catch (e) {} chg = true; }
       if (d.gzmPlatWalks && typeof d.gzmPlatWalks === "object" && JSON.stringify(load(PW_LS, null)) !== JSON.stringify(d.gzmPlatWalks)) { save(PW_LS, d.gzmPlatWalks); chg = true; }
       else if (d.gzmPlatWalks === null && load(PW_LS, null)) { try { localStorage.removeItem(PW_LS); } catch (e) {} chg = true; }
+      if (typeof d.gzmRealTimes === "boolean" && d.gzmRealTimes !== realTimes()) { save(RT_LS, d.gzmRealTimes); chg = true; }
+      else if (d.gzmRealTimes === null && realTimes()) { save(RT_LS, false); chg = true; }
       if (d.gzmModes && typeof d.gzmModes === "object" && JSON.stringify(load(MODES_LS, null)) !== JSON.stringify(d.gzmModes)) { save(MODES_LS, d.gzmModes); chg = true; }
       else if (d.gzmModes === null && load(MODES_LS, null)) { try { localStorage.removeItem(MODES_LS); } catch (e) {} chg = true; }
       if (!chg) return false;
@@ -1796,6 +1800,28 @@
     // ===== 30.11 (prośba, NA RAZIE PROFIL AUTORA): Twój czas dojścia peron ↔ przystanek przy stacji (np. Katowice → Kopernika Dworzec 3 min)
     // localStorage gzmPlatWalksV1 + profil gzmPlatWalks { "idStacji|nazwa przystanku": minuty }; zapis: pobierz profil → zmień jeden wpis → wyślij
     var PW_LS = "gzmPlatWalksV1", myWalkEdit = null;
+    // ===== TODO 142 (1.12, prośba autora, notatka m7p4im): każdy wybiera wygląd godzin — planowa z odchyleniem (09:59⁺³, jak dotąd)
+    // albo godzina z uwzględnieniem opóźnienia w kolorze opóźnienia (zielony do +2, żółty od +3, czerwony od +10, niebieski przed czasem),
+    // z małą przekreśloną planową. Zapis lokalnie + w profilu (gzmRealTimes), więc ten sam wybór na każdym urządzeniu.
+    var RT_LS = "gzmRealTimesV1";
+    function realTimes() { return load(RT_LS, false) === true; }
+    function setRealTimes(on) {
+      save(RT_LS, !!on);
+      if (profOn() && ProfileSync.push) ProfileSync.push({ gzmRealTimes: on ? true : null });
+    }
+    function v3Time(plan, d) {
+      if (plan == null) return "";
+      if (!realTimes() || d == null || !isFinite(d)) return C.fmt(plan) + v3Sup(d);
+      var c = d < 0 ? "#7cc4ff" : d >= 10 ? "#ff8080" : d >= 3 ? "#fbbf24" : "#4ade80";
+      var real = '<span class="v3-rt" style="color:' + c + '" title="' + esc(d > 0 ? T("gzm.v3Late", { n: d }, "opóźnienie {n} min").replace("{n}", d) : d < 0 ? T("gzm.v3Early", { n: -d }, "przed czasem {n} min").replace("{n}", -d) : T("gzm.v3OnTime", null, "punktualnie (na żywo)")) + '">' + C.fmt(plan + d) + "</span>";
+      return d ? '<s class="v3-pl">' + C.fmt(plan) + "</s> " + real : real;
+    }
+    function rtPrefsHtml() {
+      if (!v3On()) return "";
+      var on = realTimes(), b = function (v, lbl) { return '<button type="button" class="gz-btn' + (on === v ? "" : " sec") + '" data-rtmode="' + (v ? 1 : 0) + '" style="padding:4px 10px;margin:2px">' + (on === v ? "✓ " : "") + esc(lbl) + "</button>"; };
+      return '<div class="gz-rt" style="margin-top:8px"><span class="gz-modes-l">' + esc(T("gzm.rtLbl", null, "🕒 Godziny w wynikach:")) + "</span> " +
+        b(false, T("gzm.rtPlan", null, "planowa z odchyleniem (09:59⁺³)")) + b(true, T("gzm.rtReal", null, "z uwzględnieniem opóźnienia (10:02)")) + "</div>";
+    }
     function platWalks() { return v3On() ? load(PW_LS, {}) || {} : {}; }
     function setPlatWalk(k, v) {
       var o = load(PW_LS, {}) || {}; if (v == null) delete o[k]; else o[k] = v; save(PW_LS, o);
@@ -2357,7 +2383,7 @@
         var cls = q.train ? "v3-train" : q.icon === "🚋" ? "v3-tram" : q.icon === "🚎" ? "v3-trolley" : "v3-bus";
         var tt0 = (q.train && q.leg && q.leg.train) || {}, sm = /^S\d+/.exec(tt0.name || "");
         var nm = q.train ? ((sm ? sm[0] : tt0.category || "") + " " + (tt0.number || "")).trim() || q.short || q.line : q.line;
-        segs.push('<span class="v3-s ' + cls + '"><span class="v3-n">' + q.icon + " " + esc(String(nm).trim()) + '</span><span class="v3-t">' + C.fmt(q.depPlan) + v3Sup(q.dDep) + "</span></span>");
+        segs.push('<span class="v3-s ' + cls + '"><span class="v3-n">' + q.icon + " " + esc(String(nm).trim()) + '</span><span class="v3-t">' + v3Time(q.depPlan, q.dDep) + "</span></span>");
       });
       flushW();
       return '<div class="v3-chain">' + segs.join('<span class="v3-x">›</span>').replace(/<span class="v3-x">›<\/span>(<span class="v3-x v3-bad")/g, "$1").replace(/(\(!\)<\/span>)<span class="v3-x">›<\/span>/g, "$1") + "</div>";
@@ -2383,9 +2409,9 @@
         var ago = Math.max(0, Math.round(now - info.dep0));
         top = '<div class="v3-cd"><b>' + esc(info.dep0 <= now ? T("gzm.v3Gone", { n: ago }, "odjechał {n} min temu").replace("{n}", ago) : T("gzm.v3Missed", { t: C.fmt(info.leave) }, "nie zdążysz — wyjście było o {t}").replace("{t}", C.fmt(info.leave))) + "</b></div>";
       } else top = today ? v3Cd(mins, label, mins > V3_LIVE_MIN, info.dep0) : '<div class="v3-cd">📅 ' + esc(S.date) + "<b class=\"v3-far\">" + C.fmt(info.dep0) + "</b></div>";
-      var depTxt = r0 ? C.fmt(r0.depPlan) + v3Sup(r0.dDep) : C.fmt(info.leave);
+      var depTxt = r0 ? v3Time(r0.depPlan, r0.dDep) : C.fmt(info.leave);
       var dur = isBad ? '<div class="v3-dur v3-bad" title="' + esc(T("gzm.v3BadHint", null, "przesiadka zagrożona — czas podróży niepewny")) + '">---</div>' : '<div class="v3-dur">' + esc(v2Total(x.final - info.leave)) + "</div>";
-      var tt = '<div class="v3-tt"><b>' + depTxt + "</b> → <b>" + C.fmt(finPlan) + v3Sup(lastD) + "</b>" + dur + "</div>";
+      var tt = '<div class="v3-tt"><b>' + depTxt + "</b> → <b>" + v3Time(finPlan, lastD) + "</b>" + dur + "</div>";
       var s0 = info.steps[0], sl = info.steps[info.steps.length - 1];
       var fromN = s0 ? (s0.k === "walk" ? s0.from : s0.from) : "", toN = sl ? sl.to : "";
       var ends = fromN || toN ? '<div class="v3-ends">' + esc(fromN) + " → " + esc(toN) + "</div>" : "";
@@ -2541,7 +2567,7 @@
       return L("❔ " + esc(T("gzm.v3pGzNoData", null, "brak danych na żywo — godziny wg rozkładu")), "old");
     }
     function v3tRow(t, sup, name, sub, cls, dcls) {
-      return '<div class="v3t-r' + (cls ? " " + cls : "") + '"><div class="t' + (dcls && dcls.indexOf("sm") >= 0 ? " sm" : "") + '">' + (t != null ? C.fmt(t) : "") + (sup || "") + '</div><div class="d' + (dcls ? " " + dcls : "") + '"></div><div class="n' + (dcls && dcls.indexOf("sm") >= 0 ? " sm" : "") + '">' + name + (sub ? "<small>" + sub + "</small>" : "") + "</div></div>";
+      return '<div class="v3t-r' + (cls ? " " + cls : "") + '"><div class="t' + (dcls && dcls.indexOf("sm") >= 0 ? " sm" : "") + '">' + (t != null ? (sup && typeof sup === "object" ? v3Time(t, sup.d) : C.fmt(t) + (sup || "")) : "") + '</div><div class="d' + (dcls ? " " + dcls : "") + '"></div><div class="n' + (dcls && dcls.indexOf("sm") >= 0 ? " sm" : "") + '">' + name + (sub ? "<small>" + sub + "</small>" : "") + "</div></div>";
     }
     function v3Full(x, S) {
       v3Css(); v3tCss();
@@ -2603,7 +2629,7 @@
             var tag = isHere ? '<span style="color:#ffd400;font-weight:800">' + esc(q.train ? T("gzm.v3pHereT", { t: hereAt }, "pociąg tu był {t}").replace("{t}", hereAt) : T("gzm.v3pHereG", null, "pojazd teraz tutaj")) + "</span> " :
               isNext ? '<span style="color:#67e8f9;font-weight:700">' + esc(q.train ? T("gzm.v3pNextT", null, "następna") : T("gzm.v3pNextG", null, "następny")) + "</span> " : "";
             var sub = tag + (q.train ? esc(r.plat || "") : "") + mk(j);
-            return v3tRow(r.t, v3Sup(d), pre + lab + esc(r.n), sub, (r.past && !isHere ? "past" : "") + (isHere ? " here" : isNext ? " next" : "") + (seg ? "" : " v3t-out"), (end ? "" : "sm") + (j === ib ? " first" : "") + (j === ia ? " last" : ""));
+            return v3tRow(r.t, { d: d }, pre + lab + esc(r.n), sub, (r.past && !isHere ? "past" : "") + (isHere ? " here" : isNext ? " next" : "") + (seg ? "" : " v3t-out"), (end ? "" : "sm") + (j === ib ? " first" : "") + (j === ia ? " last" : ""));
           };
           var fk = (q.train ? "tr|" + (q.leg && q.leg.orderId) : "gz|" + q.trip);
           var fold = function (a, b, side) {
@@ -2621,16 +2647,16 @@
           for (var jj = ib; jj <= ia; jj++) rows.push(one(data.rows[jj], jj, true));
           rows.push(fold(ia + 1, data.rows.length - 1, "a"));
         } else {
-          rows.push(v3tRow(q.depPlan, v3Sup(q.dDep), esc(q.from), q.train ? esc((p99 && p99.b) || "") : esc(stand(q.fromSt)), "", "first"));
+          rows.push(v3tRow(q.depPlan, { d: q.dDep }, esc(q.from), q.train ? esc((p99 && p99.b) || "") : esc(stand(q.fromSt)), "", "first"));
           if (data === null) rows.push('<div class="v3t-load">' + esc(T("gzm.v3tLoad", null, "Wczytuję przystanki…")) + "</div>");
           else if (data && data.err) rows.push('<div class="v3t-load" style="color:#fbbf24">⚠️ ' + esc(T("gzm.tLoadErr", null, "Nie udało się wczytać przystanków pociągu.")) + ' <button type="button" class="btn-sm secondary" data-trretry="' + esc(data.err) + '" style="padding:2px 9px">🔄 ' + esc(T("gzm.tRetry", null, "Spróbuj ponownie")) + "</button></div>");
-          rows.push(v3tRow(arrPlan, v3Sup(q.dArr), esc(q.to), q.train ? esc((p99 && p99.a) || "") : esc(stand(q.toSt)), "", "last"));
+          rows.push(v3tRow(arrPlan, { d: q.dArr }, esc(q.to), q.train ? esc((p99 && p99.a) || "") : esc(stand(q.toSt)), "", "last"));
         }
         out.push('<div class="v3t-b v3t-ride ' + kind + '">' + h + rows.join("") + "</div>");
         prevRide = q;
       });
       var lastD = info.rN ? (info.rN.train ? (info.rN.dArr != null ? (x.tDelay || 0) : null) : info.rN.dArr) : null;
-      out.push('<div class="v3t-b v3t-walk">' + v3tRow(x.final - (lastD || 0), v3Sup(inLive ? lastD : null), "🏁 <b>" + esc(T("gzm.fThere", null, "Na miejscu")) + "</b>" + (x.why ? ' <span style="color:var(--muted);font-weight:400">· ' + esc(x.why) + "</span>" : ""), "", "", "first last") + "</div>");
+      out.push('<div class="v3t-b v3t-walk">' + v3tRow(x.final - (lastD || 0), { d: inLive ? lastD : null }, "🏁 <b>" + esc(T("gzm.fThere", null, "Na miejscu")) + "</b>" + (x.why ? ' <span style="color:var(--muted);font-weight:400">· ' + esc(x.why) + "</span>" : ""), "", "", "first last") + "</div>");
       return head + out.join("") + (window.StopsView && StopsView.xNote && st.some(function (q) { return q.k === "xfer"; }) ? StopsView.xNote() : "");
     }
     function fRow(h, w, sm, cls) { return "<tr" + (cls ? ' class="' + cls + '"' : "") + '><td class="h">' + h + '</td><td class="w">' + w + (sm ? '<span class="f-sm">' + sm + "</span>" : "") + "</td></tr>"; }

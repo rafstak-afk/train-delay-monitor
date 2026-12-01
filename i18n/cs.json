@@ -1646,7 +1646,10 @@
     "v3pBefore": "před tebou",
     "v3pLeftT": "{n} stanic před tebou",
     "v3pLeftG": "{n} zastávek před tebou",
-    "v3tLoad": "Načítám zastávky…"
+    "v3tLoad": "Načítám zastávky…",
+    "rtLbl": "🕒 Časy ve výsledcích:",
+    "rtPlan": "plánovaný s odchylkou (09:59⁺³)",
+    "rtReal": "se zpožděním (10:02)"
   },
   "tt": {
     "swapLater": "Nahradit od 13.12",

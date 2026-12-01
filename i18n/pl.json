@@ -1646,7 +1646,10 @@
     "v3pBefore": "przed Tobą",
     "v3pLeftT": "{n} stacji przed Tobą",
     "v3pLeftG": "{n} przystanków przed Tobą",
-    "v3tLoad": "Wczytuję przystanki…"
+    "v3tLoad": "Wczytuję przystanki…",
+    "rtLbl": "🕒 Godziny w wynikach:",
+    "rtPlan": "planowa z odchyleniem (09:59⁺³)",
+    "rtReal": "z uwzględnieniem opóźnienia (10:02)"
   },
   "tt": {
     "swapLater": "Zamień od 13.12",

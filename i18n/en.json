@@ -1646,7 +1646,10 @@
     "v3pBefore": "ahead of you",
     "v3pLeftT": "{n} stations ahead of you",
     "v3pLeftG": "{n} stops ahead of you",
-    "v3tLoad": "Loading stops…"
+    "v3tLoad": "Loading stops…",
+    "rtLbl": "🕒 Times in results:",
+    "rtPlan": "scheduled with deviation (09:59⁺³)",
+    "rtReal": "including the delay (10:02)"
   },
   "tt": {
     "swapLater": "Replace from 13.12",

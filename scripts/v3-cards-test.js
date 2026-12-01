@@ -47,8 +47,19 @@ const ctx = {
   detKey: (x) => x.id,
   window: {}
 };
+ctx.RT = false; ctx.realTimes = () => ctx.RT;   // TODO 142: tryb „godzina z opóźnieniem”
 vm.createContext(ctx);
-["v3Sup", "v3Tag", "v3Info", "v3BadXfers", "v3Chain", "v3Cd", "v3Card", "v3Gone", "v3Pl", "v3Left"].forEach((n) => vm.runInContext(cut(GV, n), ctx));
+["v3Sup", "v3Tag", "v3Time", "v3Info", "v3BadXfers", "v3Chain", "v3Cd", "v3Card", "v3Gone", "v3Pl", "v3Left"].forEach((n) => vm.runInContext(cut(GV, n), ctx));
+
+// ---------- TODO 142: przełącznik wyglądu godzin ----------
+t("tryb domyślny: 09:59 z indeksem +3", strip(ctx.v3Time(599, 3)) === "09:59+3");
+ctx.RT = true;
+t("tryb rzeczywisty: +3 → przekreślona 09:59 i 10:02 żółta", /<s class="v3-pl">09:59<\/s> <span class="v3-rt" style="color:#fbbf24"[^>]*>10:02</.test(ctx.v3Time(599, 3)), ctx.v3Time(599, 3));
+t("tryb rzeczywisty: +12 czerwona", /color:#ff8080[^>]*>10:11</.test(ctx.v3Time(599, 12)));
+t("tryb rzeczywisty: 0 → sama godzina na zielono", /^<span class="v3-rt" style="color:#4ade80"[^>]*>09:59<\/span>$/.test(ctx.v3Time(599, 0)), ctx.v3Time(599, 0));
+t("tryb rzeczywisty: −2 → niebieska 09:57", /color:#7cc4ff[^>]*>09:57</.test(ctx.v3Time(599, -2)));
+t("tryb rzeczywisty: brak danych → sama planowa", ctx.v3Time(599, null) === "09:59");
+ctx.RT = false;
 
 // ---------- indeksy przy godzinie ----------
 t("indeks: brak danych → nic (bez „rozkł.” przy każdej godzinie)", ctx.v3Sup(null) === "");
