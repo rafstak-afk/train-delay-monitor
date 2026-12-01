@@ -1649,7 +1649,9 @@
     "v3tLoad": "Cargando paradas…",
     "rtLbl": "🕒 Horas en los resultados:",
     "rtPlan": "prevista con desviación (09:59⁺³)",
-    "rtReal": "con el retraso (10:02)"
+    "rtReal": "con el retraso (10:02)",
+    "v3tMidT": "{n} estaciones intermedias",
+    "v3tMidG": "{n} paradas intermedias"
   },
   "tt": {
     "swapLater": "Sustituir desde el 13.12",

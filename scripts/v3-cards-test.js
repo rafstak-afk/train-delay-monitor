@@ -49,7 +49,7 @@ const ctx = {
 };
 ctx.RT = false; ctx.realTimes = () => ctx.RT;   // TODO 142: tryb „godzina z opóźnieniem”
 vm.createContext(ctx);
-["v3Sup", "v3Tag", "v3Time", "v3Info", "v3BadXfers", "v3Chain", "v3Cd", "v3Card", "v3Gone", "v3Pl", "v3Left"].forEach((n) => vm.runInContext(cut(GV, n), ctx));
+["v3Sup", "v3Tag", "v3Time", "v3Mid", "v3Info", "v3BadXfers", "v3Chain", "v3Cd", "v3Card", "v3Gone", "v3Pl", "v3Left"].forEach((n) => vm.runInContext(cut(GV, n), ctx));
 
 // ---------- TODO 142: przełącznik wyglądu godzin ----------
 t("tryb domyślny: 09:59 z indeksem +3", strip(ctx.v3Time(599, 3)) === "09:59+3");
@@ -78,6 +78,8 @@ t("nagłówek odcinka: brak danych → nic", ctx.v3Tag(null) === "");
 t("odliczanie: za 10 min", strip(ctx.v3Cd(10, "odjazd ", false, 0)) === "odjazd za 10 min");
 t("odliczanie: za 1 h 15 min", strip(ctx.v3Cd(75, "odjazd ", false, 0)) === "odjazd za 1 h 15 min");
 t("odliczanie: teraz", strip(ctx.v3Cd(0, "odjazd ", false, 0)) === "odjazd teraz");
+t("odliczanie: odjazd 3 h temu → „odjechał 3 h 2 min temu”, nie „teraz” (zrzut 1.12 j41iup)", strip(ctx.v3Cd(-182, "odjazd ", false, 0)) === "odjechał 3 h 2 min temu", strip(ctx.v3Cd(-182, "odjazd ", false, 0)));
+t("odliczanie: minuta po odjeździe nadal „teraz”", strip(ctx.v3Cd(-1, "odjazd ", false, 0)) === "odjazd teraz");
 t("odliczanie: daleko → godzina", strip(ctx.v3Cd(400, "odjazd ", true, 9 * 60 + 59)) === "odjazd o 09:59");
 
 // ---------- odmiana „przed Tobą” ----------
@@ -88,6 +90,7 @@ t("5 stacji", L(5, true) === "5 stacji przed Tobą");
 t("12 stacji (nie „stacje”)", L(12, true) === "12 stacji przed Tobą");
 t("22 stacje", L(22, true) === "22 stacje przed Tobą");
 t("4 przystanki", L(4, false) === "4 przystanki przed Tobą");
+t("zwinięte pośrednie: 1 stacja pośrednia / 3 stacje pośrednie / 14 stacji pośrednich", ctx.v3Mid(1, true) === "1 stacja pośrednia" && ctx.v3Mid(3, true) === "3 stacje pośrednie" && ctx.v3Mid(14, true) === "14 stacji pośrednich");
 t("inny język → tłumaczenie", (() => { ctx.window.I18n = ctx.I18n = { getLang: () => "en", t: (k, p) => (k === "gzm.v3pLeftT" ? p.n + " stations ahead of you" : k) }; const r = L(7, true); delete ctx.I18n; ctx.window = {}; return r === "7 stations ahead of you"; })());
 
 // ---------- karta ----------

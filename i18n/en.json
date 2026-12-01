@@ -1649,7 +1649,9 @@
     "v3tLoad": "Loading stops…",
     "rtLbl": "🕒 Times in results:",
     "rtPlan": "scheduled with deviation (09:59⁺³)",
-    "rtReal": "including the delay (10:02)"
+    "rtReal": "including the delay (10:02)",
+    "v3tMidT": "{n} intermediate stations",
+    "v3tMidG": "{n} intermediate stops"
   },
   "tt": {
     "swapLater": "Replace from 13.12",

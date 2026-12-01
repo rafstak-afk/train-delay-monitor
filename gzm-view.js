@@ -2393,6 +2393,7 @@
     }
     function v3Cd(mins, label, far, depReal) {
       if (far) return '<div class="v3-cd">' + esc(label) + '<b class="v3-far">' + esc(T("gzm.v3At", { t: C.fmt(depReal) }, "o {t}").replace("{t}", C.fmt(depReal))) + "</b></div>";
+      if (mins < -1) { var ag = -mins, at = ag >= 60 ? Math.floor(ag / 60) + " h " + (ag % 60) : String(ag); return '<div class="v3-cd"><b class="v3-far">' + esc(T("gzm.v3Gone", { n: at }, "odjechał {n} min temu").replace("{n}", at)) + "</b></div>"; }   // zrzut 1.12 j41iup: 11:09 o 14:11 pokazywało „teraz”
       if (mins <= 0) return '<div class="v3-cd">' + esc(label) + '<b class="v3-now">' + esc(T("gzm.v3Now", null, "teraz")) + "</b></div>";
       var h = Math.floor(mins / 60), m = mins % 60, t = h ? h + " h " + m + " min" : mins + " min";
       return '<div class="v3-cd">' + esc(label) + "<b>" + esc(T("gzm.v3In", { t: t }, "za {t}").replace("{t}", t)) + "</b></div>";
@@ -2537,6 +2538,11 @@
       if (lg !== "pl" && window.I18n) { var v = I18n.t(k, { n: n }); if (v !== k) return v; }
       return n + " " + (tr ? v3Pl(n, "stacja", "stacje", "stacji") : v3Pl(n, "przystanek", "przystanki", "przystanków")) + " " + T("gzm.v3pBefore", null, "przed Tobą");
     }
+    function v3Mid(n, tr) {
+      var k = tr ? "gzm.v3tMidT" : "gzm.v3tMidG", lg = window.I18n && I18n.getLang ? I18n.getLang() : "pl";
+      if (lg !== "pl" && window.I18n) { var v = I18n.t(k, { n: n }); if (v !== k) return v; }
+      return n + " " + (tr ? v3Pl(n, "stacja pośrednia", "stacje pośrednie", "stacji pośrednich") : v3Pl(n, "przystanek pośredni", "przystanki pośrednie", "przystanków pośrednich"));
+    }
     function v3Pl(n, a, b, c) { var m10 = n % 10, m100 = n % 100; return n === 1 ? a : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) ? b : c; }
     function v3tAt(v) { var m = /(\d{1,2}):(\d{2})/.exec(String(v || "")); return m ? (m[1].length < 2 ? "0" : "") + m[1] + ":" + m[2] : ""; }
     // stan pojazdu pod nazwą linii/pociągu (uzgodnione 30.11): jedzie / stoi / nie wyjechał / dojechał / odwołany / brak danych
@@ -2583,8 +2589,8 @@
       var bad = v3BadXfers(x, info), live = x.it && S.tLive && S.tLive[itKeyC(x)], lts = (live && live.transfers) || [], kT = 0;
       var anyLive = info.rides.some(function (q) { return q.dDep != null; });
       var mins = Math.ceil(info.dep0 - now - 1e-9), r0 = info.r0;
-      var cd = !today ? "📅 " + esc(S.date) : mins > V3_LIVE_MIN ? esc(T("gzm.v3At", { t: C.fmt(info.dep0) }, "o {t}").replace("{t}", C.fmt(info.dep0))) : mins <= 0 ? esc(T("gzm.v3Now", null, "teraz")) : esc(T("gzm.v3In", { t: mins >= 60 ? Math.floor(mins / 60) + " h " + (mins % 60) + " min" : mins + " min" }, "za {t}").replace("{t}", mins >= 60 ? Math.floor(mins / 60) + " h " + (mins % 60) + " min" : mins + " min"));
-      var head = '<div class="v3t-st c-head"><div class="v3t-cd' + (today && mins <= 0 ? " now" : "") + '"><small>' + esc(r0 ? T("gzm.v3Dep", null, "odjazd") : T("gzm.v3Leave", null, "wyjście")) + "</small>" + cd + "</div>" +
+      var cd = !today ? "📅 " + esc(S.date) : mins > V3_LIVE_MIN ? esc(T("gzm.v3At", { t: C.fmt(info.dep0) }, "o {t}").replace("{t}", C.fmt(info.dep0))) : mins < -1 ? esc(T("gzm.v3Gone", { n: -mins >= 60 ? Math.floor(-mins / 60) + " h " + (-mins % 60) : -mins }, "odjechał {n} min temu").replace("{n}", -mins >= 60 ? Math.floor(-mins / 60) + " h " + (-mins % 60) : -mins)) : mins <= 0 ? esc(T("gzm.v3Now", null, "teraz")) : esc(T("gzm.v3In", { t: mins >= 60 ? Math.floor(mins / 60) + " h " + (mins % 60) + " min" : mins + " min" }, "za {t}").replace("{t}", mins >= 60 ? Math.floor(mins / 60) + " h " + (mins % 60) + " min" : mins + " min"));
+      var head = '<div class="v3t-st c-head"><div class="v3t-cd' + (today && mins <= 0 && mins >= -1 ? " now" : "") + '"><small>' + esc(r0 ? T("gzm.v3Dep", null, "odjazd") : T("gzm.v3Leave", null, "wyjście")) + "</small>" + cd + "</div>" +
         '<div class="v3t-tt"><b>' + C.fmt(info.leave) + " → " + C.fmt(x.final) + "</b><br>" + (bad.length ? '<span style="color:#ff6b6b;font-weight:800">(!) ---</span>' : esc(v2Total(x.final - info.leave))) +
         (today && inLive && !anyLive ? ' · <span style="color:#94a3b8">' + esc(T("gzm.v3SchedAll", null, "wg rozkładu")) + "</span>" : "") + "</div></div>";
       var out = [], st = info.steps, prevRide = null, pendW = null;
@@ -2639,18 +2645,22 @@
           };
           var fk = (q.train ? "tr|" + (q.leg && q.leg.orderId) : "gz|" + q.trip);
           var fold = function (a, b, side) {
-            if (b < a) return ""; var part = []; for (var j = a; j <= b; j++) part.push(one(data.rows[j], j, false));
+            if (b < a) return ""; var part = []; for (var j = a; j <= b; j++) part.push(one(data.rows[j], j, side === "m"));
             var key = "v3f|" + side + "|" + fk, n = b - a + 1, posTxt = "";
+            if (side === "m" && hereIdx >= a && hereIdx <= b) posTxt = " · " + (q.train ? "🚆 " + T("gzm.v3pFoldT", { s: data.rows[hereIdx].n }, "pociąg teraz: {s}").replace("{s}", data.rows[hereIdx].n) : q.icon + " " + T("gzm.v3pFoldG", { s: data.rows[hereIdx].n }, "pojazd teraz: {s}").replace("{s}", data.rows[hereIdx].n));
             if (side === "b" && hereIdx >= a && hereIdx <= b) {
               var left = ib - hereIdx;
               posTxt = " · " + (q.train ? "🚆 " + T("gzm.v3pFoldT", { s: data.rows[hereIdx].n }, "pociąg teraz: {s}").replace("{s}", data.rows[hereIdx].n) : q.icon + " " + T("gzm.v3pFoldG", { s: data.rows[hereIdx].n }, "pojazd teraz: {s}").replace("{s}", data.rows[hereIdx].n)) +
                 ", " + v3Left(left, q.train);
             }
-            var txt = q.train ? (side === "b" ? T("gzm.tBefore", { n: n }, "▸ wcześniejsze stacje pociągu ({n})") : T("gzm.tAfter", { n: n }, "▸ dalsze stacje pociągu ({n})")) : (side === "b" ? T("gzm.tBeforeStop", { n: n }, "▸ wcześniejsze przystanki ({n})") : T("gzm.tAfterStop", { n: n }, "▸ dalsze przystanki ({n})"));
+            var txt = side === "m" ? v3Mid(n, q.train) : q.train ? (side === "b" ? T("gzm.tBefore", { n: n }, "▸ wcześniejsze stacje pociągu ({n})") : T("gzm.tAfter", { n: n }, "▸ dalsze stacje pociągu ({n})")) : (side === "b" ? T("gzm.tBeforeStop", { n: n }, "▸ wcześniejsze przystanki ({n})") : T("gzm.tAfterStop", { n: n }, "▸ dalsze przystanki ({n})"));
             return '<details class="v3t-fold" data-mk="' + esc(key) + '"' + (moreOpen[key] ? " open" : "") + '><summary><span class="v3t-ar"></span> ' + esc(String(txt).replace("{n}", n).replace(/^\s*[▸▾]\s*/, "")) + (posTxt ? '<b style="color:#ffd400">' + esc(posTxt) + "</b>" : "") + "</summary>" + part.join("") + "</details>";
           };
           rows.push(fold(0, ib - 1, "b"));
-          for (var jj = ib; jj <= ia; jj++) rows.push(one(data.rows[jj], jj, true));
+          // notatka 1.12 j41iup: przegląd połączenia — stacje pośrednie Twojego odcinka zwinięte (stuknięcie rozwija)
+          rows.push(one(data.rows[ib], ib, true));
+          rows.push(fold(ib + 1, ia - 1, "m"));
+          rows.push(one(data.rows[ia], ia, true));
           rows.push(fold(ia + 1, data.rows.length - 1, "a"));
         } else {
           rows.push(v3tRow(q.depPlan, { d: q.dDep }, esc(q.from), q.train ? esc((p99 && p99.b) || "") : esc(stand(q.fromSt)), "", "first"));

@@ -1649,7 +1649,9 @@
     "v3tLoad": "Načítám zastávky…",
     "rtLbl": "🕒 Časy ve výsledcích:",
     "rtPlan": "plánovaný s odchylkou (09:59⁺³)",
-    "rtReal": "se zpožděním (10:02)"
+    "rtReal": "se zpožděním (10:02)",
+    "v3tMidT": "{n} mezilehlých stanic",
+    "v3tMidG": "{n} mezilehlých zastávek"
   },
   "tt": {
     "swapLater": "Nahradit od 13.12",

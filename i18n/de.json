@@ -1649,7 +1649,9 @@
     "v3tLoad": "Halte werden geladen…",
     "rtLbl": "🕒 Zeiten in den Ergebnissen:",
     "rtPlan": "Plan mit Abweichung (09:59⁺³)",
-    "rtReal": "mit Verspätung (10:02)"
+    "rtReal": "mit Verspätung (10:02)",
+    "v3tMidT": "{n} Zwischenhalte",
+    "v3tMidG": "{n} Zwischenhaltestellen"
   },
   "tt": {
     "swapLater": "Ab 13.12 ersetzen",

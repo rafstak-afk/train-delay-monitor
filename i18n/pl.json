@@ -1649,7 +1649,9 @@
     "v3tLoad": "Wczytuję przystanki…",
     "rtLbl": "🕒 Godziny w wynikach:",
     "rtPlan": "planowa z odchyleniem (09:59⁺³)",
-    "rtReal": "z uwzględnieniem opóźnienia (10:02)"
+    "rtReal": "z uwzględnieniem opóźnienia (10:02)",
+    "v3tMidT": "{n} stacji pośrednich",
+    "v3tMidG": "{n} przystanków pośrednich"
   },
   "tt": {
     "swapLater": "Zamień od 13.12",
