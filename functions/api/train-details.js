@@ -217,8 +217,12 @@ function buildStops(routeStations, opStations, stationNames) {
 // TODO 141 (1.12, zgoda autora; notatka a1imjw): postój „zjada” opóźnienie. PLK w API przenosi bieżące opóźnienie na odjazd
 // i dalsze stacje bez uwzględnienia dłuższego postoju (S8 40450: Bytom przyjazd +2, postój 5 min, odjazd punktualnie 5:44 —
 // u nas „(05:46) +2” aż do Katowic, Portal Pasażera pokazywał 0). Od ostatniej potwierdzonej stacji: odjazd ze stacji z postojem
-// = max(plan, przyjazd + 1 min); dalej opóźnienie nie większe niż tak policzone. Bierzemy MNIEJSZĄ z wartości (PLK, nasza) —
-// nigdy nie dokładamy opóźnienia, którego PLK nie podał, i nie tworzymy prognozy, gdy PLK jej nie ma.
+// = max(plan, przyjazd + 1 min).
+// 1.12 POPRAWKA (notatka 23b36m): pierwsza wersja obcinała prognozy PLK do opóźnienia z ostatniej potwierdzonej stacji —
+// Os 40613 utknął za Sosnowcem, PLK prognozował +27, a my pokazywaliśmy +4. Teraz zmieniamy TYLKO to, co PLK przeniósł bez
+// uwzględnienia postoju: na stacji z postojem > 1 min, gdy prognoza odjazdu = prognoza przyjazdu (czyste przeniesienie), odjazd
+// = max(plan, przyjazd + 1 min), a o „zjedzone” minuty pomniejszamy dalsze prognozy PLK. Wzrost opóźnienia w prognozie PLK
+// zostaje w całości. Nigdy nie dokładamy opóźnienia i nie tworzymy prognozy, gdy PLK jej nie ma.
 function absorbDwell(stops) {
   let li = -1;
   for (let i = stops.length - 1; i >= 0; i--) if (stops[i].status === "confirmed") { li = i; break; }
@@ -228,26 +232,19 @@ function absorbDwell(stops) {
   const dwellOf = (s) => { const a = mm(s.plannedArrival), d = mm(s.plannedDeparture); return a == null || d == null ? 0 : ((d - a) + 1440) % 1440; };
   const absorb = (arrD, s) => Math.max(0, arrD - Math.max(0, dwellOf(s) - 1));
   const L = stops[li];
-  let D;
-  if (L.plannedDeparture && !L.depReal) {
-    const arrD = L.arrivalDelay ?? L.departureDelay ?? 0;
-    const dep = absorb(arrD, L);
-    if (typeof L.departureDelay === "number" && dep < L.departureDelay) {
-      L.departureDelay = dep; L.actualDeparture = fmt(mm(L.plannedDeparture) + dep); L.depAbsorbed = true;
-    }
-    D = typeof L.departureDelay === "number" ? L.departureDelay : dep;
-  } else D = L.departureDelay ?? L.arrivalDelay ?? 0;
+  let cut = 0;
+  if (L.plannedDeparture && !L.depReal && typeof L.departureDelay === "number" && typeof L.arrivalDelay === "number" && L.departureDelay === L.arrivalDelay && dwellOf(L) > 1) {
+    const dep = absorb(L.arrivalDelay, L);
+    if (dep < L.departureDelay) { cut = L.departureDelay - dep; L.departureDelay = dep; L.actualDeparture = fmt(mm(L.plannedDeparture) + dep); L.depAbsorbed = true; }
+  }
   for (let k = li + 1; k < stops.length; k++) {
     const s = stops[k];
-    if (typeof s.forecastArrivalDelay === "number") {
-      if (s.forecastArrivalDelay > D && s.plannedArrival) { s.forecastArrivalDelay = D; s.forecastArrival = fmt(mm(s.plannedArrival) + D); s.absorbed = true; }
-      D = Math.min(D, s.forecastArrivalDelay);
+    if (cut > 0 && typeof s.forecastArrivalDelay === "number" && s.plannedArrival) { s.forecastArrivalDelay = Math.max(0, s.forecastArrivalDelay - cut); s.forecastArrival = fmt(mm(s.plannedArrival) + s.forecastArrivalDelay); s.absorbed = true; }
+    if (cut > 0 && typeof s.forecastDepartureDelay === "number" && s.plannedDeparture) { s.forecastDepartureDelay = Math.max(0, s.forecastDepartureDelay - cut); s.forecastDeparture = fmt(mm(s.plannedDeparture) + s.forecastDepartureDelay); s.absorbed = true; }
+    if (typeof s.forecastArrivalDelay === "number" && typeof s.forecastDepartureDelay === "number" && s.forecastDepartureDelay === s.forecastArrivalDelay && dwellOf(s) > 1 && s.plannedDeparture) {
+      const d2 = absorb(s.forecastArrivalDelay, s);
+      if (d2 < s.forecastDepartureDelay) { cut += s.forecastDepartureDelay - d2; s.forecastDepartureDelay = d2; s.forecastDeparture = fmt(mm(s.plannedDeparture) + d2); s.absorbed = true; }
     }
-    const dd = s.plannedArrival ? absorb(D, s) : D;
-    if (typeof s.forecastDepartureDelay === "number") {
-      if (s.forecastDepartureDelay > dd && s.plannedDeparture) { s.forecastDepartureDelay = dd; s.forecastDeparture = fmt(mm(s.plannedDeparture) + dd); s.absorbed = true; }
-      D = Math.min(dd, s.forecastDepartureDelay);
-    } else D = dd;
   }
 }
 
