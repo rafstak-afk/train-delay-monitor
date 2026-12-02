@@ -77,6 +77,9 @@ export async function onRequest(context) {
         if (x[1] == null || !ok(x)) return;
         const idx = x[1] - 2;
         if (idx <= lastIdx) return;
+        // niemożliwe „wyprzedzenie” rozkładu (plan odjazdu + opóźnienie późniejsze niż czas próbki o > 3 min) — stare dane poprzedniego kursu
+        const st = rec.stops[Math.min(idx, rec.stops.length - 1)], pl = st && hm(st.dep);
+        if (idx >= 0 && pl != null && pl + Math.round(x[2] / 60) > hm(x[0]) + 3) return;
         for (let j = Math.max(0, lastIdx + 1); j <= idx && j < best.length; j++) best[j] = { d: x[2], at: x[0], src: j === idx ? "seq" : "seq~" };
         lastIdx = idx;
       });
