@@ -23,12 +23,16 @@ function plkEndpoint(url) {
 function patch() {
   if (patched) return; patched = true;
   const orig = globalThis.fetch;
+  // 2.12: zapis PO odpowiedzi z polem blob4 = CF-Cache-Status — odpowiedzi z pamięci podręcznej Cloudflare (HIT) nie trafiają do PLK
+  // i nie zużywają limitu (pierwsza doba pomiaru liczyła je razem: 30,5 tys. zamiast ok. 12 tys. wg licznika PLK).
   globalThis.fetch = function (input, init) {
-    try {
-      const url = typeof input === "string" ? input : input && input.url;
-      if (url && url.indexOf("pdp-api.plk-sa.pl") >= 0 && CUR && CUR.ds) CUR.ds.writeDataPoint({ blobs: [CUR.feat, CUR.ep, plkEndpoint(url)], doubles: [1], indexes: [CUR.feat] });
-    } catch (e) {}
-    return orig.apply(this, arguments);
+    const url = typeof input === "string" ? input : input && input.url, c = CUR;
+    const p = orig.apply(this, arguments);
+    if (!(url && url.indexOf("pdp-api.plk-sa.pl") >= 0 && c && c.ds)) return p;
+    return p.then(function (res) {
+      try { c.ds.writeDataPoint({ blobs: [c.feat, c.ep, plkEndpoint(url), String(res.headers.get("cf-cache-status") || "BRAK").toUpperCase()], doubles: [1], indexes: [c.feat] }); } catch (e) {}
+      return res;
+    });
   };
 }
 export async function onRequest(context) {

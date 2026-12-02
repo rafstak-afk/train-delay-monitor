@@ -114,13 +114,15 @@ export async function onRequest(context) {
       const t = await r.text();
       try { return JSON.parse(t).data || []; } catch (e) { return { error: r.status + ' ' + t.slice(0, 200) }; }
     };
-    const W = `WHERE timestamp > NOW() - INTERVAL '${h}' HOUR`;
-    const [byFeat, byEp, byHour] = await Promise.all([
+    // 2.12: tylko prawdziwe zapytania do PLK (bez odpowiedzi z pamięci Cloudflare, blob4 = HIT); dane sprzed 2.12 nie mają blob4
+    const W = `WHERE timestamp > NOW() - INTERVAL '${h}' HOUR AND blob4 != '' AND blob4 != 'HIT'`, W0 = `WHERE timestamp > NOW() - INTERVAL '${h}' HOUR AND blob4 != ''`;
+    const [byFeat, byEp, byHour, cacheSplit] = await Promise.all([
       q(`SELECT blob1 AS funkcja, SUM(_sample_interval) AS zapytan FROM plk_calls ${W} GROUP BY funkcja ORDER BY zapytan DESC`),
       q(`SELECT blob1 AS funkcja, blob2 AS nasz_punkt, blob3 AS plk_punkt, SUM(_sample_interval) AS zapytan FROM plk_calls ${W} GROUP BY funkcja, nasz_punkt, plk_punkt ORDER BY zapytan DESC LIMIT 40`),
-      q(`SELECT toStartOfHour(timestamp) AS godzina, SUM(_sample_interval) AS zapytan FROM plk_calls ${W} GROUP BY godzina ORDER BY godzina`)
+      q(`SELECT toStartOfHour(timestamp) AS godzina, SUM(_sample_interval) AS zapytan FROM plk_calls ${W} GROUP BY godzina ORDER BY godzina`),
+      q(`SELECT blob4 AS pamiec, SUM(_sample_interval) AS odwolan FROM plk_calls ${W0} GROUP BY pamiec ORDER BY odwolan DESC`)
     ]);
-    return json({ ok: true, godzin: h, wgFunkcji: byFeat, szczegoly: byEp, wgGodzin: byHour });
+    return json({ ok: true, godzin: h, uwaga: "liczone tylko prawdziwe zapytania do PLK (od 2.12); pamiecPodreczna = odwołania obsłużone przez pamięć Cloudflare", wgFunkcji: byFeat, szczegoly: byEp, wgGodzin: byHour, pamiecPodreczna: cacheSplit });
   }
   if (mode0 === 'log') {
     const env = context.env || {};
