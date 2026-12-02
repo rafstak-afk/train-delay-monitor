@@ -186,8 +186,10 @@
     if (!lastUserText) return null;
     // model AI podaje nazwę już poprawioną („McDonald's”), a pasażer pisał „Mc'Donalds” — porównujemy po brandFix
     var L = brandFix(lastUserText), r2 = brandFix(raw);
-    var at = fold(L).indexOf(fold(r2)); if (at < 0) return null;
-    var rest = L.slice(at + r2.length), fr = fold(rest);
+    // fold() usuwa apostrofy i spacje (zmienia długość) — tu potrzebne pozycje w oryginale, więc prostsze ujednolicenie
+    var lf = function (x) { return String(x).toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/[̀-ͯ]/g, ""); };
+    var at = lf(L).indexOf(lf(r2)); if (at < 0) return null;
+    var rest = L.slice(at + r2.length), fr = lf(rest);
     var mm = fr.match(/^\s+(?:w|we)\s+([a-z -]+?)(?=\s+(?:o|jutro|dzis|teraz|przez|na|z|do|od|po|okolo)\b|[,.?!]|$)/);
     if (!mm) return null;
     var st0 = fr.indexOf(mm[1], 1);
