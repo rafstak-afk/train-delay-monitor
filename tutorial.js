@@ -109,6 +109,11 @@
         { id: "gzm", sel: "#tabGzm", title: "🚆🚌 Pociąg + GZM — od drzwi do drzwi", text: "Jeden formularz: Skąd, Dokąd, data i godzina. Wpisz stację, przystanek, adres albo 🏠 Dom / 🏢 Praca / 📍 Moja lokalizacja — ułożę podróż pociągiem, autobusem, tramwajem i trolejbusem z dojściem pieszo. Adres wpisz jako: ulica, numer i miasto, np. „Opolska 5, Tarnowskie Góry” — kod pocztowy niepotrzebny. ⇅ zamienia kierunek (powrót), a stuknięcie w propozycję pokazuje trasę kursu i gdzie jest teraz pojazd." },
         { id: "mine", sel: "#tabGuard", news: "2026-10-29", highlight: true, title: "🛡️ Pilnowane połączenia", text: "Przy wyniku kliknij 🛡️ Pilnuj, a pilnuję przesiadek: przeliczone godziny, ostrzeżenie push, gdy przesiadka jest zagrożona, i Plan B od stacji przesiadki. Zapisane wyniki są obok, w 📌 Zapisane." },
         { id: "remind", sel: "#tabGuard", title: "⏰ Przypomnienie o wyjściu z domu", text: "W karcie pilnowanego połączenia zaznacz ⏰ — przypomnę 30 i 15 min przed WYJŚCIEM (odjazd minus Twój czas dojścia). Gdy pociąg się spóźnia, przypomnienie przyjdzie później; przy odwołaniu — od razu. Działa też przy zamkniętej aplikacji (powiadomienia muszą być włączone)." },
+        // 2.12 (TODO 138, wydanie 22:00): nowe karty i oś czasu w „Pociąg + GZM”, opóźnienia w „Pociąg”, przełącznik godzin
+        { id: "v3cards", sel: "#tabGzm", news: "2026-12-02", highlight: true, newsOnly: true, title: "🚆🚌 Nowe wyniki: odliczanie i opóźnienia na żywo", text: "W „Pociąg + GZM” każde połączenie ma „odjazd za N min” liczone z opóźnieniem, pasek pociągów i autobusów oraz przy godzinach +5 albo OK na żywo, odświeżane co minutę. Przy zagrożonej przesiadce zobaczysz (!) i podpowiedź „Zamiast”." },
+        { id: "v3axis", sel: "#tabGzm", news: "2026-12-02", highlight: true, newsOnly: true, title: "👆 Stuknij kartę — cała podróż na osi czasu", text: "Gdzie jest teraz pociąg albo autobus („1 stacja przed Tobą”), peron i tor, „wsiadasz / wysiadasz” i zapas przesiadki liczony na żywo. Stacje pośrednie są zwinięte — stuknij, żeby je zobaczyć." },
+        { id: "v3live", sel: ".ptab[data-tab=\"search\"]", news: "2026-12-02", newsOnly: true, title: "🚆 Opóźnienia także w zwykłych wynikach", text: "W wyszukiwarce „Pociąg” wygląd się nie zmienił — przy godzinach odjazdu i przyjazdu widać teraz opóźnienie na żywo (+3), odświeżane co minutę." },
+        { id: "v3rt", sel: "#tabGzm", news: "2026-12-02", newsOnly: true, title: "🕒 Wolisz godzinę z opóźnieniem?", text: "W „Pociąg + GZM” → „Moje preferencje” → „🕒 Godziny w wynikach” wybierzesz: godzina planowa z +3 albo od razu rzeczywista (np. 10:02 zamiast 09:59 +3)." },
         { id: "recent", sel: "#tabHistory", news: "2026-10-29", newsOnly: true, title: "🕘 Wyszukiwanie sprzed kilku dni?", text: "Przy wpisie z minionego dnia wybierasz: 🔎 dziś od tej samej godziny (albo jutro, jeśli już minęła) lub 📅 tamten dzień." },
         { sel: "#advPanel", title: "Zaawansowane", text: "Minimalny czas na przesiadkę (domyślnie 3 min), opcja „Tylko bezpośrednie” (bez przesiadek), wymuszenie konkretnej stacji „przez” oraz wykluczanie wybranych przewoźników z wyników." },
         { sel: "#planTabs", title: "Zapisz albo dodaj do dziennika", text: "Każdy wynik możesz 💾 zapisać do późniejszego przejrzenia albo 📋 dodać do planu podróży w dzienniczku — każda noga osobno. Gdy faktycznie pojedziesz, w dzienniczku potwierdzisz rzeczywisty przejazd jednym kliknięciem." }
@@ -126,7 +131,8 @@
   // (także osobom z profilem i tym, które samouczek już widziały) —
   // wyróżnione (highlight) na początku, z ⭐. Nowe wydanie: zmień NEWS_ID
   // (najwyżej raz w tygodniu; przy znaczących zmianach — po zgodzie autora).
-  const NEWS_ID = "2026-10-29";
+  // 2.12: nowe „Co nowego” (TODO 138) od 22:00 — razem z wydaniem nowych kart (zgoda autora 2.12)
+  const NEWS_ID = Date.now() >= Date.parse("2026-12-02T22:00:00+01:00") ? "2026-12-02" : "2026-10-29";
   const NEWS_KEY = "tutorialNews:";
   let mode = "full";
   // „Jak to zrobić?” — krótkie samouczki uruchamiane z czatu 💬 (?jak=<temat>).

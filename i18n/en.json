@@ -724,6 +724,22 @@
       "remind": {
         "title": "⏰ Reminder to leave home",
         "text": "In a guarded connection card tick ⏰ — I'll remind you 30 and 15 min before you LEAVE (departure minus your walking time). If the train is late, the reminder comes later; if it's cancelled — right away. Works with the app closed too (notifications must be on)."
+      },
+      "v3cards": {
+        "title": "🚆🚌 New results: countdown and live delays",
+        "text": "In “Train + GZM” every connection shows “departs in N min” counted with the delay, a bar of trains and buses, and +5 or OK next to times, live and refreshed every minute. If a change is at risk you’ll see (!) and an “Instead” suggestion."
+      },
+      "v3axis": {
+        "title": "👆 Tap a card — the whole trip on a timeline",
+        "text": "Where the train or bus is now (“1 station before you”), platform and track, “board / get off” and the change margin counted live. Intermediate stops are folded — tap to see them."
+      },
+      "v3live": {
+        "title": "🚆 Delays in the regular results too",
+        "text": "The “Train” search looks the same — departure and arrival times now show the live delay (+3), refreshed every minute."
+      },
+      "v3rt": {
+        "title": "🕒 Prefer the time including the delay?",
+        "text": "In “Train + GZM” → “My preferences” → “🕒 Times in results” choose: scheduled time with +3, or the real time right away (e.g. 10:02 instead of 09:59 +3)."
       }
     },
     "howto": {

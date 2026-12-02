@@ -724,6 +724,22 @@
       "remind": {
         "title": "⏰ Przypomnienie o wyjściu z domu",
         "text": "W karcie pilnowanego połączenia zaznacz ⏰ — przypomnę 30 i 15 min przed WYJŚCIEM (odjazd minus Twój czas dojścia). Gdy pociąg się spóźnia, przypomnienie przyjdzie później; przy odwołaniu — od razu. Działa też przy zamkniętej aplikacji (powiadomienia muszą być włączone)."
+      },
+      "v3cards": {
+        "title": "🚆🚌 Nowe wyniki: odliczanie i opóźnienia na żywo",
+        "text": "W „Pociąg + GZM” każde połączenie ma „odjazd za N min” liczone z opóźnieniem, pasek pociągów i autobusów oraz przy godzinach +5 albo OK na żywo, odświeżane co minutę. Przy zagrożonej przesiadce zobaczysz (!) i podpowiedź „Zamiast”."
+      },
+      "v3axis": {
+        "title": "👆 Stuknij kartę — cała podróż na osi czasu",
+        "text": "Gdzie jest teraz pociąg albo autobus („1 stacja przed Tobą”), peron i tor, „wsiadasz / wysiadasz” i zapas przesiadki liczony na żywo. Stacje pośrednie są zwinięte — stuknij, żeby je zobaczyć."
+      },
+      "v3live": {
+        "title": "🚆 Opóźnienia także w zwykłych wynikach",
+        "text": "W wyszukiwarce „Pociąg” wygląd się nie zmienił — przy godzinach odjazdu i przyjazdu widać teraz opóźnienie na żywo (+3), odświeżane co minutę."
+      },
+      "v3rt": {
+        "title": "🕒 Wolisz godzinę z opóźnieniem?",
+        "text": "W „Pociąg + GZM” → „Moje preferencje” → „🕒 Godziny w wynikach” wybierzesz: godzina planowa z +3 albo od razu rzeczywista (np. 10:02 zamiast 09:59 +3)."
       }
     },
     "howto": {

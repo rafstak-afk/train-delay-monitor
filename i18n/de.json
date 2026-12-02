@@ -724,6 +724,22 @@
       "remind": {
         "title": "⏰ Erinnerung ans Losgehen",
         "text": "Hake in der Karte einer überwachten Verbindung ⏰ an — ich erinnere 30 und 15 Min. vor dem LOSGEHEN (Abfahrt minus dein Fußweg). Ist der Zug verspätet, kommt die Erinnerung später; bei Ausfall sofort. Funktioniert auch bei geschlossener App (Benachrichtigungen müssen an sein)."
+      },
+      "v3cards": {
+        "title": "🚆🚌 Neue Ergebnisse: Countdown und Live-Verspätungen",
+        "text": "In „Zug + GZM“ zeigt jede Verbindung „Abfahrt in N Min.“ mit Verspätung gerechnet, eine Leiste mit Zügen und Bussen sowie +5 oder OK bei den Zeiten – live, jede Minute aktualisiert. Bei gefährdetem Umstieg siehst du (!) und einen Vorschlag „Stattdessen“."
+      },
+      "v3axis": {
+        "title": "👆 Karte antippen — die ganze Fahrt als Zeitleiste",
+        "text": "Wo der Zug oder Bus gerade ist („1 Halt vor dir“), Bahnsteig und Gleis, „einsteigen / aussteigen“ und der live berechnete Umstiegspuffer. Zwischenhalte sind eingeklappt — antippen zum Anzeigen."
+      },
+      "v3live": {
+        "title": "🚆 Verspätungen auch in den normalen Ergebnissen",
+        "text": "Die Suche „Zug“ sieht aus wie bisher — bei Abfahrts- und Ankunftszeiten steht jetzt die Live-Verspätung (+3), jede Minute aktualisiert."
+      },
+      "v3rt": {
+        "title": "🕒 Lieber die Zeit mit Verspätung?",
+        "text": "In „Zug + GZM“ → „Meine Einstellungen“ → „🕒 Zeiten in den Ergebnissen“ wählst du: Planzeit mit +3 oder gleich die tatsächliche Zeit (z. B. 10:02 statt 09:59 +3)."
       }
     },
     "howto": {

@@ -724,6 +724,22 @@
       "remind": {
         "title": "⏰ Recordatorio para salir de casa",
         "text": "En la tarjeta de una conexión vigilada marca ⏰: te avisaré 30 y 15 min antes de SALIR (salida del tren menos tu tiempo a pie). Si el tren va con retraso, el aviso llega más tarde; si se cancela, al momento. Funciona también con la app cerrada (las notificaciones deben estar activadas)."
+      },
+      "v3cards": {
+        "title": "🚆🚌 Nuevos resultados: cuenta atrás y retrasos en vivo",
+        "text": "En «Tren + GZM» cada conexión muestra «sale en N min» contando el retraso, una barra de trenes y autobuses y +5 u OK junto a las horas, en vivo y actualizado cada minuto. Si un transbordo peligra verás (!) y una sugerencia «En su lugar»."
+      },
+      "v3axis": {
+        "title": "👆 Toca una tarjeta — todo el viaje en una línea de tiempo",
+        "text": "Dónde está ahora el tren o el autobús («1 estación antes de ti»), andén y vía, «subes / bajas» y el margen del transbordo calculado en vivo. Las paradas intermedias están plegadas: tócalas para verlas."
+      },
+      "v3live": {
+        "title": "🚆 Retrasos también en los resultados normales",
+        "text": "La búsqueda «Tren» se ve igual: junto a las horas de salida y llegada ahora aparece el retraso en vivo (+3), actualizado cada minuto."
+      },
+      "v3rt": {
+        "title": "🕒 ¿Prefieres la hora con el retraso?",
+        "text": "En «Tren + GZM» → «Mis preferencias» → «🕒 Horas en los resultados» eliges: hora prevista con +3 o directamente la real (p. ej. 10:02 en vez de 09:59 +3)."
       }
     },
     "howto": {

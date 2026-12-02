@@ -724,6 +724,22 @@
       "remind": {
         "title": "⏰ Připomenutí odchodu z domu",
         "text": "V kartě hlídaného spojení zaškrtněte ⏰ — připomenu 30 a 15 min před ODCHODEM (odjezd minus vaše chůze). Když má vlak zpoždění, připomenutí přijde později; při zrušení hned. Funguje i se zavřenou aplikací (oznámení musí být zapnutá)."
+      },
+      "v3cards": {
+        "title": "🚆🚌 Nové výsledky: odpočet a zpoždění živě",
+        "text": "V „Vlak + GZM“ má každé spojení „odjezd za N min“ počítaný se zpožděním, pruh vlaků a autobusů a u časů +5 nebo OK živě, obnovované každou minutu. U ohroženého přestupu uvidíš (!) a návrh „Místo toho“."
+      },
+      "v3axis": {
+        "title": "👆 Klepni na kartu — celá cesta na časové ose",
+        "text": "Kde je teď vlak nebo autobus („1 stanice před tebou“), nástupiště a kolej, „nastupuješ / vystupuješ“ a rezerva přestupu počítaná živě. Mezilehlé zastávky jsou sbalené — klepni pro zobrazení."
+      },
+      "v3live": {
+        "title": "🚆 Zpoždění i v běžných výsledcích",
+        "text": "Vyhledávání „Vlak“ vypadá stejně — u časů odjezdu a příjezdu je teď živé zpoždění (+3), obnovované každou minutu."
+      },
+      "v3rt": {
+        "title": "🕒 Raději čas se zpožděním?",
+        "text": "V „Vlak + GZM“ → „Moje předvolby“ → „🕒 Časy ve výsledcích“ si vybereš: plánovaný čas s +3, nebo rovnou skutečný (např. 10:02 místo 09:59 +3)."
       }
     },
     "howto": {
