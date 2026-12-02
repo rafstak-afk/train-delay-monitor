@@ -109,14 +109,26 @@ function loadStops(zip) {
 
 // ---------- F. dojścia piesze (z pamięcią podręczną) ----------
 async function computeWalks(stations, stopsByCode, cache) {
-  let osmCalls = 0, osmSeconds = 0;
-  for (const st of stations) {
+  let osmCalls = 0, osmSeconds = 0, refreshed = 0, deferred = 0;
+  // 2.12: pełne przeliczenie (--full-walk) trwało ponad 5 h i akcja je przerywała (limit 300 min) — bez zapisu pamięci.
+  // Teraz odświeżanie PO KAWAŁKU: stacje od najdawniej liczonych, aż do limitu czasu; reszta przy następnym uruchomieniu.
+  //   --walk-refresh=25   codziennie: do 25 min na stacje liczone ponad 28 dni temu (cała sieć odnawia się w kilkanaście dni)
+  //   --full-walk [--walk-budget=230]   ręcznie: wszystkie stacje od najstarszych, do 230 min (mieści się w limicie akcji)
+  const budgetMin = args["full-walk"] ? +(args["walk-budget"] || 230) : (args["walk-refresh"] ? +args["walk-refresh"] : 0);
+  const staleDays = args["full-walk"] ? 0 : 28, tStart = Date.now();
+  const ageDays = (st) => { const s = cache.stations[st.id]; return s && s.at ? (Date.now() - Date.parse(s.at)) / 864e5 : 1e9; };
+  const order = stations.slice().sort((a, b) => ageDays(b) - ageDays(a));
+  for (const st of order) {
+    const stale = budgetMin > 0 && ageDays(st) >= staleDays;
+    const refresh = stale && (Date.now() - tStart) / 60000 < budgetMin;
+    if (stale && !refresh) deferred++;
     const cands = [...stopsByCode.values()].map(s => ({ s, straight: Math.round(W.haversine(st, s)) })).filter(x => x.straight <= CFG.candidateRadiusM);
     st.candidates = cands.map(c => c.s.code);
     // brak wpisu albo wpis sprzed liczenia trasy bez schodów (pole „ns”) → policz
     const forced = args["walk-stations"] && String(args["walk-stations"]).split(",").includes(String(st.id));
     const missing = forced ? cands : cands.filter(c => { const e = cache.entries[st.id + "|" + c.s.code]; return !e || (/^osm/.test(e.src || "") && (!("ns" in e) || !("cx" in e))) || ((e.src === "osm-stacja" || e.src === "fallback") && (e.pv || 0) < 3); });
-    if (!cands.length || (!missing.length && !args["full-walk"])) continue;
+    if (!cands.length || (!missing.length && !refresh)) continue;
+    if (refresh) refreshed++;
     log(`dojścia: ${st.name} (${cands.length} kandydatów, nowych ${missing.length})`);
     let g = null, plats = [], err = null;
     const t0 = Date.now();
@@ -145,7 +157,7 @@ async function computeWalks(stations, stopsByCode, cache) {
     const per = plats.map(p => W.dijkstra(g, p.startIds, 1500));
     const perNS = g ? plats.map(p => W.dijkstra(g, p.startIds, 1800, { noSteps: true })) : [];
     cache.stations[st.id] = { at: new Date().toISOString(), platforms: plats.map(p => ({ ref: p.ref, c: p.center && [+p.center.lat.toFixed(6), +p.center.lon.toFixed(6)] })), error: err };
-    for (const c of (args["full-walk"] ? cands : missing)) {
+    for (const c of (refresh ? cands : missing)) {
       const res = per.map((b, i) => { const r = W.reachPoint(g, b, c.s, 60); return r && Object.assign(r, { plat: plats[i].ref, i }); }).filter(Boolean);
       const e = { straight: c.straight, at: new Date().toISOString().slice(0, 10), pv: 3 };   // pv 3: + perony-wyspy dociągane, luźne perony przy stacji
       if (res.length) {
@@ -167,6 +179,7 @@ async function computeWalks(stations, stopsByCode, cache) {
     }
     await new Promise(r => setTimeout(r, 3000));   // grzecznie wobec Overpass
   }
+  if (budgetMin > 0) log(`dojścia: odświeżono ${refreshed} stacji (limit ${budgetMin} min), czeka na kolejne uruchomienie: ${deferred}`);
   return { osmCalls, osmSeconds };
 }
 // Uproszczenie łamanej (co ~8 m) — mniejszy raport.

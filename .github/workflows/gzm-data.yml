@@ -52,8 +52,9 @@ jobs:
 
       - name: Budowanie danych
         run: |
-          FLAG=""
-          if [ "${{ github.event.schedule }}" = "0 1 1 * *" ] || [ "${{ inputs.full_walk }}" = "true" ]; then FLAG="--full-walk"; fi
+          # 2.12: codziennie po kawałku (do 25 min na stacje liczone ponad 28 dni temu) — pełne przeliczenie nie mieściło się w 5 h
+          FLAG="--walk-refresh=25"
+          if [ "${{ github.event.schedule }}" = "0 1 1 * *" ] || [ "${{ inputs.full_walk }}" = "true" ]; then FLAG="--full-walk --walk-budget=230"; fi
           node tools/gzm/build.mjs $FLAG --no-stop-walk   # przejścia między przystankami — osobny krok po publikacji
 
       - name: Zapis pamięci dojść na main (tylko gdy się zmieniła)
