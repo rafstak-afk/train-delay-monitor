@@ -34,7 +34,7 @@
     { href: "/dziennik/", ic: "📓", key: "common.bottomNav.journalShort", fallback: "Dziennik", m: function (p) { return p.indexOf("/dziennik") === 0; } }
   ];
   var NAV_CSS =
-    "html.cz-nav-on .bottom-nav{display:none!important}html.cz-nav-on .burger-wrap{bottom:74px!important}html.cz-nav-on .burger-menu{max-height:calc(100vh - 100px);overflow:auto}html.cz-nav-on body{padding-bottom:84px!important}" +
+    "html.cz-nav-on .lang-switch-btn,html.cz-nav-on .tutorial-demo-btn{position:absolute!important}html.cz-nav-on .lang-switch-menu{position:absolute!important}html.cz-nav-on .bottom-nav{display:none!important}html.cz-nav-on .burger-wrap{bottom:74px!important}html.cz-nav-on .burger-menu{max-height:calc(100vh - 100px);overflow:auto}html.cz-nav-on body{padding-bottom:84px!important}" +
     ".cz-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:9998;display:flex;gap:5px;background:rgba(22,36,51,.97);border:1px solid #34495e;border-radius:14px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.45);width:min(440px,calc(100vw - 16px));box-sizing:border-box;font-family:system-ui,Arial,sans-serif}" +
     ".cz-nav a,.cz-nav button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:46px;border:0;border-radius:10px;background:transparent;color:#dbeafe;text-decoration:none;font:800 11px/1.1 system-ui,Arial,sans-serif;cursor:pointer;padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
     ".cz-nav .i{font-size:18px;line-height:1}.cz-nav .t{max-width:100%;overflow:hidden;text-overflow:ellipsis}" +
