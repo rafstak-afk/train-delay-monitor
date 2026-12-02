@@ -22,6 +22,10 @@ echo "Testy kart Pociąg + GZM i opóźnień w Pociąg (TODO 138)..."
 node scripts/v3-cards-test.js
 
 echo ""
+echo "Testy Pilnowanych (strażnik przesiadek)..."
+node scripts/guard-test.js | tail -1
+
+echo ""
 echo "Sprawdzam status Git..."
 
 git status --short

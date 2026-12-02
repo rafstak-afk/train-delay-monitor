@@ -39,16 +39,17 @@ test("planowo: 10 min zapasu → 🟢", () => {
   const r = ev(trainA(), trainB());
   eq(r.status, "ok"); eq(r.transfers[0].plannedSlack, 10); eq(r.transfers[0].slack, 10);
 });
-test("A +4 (prognoza) → zapas 6, minimum 3 → 🟡 (poniżej 3+5)", () => {
+// 2.12: model zapasu od 26.11 (unifyOn) — ten sam peron: potrzeba 0 min, zmiana peronu +2, inna stacja +5; 🟢 od potrzeby + 5
+test("A +4 (prognoza) → zapas 6 ≥ 0 + 5 → 🟢 (ten sam peron, bez minimum)", () => {
   const r = ev(trainA({ started: true, cur: 4, forecast: 4 }), trainB());
-  eq(r.transfers[0].slack, 6); eq(r.status, "risk");
+  eq(r.transfers[0].slack, 6); eq(r.transfers[0].need, 0); eq(r.status, "ok");
 });
 test("A +2 → zapas 8 = minimum + 5 → 🟢", () => {
   eq(ev(trainA({ started: true, cur: 2, forecast: 2 }), trainB()).status, "ok");
 });
-test("A +8 → zapas 2 < 3 → 🔴", () => {
+test("A +8 → zapas 2 (≥ 0, < 5) → 🟡", () => {
   const r = ev(trainA({ started: true, cur: 8, forecast: 8 }), trainB());
-  eq(r.transfers[0].slack, 2); eq(r.status, "broken");
+  eq(r.transfers[0].slack, 2); eq(r.status, "risk");
 });
 test("ujemny zapas: A +15 → −5 → 🔴", () => {
   const r = ev(trainA({ started: true, cur: 15, forecast: 15 }), trainB());
@@ -64,15 +65,19 @@ test("oba opóźnione: A +12, B +5 → zapas 3 = minimum → 🟡", () => {
   const r = ev(trainA({ started: true, cur: 12, forecast: 12 }), trainB({ started: true, cur: 5, forecast: 5 }));
   eq(r.transfers[0].slack, 3); eq(r.status, "risk");
 });
-test("oba opóźnione: A +12, B +2 → zapas 0 → 🔴", () => {
-  eq(ev(trainA({ started: true, cur: 12, forecast: 12 }), trainB({ started: true, cur: 2, forecast: 2 })).status, "broken");
+test("oba opóźnione: A +12, B +2 → zapas 0, tylko dzięki B → 🟡", () => {
+  const r = ev(trainA({ started: true, cur: 12, forecast: 12 }), trainB({ started: true, cur: 2, forecast: 2 }));
+  eq(r.transfers[0].slack, 0); eq(r.transfers[0].onlyThanksToB, true); eq(r.status, "risk");
 });
-test("inny peron (1 → 4): minimum 3+2 = 5; zapas 6 → 🟡", () => {
+test("inny peron (1 → 4): potrzeba 0 + 2 = 2; zapas 6 < 2 + 5 → 🟡", () => {
   const r = ev(trainA({ started: true, cur: 4, forecast: 4, platformA: "1" }), trainB({ platformB: "4" }));
-  eq(r.transfers[0].platformChange, true); eq(r.transfers[0].need, 5); eq(r.status, "risk");
+  eq(r.transfers[0].platformChange, true); eq(r.transfers[0].need, 2); eq(r.status, "risk");
 });
-test("inny peron, A +6 → zapas 4 < 5 → 🔴", () => {
-  eq(ev(trainA({ started: true, cur: 6, forecast: 6, platformA: "1" }), trainB({ platformB: "4" })).status, "broken");
+test("inny peron, A +6 → zapas 4 (≥ 2, < 7) → 🟡", () => {
+  eq(ev(trainA({ started: true, cur: 6, forecast: 6, platformA: "1" }), trainB({ platformB: "4" })).status, "risk");
+});
+test("inny peron, A +9 → zapas 1 < 2 → 🔴", () => {
+  eq(ev(trainA({ started: true, cur: 9, forecast: 9, platformA: "1" }), trainB({ platformB: "4" })).status, "broken");
 });
 test("brak danych o B → ❔ (nie udajemy, że OK)", () => {
   const r = ev(trainA(), null);
@@ -82,13 +87,13 @@ test("prognoza ma pierwszeństwo przed bieżącym opóźnieniem", () => {
   const r = ev(trainA({ started: true, cur: 9, forecast: 3 }), trainB());
   eq(r.transfers[0].delayA, 3); eq(r.transfers[0].delaySourceA, "forecast");
 });
-test("bez prognozy: bieżące opóźnienie jadącego pociągu", () => {
-  const r = ev(trainA({ started: true, cur: 9 }), trainB());
-  eq(r.transfers[0].delayA, 9); eq(r.status, "broken");
+test("bez prognozy: bieżące opóźnienie jadącego pociągu (+11 → zapas −1 → 🔴)", () => {
+  const r = ev(trainA({ started: true, cur: 11 }), trainB());
+  eq(r.transfers[0].delayA, 11); eq(r.status, "broken");
 });
-test("przyjazd A potwierdzony z +5 → zapas 5 → 🟡", () => {
+test("przyjazd A potwierdzony z +5 → zapas 5 = 0 + 5 → 🟢", () => {
   const r = ev(trainA({ started: true, arrived: true, arrDelay: 5 }), trainB());
-  eq(r.transfers[0].delayA, 5); eq(r.transfers[0].delaySourceA, "confirmed"); eq(r.status, "risk");
+  eq(r.transfers[0].delayA, 5); eq(r.transfers[0].delaySourceA, "confirmed"); eq(r.status, "ok");
 });
 test("B odjechał, A jeszcze nie dojechał (z opóźnieniem) → 🔴", () => {
   const r = ev(trainA({ started: true, cur: 9, forecast: 9 }), trainB({ started: true, departed: true, depDelay: 0 }));
@@ -136,7 +141,7 @@ test("treść powiadomienia jak w przykładzie", () => {
   const ok = G.message(conn, ev(trainA(), trainB()), "better", "pl");
   if (!/znów bezpieczna/.test(ok.body)) throw new Error(ok.body);
   const y = G.message(conn, ev(trainA({ started: true, cur: 4, forecast: 4 }), trainB()), "worse", "pl");
-  if (!/zagrożona: KŚ 40500 ma \+4 min, na przesiadkę na KŚ 40600 zostanie 6 min \(potrzebne 3\)/.test(y.body)) throw new Error(y.body);
+  if (!/zagrożona: KŚ 40500 ma \+4 min, na przesiadkę na KŚ 40600 zostanie 6 min \(potrzebne 0\)/.test(y.body)) throw new Error(y.body);
 });
 test("okno pilnowania: od 2 h przed odjazdem do przyjazdu + 60 min", () => {
   eq(G.isActive(conn, 14 * 60 - 121, 120), false); eq(G.isActive(conn, 14 * 60 - 120, 120), true);
