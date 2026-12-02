@@ -2642,7 +2642,7 @@
             if (!end && !d) d = null;   // poza wsiadaniem i wysiadką znak tylko przy odchyleniu (bez „OK” przy każdej)
             var lab = end ? '<span style="font-size:11.5px;font-weight:800;color:' + (j === ib ? "#93c5fd" : "#fca5a5") + '">' + esc(j === ib ? T("gzm.v3tOn", null, "▶ wsiadasz") : T("gzm.v3tOff", null, "⏹ wysiadasz")) + "</span> " : "";
             var isHere = j === hereIdx, isNext = hereIdx >= 0 && j === hereIdx + 1 && !finalPos;
-            var pre = isHere ? (q.train ? "🚆 " : q.icon + " ") : isNext ? "▷ " : r.past ? '<span style="color:#86efac">✓</span> ' : "";
+            var pre = isHere ? (q.train ? "🚆 " : q.icon + " ") : isNext && !end ? "▷ " : r.past ? '<span style="color:#86efac">✓</span> ' : "";
             var tag = isHere ? '<span style="color:#ffd400;font-weight:800">' + esc(q.train ? T("gzm.v3pHereT", { t: hereAt }, "pociąg tu był {t}").replace("{t}", hereAt) : T("gzm.v3pHereG", null, "pojazd teraz tutaj")) + "</span> " :
               isNext ? '<span style="color:#67e8f9;font-weight:700">' + esc(q.train ? T("gzm.v3pNextT", null, "następna") : T("gzm.v3pNextG", null, "następny")) + "</span> " : "";
             var sub = tag + (q.train ? esc(r.plat || "") : "") + mk(j);
