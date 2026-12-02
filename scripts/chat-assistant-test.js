@@ -702,9 +702,9 @@ test("125 (e) powitanie ma „Jak pisać do asystenta”", async () => {
   await c.click("Jak pisać do asystenta");
   expectSaid(c, "gdzie jest 40450");
 });
-test("125 bez profilu autora — po staremu (bez nowych tematów i pytań o pociąg)", async () => {
+test("125 dla wszystkich od 2.12 — także bez profilu autora (Jak pisać na powitaniu)", async () => {
   const c = await session();
-  expect(!c.options().some(o => /Jak pisać/.test(o)), "przycisk widoczny bez profilu autora");
+  expect(c.options().some(o => /Jak pisać/.test(o)), "brak przycisku bez profilu autora (wydane dla wszystkich 2.12)");
 });
 
 // ===== TODO 98 (27.11, profil autora): miejsca po nazwie

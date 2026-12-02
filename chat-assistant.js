@@ -1096,7 +1096,7 @@
   ];
   // ===== TODO 125 (27.11, profil autora): pomysły z „Asystenta KD” — (a) zasady przewoźników z linkami, (e) jak pisać do asystenta,
   // (d) pytania o konkretny pociąg, (b) angielski, (c) mówienie po angielsku
-  function authorChat() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  function authorChat() { return true; }   // TODO 98 + 125: dla wszystkich od 2.12 ok. 21:55 (decyzja autora po testach)
   var CARRIER_LINKS = [
     { label: "Koleje Śląskie ↗", url: "https://www.kolejeslaskie.pl" },
     { label: "POLREGIO ↗", url: "https://polregio.pl" },

@@ -235,7 +235,7 @@ export async function onRequestPost({ request, env }) {
   }
   const p = await understand(env, text, now);
   if (!p || !p.trip || !p.from || !p.to) return json({ ok: false, reason: "not_trip", parsed: p, ai: !!env.AI });
-  const r = await solve(request, p, now, author && b.lang === "en" ? "en" : "pl");   // TODO 125 (b): angielski — profil autora
+  const r = await solve(request, p, now, b.lang === "en" ? "en" : "pl");   // TODO 125 (b): angielski — dla wszystkich od 2.12
   return json(Object.assign({ parsed: p, ai: !!env.AI }, r));
 }
 
