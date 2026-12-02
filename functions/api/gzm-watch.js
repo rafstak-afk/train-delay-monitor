@@ -45,6 +45,8 @@ export async function onRequest(context) {
       let rec = null;
       try { rec = JSON.parse((await env.USER_PROFILES.get(key)) || "null"); } catch (e) {}
       if (!rec) rec = { id: w.id, date: now.date, tripId: w.tripId, line: w.line, stops: w.stops.map(s => ({ n: s.n, arr: s.arr, dep: s.dep, lat: s.lat, lon: s.lon })), s: [] };
+      // 2.12: lista przystanków wydłużona (np. do Chorzowa Miasta) — rekord dnia przejmuje dłuższą listę
+      if (w.stops.length > rec.stops.length) { rec.stops = w.stops.map(s => ({ n: s.n, arr: s.arr, dep: s.dep, lat: s.lat, lon: s.lon })); }
       const smp = t ? [now.hm, t[0], t[1] === "X" ? "X" : t[1], t[2], t[3]] : [now.hm, null, null, null, null];
       const last = rec.s[rec.s.length - 1];
       const same = last && last[1] === smp[1] && last[2] === smp[2] && last[3] === smp[3] && last[4] === smp[4];
@@ -69,9 +71,9 @@ export async function onRequest(context) {
         rec.s.forEach(x => { if (x[3] == null || x[2] === "X") return; const n = nearest(rec.stops, x[3], x[4]); if (n.i === i && n.m <= 250 && (!best || n.m < best.m)) best = { m: n.m, d: x[2], at: x[0] }; });
         return { n: s.n, plan: s.dep, delayMin: best ? Math.round(best.d / 60) : null, seenAt: best ? best.at : null };
       });
-      const first = per[0], last = per[per.length - 1], awf = per.find(p => /AWF/.test(p.n));
+      const first = per[0], last = per[per.length - 1], awf = per.find(p => /AWF/.test(p.n)), batory = per.find(p => /Batory Dworzec/.test(p.n));
       res.push({ date: rec.date, id: rec.id, tripId: rec.tripId, samples: rec.s.length, cancelled: rec.s.some(x => x[2] === "X"),
-        start: first && first.delayMin, awf: awf && awf.delayMin, end: last && last.delayMin, stops: per });
+        start: first && first.delayMin, awf: awf && awf.delayMin, chorzowBatory: batory && batory.delayMin, end: last && last.delayMin, endStop: last && last.n, stops: per });
     }
     return json({ ok: true, note: "opóźnienie w minutach; null = brak danych na żywo przy tym przystanku", days: res });
   }

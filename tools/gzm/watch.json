@@ -1,6 +1,6 @@
 {
-  "_opis": "Kursy GZM, których punktualność zbieramy co minutę (prośba autora 1.12.2026). Kurs rozpoznajemy po linii, przystanku i godzinie odjazdu z niego; pomiar od pierwszego przystanku kursu do przystanku 'to'.",
+  "_opis": "Kursy GZM, których punktualność zbieramy co minutę (prośba autora 1.12.2026; 2.12: do Chorzowa Miasta PKP). Kurs rozpoznajemy po linii, przystanku i godzinie odjazdu z niego; pomiar od pierwszego przystanku kursu do przystanku 'to'.",
   "watch": [
-    { "id": "632-awf-1437", "line": "632", "stop": "Katowice AWF", "time": "14:37", "to": "Chorzów Batory Dworzec PKP", "weekdays": [1, 2, 3, 4, 5] }
+    { "id": "632-awf-1437", "line": "632", "stop": "Katowice AWF", "time": "14:37", "to": "Chorzów Miasto PKP", "weekdays": [1, 2, 3, 4, 5] }
   ]
 }
