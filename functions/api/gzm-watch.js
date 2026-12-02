@@ -66,11 +66,18 @@ export async function onRequest(context) {
       try { rec = JSON.parse((await env.USER_PROFILES.get(k)) || "null"); } catch (e) {}
       if (!rec) continue;
       // przy każdym przystanku: opóźnienie z próbki, gdy pojazd był najbliżej tego przystanku (do 250 m)
-      const per = rec.stops.map((s, i) => {
-        let best = null;
-        rec.s.forEach(x => { if (x[3] == null || x[2] === "X") return; const n = nearest(rec.stops, x[3], x[4]); if (n.i === i && n.m <= 250 && (!best || n.m < best.m)) best = { m: n.m, d: x[2], at: x[0] }; });
-        return { n: s.n, plan: s.dep, delayMin: best ? Math.round(best.d / 60) : null, seenAt: best ? best.at : null };
+      // 2.12: tylko próbki w kolejności jazdy — pojazd nie cofa się po trasie (przed startem kursu stał koło Czempiela,
+      // a ta próbka z 14:20 trafiała do przystanku z 14:52); przystanek przypisany raz → wcześniejsze już nie łapią próbek
+      const best = rec.stops.map(() => null);
+      let reached = 0;
+      rec.s.forEach(x => {
+        if (x[3] == null || x[2] === "X") return;
+        const n = nearest(rec.stops, x[3], x[4]);
+        if (n.m > 250 || n.i < reached) return;
+        reached = n.i;
+        if (!best[n.i] || n.m < best[n.i].m) best[n.i] = { m: n.m, d: x[2], at: x[0] };
       });
+      const per = rec.stops.map((s, i) => ({ n: s.n, plan: s.dep, delayMin: best[i] ? Math.round(best[i].d / 60) : null, seenAt: best[i] ? best[i].at : null }));
       const first = per[0], last = per[per.length - 1], awf = per.find(p => /AWF/.test(p.n)), batory = per.find(p => /Batory Dworzec/.test(p.n));
       res.push({ date: rec.date, id: rec.id, tripId: rec.tripId, samples: rec.s.length, cancelled: rec.s.some(x => x[2] === "X"),
         start: first && first.delayMin, awf: awf && awf.delayMin, chorzowBatory: batory && batory.delayMin, end: last && last.delayMin, endStop: last && last.n, stops: per });
