@@ -3,8 +3,7 @@
 // Dane: /api/bikes (otwarty kanał GBFS Metrorower, CC0). Poza obszarem GZM nic się nie pokazuje.
 (function () {
   "use strict";
-  function on() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
-  if (!on()) return;
+  // dla wszystkich od 2.12 ok. 21:40 (decyzja autora po testach)
   function T(k, p, d) { try { if (window.I18n) { var v = I18n.t("bikes." + k, p); if (v && v !== "bikes." + k) return v; } } catch (e) {} var s = d; for (var x in (p || {})) s = s.split("{" + x + "}").join(p[x]); return s; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   var CSS = "#bikesNear{margin:8px 0 4px;padding:8px 10px;border:1px solid #2b4a3a;border-radius:10px;background:rgba(22,101,52,.12);font-size:13px;line-height:1.45;color:#dcfce7}" +

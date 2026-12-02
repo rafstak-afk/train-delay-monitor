@@ -571,11 +571,11 @@
       },
       "s7": {
         "title": "Travel journal",
-        "text": "The menu (☰) has the 📓 Journal — it records your trips along with any delay."
+        "text": "The bottom bar has the 📓 Journal — it records your trips along with any delay."
       },
       "s8": {
         "title": "Profile and sync",
-        "text": "Create a token here — 16 characters, no password or login — to sync favorite stations, trains, alarms and the journal across devices."
+        "text": "In the menu (☰) → 👤 Profile create a token — 16 characters, no password or login — to sync favorite stations, trains, alarms and the journal across devices."
       },
       "chat": {
         "title": "💬 Ask how to get there (BETA)",

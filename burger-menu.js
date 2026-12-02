@@ -26,7 +26,7 @@
 
   // N1 (audyt UX 2.12, profil autora): jeden dolny pasek na każdej stronie — Tablica · Moje · Planer · Dziennik · Menu.
   // Profil i KŚ (były na pasku Tablicy) przechodzą do menu ☰.
-  function navOn() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  function navOn() { return true; }   // dla wszystkich od 2.12 ok. 21:40 (decyzja autora po testach)
   var NAV = [
     { href: "/", ic: "🚉", key: "common.bottomNav.board", fallback: "Tablica", m: function (p) { return p === "/" || p === "/index.html" || p.indexOf("/train") === 0; } },
     { href: "/moje-pociagi/", ic: "🚆", key: "common.bottomNav.myTrains", fallback: "Moje", m: function (p) { return p.indexOf("/moje-pociagi") === 0; } },

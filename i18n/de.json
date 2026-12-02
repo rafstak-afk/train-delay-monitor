@@ -571,11 +571,11 @@
       },
       "s7": {
         "title": "Reisetagebuch",
-        "text": "Im Menü (☰) gibt es das 📓 Tagebuch — es notiert deine Fahrten samt eventueller Verspätung."
+        "text": "In der unteren Leiste gibt es das 📓 Tagebuch — es notiert deine Fahrten samt eventueller Verspätung."
       },
       "s8": {
         "title": "Profil und Synchronisierung",
-        "text": "Erstelle hier einen Token — 16 Zeichen, ohne Passwort und Login —, um Lieblingsbahnhöfe, Züge, Alarme und das Tagebuch zwischen Geräten zu synchronisieren."
+        "text": "Im Menü (☰) → 👤 Profil erstellst du einen Token — 16 Zeichen, ohne Passwort und Login —, um Lieblingsbahnhöfe, Züge, Alarme und das Tagebuch zwischen Geräten zu synchronisieren."
       },
       "chat": {
         "title": "💬 Frag, wie du hinkommst (BETA)",

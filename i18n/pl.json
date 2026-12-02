@@ -571,11 +571,11 @@
       },
       "s7": {
         "title": "Dzienniczek podróży",
-        "text": "W menu (☰) jest 📓 Dzienniczek — notuje Twoje przejazdy wraz z ewentualnym opóźnieniem."
+        "text": "Na dolnym pasku jest 📓 Dziennik — notuje Twoje przejazdy wraz z ewentualnym opóźnieniem."
       },
       "s8": {
         "title": "Profil i synchronizacja",
-        "text": "Załóż tu token — 16 znaków, bez hasła i loginu — żeby zsynchronizować ulubione stacje, pociągi, alarmy i dzienniczek między urządzeniami."
+        "text": "W menu (☰) → 👤 Profil załóż token — 16 znaków, bez hasła i loginu — żeby zsynchronizować ulubione stacje, pociągi, alarmy i dzienniczek między urządzeniami."
       },
       "chat": {
         "title": "💬 Zapytaj, jak dojechać (BETA)",

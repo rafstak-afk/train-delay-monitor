@@ -571,11 +571,11 @@
       },
       "s7": {
         "title": "Cestovní deník",
-        "text": "V nabídce (☰) je 📓 Deník — zaznamenává vaše jízdy včetně případného zpoždění."
+        "text": "Na spodní liště je 📓 Deník — zaznamenává vaše jízdy včetně případného zpoždění."
       },
       "s8": {
         "title": "Profil a synchronizace",
-        "text": "Vytvořte si zde token — 16 znaků, bez hesla a přihlašování — a synchronizujte oblíbené stanice, vlaky, alarmy i deník mezi zařízeními."
+        "text": "V nabídce (☰) → 👤 Profil si vytvořte token — 16 znaků, bez hesla a přihlašování — a synchronizujte oblíbené stanice, vlaky, alarmy i deník mezi zařízeními."
       },
       "chat": {
         "title": "💬 Zeptej se, jak dojet (BETA)",

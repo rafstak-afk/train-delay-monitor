@@ -261,7 +261,7 @@ h1{ margin:0; font-size:20px; }
   <div style="display:flex; gap:8px;">
     <a class="refresh" href="/dziennik/" style="text-decoration:none; display:inline-flex; align-items:center;" title="Dzienniczek podróży" data-i18n-attr="title:mojePociagi.journalLinkTitle">📓</a>
     <button class="refresh btn-alert" id="alertButton" onclick="toggleDelayAlerts()">Alarm: OFF</button>
-    <button class="refresh" id="refreshBtn" data-i18n="mojePociagi.refreshBtn">↻ ODŚWIEŻ</button><script>/* S4 (audyt UX 2.12, profil autora): „↻ Odśwież” jak na pozostałych stronach, bez wersalików */try{if(localStorage.getItem("showVersionBadge")==="1"){var rb=document.getElementById("refreshBtn");rb.setAttribute("data-i18n","mojePociagi.refreshBtn2");rb.textContent="↻ Odśwież"}}catch(e){}</script>
+    <button class="refresh" id="refreshBtn" data-i18n="mojePociagi.refreshBtn2">↻ Odśwież</button>
   </div>
 </header>
 
@@ -300,7 +300,7 @@ function shortTime(v){if(!v)return'';const m=String(v).match(/(\d{2}:\d{2})/);re
 function getTimeDelayClass(d){return d>=20?'time-delay-high':d>10?'time-delay-mid':d>=5?'time-delay-low':'ontime'}
 function getDelayClass(d){return d>=20?'delay-high':d>10?'delay-mid':d>=5?'delay':'ontime'}
 // M5 (audyt UX 2.12, profil autora): jedna linijka zamiast przekreślonej planowej + „(rzeczywista)”
-function uxCompact(){try{return localStorage.getItem('showVersionBadge')==='1'}catch(e){return false}}
+function uxCompact(){return true}   // dla wszystkich od 2.12 (decyzja autora po testach)
 function timeRowHtml(real,planned,delay,cancelled){if(!planned)return '';const r=shortTime(real),p=shortTime(planned),d=Number(delay||0);if(r&&r!==p&&d>0&&!cancelled&&uxCompact())return '<div class="trow"><div class="time-real '+getTimeDelayClass(d)+'" title="'+escapeHtml(r)+'">'+escapeHtml(p)+'</div></div>';if(!(r&&r!==p&&d>0))return '<div class="trow"><div class="time-real '+(cancelled?'delay-mid':'ontime')+'">'+escapeHtml(p)+'</div></div>';return '<div class="trow"><div class="muted plan-strike plan-small">'+escapeHtml(p)+'</div><div class="time-real '+getTimeDelayClass(d)+'">('+escapeHtml(r)+')</div></div>'}
 function delayRowHtml(real,planned,delay,cancelled){if(!planned)return '';const r=shortTime(real),p=shortTime(planned),d=Number(delay||0);if(cancelled||!(r&&r!==p&&d>0))return '<div class="trow"><div class="time-real" style="visibility:hidden">0</div></div>';return '<div class="trow">'+(uxCompact()?'':'<div class="muted plan-small" style="visibility:hidden">00:00</div>')+'<div class="time-real delay-val '+getTimeDelayClass(d)+'">+'+d+'</div></div>'}
 function delayColHtml(d,cancelled){return '<div class="time-rows">'+delayRowHtml(d.arrivalTime,d.plannedArrivalTime,d.arrivalDelay,cancelled)+delayRowHtml(d.time,d.plannedTime,d.delay,cancelled)+'</div>'}

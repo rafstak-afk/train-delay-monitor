@@ -571,11 +571,11 @@
       },
       "s7": {
         "title": "Diario de viajes",
-        "text": "En el menú (☰) está el 📓 Diario: registra tus viajes junto con cualquier retraso."
+        "text": "En la barra inferior está el 📓 Diario: registra tus viajes junto con cualquier retraso."
       },
       "s8": {
         "title": "Perfil y sincronización",
-        "text": "Crea aquí un token (16 caracteres, sin contraseña ni inicio de sesión) para sincronizar estaciones favoritas, trenes, alarmas y el diario entre dispositivos."
+        "text": "En el menú (☰) → 👤 Perfil crea un token (16 caracteres, sin contraseña ni inicio de sesión) para sincronizar estaciones favoritas, trenes, alarmas y el diario entre dispositivos."
       },
       "chat": {
         "title": "💬 Pregunta cómo llegar (BETA)",

@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   // notatka 0uu1zy (2.12): obieg z „prawdopodobnie” i przyczyną PLK — na razie profil autora
-  function rotOpt() { try { return { hedge: localStorage.getItem('showVersionBadge') === '1' }; } catch (e) { return { hedge: false }; } }
+  function rotOpt() { return { hedge: true }; }   // dla wszystkich od 2.12 ok. 21:40 (decyzja autora po testach)
   var STYLE =
     '.gv .notice{background:rgba(255,204,0,.08);border:1px solid rgba(255,204,0,.5);color:#ffe27a;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.45;margin:10px 0}' +
     '.gv .notice a{color:#ffe27a}' +
