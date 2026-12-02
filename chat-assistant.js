@@ -184,8 +184,10 @@
   // „… do Mc'Donalds w Szarleju” — rozbiór zdania ucina „w Szarleju”; odzyskujemy miejscowość z całej wypowiedzi (dowolną, nie tylko stację)
   function placeAfter(raw) {
     if (!lastUserText) return null;
-    var at = fold(lastUserText).indexOf(fold(raw)); if (at < 0) return null;
-    var rest = lastUserText.slice(at + raw.length), fr = fold(rest);
+    // model AI podaje nazwę już poprawioną („McDonald's”), a pasażer pisał „Mc'Donalds” — porównujemy po brandFix
+    var L = brandFix(lastUserText), r2 = brandFix(raw);
+    var at = fold(L).indexOf(fold(r2)); if (at < 0) return null;
+    var rest = L.slice(at + r2.length), fr = fold(rest);
     var mm = fr.match(/^\s+(?:w|we)\s+([a-z -]+?)(?=\s+(?:o|jutro|dzis|teraz|przez|na|z|do|od|po|okolo)\b|[,.?!]|$)/);
     if (!mm) return null;
     var st0 = fr.indexOf(mm[1], 1);
