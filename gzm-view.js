@@ -2350,6 +2350,10 @@
     // opóźnienia pociągu na stacji wsiadania i wysiadania (null = PLK jeszcze nic nie wie — pociąg nie ruszył)
     function v3TrainLive(leg) {
       var num = leg && leg.train && leg.train.number, d = num && cState && cState.tDet && cState.tDet[num];
+      // 2.12: te same dane co oś czasu — gdy bieg pociągu wczytany przy szczegółach jest świeższy albo pobranie listy nie zdążyło,
+      // karta i nagłówek biorą go stąd (wcześniej nagłówek „wg rozkładu”, a niżej „+7” i „jedzie”)
+      var fc = leg && leg.orderId && cState && fTrainCache[leg.scheduleId + "|" + leg.orderId + "|" + cState.date];
+      if (fc && fc.d && (!d || (fc.at || 0) > ((cState.tChk && cState.tChk[num]) || 0))) d = fc.d;
       if (!d || !window.GuardCore) return null;
       var r; try { r = GuardCore.readLeg({ board: { stationName: leg.board.stationName, time: leg.board.time }, alight: { stationName: leg.alight.stationName, time: leg.alight.time } }, d); } catch (e) { return null; }
       if (!r || r.noData) return null;
