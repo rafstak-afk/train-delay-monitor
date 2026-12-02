@@ -230,7 +230,7 @@
     };
     return step().then(function (l) { poiCache[key] = l; return l; });
   }
-  function poiLooks(phrase) { return authorChat() && !/\b\d{1,3}[a-zA-Z]?\b/.test(phrase) && !/\b\d{2}-\d{3}\b/.test(phrase) && fold(phrase).length >= 3; }
+  function poiLooks(phrase) { return /* TODO 98: dla wszystkich od 2.12 (decyzja autora po teście) */ !/\b\d{1,3}[a-zA-Z]?\b/.test(phrase) && !/\b\d{2}-\d{3}\b/.test(phrase) && fold(phrase).length >= 3; }
   // Szuka miejsca; gdy są wyniki — przyciski „📍 Castorama — Towarowa 2, Tychy”; gdy nie — fallback() (dotychczasowe zachowanie).
   function poiOffer(kind, phrase, fallback) {
     var w = addMsg("🔎 Szukam „" + phrase + "” na mapie…", "bot", true); w.classList.add("ca-wait");
