@@ -1761,5 +1761,13 @@
     "mvStation": "entre estaciones +5 min",
     "mvWalk": "a pie {n} min",
     "mvSame": "Mismo andén {p} — sin cambiar"
+  },
+  "bikes": {
+    "title": "🚲 Metrorower cerca",
+    "at": "datos de las {t}",
+    "dist": "{m} m · ~{w} min a pie",
+    "count": "bicis: {n}",
+    "empty": "sin bicis libres",
+    "rent": "Alquilar ↗"
   }
 }

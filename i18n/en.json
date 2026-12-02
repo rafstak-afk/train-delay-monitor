@@ -1761,5 +1761,13 @@
     "mvStation": "between stations +5 min",
     "mvWalk": "walk {n} min",
     "mvSame": "Same platform {p} — no walking"
+  },
+  "bikes": {
+    "title": "🚲 Metrorower bikes nearby",
+    "at": "as of {t}",
+    "dist": "{m} m · ~{w} min walk",
+    "count": "bikes: {n}",
+    "empty": "no bikes available",
+    "rent": "Rent ↗"
   }
 }

@@ -1761,5 +1761,13 @@
     "mvStation": "mezi stanicemi +5 min",
     "mvWalk": "chůze {n} min",
     "mvSame": "Stejné nástupiště {p} — bez přecházení"
+  },
+  "bikes": {
+    "title": "🚲 Metrorower poblíž",
+    "at": "stav v {t}",
+    "dist": "{m} m · cca {w} min pěšky",
+    "count": "kola: {n}",
+    "empty": "žádná volná kola",
+    "rent": "Půjčit ↗"
   }
 }

@@ -1761,5 +1761,13 @@
     "mvStation": "zwischen Bahnhöfen +5 Min.",
     "mvWalk": "Fußweg {n} Min.",
     "mvSame": "Gleicher Bahnsteig {p} — kein Wechsel"
+  },
+  "bikes": {
+    "title": "🚲 Metrorower in der Nähe",
+    "at": "Stand {t}",
+    "dist": "{m} m · ca. {w} Min. zu Fuß",
+    "count": "Räder: {n}",
+    "empty": "keine Räder frei",
+    "rent": "Ausleihen ↗"
   }
 }

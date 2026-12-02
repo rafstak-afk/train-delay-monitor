@@ -1761,5 +1761,13 @@
     "mvStation": "przejście między stacjami +5 min",
     "mvWalk": "dojście pieszo {n} min",
     "mvSame": "Ten sam peron {p} — bez przechodzenia"
+  },
+  "bikes": {
+    "title": "🚲 Metrorower w pobliżu",
+    "at": "stan z {t}",
+    "dist": "{m} m · ok. {w} min pieszo",
+    "count": "rowery: {n}",
+    "empty": "brak wolnych rowerów",
+    "rent": "Wypożycz ↗"
   }
 }
