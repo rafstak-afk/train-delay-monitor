@@ -57,11 +57,11 @@
     }
     return { st: failed ? "unknown" : "missing" };
   }
-  // ===== 1.12 (prośba autora, NA RAZIE PROFIL AUTORA): podpowiedź zastępstwa dla pociągu, którego nie ma w nowym rozkładzie.
+  // ===== 1.12 (prośba autora; dla wszystkich od 2.12 22:00): podpowiedź zastępstwa dla pociągu, którego nie ma w nowym rozkładzie.
   // Stary kurs z tablicy stacji przed zmianą (11.12, gdy brak — 12.12 i 6.12): cel, pierwsza stacja „przez”, linia (S1…).
   // Nowe odjazdy z tej stacji 14.12 (19/20.12 dla weekendowych) ±40 min; punkty: ten sam cel +3, ten sam kierunek (pierwsza
   // stacja „przez”) +3, ta sama linia +2, ta sama kategoria +1, minus różnica czasu / 10. Pokazujemy najlepszy (≥ 4 pkt).
-  function sugOn() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  function sugOn() { if (Date.now() >= Date.parse("2026-12-02T22:00:00+01:00")) return true; try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }   // dla wszystkich od 2.12 22:00 (decyzja autora)
   var OLD_DAYS = ["2026-12-11", "2026-12-12", "2026-12-06"];
   function numOf(d) { return String(d.train || d.trainNumber || d.number || "").split("/")[0].replace(/\D/g, ""); }
   function lineOf(d) { var m = /\bS\d+\b/.exec(String(d.name || "")); return m ? m[0] : ""; }

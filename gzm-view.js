@@ -2315,7 +2315,7 @@
       if (document.getElementById("v3-css")) return;
       var s = document.createElement("style"); s.id = "v3-css";
       s.textContent = ".gz .gv .v3{padding:10px 12px}.v3-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}" +
-        ".v3-cd{font-size:13px;color:#9fb0c2;line-height:1.15}.v3-cd b{display:inline;font-size:17px;color:#fff;margin-left:4px}.v3-cd b.v3-now{color:#ffd400}.v3-cd b.v3-far{font-size:16px}" +
+        ".v3-cd{font-size:13px;color:#9fb0c2;line-height:1.15}.v3-cd b{display:inline;font-size:17px;color:#fff}.v3-cd b.v3-now{color:#ffd400}.v3-cd b.v3-far{font-size:16px}" +
         ".v3-tt{text-align:right;white-space:nowrap;font-size:16px}.v3-tt b{font-size:17px}.v3-dur{font-size:13px;color:#cfe0f5;margin-top:2px}.v3-dur.v3-bad{color:#ff6b6b;font-weight:800;letter-spacing:2px}" +
         ".v3-ends{font-size:12.5px;color:#9fb0c2;margin-top:3px}.v3-leave{font-size:13px;color:#e2e8f0;margin-top:4px}" +
         ".v3-chain{display:flex;flex-wrap:wrap;align-items:stretch;gap:4px;margin-top:8px}" +
@@ -2397,11 +2397,11 @@
       return '<div class="v3-chain">' + segs.join('<span class="v3-x">›</span>').replace(/<span class="v3-x">›<\/span>(<span class="v3-x v3-bad")/g, "$1").replace(/(\(!\)<\/span>)<span class="v3-x">›<\/span>/g, "$1") + "</div>";
     }
     function v3Cd(mins, label, far, depReal) {
-      if (far) return '<div class="v3-cd">' + esc(label) + '<b class="v3-far">' + esc(T("gzm.v3At", { t: C.fmt(depReal) }, "o {t}").replace("{t}", C.fmt(depReal))) + "</b></div>";
+      if (far) return '<div class="v3-cd">' + esc(String(label).trim()) + ' <b class="v3-far">' + esc(T("gzm.v3At", { t: C.fmt(depReal) }, "o {t}").replace("{t}", C.fmt(depReal))) + "</b></div>";
       if (mins < -1) { var ag = -mins, at = ag >= 60 ? Math.floor(ag / 60) + " h " + (ag % 60) : String(ag); return '<div class="v3-cd"><b class="v3-far">' + esc(T("gzm.v3Gone", { n: at }, "odjechał {n} min temu").replace("{n}", at)) + "</b></div>"; }   // zrzut 1.12 j41iup: 11:09 o 14:11 pokazywało „teraz”
-      if (mins <= 0) return '<div class="v3-cd">' + esc(label) + '<b class="v3-now">' + esc(T("gzm.v3Now", null, "teraz")) + "</b></div>";
+      if (mins <= 0) return '<div class="v3-cd">' + esc(String(label).trim()) + ' <b class="v3-now">' + esc(T("gzm.v3Now", null, "teraz")) + "</b></div>";
       var h = Math.floor(mins / 60), m = mins % 60, t = h ? h + " h " + m + " min" : mins + " min";
-      return '<div class="v3-cd">' + esc(label) + "<b>" + esc(T("gzm.v3In", { t: t }, "za {t}").replace("{t}", t)) + "</b></div>";
+      return '<div class="v3-cd">' + esc(String(label).trim()) + " <b>" + esc(T("gzm.v3In", { t: t }, "za {t}").replace("{t}", t)) + "</b></div>";
     }
     function v3Card(x, S, dk, gone) {
       v3Css();
@@ -2467,7 +2467,7 @@
       if (document.getElementById("v3t-css")) return;
       var s = document.createElement("style"); s.id = "v3t-css";
       s.textContent = ".v3t-st{position:sticky;top:58px;z-index:4;background:#0f1a27;border:1px solid #2b3b4f;border-radius:12px;padding:8px 12px;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.35)}" +
-        ".v3t-st .v3t-cd{font-size:16px;font-weight:800;color:#fff}.v3t-st .v3t-cd small{display:inline;font-size:12.5px;font-weight:400;color:#9fb0c2;margin-right:4px}.v3t-st .v3t-cd.now{color:#ffd400}.v3t-st .v3t-tt{text-align:right;font-size:14px;color:#cfe0f5;white-space:nowrap}.v3t-st .v3t-tt b{font-size:16px;color:#fff}" +
+        ".v3t-st .v3t-cd{font-size:16px;font-weight:800;color:#fff}.v3t-st .v3t-cd small{display:inline;font-size:12.5px;font-weight:400;color:#9fb0c2}.v3t-st .v3t-cd.now{color:#ffd400}.v3t-st .v3t-tt{text-align:right;font-size:14px;color:#cfe0f5;white-space:nowrap}.v3t-st .v3t-tt b{font-size:16px;color:#fff}" +
         ".v3t-b{border-radius:12px;padding:6px 10px;margin:6px 0}.v3t-walk,.v3t-x{background:#18212c}.v3t-ride{background:#22344a}.v3t-x.bad{background:rgba(255,77,77,.12);border:1px solid rgba(255,77,77,.45)}.v3t-x.tight{border:1px solid rgba(250,204,21,.35)}" +
         ".v3t-r{display:grid;grid-template-columns:68px 16px minmax(0,1fr);gap:6px;align-items:start;padding:2px 0;line-height:1.3}.v3t-r .t{font-weight:800;font-size:15px;white-space:nowrap}.v3t-r .t .v3-pl{display:block;font-size:11px;font-weight:400;color:#94a3b8;line-height:1.1}.v3t-r .t .v3-pl+.v3-rt{display:block}.v3t-r .t .v3-pl .v3-rd{font-size:11px}.v3t-r .t.sm{font-weight:400;font-size:13px;color:#cbd5e1}" +
         ".v3t-r .d{position:relative;align-self:stretch;min-height:20px}.v3t-r .d::before{content:'';position:absolute;left:6px;top:0;bottom:0;border-left:3px solid #60a5fa}.v3t-r .d::after{content:'';position:absolute;left:2px;top:5px;width:11px;height:11px;border-radius:50%;background:#0f1a27;border:2px solid #60a5fa}" +
@@ -2595,7 +2595,7 @@
       var anyLive = info.rides.some(function (q) { return q.dDep != null; });
       var mins = Math.ceil(info.dep0 - now - 1e-9), r0 = info.r0;
       var cd = !today ? "📅 " + esc(S.date) : mins > V3_LIVE_MIN ? esc(T("gzm.v3At", { t: C.fmt(info.dep0) }, "o {t}").replace("{t}", C.fmt(info.dep0))) : mins < -1 ? esc(T("gzm.v3Gone", { n: -mins >= 60 ? Math.floor(-mins / 60) + " h " + (-mins % 60) : -mins }, "odjechał {n} min temu").replace("{n}", -mins >= 60 ? Math.floor(-mins / 60) + " h " + (-mins % 60) : -mins)) : mins <= 0 ? esc(T("gzm.v3Now", null, "teraz")) : esc(T("gzm.v3In", { t: mins >= 60 ? Math.floor(mins / 60) + " h " + (mins % 60) + " min" : mins + " min" }, "za {t}").replace("{t}", mins >= 60 ? Math.floor(mins / 60) + " h " + (mins % 60) + " min" : mins + " min"));
-      var head = '<div class="v3t-st c-head"><div class="v3t-cd' + (today && mins <= 0 && mins >= -1 ? " now" : "") + '"><small>' + esc(r0 ? T("gzm.v3Dep", null, "odjazd") : T("gzm.v3Leave", null, "wyjście")) + "</small>" + cd + "</div>" +
+      var head = '<div class="v3t-st c-head"><div class="v3t-cd' + (today && mins <= 0 && mins >= -1 ? " now" : "") + '"><small>' + esc(r0 ? T("gzm.v3Dep", null, "odjazd") : T("gzm.v3Leave", null, "wyjście")) + "</small> " + cd + "</div>" +
         '<div class="v3t-tt"><b>' + C.fmt(info.leave) + " → " + C.fmt(x.final) + "</b><br>" + (bad.length ? '<span style="color:#ff6b6b;font-weight:800">(!) ---</span>' : esc(v2Total(x.final - info.leave))) +
         (today && inLive && !anyLive ? ' · <span style="color:#94a3b8">' + esc(T("gzm.v3SchedAll", null, "wg rozkładu")) + "</span>" : "") + "</div></div>";
       var out = [], st = info.steps, prevRide = null, pendW = null;

@@ -1026,9 +1026,9 @@ export async function onRequestPost(context) {
         }
       }
       const trains = Array.isArray(profile.trains) ? profile.trains : [];
-      // 1.12 (prośba autora, NA RAZIE PROFIL AUTORA): osobiste powiadomienie z wyprzedzeniem — 8.12 o 18:00 policz, ile pociągów
+      // 1.12 (prośba autora; dla wszystkich od 2.12 22:00): osobiste powiadomienie z wyprzedzeniem — 8.12 o 18:00 policz, ile pociągów
       // z „Moich pociągów” znika albo zmienia godzinę od 13.12 (smart-lookup na 14.12, gdy brak — 19.12 i 20.12).
-      if (ttAdvanceDue(now, nowMinutes) && trains.length && profile.showVersion === true && await isAuthor(env, token)) {
+      if (ttAdvanceDue(now, nowMinutes) && trains.length && (Date.now() >= Date.parse("2026-12-02T22:00:00+01:00") || (profile.showVersion === true && await isAuthor(env, token)))) {   // dla wszystkich od 2.12 22:00
         try {
           const miss = [], moved = [];
           for (const it of trains.slice(0, 30)) {
