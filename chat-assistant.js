@@ -172,12 +172,25 @@
     var ms = matchStation(townPh);
     return ms && ms.exact ? ms.exact.name.split(" ").slice(0, /Góry|Śląsk|Górnicza|Wielkie|Mazowiecki/.test(ms.exact.name) ? 2 : 1).join(" ") : null;
   }
+  // 2.12 (test autora: „Mc'Donalds w Szarleju”): nazwy sieci w zapisie z mapy + miejscownik → mianownik dla dowolnej
+  // miejscowości/dzielnicy (nie tylko stacji): Szarleju → Szarlej, Bytomiu → Bytom, Tychach → Tychy, Krakowie → Kraków.
+  var BRANDS = [[/\bm[ac]*'?\s*donald'?s?\b/gi, "McDonald's"], [/\bk\.?\s?f\.?\s?c\b/gi, "KFC"], [/\bleroy\s*merlin\w*/gi, "Leroy Merlin"], [/\bburger\s*king\w*/gi, "Burger King"]];
+  function brandFix(x) { BRANDS.forEach(function (b) { x = x.replace(b[0], b[1]); }); return x; }
+  function placeNom(w) {
+    return String(w).trim().split(/\s+/).map(function (x) {
+      return x.replace(/owie$/i, "ów").replace(/icach$/i, "ice").replace(/ach$/i, "y").replace(/([^aeiouyąęó])iu$/i, "$1").replace(/([^aeiouyąęó])u$/i, "$1").replace(/ie$/i, "a");
+    }).join(" ");
+  }
   function poiVariants(phrase) {
-    var t = String(phrase).replace(/[?!.]/g, " ").replace(/\s+/g, " ").trim(), out = [t];
+    var t = brandFix(String(phrase).replace(/[?!.]/g, " ").replace(/\s+/g, " ").trim()), out = [t];
     // „Castoramy w Tychach” → miasto z listy stacji w mianowniku („Tychy”), nazwa miejsca w mianowniku („Castorama”)
     var m = t.match(/^(.+?)\s+(?:w|we|na|przy)\s+(.+)$/i), poi = m ? m[1] : t, town = townAfter(t);
     var nom = poi.replace(/([A-Za-zżźćńółęąśŻŹĆŃÓŁĘĄŚ]{3,}?)(owej|skiej|ckiej|nej|iej|ii|y)(?=\s|$)/g, function (m0, a, e) { return a + ({ owej: "owa", skiej: "ska", ckiej: "cka", nej: "na", iej: "a", ii: "ia", y: "a" })[e]; });
-    if (town) { out.push(nom + " " + town); out.push(poi + " " + town); }
+    var guess = m ? placeNom(m[2]) : null, first = [];
+    if (town) { first.push(nom + " " + town); first.push(poi + " " + town); }
+    if (guess && (!town || fold(guess) !== fold(town))) first.push(nom + " " + guess);
+    // forma z „w …” (miejscownik) w Nominatim nic nie znajduje — warianty z mianownikiem najpierw, surowa fraza na końcu
+    out = first.concat(out);
     if (nom !== poi) out.push(nom);
     return out.filter(function (x, i) { return x && out.indexOf(x) === i; }).slice(0, 3);
   }
