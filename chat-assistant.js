@@ -181,12 +181,22 @@
       return x.replace(/owie$/i, "ów").replace(/icach$/i, "ice").replace(/ach$/i, "y").replace(/([^aeiouyąęó])iu$/i, "$1").replace(/([^aeiouyąęó])u$/i, "$1").replace(/ie$/i, "a");
     }).join(" ");
   }
+  // „… do Mc'Donalds w Szarleju” — rozbiór zdania ucina „w Szarleju”; odzyskujemy miejscowość z całej wypowiedzi (dowolną, nie tylko stację)
+  function placeAfter(raw) {
+    if (!lastUserText) return null;
+    var at = fold(lastUserText).indexOf(fold(raw)); if (at < 0) return null;
+    var rest = lastUserText.slice(at + raw.length), fr = fold(rest);
+    var mm = fr.match(/^\s+(?:w|we)\s+([a-z -]+?)(?=\s+(?:o|jutro|dzis|teraz|przez|na|z|do|od|po|okolo)\b|[,.?!]|$)/);
+    if (!mm) return null;
+    var st0 = fr.indexOf(mm[1], 1);
+    return placeNom(rest.slice(st0, st0 + mm[1].length));
+  }
   function poiVariants(phrase) {
-    var t = brandFix(String(phrase).replace(/[?!.]/g, " ").replace(/\s+/g, " ").trim()), out = [t];
+    var raw = String(phrase).replace(/[?!.]/g, " ").replace(/\s+/g, " ").trim(), t = brandFix(raw), out = [t];
     // „Castoramy w Tychach” → miasto z listy stacji w mianowniku („Tychy”), nazwa miejsca w mianowniku („Castorama”)
-    var m = t.match(/^(.+?)\s+(?:w|we|na|przy)\s+(.+)$/i), poi = m ? m[1] : t, town = townAfter(t);
+    var m = t.match(/^(.+?)\s+(?:w|we|na|przy)\s+(.+)$/i), poi = m ? m[1] : t, town = townAfter(raw);
     var nom = poi.replace(/([A-Za-zżźćńółęąśŻŹĆŃÓŁĘĄŚ]{3,}?)(owej|skiej|ckiej|nej|iej|ii|y)(?=\s|$)/g, function (m0, a, e) { return a + ({ owej: "owa", skiej: "ska", ckiej: "cka", nej: "na", iej: "a", ii: "ia", y: "a" })[e]; });
-    var guess = m ? placeNom(m[2]) : null, first = [];
+    var guess = m ? placeNom(m[2]) : placeAfter(raw), first = [];
     if (town) { first.push(nom + " " + town); first.push(poi + " " + town); }
     if (guess && (!town || fold(guess) !== fold(town))) first.push(nom + " " + guess);
     // forma z „w …” (miejscownik) w Nominatim nic nie znajduje — warianty z mianownikiem najpierw, surowa fraza na końcu
