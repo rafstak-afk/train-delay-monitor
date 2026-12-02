@@ -1198,7 +1198,9 @@ function trainHealth(train,opts,data){
     else h+='<button type="button" class="btn-small" id="hRetry">'+esc(T('train.hRetry'))+'</button> ';
   }
   h+='<span style="font-size:12px;opacity:.7;margin-right:8px">'+esc(T('train.dataFrom',{t:clockNow().slice(0,5)}))+'</span>';
-  h+='<button type="button" class="btn-small" id="hDiag">'+esc(T('train.hDiagBtn'))+'</button>';
+  // M7 (audyt 2.12): „Kopiuj diagnostykę” to narzędzie techniczne — tylko profil autora
+  let diagOn=false;try{diagOn=localStorage.getItem('showVersionBadge')==='1'}catch(e){}
+  if(diagOn)h+='<button type="button" class="btn-small" id="hDiag">'+esc(T('train.hDiagBtn'))+'</button>';
   if(!kind)h='<div style="display:flex;justify-content:flex-end;align-items:center">'+h+'</div>';
   box.innerHTML=h;
   const c=document.getElementById('content');if(!c)return;
@@ -1207,7 +1209,7 @@ function trainHealth(train,opts,data){
   if(!kind)box.style.border='0',box.style.background='transparent',box.style.padding='0';
   const again=function(){opsRetryN++;fetchAndRenderTrain(train,opts).catch(function(e){if(isPlkDownErr(e))showPlkDown(train,opts,e)})};
   const rb=document.getElementById('hRetry');if(rb)rb.onclick=function(){rb.disabled=true;rb.textContent=T('train.hRetrying');opsRetryN=0;again()};
-  document.getElementById('hDiag').onclick=function(){
+  const hd=document.getElementById('hDiag');if(hd)hd.onclick=function(){
     const txt=JSON.stringify(lastDiag,null,1);
     const done=function(){const b=document.getElementById('hDiag');if(b)b.textContent=T('train.hDiagCopied')};
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done,function(){prompt('',txt)});else prompt('',txt);
