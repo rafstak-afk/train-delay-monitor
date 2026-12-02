@@ -2512,7 +2512,7 @@
       // notatka 1.12 269hfh: po nieudanym pobraniu oś czasu też ponawia sama po 30 s (wcześniej tylko przyciskiem)
       if (c.err) { if (Date.now() - c.at > 30000) { delete fTrainCache[k]; fTrainStops(leg, date); return null; } return { err: k }; }
       var isToday = date === warsawNow().date;
-      if (isToday && c.d && !c.re && Date.now() - (c.at || 0) > 60000) {
+      if (isToday && c.d && !c.re && Date.now() - (c.at || 0) > 30000) {   // 2.12: co 30 s (było 60) — „jedzie · ostatnio” najwyżej ok. minuty za PLK; serwer i tak pyta PLK najwyżej raz na minutę
         c.re = true;
         fetch("/api/train-details?" + new URLSearchParams({ scheduleId: leg.scheduleId || "", orderId: leg.orderId || "", operatingDate: date || "", train: (leg.train && leg.train.number) || "", station: leg.board.stationName }).toString(), { cache: "no-store" })
           .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
