@@ -65,25 +65,35 @@ export async function onRequest(context) {
       let rec = null;
       try { rec = JSON.parse((await env.USER_PROFILES.get(k)) || "null"); } catch (e) {}
       if (!rec) continue;
-      // przy każdym przystanku: opóźnienie z próbki, gdy pojazd był najbliżej tego przystanku (do 250 m)
-      // 2.12: tylko próbki w kolejności jazdy — pojazd nie cofa się po trasie (przed startem kursu stał koło Czempiela,
-      // a ta próbka z 14:20 trafiała do przystanku z 14:52); przystanek przypisany raz → wcześniejsze już nie łapią próbek
+      // 2.12: opóźnienie ODJAZDU z każdego przystanku z numeru przystanku w danych ZTM (stop_sequence, od 1) = przystanek,
+      // DO którego pojazd jedzie: pierwsza próbka z numerem k → właśnie odjechał z przystanku k−1 (indeks k−2).
+      // Przeskok numeru (np. 4 → 6) — pominięty przystanek dostaje tę samą wartość, oznaczoną jako przybliżona.
+      // Pomijamy próbki sprzed planowego startu (−2 min): dane z poprzedniego kursu pojazdu (14:20 „numer 11”).
+      // Pozycja GPS — tylko gdy dla przystanku nie ma numeru (bywa nieaktualna: 14:31 „przy Czempiela”, gdy autobus był w Katowicach).
       const best = rec.stops.map(() => null), t0 = hm(rec.stops[0] && rec.stops[0].dep);
+      const ok = (x) => x[2] != null && x[2] !== "X" && !(t0 != null && hm(x[0]) < t0 - 2);
+      let lastIdx = -1;
+      rec.s.forEach(x => {
+        if (x[1] == null || !ok(x)) return;
+        const idx = x[1] - 2;
+        if (idx <= lastIdx) return;
+        for (let j = Math.max(0, lastIdx + 1); j <= idx && j < best.length; j++) best[j] = { d: x[2], at: x[0], src: j === idx ? "seq" : "seq~" };
+        lastIdx = idx;
+      });
       let reached = 0;
       rec.s.forEach(x => {
-        if (x[3] == null || x[2] === "X") return;
-        if (t0 != null && hm(x[0]) < t0 - 2) return;   // przed startem kursu pojazd bywa gdzie indziej (np. na poprzednim kursie)
+        if (x[3] == null || !ok(x)) return;
         const n = nearest(rec.stops, x[3], x[4]);
-        if (n.m > 250 || n.i < reached) return;
+        if (n.m > 150 || n.i < reached) return;
         reached = n.i;
-        if (!best[n.i] || n.m < best[n.i].m) best[n.i] = { m: n.m, d: x[2], at: x[0] };
+        if (!best[n.i]) best[n.i] = { d: x[2], at: x[0], src: "gps", m: n.m };
       });
-      const per = rec.stops.map((s, i) => ({ n: s.n, plan: s.dep, delayMin: best[i] ? Math.round(best[i].d / 60) : null, seenAt: best[i] ? best[i].at : null }));
+      const per = rec.stops.map((s, i) => ({ n: s.n, plan: s.dep, delayMin: best[i] ? Math.round(best[i].d / 60) : null, seenAt: best[i] ? best[i].at : null, src: best[i] ? best[i].src : null }));
       const first = per[0], last = per[per.length - 1], awf = per.find(p => /AWF/.test(p.n)), batory = per.find(p => /Batory Dworzec/.test(p.n));
       res.push({ date: rec.date, id: rec.id, tripId: rec.tripId, samples: rec.s.length, cancelled: rec.s.some(x => x[2] === "X"),
         start: first && first.delayMin, awf: awf && awf.delayMin, chorzowBatory: batory && batory.delayMin, end: last && last.delayMin, endStop: last && last.n, stops: per });
     }
-    return json({ ok: true, note: "opóźnienie w minutach; null = brak danych na żywo przy tym przystanku", days: res });
+    return json({ ok: true, note: "opóźnienie ODJAZDU w minutach (z numeru przystanku w danych ZTM); src: seq = dokładnie, seq~ = przystanek pominięty między próbkami (przybliżenie), gps = z pozycji; null = brak danych", days: res });
   }
   return json({ ok: false, error: "mode: record | report" }, 400);
 }
