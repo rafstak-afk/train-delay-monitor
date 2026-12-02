@@ -79,7 +79,8 @@
     "pageTitle": "Moje pociągi: alarmy o opóźnieniach – Czy zdążę?",
     "stillWaiting": "⏳ Wciąż czekam na dane PLK…",
     "unavailable": "Dane chwilowo niedostępne.",
-    "notToday": "🚫 Dziś nie kursuje (wg rozkładu PLK)."
+    "notToday": "🚫 Dziś nie kursuje (wg rozkładu PLK).",
+    "refreshBtn2": "↻ Odśwież"
   },
   "index": {
     "v2": {

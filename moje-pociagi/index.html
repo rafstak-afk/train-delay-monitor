@@ -261,7 +261,7 @@ h1{ margin:0; font-size:20px; }
   <div style="display:flex; gap:8px;">
     <a class="refresh" href="/dziennik/" style="text-decoration:none; display:inline-flex; align-items:center;" title="Dzienniczek podróży" data-i18n-attr="title:mojePociagi.journalLinkTitle">📓</a>
     <button class="refresh btn-alert" id="alertButton" onclick="toggleDelayAlerts()">Alarm: OFF</button>
-    <button class="refresh" id="refreshBtn" data-i18n="mojePociagi.refreshBtn">↻ ODŚWIEŻ</button>
+    <button class="refresh" id="refreshBtn" data-i18n="mojePociagi.refreshBtn">↻ ODŚWIEŻ</button><script>/* S4 (audyt UX 2.12, profil autora): „↻ Odśwież” jak na pozostałych stronach, bez wersalików */try{if(localStorage.getItem("showVersionBadge")==="1"){var rb=document.getElementById("refreshBtn");rb.setAttribute("data-i18n","mojePociagi.refreshBtn2");rb.textContent="↻ Odśwież"}}catch(e){}</script>
   </div>
 </header>
 

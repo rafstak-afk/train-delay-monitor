@@ -79,7 +79,8 @@
     "pageTitle": "Moje vlaky: upozornění na zpoždění – Czy zdążę?",
     "stillWaiting": "⏳ Stále čekám na data PLK…",
     "unavailable": "Data dočasně nedostupná.",
-    "notToday": "🚫 Dnes nejede (podle jízdního řádu PLK)."
+    "notToday": "🚫 Dnes nejede (podle jízdního řádu PLK).",
+    "refreshBtn2": "↻ Obnovit"
   },
   "index": {
     "v2": {

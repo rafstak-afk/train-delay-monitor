@@ -79,7 +79,8 @@
     "pageTitle": "Meine Züge: Verspätungsalarme – Czy zdążę?",
     "stillWaiting": "⏳ Warte noch auf PLK-Daten…",
     "unavailable": "Daten vorübergehend nicht verfügbar.",
-    "notToday": "🚫 Verkehrt heute nicht (PLK-Fahrplan)."
+    "notToday": "🚫 Verkehrt heute nicht (PLK-Fahrplan).",
+    "refreshBtn2": "↻ Aktualisieren"
   },
   "index": {
     "v2": {

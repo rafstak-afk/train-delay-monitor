@@ -79,7 +79,8 @@
     "pageTitle": "My trains: delay alerts – Czy zdążę?",
     "stillWaiting": "⏳ Still waiting for PLK data…",
     "unavailable": "Data temporarily unavailable.",
-    "notToday": "🚫 Not running today (PLK timetable)."
+    "notToday": "🚫 Not running today (PLK timetable).",
+    "refreshBtn2": "↻ Refresh"
   },
   "index": {
     "v2": {

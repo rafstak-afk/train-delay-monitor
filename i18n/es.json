@@ -79,7 +79,8 @@
     "pageTitle": "Mis trenes: alertas de retrasos – Czy zdążę?",
     "stillWaiting": "⏳ Sigo esperando datos de PLK…",
     "unavailable": "Datos no disponibles temporalmente.",
-    "notToday": "🚫 Hoy no circula (horario PLK)."
+    "notToday": "🚫 Hoy no circula (horario PLK).",
+    "refreshBtn2": "↻ Actualizar"
   },
   "index": {
     "v2": {
