@@ -1014,7 +1014,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
   // ===== TODO 138 etap 3 (30.11, profil autora): zakładka „🚆 Pociąg” — opóźnienia na żywo przy godzinach w kartach (te same dane
   // co ocena przesiadek powyżej, GuardCore.readLeg), wygląd karty bez zmian. Połączenia z odjazdem do 3 h naprzód i jadące —
   // odświeżane co 60 s, tylko gdy lista jest widoczna (PLK najwyżej raz na minutę na kurs dzięki pamięci brzegowej /api/train-details).
-  function tlOn(){try{return localStorage.getItem('showVersionBadge')==='1'}catch(e){return false}}
+  function tlOn(){if(Date.now()>=Date.parse('2026-12-02T22:00:00+01:00'))return true;try{return localStorage.getItem('showVersionBadge')==='1'}catch(e){return false}}   // TODO 138 etap 3: dla wszystkich od 2.12 22:00
   function tlDl(rr,kind){
     if(!rr||rr.noData||rr.cancelled)return '';
     var d=kind==='arr'?rr.delayArr:rr.delayDep,src=kind==='arr'?rr.arrSource:rr.depSource;

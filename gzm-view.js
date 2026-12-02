@@ -2308,7 +2308,8 @@
     // ===== TODO 138 etap 1 (30.11, NA RAZIE PROFIL AUTORA): karta „jak w aplikacji” — duże odliczanie, łańcuch podróży
     // w kolorach, opóźnienie jako indeks przy godzinie (⁺5 czerwony, ⁻2 niebieski, OK zielony; bez indeksu = brak danych
     // na żywo), zagrożona przesiadka „(!)” i „---” zamiast czasu podróży, odjechane wyszarzone u góry.
-    function v3On() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+    // TODO 138: nowe karty, oś czasu, mój czas dojścia, Zapisz, przełącznik godzin — dla wszystkich od 2.12 22:00 (decyzja autora 2.12)
+    function v3On() { if (Date.now() >= Date.parse("2026-12-02T22:00:00+01:00")) return true; try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
     var V3_LIVE_MIN = 180;   // dane na żywo tylko dla odjazdów w ciągu 3 h
     function v3Css() {
       if (document.getElementById("v3-css")) return;
