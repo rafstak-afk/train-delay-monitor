@@ -6,6 +6,8 @@
 //   v.stop()   — ukryty: bez odpytywania
 (function () {
   'use strict';
+  // notatka 0uu1zy (2.12): obieg z „prawdopodobnie” i przyczyną PLK — na razie profil autora
+  function rotOpt() { try { return { hedge: localStorage.getItem('showVersionBadge') === '1' }; } catch (e) { return { hedge: false }; } }
   var STYLE =
     '.gv .notice{background:rgba(255,204,0,.08);border:1px solid rgba(255,204,0,.5);color:#ffe27a;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.45;margin:10px 0}' +
     '.gv .notice a{color:#ffe27a}' +
@@ -304,8 +306,8 @@
         var ro = r.rotation, bad = G.rotationRisk(r);
         // prośba 26.11 (profil autora): obieg składu w „▸ szczegóły” — na wierzchu tylko, gdy zagraża pociągowi
         var rk2 = 'rot|' + cid + '|' + li;
-        if (!bad && (Date.now() >= Date.parse("2026-11-26T16:00:00+01:00") || localStorage.getItem('showVersionBadge') === '1')) info += '<details class="gv-rot" data-svk="' + esc(rk2) + '"' + (window.StopsView && StopsView.isOpen && StopsView.isOpen(rk2) ? ' open' : '') + ' style="margin-top:2px"><summary style="cursor:pointer;color:var(--muted);font-size:12.5px;list-style:none">▸ ' + esc(T('xfer.details', null, 'szczegóły')) + '</summary><div class="src">🔁 ' + esc(G.rotationLine(ro, r.originName, curLang())) + '</div></details>';
-        else info += '<div class="src" style="margin-top:2px' + (bad ? ';color:var(--yellow);font-weight:700' : '') + '">🔁 ' + esc(G.rotationLine(ro, r.originName, curLang())) + '</div>';
+        if (!bad && (Date.now() >= Date.parse("2026-11-26T16:00:00+01:00") || localStorage.getItem('showVersionBadge') === '1')) info += '<details class="gv-rot" data-svk="' + esc(rk2) + '"' + (window.StopsView && StopsView.isOpen && StopsView.isOpen(rk2) ? ' open' : '') + ' style="margin-top:2px"><summary style="cursor:pointer;color:var(--muted);font-size:12.5px;list-style:none">▸ ' + esc(T('xfer.details', null, 'szczegóły')) + '</summary><div class="src">🔁 ' + esc(G.rotationLine(ro, r.originName, curLang(), rotOpt())) + '</div></details>';
+        else info += '<div class="src" style="margin-top:2px' + (bad ? ';color:var(--yellow);font-weight:700' : '') + '">🔁 ' + esc(G.rotationLine(ro, r.originName, curLang(), rotOpt())) + '</div>';
       }
       if (l.mode === "gzm") return '<div class="leg gv-gzm" data-gtrip="' + esc(l.trip) + '" data-gdate="' + esc(date) + '" data-gb="' + esc(l.board.stationName) + '" data-ga="' + esc(l.alight.stationName) + '" role="button" tabindex="0" title="' + esc(T('guard.gzmTrip', null, 'Stuknij — trasa kursu i gdzie jest teraz')) + '"><div class="leg-t">' + timeHtml(l.board.time, d ? r.delayDep : 0) + '<small>' + timeHtml(l.alight.time, d ? r.delayArr : 0) + '</small></div>' +
         '<div><div class="leg-train">' + esc(tr) + info + '</div><div class="leg-st">' + esc(l.board.stationName) + (d ? delayHtml(r.delayDep, r.depSource) : '') + ' → ' + esc(l.alight.stationName) + '</div></div></div>';
@@ -360,9 +362,11 @@
       var rotWait = !!(rotPend[c.id] && rotPend[c.id][i] && d && !rr.rotation);
       if (rotWait) det.push('<span style="color:#9fb0c2">🔁 ' + esc(T('guard.rotLoading', null, 'Sprawdzam, skąd przyjeżdża skład')) + '<span class="jl-dots"></span></span>');
       if (d && rr.rotation && !rr.started) {
-        var bad = G.rotationRisk(rr), rl = '🔁 ' + esc(G.rotationLine(rr.rotation, rr.originName, curLang()));
+        var bad = G.rotationRisk(rr), rl = '🔁 ' + esc(G.rotationLine(rr.rotation, rr.originName, curLang(), rotOpt()));
         if (bad) { warn = true; tag += '<div style="flex-basis:100%;font-size:13px;color:var(--yellow);font-weight:700">' + rl + '</div>'; } else det.push(rl);
-      } else if (d && rr.rotTried && !rr.started && !rotWait && G.gx) det.push('<span style="color:#9fb0c2">' + esc(G.gx(curLang(), "rotNone", { st: rr.originName || "" })) + '</span>');   // 2.12 (notatka wrio24): brak obiegu — wprost, nie cisza
+      }
+      if (d && rr.setReason && !rr.cancelled && rotOpt().hedge && G.gx) det.push('<span style="color:#9fb0c2">' + esc(G.gx(curLang(), rr.rotation ? "rotWhy" : "rotWhyNo", { r: rr.setReason })) + '</span>');   // notatka 0uu1zy (2.12, profil autora)
+      if (d && !rr.rotation && rr.rotTried && !rr.started && !rotWait && G.gx) det.push('<span style="color:#9fb0c2">' + esc(G.gx(curLang(), "rotNone", { st: rr.originName || "" })) + '</span>');   // 2.12 (notatka wrio24): brak obiegu — wprost, nie cisza
       if (d && !gz && !rr.cancelled) tag += liveLine(c, rr, l);   // TODO 139 (30.11, profil autora): stan pociągu na wierzchu karty
       if (d && !gz && rotEarly()) det.push.apply(det, legState(r, rr, l, i));   // TODO 132 (27.11, profil autora): szczegóły przy każdym pociągu — także punktualnym
       if (d && (rr.delayDep || rr.delayArr)) det.push(esc(T('xfer.dDelay', { a: rr.delayDep || 0, b: rr.delayArr || 0 }, 'Opóźnienie: odjazd +{a} min, przyjazd +{b} min').replace('{a}', rr.delayDep || 0).replace('{b}', rr.delayArr || 0)) + (srcTxt(rr.arrSource || rr.depSource) ? ' (' + esc(srcTxt(rr.arrSource || rr.depSource)) + ')' : ''));

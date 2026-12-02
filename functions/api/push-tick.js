@@ -245,7 +245,7 @@ async function checkTrain(origin, item, cachedLookup, author, lang) {
       if (data.orderId) up.set("orderId", data.orderId);
       return outcome(false, { label, time: item.planTime || "--:--", delay: rot.cancelled ? 0 : rot.expDelay, cancelled: false, rotation: true,
         rotText: rot.cancelled || (rot.prev && rot.prev.cancelled) ? GuardCore.gx(lang, "mtRotCan", { tr: rot.label }) : GuardCore.gx(lang, "mtRotLate", { tr: rot.label, d: rot.delay, e: rot.expDelay }),
-        reason: "🔁 " + GuardCore.rotationLine(rot, data.route[0].stationName, lang), url: "/train?" + up.toString(),
+        reason: "🔁 " + GuardCore.rotationLine(rot, data.route[0].stationName, lang, { hedge: true }), url: "/train?" + up.toString(),
         key: item.trainNum + "|" + normalizeStationText(item.station) + "|" + (item.planTime || "") + "|rot" });
     }
   }
