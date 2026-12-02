@@ -68,10 +68,11 @@ export async function onRequest(context) {
       // przy każdym przystanku: opóźnienie z próbki, gdy pojazd był najbliżej tego przystanku (do 250 m)
       // 2.12: tylko próbki w kolejności jazdy — pojazd nie cofa się po trasie (przed startem kursu stał koło Czempiela,
       // a ta próbka z 14:20 trafiała do przystanku z 14:52); przystanek przypisany raz → wcześniejsze już nie łapią próbek
-      const best = rec.stops.map(() => null);
+      const best = rec.stops.map(() => null), t0 = hm(rec.stops[0] && rec.stops[0].dep);
       let reached = 0;
       rec.s.forEach(x => {
         if (x[3] == null || x[2] === "X") return;
+        if (t0 != null && hm(x[0]) < t0 - 2) return;   // przed startem kursu pojazd bywa gdzie indziej (np. na poprzednim kursie)
         const n = nearest(rec.stops, x[3], x[4]);
         if (n.m > 250 || n.i < reached) return;
         reached = n.i;
