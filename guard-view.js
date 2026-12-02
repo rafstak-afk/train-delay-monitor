@@ -184,7 +184,7 @@
             };
             var getBoard = function (q) { var s = new URLSearchParams(q).toString(); return cached('rot|' + s, '/api/departures?' + s); };
             var getTrain = function (r, date) { var s = new URLSearchParams({ scheduleId: r.scheduleId, orderId: r.orderId, operatingDate: date, train: r.train }).toString(); return cached('rt|' + s, '/api/train-details?' + s); };
-            return G.rotationResolve(rd, (l.train && l.train.number) || rd.train, c.date, getBoard, getTrain).then(function (rot) { rd._rot = rot; });
+            return G.rotationResolve(rd, (l.train && l.train.number) || rd.train, c.date, getBoard, getTrain).then(function (rot) { rd._rot = rot; rd._rotTried = true; });
           }));
           if (!early || !Object.keys(pend).length) return rotP.then(function () { return rs; });
           rotPend[c.id] = pend;
@@ -362,7 +362,7 @@
       if (d && rr.rotation && !rr.started) {
         var bad = G.rotationRisk(rr), rl = '🔁 ' + esc(G.rotationLine(rr.rotation, rr.originName, curLang()));
         if (bad) { warn = true; tag += '<div style="flex-basis:100%;font-size:13px;color:var(--yellow);font-weight:700">' + rl + '</div>'; } else det.push(rl);
-      }
+      } else if (d && rr.rotTried && !rr.started && !rotWait && G.gx) det.push('<span style="color:#9fb0c2">' + esc(G.gx(curLang(), "rotNone", { st: rr.originName || "" })) + '</span>');   // 2.12 (notatka wrio24): brak obiegu — wprost, nie cisza
       if (d && !gz && !rr.cancelled) tag += liveLine(c, rr, l);   // TODO 139 (30.11, profil autora): stan pociągu na wierzchu karty
       if (d && !gz && rotEarly()) det.push.apply(det, legState(r, rr, l, i));   // TODO 132 (27.11, profil autora): szczegóły przy każdym pociągu — także punktualnym
       if (d && (rr.delayDep || rr.delayArr)) det.push(esc(T('xfer.dDelay', { a: rr.delayDep || 0, b: rr.delayArr || 0 }, 'Opóźnienie: odjazd +{a} min, przyjazd +{b} min').replace('{a}', rr.delayDep || 0).replace('{b}', rr.delayArr || 0)) + (srcTxt(rr.arrSource || rr.depSource) ? ' (' + esc(srcTxt(rr.arrSource || rr.depSource)) + ')' : ''));
