@@ -26,7 +26,12 @@
       "ks": "🚧 KŚ",
       "profile": "👤 Profile",
       "journal": "📓 Journal",
-      "menu": "☰ Menu"
+      "menu": "☰ Menu",
+      "board": "Board",
+      "myTrains": "My trains",
+      "planner": "Planner",
+      "journalShort": "Journal",
+      "menuShort": "Menu"
     },
     "foot": {
       "board": "Departure board",

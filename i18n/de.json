@@ -26,7 +26,12 @@
       "ks": "🚧 KŚ",
       "profile": "👤 Profil",
       "journal": "📓 Tagebuch",
-      "menu": "☰ Menü"
+      "menu": "☰ Menü",
+      "board": "Tafel",
+      "myTrains": "Meine",
+      "planner": "Planer",
+      "journalShort": "Tagebuch",
+      "menuShort": "Menü"
     },
     "foot": {
       "board": "Abfahrtstafel",

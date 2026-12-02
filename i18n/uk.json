@@ -26,7 +26,12 @@
       "ks": "🚧 KŚ",
       "profile": "👤 Профіль",
       "journal": "📓 Щоденник",
-      "menu": "☰ Меню"
+      "menu": "☰ Меню",
+      "board": "Табло",
+      "myTrains": "Мої",
+      "planner": "Планер",
+      "journalShort": "Щоденник",
+      "menuShort": "Меню"
     },
     "foot": {
       "board": "Табло відправлень",

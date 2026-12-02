@@ -105,7 +105,7 @@
       '<button type="button" class="pp-b pp-no">' + tr("no", "Nie teraz") + '</button>' +
       '</div>';
     // Dolny pasek nawigacji (KŚ / Profil / Menu) jest na wierzchu — unosimy kartę nad niego.
-    if (document.querySelector(".bottom-nav")) card.classList.add("pp-lift");
+    if (document.querySelector(".bottom-nav, .cz-nav")) card.classList.add("pp-lift");
     card.querySelector(".pp-x").addEventListener("click", refuse);
     card.querySelector(".pp-no").addEventListener("click", refuse);
     card.querySelector(".pp-yes").addEventListener("click", accept);

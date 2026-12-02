@@ -26,7 +26,12 @@
       "ks": "🚧 KŚ",
       "profile": "👤 Profil",
       "journal": "📓 Deník",
-      "menu": "☰ Menu"
+      "menu": "☰ Menu",
+      "board": "Tabule",
+      "myTrains": "Moje",
+      "planner": "Plánovač",
+      "journalShort": "Deník",
+      "menuShort": "Menu"
     },
     "foot": {
       "board": "Odjezdová tabule",

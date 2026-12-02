@@ -24,7 +24,30 @@
     ".burger-menu a:hover{background:#253445}" +
     "@media(max-width:700px){.burger-wrap{left:5px!important;right:5px!important;bottom:53px!important}.burger-menu{width:calc(100vw - 10px)!important;max-width:none!important}}";
 
+  // N1 (audyt UX 2.12, profil autora): jeden dolny pasek na każdej stronie — Tablica · Moje · Planer · Dziennik · Menu.
+  // Profil i KŚ (były na pasku Tablicy) przechodzą do menu ☰.
+  function navOn() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  var NAV = [
+    { href: "/", ic: "🚉", key: "common.bottomNav.board", fallback: "Tablica", m: function (p) { return p === "/" || p === "/index.html" || p.indexOf("/train") === 0; } },
+    { href: "/moje-pociagi/", ic: "🚆", key: "common.bottomNav.myTrains", fallback: "Moje", m: function (p) { return p.indexOf("/moje-pociagi") === 0; } },
+    { href: "/planer/", ic: "🧭", key: "common.bottomNav.planner", fallback: "Planer", m: function (p) { return p.indexOf("/planer") === 0; } },
+    { href: "/dziennik/", ic: "📓", key: "common.bottomNav.journalShort", fallback: "Dziennik", m: function (p) { return p.indexOf("/dziennik") === 0; } }
+  ];
+  var NAV_CSS =
+    "html.cz-nav-on .bottom-nav{display:none!important}html.cz-nav-on .burger-wrap{bottom:74px!important}html.cz-nav-on .burger-menu{max-height:calc(100vh - 100px);overflow:auto}html.cz-nav-on body{padding-bottom:84px!important}" +
+    ".cz-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:9998;display:flex;gap:5px;background:rgba(22,36,51,.97);border:1px solid #34495e;border-radius:14px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.45);width:min(440px,calc(100vw - 16px));box-sizing:border-box;font-family:system-ui,Arial,sans-serif}" +
+    ".cz-nav a,.cz-nav button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:46px;border:0;border-radius:10px;background:transparent;color:#dbeafe;text-decoration:none;font:800 11px/1.1 system-ui,Arial,sans-serif;cursor:pointer;padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+    ".cz-nav .i{font-size:18px;line-height:1}.cz-nav .t{max-width:100%;overflow:hidden;text-overflow:ellipsis}" +
+    ".cz-nav a:active,.cz-nav button:active{background:#223244}.cz-nav a[aria-current=page]{background:#ffd400;color:#111827}";
+  function navHtml() {
+    var p = location.pathname;
+    return NAV.map(function (n) { var cur = n.m(p); return '<a href="' + n.href + '"' + (cur ? ' aria-current="page"' : "") + '><span class="i" aria-hidden="true">' + n.ic + '</span><span class="t" data-i18n="' + n.key + '">' + n.fallback + "</span></a>"; }).join("") +
+      '<button type="button" onclick="toggleBurgerMenu()"><span class="i" aria-hidden="true">☰</span><span class="t" data-i18n="common.bottomNav.menuShort">Menu</span></button>';
+  }
+
   var LINKS = [
+    { href: "/profil/", key: "common.bottomNav.profile", fallback: "👤 Profil", navOnly: true },
+    { href: "https://www.kolejeslaskie.pl/utrudnienia/status/wszystkie/", external: true, key: "common.bottomNav.ks", fallback: "🚧 KŚ", navOnly: true },
     { href: "/opoznienia/tgzm.html", key: "common.burger.tgzm", fallback: "🚋 TGZM" },
     { href: "https://l.plk-sa.pl/#qr-generator", external: true, key: "common.burger.qr", fallback: "▣ Generator QR PLK" },
     { href: "/bilety/", key: "common.burger.tickets", fallback: "🎫 Dobierz bilet" },
@@ -44,6 +67,7 @@
 
   function linkHtml(l) {
     // Funkcje w becie — tylko w profilu autora (?wersja=1).
+    if (l.navOnly && !navOn()) return "";
     if (l.requiresBeta) { try { if (localStorage.getItem("showVersionBadge") !== "1") return ""; } catch (e) { return ""; } }
     if (l.action) {
       if (l.requiresHealthBox && !document.getElementById("healthBox")) return "";
@@ -118,6 +142,12 @@
       LINKS.map(linkHtml).join("") +
       "</div>";
     document.body.appendChild(wrap);
+    if (navOn() && !document.querySelector(".cz-nav")) {
+      var st2 = document.createElement("style"); st2.textContent = NAV_CSS; document.head.appendChild(st2);
+      var nav = document.createElement("nav"); nav.className = "cz-nav"; nav.setAttribute("aria-label", "Menu"); nav.innerHTML = navHtml();
+      document.body.appendChild(nav); document.documentElement.classList.add("cz-nav-on");
+      if (window.I18n && I18n.ready && I18n.applyDom) I18n.ready.then(function () { try { I18n.applyDom(nav); I18n.applyDom(wrap); } catch (e) {} });
+    }
   }
 
   window.toggleBurgerMenu = function () {
@@ -130,8 +160,8 @@
   };
   window.addEventListener("click", function (e) {
     var m = document.getElementById("burgerMenu");
-    var nav = document.querySelector(".bottom-nav");
-    if (m && !m.contains(e.target) && !(nav && nav.contains(e.target)) && !e.target.closest(".burger-btn")) {
+    var nav = document.querySelector(".bottom-nav"), nav2 = document.querySelector(".cz-nav");
+    if (m && !m.contains(e.target) && !(nav && nav.contains(e.target)) && !(nav2 && nav2.contains(e.target)) && !e.target.closest(".burger-btn")) {
       m.classList.remove("open");
     }
   });

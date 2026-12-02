@@ -191,7 +191,7 @@
       stars.forEach(function (b, idx) { b.classList.toggle("on", idx < n); });
     }
     // Dolny pasek nawigacji jest na wierzchu — unosimy kartę nad niego.
-    if (document.querySelector(".bottom-nav")) card.classList.add("sv-lift");
+    if (document.querySelector(".bottom-nav, .cz-nav")) card.classList.add("sv-lift");
     card.querySelector(".sv-x").addEventListener("click", later);
     card.querySelector(".sv-later").addEventListener("click", later);
     document.body.appendChild(card);

@@ -26,7 +26,12 @@
       "ks": "🚧 KŚ",
       "profile": "👤 Profil",
       "journal": "📓 Dziennik",
-      "menu": "☰ Menu"
+      "menu": "☰ Menu",
+      "board": "Tablica",
+      "myTrains": "Moje",
+      "planner": "Planer",
+      "journalShort": "Dziennik",
+      "menuShort": "Menu"
     },
     "foot": {
       "board": "Tablica odjazdów",
