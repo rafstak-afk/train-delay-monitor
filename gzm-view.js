@@ -2699,11 +2699,17 @@
       var k = leg.scheduleId + "|" + leg.orderId + "|" + date, c = fTrainCache[k];
       if (!c) {
         fTrainCache[k] = { p: true };
-        var t0 = Date.now();   // notatka 1.12 269hfh: czas wczytania (autor widzi go przy stanie pociągu, gdy > 2 s)
+        var t0 = Date.now(), st0 = 0;   // notatka 1.12 269hfh: czas wczytania (autor widzi go przy stanie pociągu, gdy > 2 s)
         fetch("/api/train-details?" + new URLSearchParams({ scheduleId: leg.scheduleId || "", orderId: leg.orderId || "", operatingDate: date || "", train: (leg.train && leg.train.number) || "", station: leg.board.stationName }).toString())
-          .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+          .then(function (r) { st0 = r.status; return r.ok ? r.json() : null; }).catch(function () { st0 = st0 || "net"; return null; })
           // notatka 30.11 14:00 („trasy się nie rozwijają”): nieudane pobranie NIE zostaje w pamięci na stałe — ponowienie po 30 s albo przyciskiem
-          .then(function (d) { fTrainCache[k] = d && Array.isArray(d.route) && d.route.length ? { d: d, at: Date.now(), ms: Date.now() - t0 } : { err: true, at: Date.now(), ms: Date.now() - t0 }; rerender(); });
+          .then(function (d) {
+            var ok = d && Array.isArray(d.route) && d.route.length;
+            fTrainCache[k] = ok ? { d: d, at: Date.now(), ms: Date.now() - t0 } : { err: true, at: Date.now(), ms: Date.now() - t0 };
+            // 2.12: chwilowe „Nie udało się wczytać przystanków” — do dziennika awarii (kod HTTP / net / brak trasy), raz na 10 min
+            if (!ok && window.ErrLog) ErrLog.report("gzm-train-stops", st0 === 200 ? "no-route" : String(st0 || "?"));
+            rerender();
+          });
         c = fTrainCache[k];
       }
       if (c.p) return '<div class="gz-trip-pos" style="color:var(--muted)">' + esc(T("gzm.tLoading", null, "Wczytuję bieg kursu…")) + "</div>";
