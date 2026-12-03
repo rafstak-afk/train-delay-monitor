@@ -13,7 +13,7 @@
   var shown = null, seq = 0;
   // TODO 72 etap 2 (notatka 3.12 uw8rsw): rower w innych widokach (Pilnowane, Bieg pociągu) + link do aplikacji na stacji.
   // Tylko profil autora do czasu wydania.
-  function t72On() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  function t72On() { return true; }   // TODO 72 etap 2: dla wszystkich od 3.12 ok. 22:15 (decyzja autora)
   // 3.12 (autor): Metrorower ma własną aplikację (Android: com.nextbike.gzm), która NIE przejmuje linków app.nextbike.net —
   // na Androidzie link „intent:” wskazuje wprost tę aplikację (stacja z adresu), a bez niej Chrome otwiera stronę stacji.
   var ANDROID = /Android/i.test(navigator.userAgent || "");

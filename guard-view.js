@@ -346,13 +346,14 @@
       if (!b || Date.now() - b.at > 120000) { bikeC[st] = { at: Date.now(), h: b ? b.h : '' }; BikesNear.get(st).then(function (d) { var h = BikesNear.lineHtml(d, st); var was = bikeC[st].h; bikeC[st].h = h; if (h !== was) render(); }); }
       return bikeC[st].h;
     }
-    function t147On() { try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }
+    function t147On() { return true; }   // TODO 147/148: dla wszystkich od 3.12 ok. 22:15 (decyzja autora)
+    function t141On() { try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }   // TODO 141: tylko profil autora
     function hhmm(v) { var m = String(v || '').match(/(\d\d:\d\d)/); return m ? m[1] : ''; }
     // TODO 141 (3.12, profil autora): „⏱️ zwykle odrabia X min” z naszych tablic (data/odrabianie.json) — pociąg dziś
     // odjechał z A (stacja wsiadania albo ostatnio zaliczona) z opóźnieniem ≥ 2, a z A do stacji wysiadania zwykle nadrabia.
     var odrab = null, odrabPr = null;
     function recoveryLine(l, rr) {
-      if (!t147On()) return '';
+      if (!t141On()) return '';
       if (!odrabPr) odrabPr = fetch('/data/odrabianie.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (d) { odrab = d || { pary: {} }; if (d) render(); });
       if (!odrab || !odrab.pary || !l.train || !l.train.number) return '';
       var n = new Date(), today = n.getFullYear() + '-' + ('0' + (n.getMonth() + 1)).slice(-2) + '-' + ('0' + n.getDate()).slice(-2);
