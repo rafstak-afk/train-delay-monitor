@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Raport użycia — Czy zdążę?</title>
+<style>
+body{margin:0;background:#0f1923;color:#e5edf5;font:15px/1.45 system-ui,Arial,sans-serif;padding:14px 12px 90px}
+.w{max-width:720px;margin:0 auto}h1{font-size:20px;margin:4px 0 8px}h2{font-size:16px;margin:18px 0 6px;color:#ffd400}
+.muted{color:#9fb0c2;font-size:13px}table{width:100%;border-collapse:collapse}td{padding:5px 6px;border-top:1px solid #2e4155}
+td.n{text-align:right;font-variant-numeric:tabular-nums;width:70px}.bar{height:8px;background:#38bdf8;border-radius:4px}
+select,label{font:inherit;color:inherit}select{background:#1c2833;border:1px solid #34495e;border-radius:8px;padding:4px 8px}
+</style>
+</head>
+<body>
+<script src="/burger-menu.js"></script>
+<div class="w">
+<h1>📊 Raport użycia (anonimowy)</h1>
+<div class="muted">TODO 107. Paczka z telefonu przychodzi następnego dnia, więc dzisiejszy dzień jeszcze nie jest widoczny. „Telefony” = telefony, które danego dnia użyły aplikacji (bez rozpoznawania, czy to te same osoby).</div>
+<p><label>Okres: <select id="days"><option value="7">7 dni</option><option value="14">14 dni</option><option value="30">30 dni</option></select></label>
+ <label><input type="checkbox" id="autor"> z Twoim telefonem</label></p>
+<div id="out" class="muted">Wczytuję…</div>
+</div>
+<script>
+var NAMES={"view.board":"🚉 Tablica","view.myTrains":"🚆 Moje pociągi","view.planner":"🧭 Planer (otwarcie)","view.trainRun":"🚆 Bieg pociągu","view.journal":"📓 Dziennik","view.profile":"👤 Profil","view.contact":"💬 Kontakt","view.howItWorks":"📖 Jak działa","view.tgzm":"🚋 TGZM","view.tickets":"🎫 Bilety","view.chat":"💬 Asystent","view.menu":"☰ Menu",
+"tab.search":"Planer: Szukaj","tab.saved":"Planer: Moje / Zapisane","tab.history":"Planer: Ostatnie","tab.gzm":"Planer: Pociąg + GZM","tab.guard":"Planer: 🛡️ Pilnowane",
+"act.search":"🔎 Wyszukanie w planerze","act.save":"📌 Zapisz","act.guard":"🛡️ Pilnuj","act.myTrainAdd":"★ Do Moich pociągów","act.bikeRent":"🚲 Wypożycz","act.migrate":"➡️ Przeniesienie na czyzdaze.pl"};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function tbl(rows,k,lbl){if(!Array.isArray(rows)||!rows.length)return'<div class="muted">brak danych</div>';var mx=Math.max.apply(null,rows.map(function(r){return r.n}))||1;
+return'<table>'+rows.map(function(r){var name=lbl?lbl(r[k]):r[k];return'<tr><td>'+esc(name||'—')+'<div class="bar" style="width:'+Math.round(100*r.n/mx)+'%"></div></td><td class="n">'+r.n+'</td></tr>'}).join('')+'</table>'}
+function load(){var d=document.getElementById('days').value,a=document.getElementById('autor').checked?'&autor=1':'';
+document.getElementById('out').textContent='Wczytuję…';
+fetch('/api/usage?days='+d+a).then(function(r){return r.json()}).then(function(j){
+if(!j.ok){document.getElementById('out').textContent='Błąd: '+(j.error||'?');return}
+var v=(j.liczniki||[]).filter(function(r){return /^view\./.test(r.licznik)}),t=(j.liczniki||[]).filter(function(r){return /^tab\./.test(r.licznik)}),ac=(j.liczniki||[]).filter(function(r){return /^act\./.test(r.licznik)});
+var nm=function(x){return NAMES[x]||x};
+document.getElementById('out').innerHTML='<h2>Telefony na dzień</h2>'+tbl(j.telefonyNaDzien,'dzien')+'<h2>Widoki</h2>'+tbl(v,'licznik',nm)+'<h2>Zakładki planera</h2>'+tbl(t,'licznik',nm)+'<h2>Akcje</h2>'+tbl(ac,'licznik',nm)+
+'<h2>Język</h2>'+tbl(j.jezyk,'jezyk')+'<h2>Zainstalowana (PWA)</h2>'+tbl(j.pwa,'pwa')+'<h2>Profil</h2>'+tbl(j.profil,'profil')+'<h2>Zgoda na powiadomienia</h2>'+tbl(j.powiadomienia,'powiadomienia')+
+'<p class="muted">Liczby w „Język”, „PWA”, „Profil”, „Powiadomienia” to telefono-dni (1 telefon × liczba dni z użyciem).</p>'}).catch(function(e){document.getElementById('out').textContent='Błąd: '+e})}
+document.getElementById('days').onchange=load;document.getElementById('autor').onchange=load;load();
+</script>
+</body>
+</html>

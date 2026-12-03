@@ -37,7 +37,7 @@
     if (!s) return '<span style="color:#fca5a5">🚲 ' + esc(T("emptyAt", { s: station }, "Metrorower przy stacji {s}: brak wolnych rowerów")) + "</span>";
     var walk = Math.max(1, Math.round(s.m * 1.3 / 80));
     return "🚲 " + esc(T("lineAt", { s: station, m: s.m, w: walk, n: s.bikes }, "Metrorower przy stacji {s}: {m} m (ok. {w} min), rowery: {n}")) +
-      (linkOf(s) ? ' <a href="' + esc(linkOf(s)) + '" target="_blank" rel="noopener" style="color:#86efac;font-weight:700">' + esc(T("rent", null, "Wypożycz ↗")) + "</a>" : "");
+      (linkOf(s) ? ' <a href="' + esc(linkOf(s)) + '" target="_blank" rel="noopener" onclick="window.Usage&&Usage.hit(&quot;act.bikeRent&quot;)" style="color:#86efac;font-weight:700">' + esc(T("rent", null, "Wypożycz ↗")) + "</a>" : "");
   }
   window.BikesNear = { on: t72On, get: get, lineHtml: lineHtml, linkOf: linkOf };
   function box() {

@@ -767,6 +767,7 @@
   }
 
   function openPanel() {
+    if (window.Usage) Usage.hit("view.chat");   // TODO 107
     injectStyles();
     var fab = document.getElementById("chatAssistantFab"); if (fab) fab.className = "ca-fab";
     if (!panel) buildPanel();

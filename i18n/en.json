@@ -20,7 +20,9 @@
       "authorNote": "📝 Note for Claude",
       "todoList": "📋 My TO DO list",
       "language": "Language",
-      "guard": "🛡️ Guarded connections"
+      "guard": "🛡️ Guarded connections",
+      "usageOn": "📊 Anonymous statistics: on",
+      "usageOff": "📊 Anonymous statistics: off"
     },
     "bottomNav": {
       "ks": "🚧 KŚ",
@@ -1005,7 +1007,8 @@
     "rodoReviewNote": "Translation of the Polish source text — to be reviewed by the site owner; the Polish version prevails.",
     "kindPlace": "📍 I know this place (walk from the platform)",
     "placeTpl": "Station: {station}\nStop: {stop}\nMinutes from the platform to the stop (which platform?): \nStairs / lift / ramp on the way: \nPedestrian crossings (with lights?): \nOther notes: ",
-    "placePublic": "Walking measurements are publicly available: the time, station and route description you send may be published in the app's data (without your personal data)."
+    "placePublic": "Walking measurements are publicly available: the time, station and route description you send may be published in the app's data (without your personal data).",
+    "rodo3": "📊 Anonymous usage statistics: your phone counts how many times a day each view was opened (e.g. the board, planner, Watched) and a few features were used (e.g. search, 📌 Save, 🛡️ Watch), and once a day sends only that day's totals — together with the page language and yes/no whether the app is installed, whether you have a profile and whether you allowed notifications. No profile token, no IP address, no times, stations or routes — they cannot reveal who you are or where you travel. They are used only to learn which features are needed. Turn them off in Menu ☰ → “📊 Anonymous statistics”."
   },
   "profilePrompt": {
     "title": "Keep this on every device?",

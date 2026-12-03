@@ -41,6 +41,7 @@
       var all = {};
       try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (SKIP.indexOf(k) < 0) all[k] = localStorage.getItem(k); } } catch (e) {}
       send.postMessage({ przenosiny: "dane", ls: all }, NEW);
+      if (window.Usage) Usage.hit("act.migrate");   // TODO 107
     });
     var go = function () {
       send = window.open(NEW + "/?przenosiny=1", "_blank");

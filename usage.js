@@ -1,0 +1,60 @@
+// TODO 107 (3.12, decyzja autora: dla wszystkich + dopisek RODO + wyłącznik w Menu): anonimowe, zbiorcze liczniki użycia.
+// Telefon sumuje w localStorage, ile razy dziś otwarto widoki i użyto kluczowych akcji. Raz na dobę (przy pierwszym
+// otwarciu strony następnego dnia) wysyła paczkę samych liczb za poprzedni dzień do /api/usage → Analytics Engine.
+// Bez profilu/tokenu, bez godzin, bez stacji i tras; tylko: dzień, nazwy liczników, język, PWA tak/nie, profil tak/nie,
+// powiadomienia (zgoda tak/nie). Wyłącznik: localStorage usageOff = "1" (Menu ☰ → 📊 Anonimowe statystyki).
+(function () {
+  "use strict";
+  if (window.Usage) return;
+  var K = "czUsageV1", OFF = "usageOff";
+  function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function off() { return ls(OFF) === "1"; }
+  function day() { try { return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Warsaw" }).format(new Date()); } catch (e) { return new Date().toISOString().slice(0, 10); } }
+  function load() { try { var o = JSON.parse(ls(K) || "null"); return o && o.d && o.c ? o : null; } catch (e) { return null; } }
+  function store(o) { try { localStorage.setItem(K, JSON.stringify(o)); } catch (e) {} }
+  function meta() {
+    var pwa = false;
+    try { pwa = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; } catch (e) {}
+    var n = "na"; try { if ("Notification" in window) n = Notification.permission === "granted" ? "tak" : "nie"; } catch (e) {}
+    return { lang: String(ls("lang") || (document.documentElement.lang || "pl")).slice(0, 5), pwa: pwa ? "tak" : "nie", prof: ls("profileToken") ? "tak" : "nie", notif: n, a: ls("showVersionBadge") === "1" ? "1" : "" };
+  }
+  function send(o) {
+    var keys = Object.keys(o.c), m = meta();
+    for (var i = 0; i < keys.length; i += 20) {
+      var c = {}; keys.slice(i, i + 20).forEach(function (k) { c[k] = o.c[k]; });
+      var body = JSON.stringify({ d: o.d, m: m, c: c, dev: i === 0 });
+      try {
+        if (navigator.sendBeacon && navigator.sendBeacon("/api/usage", new Blob([body], { type: "application/json" }))) continue;
+        fetch("/api/usage", { method: "POST", headers: { "Content-Type": "application/json" }, body: body, keepalive: true }).catch(function () {});
+      } catch (e) {}
+    }
+  }
+  function flush() {
+    var o = load(), d = day();
+    if (o && o.d < d) { if (!off() && Object.keys(o.c).length) send(o); o = null; }
+    if (!o || o.d !== d) { o = { d: d, c: {} }; store(o); }
+    return o;
+  }
+  function hit(name) {
+    if (off() || !name) return;
+    try {
+      var o = flush(), k = String(name).slice(0, 40);
+      o.c[k] = Math.min(9999, (o.c[k] || 0) + 1);
+      store(o);
+    } catch (e) {}
+  }
+  function setOff(v) {
+    try { if (v) { localStorage.setItem(OFF, "1"); localStorage.removeItem(K); } else localStorage.removeItem(OFF); } catch (e) {}
+  }
+  // Widok strony z adresu (podstrony planera liczy planer sam — zakładki)
+  function pageView() {
+    var p = location.pathname;
+    var v = p === "/" || p === "/index.html" ? "board" : p.indexOf("/train") === 0 ? "trainRun" : p.indexOf("/moje-pociagi") === 0 ? "myTrains" :
+      p.indexOf("/planer") === 0 ? "planner" : p.indexOf("/dziennik") === 0 ? "journal" : p.indexOf("/profil") === 0 ? "profile" :
+      p.indexOf("/kontakt") === 0 ? "contact" : p.indexOf("/jak-dziala") === 0 ? "howItWorks" : p.indexOf("/opoznienia") === 0 ? "tgzm" :
+      p.indexOf("/bilety") === 0 ? "tickets" : "";
+    if (v) hit("view." + v);
+  }
+  window.Usage = { hit: hit, isOff: off, setOff: setOff };
+  pageView();
+})();

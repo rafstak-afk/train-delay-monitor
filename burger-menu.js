@@ -14,6 +14,9 @@
 
   if (document.getElementById("burgerMenu")) return; // już wstrzyknięte (np. podwójne dołączenie skryptu)
 
+  // TODO 107: anonimowe liczniki użycia — usage.js ładowany razem z menu (menu jest na każdej stronie)
+  if (!window.Usage && !document.querySelector('script[src^="/usage.js"]')) { var us = document.createElement("script"); us.src = "/usage.js"; us.defer = true; document.head.appendChild(us); }
+
   var CSS =
     ".burger-wrap{position:fixed!important;left:8px!important;right:8px!important;bottom:62px!important;top:auto!important;z-index:9999!important;pointer-events:none!important}" +
     ".burger-btn{display:none!important}" +
@@ -67,8 +70,10 @@
     { href: "/jak-dziala/", key: "common.burger.howItWorks", fallback: "📖 Jak działa aplikacja" },
     { href: "/kontakt/", key: "common.burger.contact", fallback: "💬 Uwagi i kontakt" },
     { href: "/kontakt/#rodo", key: "common.burger.rodo", fallback: "🔒 RODO i prywatność" },
+    { action: "usage", key: "common.burger.usageOn", keyOff: "common.burger.usageOff", fallback: "📊 Anonimowe statystyki: włączone", fallbackOff: "📊 Anonimowe statystyki: wyłączone" },
     { href: "/notatka/", key: "common.burger.authorNote", fallback: "📝 Notatka dla Claude", requiresBeta: true },
-    { href: "/lista/", key: "common.burger.todoList", fallback: "📋 Moja lista TO DO", requiresBeta: true }
+    { href: "/lista/", key: "common.burger.todoList", fallback: "📋 Moja lista TO DO", requiresBeta: true },
+    { href: "/uzycie/", key: "common.burger.usageReport", fallback: "📊 Raport użycia", requiresBeta: true }
   ];
 
   function escapeAttr(s) {
@@ -81,6 +86,10 @@
     if (l.only149 && !t149On()) return "";
     if (l.not149 && t149On()) return "";
     if (l.requiresBeta) { try { if (localStorage.getItem("showVersionBadge") !== "1") return ""; } catch (e) { return ""; } }
+    if (l.action === "usage") {   // TODO 107: wyłącznik anonimowych liczników (usage.js)
+      var isOff = false; try { isOff = localStorage.getItem("usageOff") === "1"; } catch (e) {}
+      return '<a href="#" id="usageToggle" data-i18n="' + (isOff ? l.keyOff : l.key) + '" onclick="event.preventDefault();toggleUsageStats()">' + (isOff ? l.fallbackOff : l.fallback) + "</a>";
+    }
     if (l.action) {
       if (l.requiresHealthBox && !document.getElementById("healthBox")) return "";
       var call = l.action === "health" ? "checkPlkHealth(true)" : "checkApiLimit(true)";
@@ -166,7 +175,18 @@
 
   window.toggleBurgerMenu = function () {
     var m = document.getElementById("burgerMenu");
-    if (m) m.classList.toggle("open");
+    if (m) { m.classList.toggle("open"); if (m.classList.contains("open") && window.Usage) Usage.hit("view.menu"); }
+  };
+  window.toggleUsageStats = function () {
+    if (!window.Usage) return;
+    var nowOff = !Usage.isOff();
+    Usage.setOff(nowOff);
+    var a = document.getElementById("usageToggle");
+    if (a) {
+      var k = nowOff ? "common.burger.usageOff" : "common.burger.usageOn", fb = nowOff ? "📊 Anonimowe statystyki: wyłączone" : "📊 Anonimowe statystyki: włączone";
+      a.setAttribute("data-i18n", k);
+      a.textContent = window.I18n && I18n.t(k) !== k ? I18n.t(k) : fb;
+    }
   };
   window.closeBurgerMenu = function () {
     var m = document.getElementById("burgerMenu");

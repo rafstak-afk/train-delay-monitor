@@ -99,6 +99,7 @@
     } catch (e) {}
   }
   function add(conn) {
+    if (window.Usage) Usage.hit("act.guard");   // TODO 107
     xferBeacon([conn.legs], "guard");
     conn._pending = true;
     var cur = manual(); if (!cur.some(function (c) { return c.id === conn.id; })) { cur.push(conn); write(LIST_KEY, cur); }

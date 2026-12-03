@@ -444,6 +444,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
   }
   function showTab(name){
     if(!TAB_HASH.hasOwnProperty(name))name='search';
+    if(window.Usage)Usage.hit('tab.'+name);   // TODO 107
     if(guardView){if(name===GUARD_TAB)guardView.start();else guardView.stop()}
     if(gzmView){if(name==='gzm')gzmView.start();else gzmView.stop()}
     document.querySelectorAll('#planTabs .ptab').forEach(function(b){
@@ -1473,7 +1474,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
   function itineraryKey(it,query){
     return [query.from,query.to,query.date,it.departureTime,it.arrivalTime,it.legs.map(function(l){return l.scheduleId+'-'+l.orderId}).join('>')].join('|');
   }
-  function saveItinerary(it,query){
+  function saveItinerary(it,query){window.Usage&&Usage.hit("act.save");
     var list=getSavedResults();
     var key=itineraryKey(it,query);
     var entry={_key:key,createdAt:new Date().toISOString(),query:query,snapshot:it};
@@ -1861,7 +1862,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
   }
 
   // === Szukaj ===
-  function search(){
+  function search(){window.Usage&&Usage.hit("act.search");
     var from=selected.from.name||$('fromInput').value.trim();
     var to=selected.to.name||$('toInput').value.trim();
     // TODO 63 (profil autora): tylko „Skąd” → tablica odjazdów z tej stacji na wybraną datę i godzinę
