@@ -83,7 +83,23 @@
     return ProfileSync.pull().then(function (p) { return apply(p && Array.isArray(p.guardedConnections) ? p.guardedConnections : null); })
       .catch(function () { return apply(null); });
   }
+  // TODO 144 etap 2 (3.12): anonimowo — same nazwy stacji przesiadek pociąg → pociąg (do wyboru stacji, z których zbieramy tablice)
+  function xferStations(legs) {
+    var out = [];
+    (legs || []).forEach(function (l, i) { var nx = legs[i + 1]; if (nx && l.mode !== "gzm" && nx.mode !== "gzm" && l.alight && l.alight.stationName && out.indexOf(l.alight.stationName) < 0) out.push(l.alight.stationName); });
+    return out;
+  }
+  function xferBeacon(lists, src) {
+    try {
+      var st = []; (lists || []).forEach(function (legs) { xferStations(legs).forEach(function (s) { if (st.indexOf(s) < 0) st.push(s); }); });
+      if (!st.length) return;
+      var body = JSON.stringify({ st: st.slice(0, 4), src: src });
+      if (navigator.sendBeacon) navigator.sendBeacon("/api/xfer-stat", new Blob([body], { type: "application/json" }));
+      else fetch("/api/xfer-stat", { method: "POST", headers: { "Content-Type": "application/json" }, body: body, keepalive: true }).catch(function () {});
+    } catch (e) {}
+  }
   function add(conn) {
+    xferBeacon([conn.legs], "guard");
     conn._pending = true;
     var cur = manual(); if (!cur.some(function (c) { return c.id === conn.id; })) { cur.push(conn); write(LIST_KEY, cur); }
     return mutate(function (list) { return list.some(function (c) { return c.id === conn.id; }) ? list : list.concat([conn]); });
@@ -254,7 +270,7 @@
   window.GuardStore = {
     reminders: reminders, reminder: reminder, setReminder: setReminder,
     settings: settings, saveSettings: saveSettings, all: all, manual: manual, isGuarded: isGuarded,
-    add: add, remove: remove, replace: replace, refreshFromProfile: refreshFromProfile,
+    add: add, xferBeacon: xferBeacon, remove: remove, replace: replace, refreshFromProfile: refreshFromProfile,
     pushState: pushState, enablePush: enablePush, today: today, hasProfile: hasProfile, enabled: enabled, planGuardMap: planGuardMap, recordTrip: recordTrip, dismissTrip: dismissTrip
   };
 })();

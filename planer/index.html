@@ -1336,6 +1336,8 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
     statusEl.className='status';
     lastItineraries=data.itineraries||[];
     lastQuery=data.query;
+    // TODO 144 etap 2: stacje przesiadek z 3 pierwszych wyników (anonimowo) — gdzie zbierać tablice „czy poczeka”
+    try{if(window.GuardStore&&GuardStore.xferBeacon)GuardStore.xferBeacon(lastItineraries.slice(0,3).map(function(it){return it.legs||[]}),'search')}catch(e){}
     visibleCount=RESULTS_PAGE_SIZE;
     recordSearchHistory(data.query,data.resolvedFrom,data.resolvedTo);
 

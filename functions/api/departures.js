@@ -17,13 +17,13 @@ const CACHE_TTL = {
 // 30 osobnych zapytań o pełne trasy pociągów.
 const COMPOSED_CACHE_TTL = 25;
 
-function composedCacheKey(stationName, date, time, limit, arrivals) {
+function composedCacheKey(stationName, date, time, limit, arrivals, lite) {
   // encodeURIComponent PRZED btoa — nazwy stacji z polskimi znakami spoza
   // Latin-1 (ą, ć, ę, ł, ń, ś, ź, ż, np. "Oświęcim") powodowały, że surowe
   // btoa() rzucało wyjątkiem SYNCHRONICZNIE, poza blokiem try/catch niżej
   // — cały request kończył się nieobsłużonym wyjątkiem Workera (Cloudflare
   // "error code: 1101") zamiast zwykłej odpowiedzi JSON z błędem.
-  const raw = `${encodeURIComponent(stationName.trim().toLowerCase())}|${date}|${time}|${limit}` + (arrivals ? "|arr" : "");
+  const raw = `${encodeURIComponent(stationName.trim().toLowerCase())}|${date}|${time}|${limit}` + (arrivals ? "|arr" : "") + (lite ? "|lite" : "");
   return new Request("https://cache.local/composed-departures/" + btoa(raw), { method: "GET" });
 }
 
@@ -34,7 +34,10 @@ export async function onRequestGet(context) {
   const stationName = (url.searchParams.get("station") || "").trim();
   const date = url.searchParams.get("date") || localDateYYYYMMDD();
   const time = url.searchParams.get("time") || currentTimeHHMM();
-  const limit = clamp(Number(url.searchParams.get("limit") || 20), 1, 80);
+  // TODO 144 etap 2 (3.12): ?lite=1 — tablica do zbierania statystyk „czy poczeka”: bez dociągania pełnych tras i przyczyn
+  // (to one kosztowały ok. 100 zapytań PLK na stację i dobę), cała doba w jednej odpowiedzi (limit do 2000): ok. 2–3 zapytania PLK.
+  const lite = url.searchParams.get("lite") === "1";
+  const limit = clamp(Number(url.searchParams.get("limit") || 20), 1, lite ? 2000 : 80);
   // 23.11: ?arrivals=1 — także pociągi KOŃCZĄCE bieg na tej stacji (tylko przyjazd, terminates: true).
   // Do raportu skomunikowań (przesiadka z pociągu, który tu kończy, np. S8 w Chorzowie Batorym).
   // Domyślnie bez nich — tablica w aplikacji i alarmy to odjazdy.
@@ -48,7 +51,7 @@ export async function onRequestGet(context) {
     return json({ error: "Brak zmiennej PLK_API_KEY" }, 500);
   }
 
-  const cacheKey = composedCacheKey(stationName, date, time, limit, arrivals);
+  const cacheKey = composedCacheKey(stationName, date, time, limit, arrivals, lite);
   const cachedComposed = await caches.default.match(cacheKey);
 
   if (cachedComposed) {
@@ -176,14 +179,14 @@ export async function onRequestGet(context) {
     // (potrafiło to ważyć ~35 MB i konsekwentnie wywalało limit czasu CPU
     // workera Cloudflare — błąd 1102/503), dociągamy pełną trasę osobno,
     // pojedynczo dla każdego już wybranego do wyświetlenia odjazdu.
-    const enrichment = await enrichWithFullRoutes(departures, headers, stationNames, station.id);
+    const enrichment = lite ? { lite: true, failed: 0 } : await enrichWithFullRoutes(departures, headers, stationNames, station.id);
 
     // Przyczyna opóźnienia/odwołania z PLK (np. "Awaria taboru") — tylko dla
     // odjazdów, które już i tak pokazujemy w alarmie (opóźnienie >=5 min albo
     // odwołany), żeby nie odpytywać PLK dla reszty tablicy. Filtrujemy po
     // stacji tablicy — nie łapie przyczyny powstałej wcześniej na trasie
     // pociągu na INNEJ stacji, tylko tę zarejestrowaną na/dla tej stacji.
-    await enrichWithDisruptions(departures, headers, station.id, date);
+    if (!lite) await enrichWithDisruptions(departures, headers, station.id, date);
 
     const responsePayload = {
       station,
