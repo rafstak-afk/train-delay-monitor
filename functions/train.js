@@ -443,6 +443,43 @@ async function waitCause(data,stations){
     else{const c=document.getElementById('content'),p=c&&c.querySelector('.panel');if(p)p.insertAdjacentHTML('afterend','<div class="panel disruption-note">'+rows.join('')+'</div>');}
   }catch(e){}
 }
+// ===== TODO 141 (3.12, profil autora): „zwykle odrabia X min” — z naszych tablic (data/odrabianie.json, skrypt
+// notatki/skrypty/odrabianie.mjs): pociąg odjechał dziś z A z opóźnieniem ≥ 2, a z A do B (jeszcze przed nim) zwykle nadrabia
+// ≥ 2 min (≥ 5 dni z opóźnieniem). Prognozy PLK nie przewidują odrabiania (notatka rg3066) — dopisek tylko, gdy PLK prognozuje więcej.
+function recoveryOn(){try{return localStorage.getItem('showVersionBadge')==='1'}catch(e){return false}}
+async function recoveryNote(data,stations){
+  try{
+    if(!recoveryOn()||!data||!Array.isArray(stations))return;
+    let L=-1;stations.forEach(function(s,i){if(s.status==='confirmed')L=i});
+    if(L<0||L>=stations.length-1)return;
+    const od=await fetch('/data/odrabianie.json').then(r=>r.ok?r.json():null).catch(()=>null);
+    if(!od||!od.pary)return;
+    const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Warsaw'}).format(new Date());
+    if(today>='2026-12-13'&&String(od.do||'')<'2026-12-13')return;   // nowy rozkład — statystyki sprzed zmiany nie pasują
+    const me=String(data.trainNumber||'').trim();let best=null;
+    for(let a=L;a>=0;a--){
+      const A=stations[a],dA=Number(A.departureDelay);if(!A.plannedDeparture||!(dA>=2))continue;
+      for(let b=L+1;b<stations.length;b++){
+        const p=od.pary[me+'|'+A.stationName+'|'+stations[b].stationName];
+        if(p){best={a:a,b:b,p:p,dA:dA};break;}
+      }
+      if(best)break;
+    }
+    if(!best)return;
+    const A=stations[best.a],B=stations[best.b],x=best.p[1],e=Math.max(0,best.dA-x);
+    const plk=Number(B.forecastArrivalDelay!=null?B.forecastArrivalDelay:best.dA);
+    if(!(plk>e))return;
+    const pa=toMin(B.plannedArrival);if(pa==null)return;
+    const t=(pa+e)%1440,tt=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+    const prm={a:A.stationName,b:B.stationName,x:x,k:best.p[2],n:best.p[0],d:od.dni||'',t:tt,e:e,p:plk};
+    let txt=T('train.recovery',prm);
+    if(txt==='train.recovery')txt='⏱️ Zwykle odrabia na odcinku '+prm.a+' → '+prm.b+' ok. '+x+' min (tak było w '+prm.k+' z '+prm.n+' dni z opóźnieniem; nasze tablice z '+prm.d+' dni). Możliwy przyjazd: '+prm.b+' ok. '+tt+(e>0?' (+'+e+')':'')+' — PLK prognozuje +'+plk+'. Nasza ocena, nie informacja PLK.';
+    const row='<div class="disruption-row" style="color:#cfe0f5;margin-top:6px">'+esc(txt)+'</div>';
+    const box=document.querySelector('.disruption-note');
+    if(box)box.insertAdjacentHTML('beforeend',row);
+    else{const c=document.getElementById('content'),p=c&&c.querySelector('.panel');if(p)p.insertAdjacentHTML('afterend','<div class="panel disruption-note">'+row+'</div>');}
+  }catch(e){}
+}
 function renderTime(s,state){
   const conf=s.status==='confirmed';
   // Stacja zaliczona: fakt. Niezaliczona: prognoza PLK (jeśli jest).
@@ -1371,7 +1408,7 @@ function renderTrain(train,data){
   });
 
   if(fr.a>=0&&fr.a<stations.length-1&&foldOpen.a)html+=foldBtn('a',stations.length-1-fr.a);
-  html+='</div></div>';document.getElementById('content').innerHTML=html;updateMarkButtons();waitCause(data,stations);addGzmButtons();renderJournalBar();setTimeout(()=>{let el=document.getElementById('station-'+focusIdx);if(el&&el.classList.contains('folded'))el=document.getElementById('station-'+fr.b);if(el)el.scrollIntoView({behavior:'smooth',block:'center'})},150);
+  html+='</div></div>';document.getElementById('content').innerHTML=html;updateMarkButtons();waitCause(data,stations);recoveryNote(data,stations);addGzmButtons();renderJournalBar();setTimeout(()=>{let el=document.getElementById('station-'+focusIdx);if(el&&el.classList.contains('folded'))el=document.getElementById('station-'+fr.b);if(el)el.scrollIntoView({behavior:'smooth',block:'center'})},150);
 }
 // "Moje pociągi" trzyma prostą listę {station,trainNum,planTime} pod tym
 // samym kluczem co moje-pociagi/index.html. Stacją jest ta, z której ktoś

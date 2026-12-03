@@ -348,6 +348,30 @@
     }
     function t147On() { try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }
     function hhmm(v) { var m = String(v || '').match(/(\d\d:\d\d)/); return m ? m[1] : ''; }
+    // TODO 141 (3.12, profil autora): „⏱️ zwykle odrabia X min” z naszych tablic (data/odrabianie.json) — pociąg dziś
+    // odjechał z A (stacja wsiadania albo ostatnio zaliczona) z opóźnieniem ≥ 2, a z A do stacji wysiadania zwykle nadrabia.
+    var odrab = null, odrabPr = null;
+    function recoveryLine(l, rr) {
+      if (!t147On()) return '';
+      if (!odrabPr) odrabPr = fetch('/data/odrabianie.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (d) { odrab = d || { pary: {} }; if (d) render(); });
+      if (!odrab || !odrab.pary || !l.train || !l.train.number) return '';
+      var n = new Date(), today = n.getFullYear() + '-' + ('0' + (n.getMonth() + 1)).slice(-2) + '-' + ('0' + n.getDate()).slice(-2);
+      if (today >= '2026-12-13' && String(odrab.do || '') < '2026-12-13') return '';
+      var B = l.alight.stationName, cands = [];
+      if (rr.posName && rr.posDelay != null) cands.push([rr.posName, rr.posDelay]);
+      cands.push([l.board.stationName, rr.delayDep || 0]);
+      for (var i = 0; i < cands.length; i++) {
+        var p = odrab.pary[l.train.number + '|' + cands[i][0] + '|' + B], dA = cands[i][1];
+        if (!p || !(dA >= 2)) continue;
+        var e = Math.max(0, dA - p[1]);
+        if (!((rr.delayArr || 0) > e)) return '';
+        var t = G.fmt(G.hm(rr.plannedArr) + e), prm = { a: cands[i][0], b: B, x: p[1], k: p[2], n: p[0], t: t, e: e };
+        var txt = T('guard.recovery', prm, '⏱️ zwykle odrabia na odcinku {a} → {b} ok. {x} min ({k} z {n} dni) — możliwy przyjazd ok. {t}');
+        Object.keys(prm).forEach(function (k) { txt = txt.split('{' + k + '}').join(String(prm[k])); });
+        return '<br><span style="color:#9fdcff">' + esc(txt) + '</span> <span style="color:#9fb0c2">(' + esc(T('guard.ourEstimate', null, 'nasza ocena z tablic')) + ')</span>';
+      }
+      return '';
+    }
     function liveLine(c, rr, l) {
       if (!liveOn()) return '';
       var n = new Date(), today = n.getFullYear() + '-' + ('0' + (n.getMonth() + 1)).slice(-2) + '-' + ('0' + n.getDate()).slice(-2);
@@ -359,7 +383,7 @@
         // TODO 147 (notatka m1bx3d): przy „ostatnio: X” opóźnienie NA stacji X; przyjazd na stację wysiadania osobno, z podpisem źródła
         var pd = rr.posName && rr.posDelay != null ? rr.posDelay : (rr.delayDep || 0), aT = G.fmt(G.hm(rr.plannedArr) + (rr.delayArr || 0));
         s = '🟢 ' + esc(T('guard.liveRun', null, 'jedzie')) + (rr.posName ? ' · ' + esc(T('guard.liveLast', null, 'ostatnio')) + ': ' + esc(rr.posName) + (hhmm(rr.posTime) ? ' ' + esc(hhmm(rr.posTime)) : '') : '') + ' · ' + dl(pd) +
-          '<br>' + esc(T('guard.liveArrFc', { s: l.alight.stationName, t: aT }, 'przyjazd do: {s} ok. {t}').replace('{s}', l.alight.stationName).replace('{t}', aT)) + (rr.arrSource === 'forecast' ? ' <span style="color:#9fb0c2">(' + esc(T('guard.srcForecast', null, 'prognoza PLK')) + ')</span>' : '');
+          '<br>' + esc(T('guard.liveArrFc', { s: l.alight.stationName, t: aT }, 'przyjazd do: {s} ok. {t}').replace('{s}', l.alight.stationName).replace('{t}', aT)) + (rr.arrSource === 'forecast' ? ' <span style="color:#9fb0c2">(' + esc(T('guard.srcForecast', null, 'prognoza PLK')) + ')</span>' : '') + recoveryLine(l, rr);
       }
       else if (rr.started) s = '🟢 ' + esc(T('guard.liveRun', null, 'jedzie')) + (rr.posName ? ' · ' + esc(T('guard.liveLast', null, 'ostatnio')) + ': ' + esc(rr.posName) + (hhmm(rr.posTime) ? ' ' + esc(hhmm(rr.posTime)) : '') : '') + ' · ' + dl(rr.delayArr || rr.delayDep || 0);
       else s = '⏳ ' + esc(T('guard.liveNotYet', null, 'jeszcze nie wyjechał')) + (rr.delayDep > 0 ? ' · ' + esc(T('guard.liveFc', null, 'prognoza')) + ' ' + dl(rr.delayDep) : '');
