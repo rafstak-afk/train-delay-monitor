@@ -339,6 +339,8 @@
     // TODO 139 (notatka 30.11 15:38 „brak statusu dla S8”): przy każdym pociągu widoczna linijka stanu — także gdy jedzie punktualnie
     // i nie ma przesiadki (ostatni pociąg). Tylko profil autora (showVersionBadge) do czasu wydania.
     function liveOn() { return true; }   // TODO 139: dla wszystkich od 30.11 (v7.97)
+    // TODO 147/148 (3.12): tylko profil autora do czasu wydania
+    function t147On() { try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }
     function hhmm(v) { var m = String(v || '').match(/(\d\d:\d\d)/); return m ? m[1] : ''; }
     function liveLine(c, rr, l) {
       if (!liveOn()) return '';
@@ -347,6 +349,12 @@
       var dl = function (x) { return x > 0 ? '<b style="color:' + (x >= 10 ? '#ff6b6b' : '#ffcc00') + '">+' + x + ' min</b>' : '<span style="color:#4ade80">' + esc(T('guard.liveOnTime', null, 'punktualnie')) + '</span>'; };
       var s;
       if (rr.arrived) s = '✅ ' + esc(T('guard.liveArr', null, 'dojechał')) + ': ' + esc(l.alight.stationName) + ' ' + esc(G.fmt(G.hm(rr.plannedArr) + (rr.delayArr || 0))) + ' · ' + dl(rr.delayArr || 0);
+      else if (rr.started && t147On()) {
+        // TODO 147 (notatka m1bx3d): przy „ostatnio: X” opóźnienie NA stacji X; przyjazd na stację wysiadania osobno, z podpisem źródła
+        var pd = rr.posName && rr.posDelay != null ? rr.posDelay : (rr.delayDep || 0), aT = G.fmt(G.hm(rr.plannedArr) + (rr.delayArr || 0));
+        s = '🟢 ' + esc(T('guard.liveRun', null, 'jedzie')) + (rr.posName ? ' · ' + esc(T('guard.liveLast', null, 'ostatnio')) + ': ' + esc(rr.posName) + (hhmm(rr.posTime) ? ' ' + esc(hhmm(rr.posTime)) : '') : '') + ' · ' + dl(pd) +
+          '<br>' + esc(T('guard.liveArrFc', { s: l.alight.stationName, t: aT }, 'przyjazd do: {s} ok. {t}').replace('{s}', l.alight.stationName).replace('{t}', aT)) + (rr.arrSource === 'forecast' ? ' <span style="color:#9fb0c2">(' + esc(T('guard.srcForecast', null, 'prognoza PLK')) + ')</span>' : '');
+      }
       else if (rr.started) s = '🟢 ' + esc(T('guard.liveRun', null, 'jedzie')) + (rr.posName ? ' · ' + esc(T('guard.liveLast', null, 'ostatnio')) + ': ' + esc(rr.posName) + (hhmm(rr.posTime) ? ' ' + esc(hhmm(rr.posTime)) : '') : '') + ' · ' + dl(rr.delayArr || rr.delayDep || 0);
       else s = '⏳ ' + esc(T('guard.liveNotYet', null, 'jeszcze nie wyjechał')) + (rr.delayDep > 0 ? ' · ' + esc(T('guard.liveFc', null, 'prognoza')) + ' ' + dl(rr.delayDep) : '');
       return '<div style="flex-basis:100%;font-size:13px;color:#cfe0f5;font-weight:400;margin-top:2px">' + s + '</div>';
@@ -572,8 +580,16 @@
         if (a.origin.mixed) html += '<div style="margin-top:8px"><button type="button" class="btn-sm" data-act="planbGzm" data-id="' + esc(c.id) + '">🚆🚌 ' + esc(T('guard.planBGzm', null, 'Plan B z autobusami')) + '</button> <span class="src">' + esc(T('guard.planBGzmInfo', { st: a.origin.station, to: a.origin.finalTo }, 'cała dalsza droga z {st} do {to}').replace('{st}', a.origin.station).replace('{to}', a.origin.finalTo)) + '</span></div>';
         html += '</div>';
       }
-      var arrMin = G.lastArrMin(c);
-      if (s !== 'waiting' && (s === 'done' || s === 'missed' || (arrMin != null && nowWarsawMin(c.date) >= arrMin))) {
+      var arrMin = G.lastArrMin(c), askNow = s !== 'waiting' && (s === 'done' || s === 'missed' || (arrMin != null && nowWarsawMin(c.date) >= arrMin));
+      if (askNow && t147On() && s !== 'done' && s !== 'missed') {
+        // TODO 148 (notatka j63hzz): pytaj dopiero po przyjeździe na cel — potwierdzonym przez PLK, a bez potwierdzenia
+        // po planowym przyjeździe + opóźnienie + 15 min (GZM nie ma potwierdzeń: plan + opóźnienie)
+        var li = c.legs.length - 1, lr = r.legs ? r.legs[li] : null, gz = c.legs[li].mode === 'gzm';
+        var eta = arrMin + (lr && !lr.noData ? (lr.delayArr || 0) : 0);
+        askNow = !!(lr && lr.arrived) || nowWarsawMin(c.date) >= eta + (gz ? 0 : 15);
+        if (!askNow) html += '<div class="src" style="margin-top:8px">📓 ' + esc(T('guard.ask.later', { s: c.to, t: G.fmt(eta) }, 'Zapytam o dzienniczek po przyjeździe do: {s} (ok. {t}).').replace('{s}', c.to).replace('{t}', G.fmt(eta))) + '</div>';
+      }
+      if (askNow) {
         html += '<div class="ask"><h4>📓 ' + esc(T('guard.ask.title', null, 'Jechałeś tym połączeniem?')) + '</h4>' +
           (c.legs.length > 1 ? '<div class="src">' + esc(T('guard.ask.legsHint', null, 'Odznacz odcinki, którymi nie jechałeś.')) + '</div>' : '') +
           c.legs.map(function (l, i) { return '<label><input type="checkbox" class="ask-leg" data-id="' + esc(c.id) + '" data-i="' + i + '" checked> <span><b>' + esc(G.trainLabel(l.train)) + '</b> ' + esc(l.board.stationName) + ' ' + esc(l.board.time) + ' → ' + esc(l.alight.stationName) + ' ' + esc(l.alight.time) + '</span></label>'; }).join('') +

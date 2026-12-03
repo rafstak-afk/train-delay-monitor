@@ -1252,7 +1252,8 @@
       "no": "Nie jechałem",
       "noneChecked": "Zaznacz co najmniej jeden odcinek albo wybierz „Nie jechałem”.",
       "saved": "✅ Zapisano w dzienniczku (odcinki: {n}).",
-      "openJournal": "Otwórz dzienniczek →"
+      "openJournal": "Otwórz dzienniczek →",
+      "later": "Zapytam o dzienniczek po przyjeździe do: {s} (ok. {t})."
     },
     "arrShort": "przyjazd",
     "depShort": "odjazd",
@@ -1300,7 +1301,8 @@
     "legDone": "Dojechał: {s} {t}",
     "legTracks": "Tor: odjazd {a}, przyjazd {b}",
     "srcLive": "na żywo",
-    "srcForecast": "prognoza PLK"
+    "srcForecast": "prognoza PLK",
+    "liveArrFc": "przyjazd do: {s} ok. {t}"
   },
   "gzm": {
     "title": "🚌 Przesiadki GZM",

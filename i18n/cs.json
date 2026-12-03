@@ -1252,7 +1252,8 @@
       "no": "Nejel jsem",
       "noneChecked": "Zaškrtni aspoň jeden úsek nebo zvol „Nejel jsem“.",
       "saved": "✅ Uloženo do deníku (úseky: {n}).",
-      "openJournal": "Otevřít deník →"
+      "openJournal": "Otevřít deník →",
+      "later": "Na deníček se zeptám po příjezdu do: {s} (cca {t})."
     },
     "arrShort": "příjezd",
     "depShort": "odjezd",
@@ -1300,7 +1301,8 @@
     "legDone": "Dojel: {s} {t}",
     "legTracks": "Kolej: odjezd {a}, příjezd {b}",
     "srcLive": "živě",
-    "srcForecast": "předpověď PLK"
+    "srcForecast": "předpověď PLK",
+    "liveArrFc": "příjezd do: {s} cca {t}"
   },
   "gzm": {
     "title": "🚌 Přestupy GZM",

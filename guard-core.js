@@ -311,6 +311,7 @@
     for (var i = fromIdx || 0; i < (route || []).length; i++) if (norm(route[i].stationName) === n) return i;
     return -1;
   }
+  // TODO 147: JEDNA zasada opóźnienia na stacji dla Pilnowanych i Moich pociągów (eksport G.stopDelay).
   // Opóźnienie na stacji: potwierdzone → rzeczywiste; dalej → prognoza PLK;
   // bez prognozy → bieżące opóźnienie pociągu (jeśli już jedzie), inaczej 0.
   function stopDelay(stop, data, kind) {
@@ -357,6 +358,8 @@
       started: !!data.lastConfirmedStation,
       boarded: b.status === "confirmed" || lastIdx > bi,
       posIdx: lastIdx, boardIdx: bi, posName: lastSt ? lastSt.stationName || "" : "", posTime: lastSt ? lastSt.actualTime || lastSt.actualDeparture || lastSt.actualArrival || "" : "",
+      // TODO 147 (notatka 3.12 m1bx3d): opóźnienie NA ostatniej potwierdzonej stacji — do „ostatnio: X · +N”
+      posDelay: lastSt ? stopDelay(lastSt, data, "dep").delay : null,
       arrived: a.status === "confirmed",
       plannedDep: b.plannedDeparture || b.plannedTime || leg.board.time,
       plannedArr: a.plannedArrival || a.plannedTime || leg.alight.time,
@@ -968,7 +971,7 @@
   var api = {
     REM_DEFAULTS: REM_DEFAULTS, remindMins: remindMins, remindPlan: remindPlan, remindShift: remindShift, remindText: remindText, remindIcs: remindIcs,
     DEFAULTS: DEFAULTS, RANK: RANK, MAX_ACTIVE: MAX_ACTIVE,
-    lastArrMin: lastArrMin, buildJournalEntries: buildJournalEntries, kmFor: kmFor, remindMessage: remindMessage,
+    lastArrMin: lastArrMin, stopDelay: stopDelay, buildJournalEntries: buildJournalEntries, kmFor: kmFor, remindMessage: remindMessage,
     altOrigin: altOrigin, altQuery: altQuery, pickAlternatives: pickAlternatives, altText: altText, filterCancelledAlts: filterCancelledAlts,
     norm: norm, hm: hm, fmt: fmt, connectionId: connectionId, fromItinerary: fromItinerary, fromPlannedTrips: fromPlannedTrips,
     timeWindow: timeWindow, isActive: isActive, readLeg: readLeg, evalTransfer: evalTransfer, evaluate: evaluate, setSoftMargin: setSoftMargin,

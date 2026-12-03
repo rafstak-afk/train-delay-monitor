@@ -1252,7 +1252,8 @@
       "no": "No viajé",
       "noneChecked": "Marca al menos un tramo o elige «No viajé».",
       "saved": "✅ Guardado en el diario (tramos: {n}).",
-      "openJournal": "Abrir el diario →"
+      "openJournal": "Abrir el diario →",
+      "later": "Te preguntaré por el diario al llegar a {s} (aprox. {t})."
     },
     "arrShort": "llegada",
     "depShort": "salida",
@@ -1300,7 +1301,8 @@
     "legDone": "Llegó: {s} {t}",
     "legTracks": "Vía: salida {a}, llegada {b}",
     "srcLive": "en vivo",
-    "srcForecast": "previsión de PLK"
+    "srcForecast": "previsión de PLK",
+    "liveArrFc": "llegada a {s} aprox. {t}"
   },
   "gzm": {
     "title": "🚌 Conexiones GZM",

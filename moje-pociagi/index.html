@@ -289,6 +289,7 @@ h1{ margin:0; font-size:20px; }
 <script src="/survey.js"></script>
 <script src="/profile-prompt.js"></script>
 <script src="/timetable-change.js"></script>
+<script src="/guard-core.js"></script>
 <script>
 const STORAGE_KEY = 'rafstakMojePociagiV4';
 
@@ -851,12 +852,20 @@ async function fetchTrainByNumber(trainNum, station, _isRetry) {
     // naszą stacją. Bez tego lokalny alarm pokazywał przez cały dzień
     // poranny pociąg, który dawno minął stację albo skończył bieg.
     let alarmPhase = "active";
+    // TODO 147 (notatka 3.12 62hama, R 44226): opóźnienie NA TWOJEJ stacji wg tej samej zasady co Pilnowane
+    // (GuardCore.stopDelay: potwierdzone → rzeczywiste, dalej → prognoza PLK), a nie bieżące opóźnienie pociągu.
+    // Tylko profil autora do czasu wydania.
+    let myDelay = null;
     if (Array.isArray(data.route) && data.route.length) {
       const wanted = station.trim().toLowerCase();
       const stop = data.route.find(s => (s.stationName || "").trim().toLowerCase() === wanted);
       const lastRouteStop = data.route[data.route.length - 1];
       if (data.isFinished || lastRouteStop.status === "confirmed" || (stop && stop.status === "confirmed")) alarmPhase = "done";
       else if (!data.route.some(s => s.status === "confirmed")) alarmPhase = "notStarted";
+      if (stop && window.GuardCore && GuardCore.stopDelay && localStorage.getItem("showVersionBadge") === "1") {
+        const sd = GuardCore.stopDelay(stop, data, "dep");
+        if (sd && sd.delay != null) myDelay = sd.delay;
+      }
       if (stop && stop.plannedArrival) {
         plannedArrivalTime = stop.plannedArrival;
         arrivalTime = stop.actualArrival || stop.plannedArrival;
@@ -891,7 +900,9 @@ async function fetchTrainByNumber(trainNum, station, _isRetry) {
       status: data.status || "",
       lastConfirmedStation: lastSt,
       lastConfirmedTime: lastTm,
-      delay: data.delay ?? 0,
+      delay: myDelay != null ? myDelay : (data.delay ?? 0),
+      // bieżące opóźnienie pociągu (na ostatniej potwierdzonej stacji) — kolor godziny przy „Ostatnio: X”
+      ...(myDelay != null ? { curDelay: data.delay ?? 0 } : {}),
       // Tylko gdy faktycznie znaleźliśmy postój na tej stacji — inaczej
       // scalanie {...matchedRow, ...richRow} nadpisałoby puste wartości
       // ponad ewentualny przyjazd, który matchedRow już miał z tablicy
@@ -1203,7 +1214,8 @@ function renderCard(item, index, row) {
       statusText = I18n.t('mojePociagi.finished', {dest: destText, time: timeText});
     } else if (lastLoc) {
       const destText = destStation ? I18n.t('mojePociagi.lastSeenDest', {station: escapeHtml(destStation)}) : "";
-      const timeClass = getTimeDelayClass(isDelayed ? delay : 0);
+      const lastD = row && row.curDelay != null ? Number(row.curDelay) : (isDelayed ? delay : 0);   // TODO 147: kolor wg opóźnienia na stacji X
+      const timeClass = getTimeDelayClass(lastD > 0 ? lastD : 0);
       const timeHtml = lastLoc.time ? ' <span class="last-time ' + timeClass + '">(' + escapeHtml(lastLoc.time) + ')</span>' : '';
       statusText = I18n.t('mojePociagi.lastSeen', {station: escapeHtml(lastLoc.station), timeHtml, dest: destText});
     } else {

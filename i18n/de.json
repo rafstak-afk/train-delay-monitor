@@ -1252,7 +1252,8 @@
       "no": "Nicht gefahren",
       "noneChecked": "Markiere mindestens einen Abschnitt oder wähle „Nicht gefahren“.",
       "saved": "✅ Im Reisetagebuch gespeichert (Abschnitte: {n}).",
-      "openJournal": "Reisetagebuch öffnen →"
+      "openJournal": "Reisetagebuch öffnen →",
+      "later": "Ich frage nach dem Reisetagebuch nach der Ankunft in {s} (ca. {t})."
     },
     "arrShort": "Ankunft",
     "depShort": "Abfahrt",
@@ -1300,7 +1301,8 @@
     "legDone": "Angekommen: {s} {t}",
     "legTracks": "Gleis: Abfahrt {a}, Ankunft {b}",
     "srcLive": "live",
-    "srcForecast": "PLK-Prognose"
+    "srcForecast": "PLK-Prognose",
+    "liveArrFc": "Ankunft in {s} ca. {t}"
   },
   "gzm": {
     "title": "🚌 GZM-Anschlüsse",
