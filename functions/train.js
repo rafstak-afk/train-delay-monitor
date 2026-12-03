@@ -1413,9 +1413,9 @@ function addGzmButtons(){
       if(window.BikesNear&&BikesNear.on()&&!box.querySelector('.bike')){
         var bb=document.createElement('button');bb.type='button';bb.className='mark-btn bike';bb.textContent='🚲';bb.title=T('bikes.title');bb.setAttribute('aria-label',bb.title);
         bb.onclick=function(ev){ev.preventDefault();ev.stopPropagation();
-          var pn=row.querySelector('.bike-panel');if(pn){pn.remove();return}
-          pn=document.createElement('div');pn.className='bike-panel';pn.style.cssText='flex-basis:100%;width:100%;margin:6px 0 2px;padding:6px 9px;border:1px solid #2b4a3a;border-radius:9px;background:rgba(22,101,52,.12);color:#dcfce7;font-size:13px;line-height:1.45';
-          pn.textContent='🚲 …';row.appendChild(pn);
+          var pn=row.nextElementSibling;if(pn&&pn.classList.contains('bike-panel')){pn.remove();return}
+          pn=document.createElement('div');pn.className='bike-panel';pn.style.cssText='margin:-2px 0 8px;padding:6px 9px;border:1px solid #2b4a3a;border-radius:9px;background:rgba(22,101,52,.12);color:#dcfce7;font-size:13px;line-height:1.45';
+          pn.textContent='🚲 …';row.parentNode.insertBefore(pn,row.nextSibling);
           BikesNear.get(st.stationName).then(function(dd){var h=BikesNear.lineHtml(dd,st.stationName);pn.innerHTML=h||('🚲 '+esc(T('bikes.noneAt',{s:st.stationName})));});
         };
         box.appendChild(bb);
