@@ -1770,6 +1770,9 @@
     "dist": "{m} m · ~{w} min a pie",
     "count": "bicis: {n}",
     "empty": "sin bicis libres",
-    "rent": "Alquilar ↗"
+    "rent": "Alquilar ↗",
+    "lineAt": "Metrorower junto a {s}: {m} m (aprox. {w} min), bicis: {n}",
+    "emptyAt": "Metrorower junto a {s}: no hay bicis libres",
+    "noneAt": "No hay estación de Metrorower a menos de 800 m de {s}."
   }
 }

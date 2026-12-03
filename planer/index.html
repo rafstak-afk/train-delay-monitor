@@ -321,6 +321,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
 <script src="/guard-store.js"></script>
 <script src="/alarm-sound.js"></script>
 <script src="/stops-view.js"></script>
+<script src="/bikes-near.js"></script>
 <script src="/guard-view.js"></script>
 <script src="/gzm-core.js"></script>
 <script src="/gzm-raptor.js"></script>
@@ -451,6 +452,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
     document.querySelectorAll('.pview').forEach(function(v){v.hidden=v.dataset.view!==name});
     var h=TAB_HASH[name];
     try{history.replaceState(null,'',location.pathname+location.search+(h?'#'+h:''))}catch(e){}
+    try{window.dispatchEvent(new Event('cz-nav-refresh'))}catch(e){}   // TODO 149: podświetlenie „Pilnowane”/„Planer” w dolnym pasku
   }
   window.showPlannerTab=showTab;
   // Przyklejony pasek: kompaktowy (same ikony), z miejscem na przyciski języka i profilu w rogu.

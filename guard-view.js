@@ -340,6 +340,12 @@
     // i nie ma przesiadki (ostatni pociąg). Tylko profil autora (showVersionBadge) do czasu wydania.
     function liveOn() { return true; }   // TODO 139: dla wszystkich od 30.11 (v7.97)
     // TODO 147/148 (3.12): tylko profil autora do czasu wydania
+    var bikeC = {};
+    function bikeLine(st) {
+      var b = bikeC[st];
+      if (!b || Date.now() - b.at > 120000) { bikeC[st] = { at: Date.now(), h: b ? b.h : '' }; BikesNear.get(st).then(function (d) { var h = BikesNear.lineHtml(d, st); var was = bikeC[st].h; bikeC[st].h = h; if (h !== was) render(); }); }
+      return bikeC[st].h;
+    }
     function t147On() { try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }
     function hhmm(v) { var m = String(v || '').match(/(\d\d:\d\d)/); return m ? m[1] : ''; }
     function liveLine(c, rr, l) {
@@ -580,6 +586,8 @@
         if (a.origin.mixed) html += '<div style="margin-top:8px"><button type="button" class="btn-sm" data-act="planbGzm" data-id="' + esc(c.id) + '">🚆🚌 ' + esc(T('guard.planBGzm', null, 'Plan B z autobusami')) + '</button> <span class="src">' + esc(T('guard.planBGzmInfo', { st: a.origin.station, to: a.origin.finalTo }, 'cała dalsza droga z {st} do {to}').replace('{st}', a.origin.station).replace('{to}', a.origin.finalTo)) + '</span></div>';
         html += '</div>';
       }
+      // TODO 72 etap 2 (notatka uw8rsw, profil autora): Metrorower przy stacji docelowej
+      if (s !== 'waiting' && window.BikesNear && BikesNear.on()) { var bkl = bikeLine(c.to); if (bkl) html += '<div class="src" style="margin-top:8px;color:#dcfce7">' + bkl + '</div>'; }
       var arrMin = G.lastArrMin(c), askNow = s !== 'waiting' && (s === 'done' || s === 'missed' || (arrMin != null && nowWarsawMin(c.date) >= arrMin));
       if (askNow && t147On() && s !== 'done' && s !== 'missed') {
         // TODO 148 (notatka j63hzz): pytaj dopiero po przyjeździe na cel — potwierdzonym przez PLK, a bez potwierdzenia

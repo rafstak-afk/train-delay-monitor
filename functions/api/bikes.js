@@ -57,7 +57,9 @@ export async function onRequest(context) {
       const z = st.get(s.station_id) || {};
       return { id: s.short_name || s.name, m, bikes: z.num_bikes_available ?? null, docks: z.num_docks_available ?? null,
         renting: z.is_renting !== false && z.is_installed !== false, lat: s.lat, lon: s.lon,
-        url: (s.rental_uris && s.rental_uris.web) || null };
+        url: (s.rental_uris && s.rental_uris.web) || null,
+        // TODO 72 (notatka uw8rsw): link aplikacji — z zainstalowaną aplikacją nextbike/Metrorower otwiera ją na tej stacji, bez niej stronę
+        app: (s.rental_uris && (s.rental_uris.android || s.rental_uris.ios)) || null };
     });
   const ts = status.last_updated ? status.last_updated * 1000 : Date.now();
   const at = new Intl.DateTimeFormat("pl-PL", { timeZone: "Europe/Warsaw", hour: "2-digit", minute: "2-digit" }).format(new Date(ts));

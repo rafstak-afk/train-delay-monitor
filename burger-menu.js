@@ -33,6 +33,15 @@
     { href: "/planer/", ic: "🧭", key: "common.bottomNav.planner", fallback: "Planer", m: function (p) { return p.indexOf("/planer") === 0; } },
     { href: "/dziennik/", ic: "📓", key: "common.bottomNav.journalShort", fallback: "Dziennik", m: function (p) { return p.indexOf("/dziennik") === 0; } }
   ];
+  // TODO 149 (decyzja autora 3.12): w pasku „Pilnowane” zamiast „Dziennik”, Dziennik przechodzi do menu ☰. Tylko profil autora do czasu wydania.
+  function t149On() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  function navItems() {
+    if (!t149On()) return NAV;
+    var guardHash = function () { return (location.hash || "") === "#pilnowane"; };
+    return [NAV[0], NAV[1],
+      { href: "/planer/", ic: "🧭", key: "common.bottomNav.planner", fallback: "Planer", m: function (p) { return p.indexOf("/planer") === 0 && !guardHash(); } },
+      { href: "/planer/#pilnowane", ic: "🛡️", key: "planer.tabGuard", fallback: "Pilnowane", m: function (p) { return p.indexOf("/planer") === 0 && guardHash(); } }];
+  }
   var NAV_CSS =
     "html.cz-nav-on .lang-switch-btn,html.cz-nav-on .tutorial-demo-btn{position:absolute!important}html.cz-nav-on .lang-switch-menu{position:absolute!important}html.cz-nav-on .bottom-nav{display:none!important}html.cz-nav-on .burger-wrap{bottom:74px!important}html.cz-nav-on .burger-menu{max-height:calc(100vh - 100px);overflow:auto}html.cz-nav-on body{padding-bottom:84px!important}" +
     ".cz-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:9998;display:flex;gap:5px;background:rgba(22,36,51,.97);border:1px solid #34495e;border-radius:14px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.45);width:min(440px,calc(100vw - 16px));box-sizing:border-box;font-family:system-ui,Arial,sans-serif}" +
@@ -41,19 +50,20 @@
     ".cz-nav a:active,.cz-nav button:active{background:#223244}.cz-nav a[aria-current=page]{background:#ffd400;color:#111827}";
   function navHtml() {
     var p = location.pathname;
-    return NAV.map(function (n) { var cur = n.m(p); return '<a href="' + n.href + '"' + (cur ? ' aria-current="page"' : "") + '><span class="i" aria-hidden="true">' + n.ic + '</span><span class="t" data-i18n="' + n.key + '">' + n.fallback + "</span></a>"; }).join("") +
+    return navItems().map(function (n) { var cur = n.m(p); return '<a href="' + n.href + '"' + (cur ? ' aria-current="page"' : "") + '><span class="i" aria-hidden="true">' + n.ic + '</span><span class="t" data-i18n="' + n.key + '">' + n.fallback + "</span></a>"; }).join("") +
       '<button type="button" onclick="toggleBurgerMenu()"><span class="i" aria-hidden="true">☰</span><span class="t" data-i18n="common.bottomNav.menuShort">Menu</span></button>';
   }
 
   var LINKS = [
     { href: "/profil/", key: "common.bottomNav.profile", fallback: "👤 Profil", navOnly: true },
+    { href: "/dziennik/", key: "common.bottomNav.journal", fallback: "📓 Dziennik", only149: true },
     { href: "https://www.kolejeslaskie.pl/utrudnienia/status/wszystkie/", external: true, key: "common.bottomNav.ks", fallback: "🚧 KŚ", navOnly: true },
     { href: "/opoznienia/tgzm.html", key: "common.burger.tgzm", fallback: "🚋 TGZM" },
     { href: "https://l.plk-sa.pl/#qr-generator", external: true, key: "common.burger.qr", fallback: "▣ Generator QR PLK" },
     { href: "/bilety/", key: "common.burger.tickets", fallback: "🎫 Dobierz bilet" },
     { action: "health", key: "common.burger.apiHealth", fallback: "🩺 API", requiresHealthBox: true },
     { action: "limit", key: "common.burger.apiLimit", fallback: "📊 Limit", requiresHealthBox: true },
-    { href: "/planer/#pilnowane", key: "common.burger.guard", fallback: "🛡️ Pilnowane połączenia" },
+    { href: "/planer/#pilnowane", key: "common.burger.guard", fallback: "🛡️ Pilnowane połączenia", not149: true },
     { href: "/jak-dziala/", key: "common.burger.howItWorks", fallback: "📖 Jak działa aplikacja" },
     { href: "/kontakt/", key: "common.burger.contact", fallback: "💬 Uwagi i kontakt" },
     { href: "/kontakt/#rodo", key: "common.burger.rodo", fallback: "🔒 RODO i prywatność" },
@@ -68,6 +78,8 @@
   function linkHtml(l) {
     // Funkcje w becie — tylko w profilu autora (?wersja=1).
     if (l.navOnly && !navOn()) return "";
+    if (l.only149 && !t149On()) return "";
+    if (l.not149 && t149On()) return "";
     if (l.requiresBeta) { try { if (localStorage.getItem("showVersionBadge") !== "1") return ""; } catch (e) { return ""; } }
     if (l.action) {
       if (l.requiresHealthBox && !document.getElementById("healthBox")) return "";
@@ -147,6 +159,8 @@
       var nav = document.createElement("nav"); nav.className = "cz-nav"; nav.setAttribute("aria-label", "Menu"); nav.innerHTML = navHtml();
       document.body.appendChild(nav); document.documentElement.classList.add("cz-nav-on");
       if (window.I18n && I18n.ready && I18n.applyDom) I18n.ready.then(function () { try { I18n.applyDom(nav); I18n.applyDom(wrap); } catch (e) {} });
+      // TODO 149: w planerze przełączanie zakładek zmienia #pilnowane — podświetlenie w pasku idzie za nim
+      if (t149On()) { var navRe = function () { nav.innerHTML = navHtml(); try { if (window.I18n && I18n.applyDom) I18n.applyDom(nav); } catch (e) {} }; window.addEventListener("hashchange", navRe); window.addEventListener("cz-nav-refresh", navRe); }
     }
   }
 

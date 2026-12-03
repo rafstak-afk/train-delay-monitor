@@ -1770,6 +1770,9 @@
     "dist": "{m} m · cca {w} min pěšky",
     "count": "kola: {n}",
     "empty": "žádná volná kola",
-    "rent": "Půjčit ↗"
+    "rent": "Půjčit ↗",
+    "lineAt": "Metrorower u stanice {s}: {m} m (cca {w} min), kola: {n}",
+    "emptyAt": "Metrorower u stanice {s}: žádná volná kola",
+    "noneAt": "Do 800 m od stanice {s} není stanice Metrorower."
   }
 }

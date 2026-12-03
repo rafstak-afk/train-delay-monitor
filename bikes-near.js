@@ -11,6 +11,28 @@
     "#bikesNear .br{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#bikesNear .bn{font-weight:800;color:#4ade80}#bikesNear .bn.zero{color:#fca5a5}" +
     "#bikesNear a{color:#86efac;font-weight:700;text-decoration:none;margin-left:auto}#bikesNear a:hover{text-decoration:underline}";
   var shown = null, seq = 0;
+  // TODO 72 etap 2 (notatka 3.12 uw8rsw): rower w innych widokach (Pilnowane, Bieg pociągu) + link do aplikacji na stacji.
+  // Tylko profil autora do czasu wydania.
+  function t72On() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  function linkOf(s) { return (t72On() && s.app) || s.url; }
+  var cache = {};
+  function get(station) {
+    var c = cache[station];
+    if (c && Date.now() - c.at < 90000) return c.p;
+    var p = fetch("/api/bikes?station=" + encodeURIComponent(station)).then(function (r) { return r.json(); }).catch(function () { return null; });
+    cache[station] = { at: Date.now(), p: p };
+    return p;
+  }
+  // jedna linijka: najbliższa stacja z wolnymi rowerami (do 800 m) albo nic
+  function lineHtml(d, station) {
+    if (!d || !d.ok || !d.near || !d.near.length) return "";
+    var s = d.near.find(function (x) { return x.renting && x.bikes > 0; });
+    if (!s) return '<span style="color:#fca5a5">🚲 ' + esc(T("emptyAt", { s: station }, "Metrorower przy stacji {s}: brak wolnych rowerów")) + "</span>";
+    var walk = Math.max(1, Math.round(s.m * 1.3 / 80));
+    return "🚲 " + esc(T("lineAt", { s: station, m: s.m, w: walk, n: s.bikes }, "Metrorower przy stacji {s}: {m} m (ok. {w} min), rowery: {n}")) +
+      (linkOf(s) ? ' <a href="' + esc(linkOf(s)) + '" target="_blank" rel="noopener" style="color:#86efac;font-weight:700">' + esc(T("rent", null, "Wypożycz ↗")) + "</a>" : "");
+  }
+  window.BikesNear = { on: t72On, get: get, lineHtml: lineHtml, linkOf: linkOf };
   function box() {
     var b = document.getElementById("bikesNear");
     if (b) return b;
@@ -33,7 +55,7 @@
         var n = s.renting ? (s.bikes || 0) : 0;
         var cnt = n > 0 ? '<span class="bn">' + esc(T("count", { n: n }, "rowery: {n}")) + "</span>" : '<span class="bn zero">' + esc(T("empty", null, "brak wolnych rowerów")) + "</span>";
         return '<div class="br"><span>' + esc(T("dist", { m: s.m, w: walk }, "{m} m · ok. {w} min pieszo")) + "</span>" + cnt +
-          (s.url && n > 0 ? '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(T("rent", null, "Wypożycz ↗")) + "</a>" : "") + "</div>";
+          (linkOf(s) && n > 0 ? '<a href="' + esc(linkOf(s)) + '" target="_blank" rel="noopener">' + esc(T("rent", null, "Wypożycz ↗")) + "</a>" : "") + "</div>";
       }).join("");
       b.innerHTML = '<div class="bh">' + esc(T("title", null, "🚲 Metrorower w pobliżu")) + "<small>" + esc(T("at", { t: d.at || "" }, "stan z {t}")) + "</small></div>" + rows;
       b.style.display = "block";

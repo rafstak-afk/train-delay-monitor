@@ -1770,6 +1770,9 @@
     "dist": "{m} m · ~{w} min walk",
     "count": "bikes: {n}",
     "empty": "no bikes available",
-    "rent": "Rent ↗"
+    "rent": "Rent ↗",
+    "lineAt": "Metrorower near {s}: {m} m (approx. {w} min), bikes: {n}",
+    "emptyAt": "Metrorower near {s}: no bikes available",
+    "noneAt": "No Metrorower station within 800 m of {s}."
   }
 }

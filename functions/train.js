@@ -308,6 +308,7 @@ button.mt-star{background:transparent;border:0;color:#8fa6bf;cursor:pointer;padd
 <script src="/profile-sync.js"></script>
 <script src="/tutorial.js"></script>
 <script src="/survey.js"></script>
+<script src="/bikes-near.js"></script>
 <script>
 // Tłumaczenia (i18n.js). Wartości ZAPISYWANE (nazwa trasy, tripType, etykieta
 // ostatniego pociągu) zostają po polsku — T() tylko w tym, co na ekranie.
@@ -1408,6 +1409,17 @@ function addGzmButtons(){
         a.appendChild(bd);
       }
       box.appendChild(a);
+      // TODO 72 etap 2 (notatka uw8rsw, profil autora): 🚲 przy stacjach w zasięgu GZM — stuknięcie pokazuje najbliższy Metrorower
+      if(window.BikesNear&&BikesNear.on()&&!box.querySelector('.bike')){
+        var bb=document.createElement('button');bb.type='button';bb.className='mark-btn bike';bb.textContent='🚲';bb.title=T('bikes.title');bb.setAttribute('aria-label',bb.title);
+        bb.onclick=function(ev){ev.preventDefault();ev.stopPropagation();
+          var pn=row.querySelector('.bike-panel');if(pn){pn.remove();return}
+          pn=document.createElement('div');pn.className='bike-panel';pn.style.cssText='flex-basis:100%;width:100%;margin:6px 0 2px;padding:6px 9px;border:1px solid #2b4a3a;border-radius:9px;background:rgba(22,101,52,.12);color:#dcfce7;font-size:13px;line-height:1.45';
+          pn.textContent='🚲 …';row.appendChild(pn);
+          BikesNear.get(st.stationName).then(function(dd){var h=BikesNear.lineHtml(dd,st.stationName);pn.innerHTML=h||('🚲 '+esc(T('bikes.noneAt',{s:st.stationName})));});
+        };
+        box.appendChild(bb);
+      }
     });
   });
 }

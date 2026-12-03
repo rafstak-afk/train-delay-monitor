@@ -1770,6 +1770,9 @@
     "dist": "{m} m · ca. {w} Min. zu Fuß",
     "count": "Räder: {n}",
     "empty": "keine Räder frei",
-    "rent": "Ausleihen ↗"
+    "rent": "Ausleihen ↗",
+    "lineAt": "Metrorower an der Station {s}: {m} m (ca. {w} Min.), Räder: {n}",
+    "emptyAt": "Metrorower an der Station {s}: keine freien Räder",
+    "noneAt": "Keine Metrorower-Station im Umkreis von 800 m um {s}."
   }
 }
