@@ -474,10 +474,10 @@ async function recoveryNote(data,stations){
     const prm={a:A.stationName,b:B.stationName,x:x,k:best.p[2],n:best.p[0],d:od.dni||'',t:tt,e:e,p:plk};
     let txt=T('train.recovery',prm);
     if(txt==='train.recovery')txt='⏱️ Zwykle odrabia na odcinku '+prm.a+' → '+prm.b+' ok. '+x+' min (tak było w '+prm.k+' z '+prm.n+' dni z opóźnieniem; nasze tablice z '+prm.d+' dni). Możliwy przyjazd: '+prm.b+' ok. '+tt+(e>0?' (+'+e+')':'')+' — PLK prognozuje +'+plk+'. Nasza ocena, nie informacja PLK.';
-    const row='<div class="disruption-row" style="color:#cfe0f5;margin-top:6px">'+esc(txt)+'</div>';
-    const box=document.querySelector('.disruption-note');
-    if(box)box.insertAdjacentHTML('beforeend',row);
-    else{const c=document.getElementById('content'),p=c&&c.querySelector('.panel');if(p)p.insertAdjacentHTML('afterend','<div class="panel disruption-note">'+row+'</div>');}
+    // dobra wiadomość — osobna, neutralna ramka (nie czerwona ramka utrudnień)
+    const html='<div class="panel recovery-note" style="border:1px solid #2b6cb0;background:rgba(56,189,248,.08);color:#cfe0f5;font-size:14px;line-height:1.45">'+esc(txt)+'</div>';
+    const c=document.getElementById('content'),anchor=(c&&c.querySelector('.disruption-note'))||(c&&c.querySelector('.panel'));
+    if(anchor&&!c.querySelector('.recovery-note'))anchor.insertAdjacentHTML('afterend',html);
   }catch(e){}
 }
 function renderTime(s,state){
