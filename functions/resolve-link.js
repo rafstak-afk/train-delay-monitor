@@ -38,7 +38,7 @@ export async function onRequest(context) {
     // Portal nie odpowiada naszemu serwerowi (7.11: błąd 526 — serwer portalu nie wysyła certyfikatu pośredniego;
     // przeglądarki to obchodzą, Cloudflare nie). Zamiast błędu: ostatni dobry link do wyświetlacza (pamięć serwera,
     // potem stała lista najczęstszych stacji), a w ostateczności Katalog Stacji PLK.
-    const saved = (await savedDisplayLink(station)) || KNOWN_DISPLAY[station] || "";
+    const saved = (await savedDisplayLink(station)) || KNOWN_DISPLAY[station] || (await fileDisplayLink(request, station)) || "";
     return json({
       ok: true,
       station,
@@ -94,6 +94,15 @@ const KNOWN_DISPLAY = {
   "Zawiercie": "https://portalpasazera.pl/Wyswietlacz?sid=R0FQU0tJk78Sl6dcVxTrzmOpFscc2FnxM7EcynmpPC9D14Lqj3BIlXVIDyruqiG90Iiiscc2FL5scc2FmcI3qTfzscc2FatGalLXWOxy2hMdSRPM1HnOe5duL0Wr3zx2L7Iscc2S&src=web",
   "Krzeszowice": "https://portalpasazera.pl/Wyswietlacz?sid=R0FQU0tJYzGHllPscc2B5TlAYGUHoDFVguLIcIgKiqtqRPKKueyiroXHY94EqnIW1xWENDIEscc2BMWFGGJzL2ZzJNQ01saGVgTd2cBbzY4iTk80HJMCsZbTy1Ascc2S&src=web"
 };
+
+// TODO 154 (4.12): linki do wyświetlaczy ok. 480 stacji Śląska i okolic (z Krakowem), pobrane z Katalogu Stacji z komputera
+// autora (portal odrzuca zapytania z Cloudflare — błąd 526). Odświeżanie: notatki/skrypty/linki-wyswietlaczy (opis w TODO 154).
+let fileLinksP = null;
+function fileDisplayLink(request, station) {
+  if (!fileLinksP) fileLinksP = fetch(new URL("/data/display-links.json", request.url).toString(), { cf: { cacheTtl: 86400, cacheEverything: true } })
+    .then((r) => (r.ok ? r.json() : {})).catch(() => { fileLinksP = null; return {}; });
+  return fileLinksP.then((m) => (m && m[station]) || "");
+}
 
 const SAVED_KEY = station => new Request("https://czy-zdaze.internal/display-link/" + encodeURIComponent(station));
 async function savedDisplayLink(station) {

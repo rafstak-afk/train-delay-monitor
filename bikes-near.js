@@ -14,13 +14,18 @@
   // TODO 72 etap 2 (notatka 3.12 uw8rsw): rower w innych widokach (Pilnowane, Bieg pociągu) + link do aplikacji na stacji.
   // Tylko profil autora do czasu wydania.
   function t72On() { return true; }   // TODO 72 etap 2: dla wszystkich od 3.12 ok. 22:15 (decyzja autora)
-  // 3.12 (autor): Metrorower ma własną aplikację (Android: com.nextbike.gzm), która NIE przejmuje linków app.nextbike.net —
-  // na Androidzie link „intent:” wskazuje wprost tę aplikację (stacja z adresu), a bez niej Chrome otwiera stronę stacji.
+  // 3.12 (autor): Metrorower ma własną aplikację (Android: com.nextbike.gzm — potwierdzone 4.12 na metrorower.transportgzm.pl).
+  // TODO 151 (notatki 0p10al, hm2eki): ta aplikacja NIE obsługuje adresów app.nextbike.net/station (GBFS przypisuje je ogólnej
+  // aplikacji de.nextbike), więc intent z adresem stacji zawsze spadał na stronę nextbike. Teraz intent uruchamia samą aplikację
+  // Metrorower (ekran główny z mapą wokół Ciebie); bez niej Chrome otwiera stronę stacji jak dotąd. Bez target=_blank — w karcie
+  // przeglądarki (PWA) nowe okno przechwytywało intent i pokazywało stronę zapasową.
   var ANDROID = /Android/i.test(navigator.userAgent || "");
   function linkOf(s) {
     if (!t72On() || !s.app) return s.url;
-    if (ANDROID) { var m = /[?&]id=(\d+)/.exec(s.app); if (m) return "intent://app.nextbike.net/station?id=" + m[1] + "#Intent;scheme=https;package=com.nextbike.gzm;S.browser_fallback_url=" + encodeURIComponent(s.url || s.app) + ";end"; }
+    if (ANDROID) return "intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.nextbike.gzm;S.browser_fallback_url=" + encodeURIComponent(s.url || s.app) + ";end";
     return s.url || s.app;
+  }
+  function tgt(s) { return /^intent:/.test(linkOf(s) || "") ? "" : ' target="_blank" rel="noopener"';
   }
   var cache = {};
   function get(station) {
@@ -37,7 +42,7 @@
     if (!s) return '<span style="color:#fca5a5">🚲 ' + esc(T("emptyAt", { s: station }, "Metrorower przy stacji {s}: brak wolnych rowerów")) + "</span>";
     var walk = Math.max(1, Math.round(s.m * 1.3 / 80));
     return "🚲 " + esc(T("lineAt", { s: station, m: s.m, w: walk, n: s.bikes }, "Metrorower przy stacji {s}: {m} m (ok. {w} min), rowery: {n}")) +
-      (linkOf(s) ? ' <a href="' + esc(linkOf(s)) + '" target="_blank" rel="noopener" onclick="window.Usage&&Usage.hit(&quot;act.bikeRent&quot;)" style="color:#86efac;font-weight:700">' + esc(T("rent", null, "Wypożycz ↗")) + "</a>" : "");
+      (linkOf(s) ? ' <a href="' + esc(linkOf(s)) + '"' + tgt(s) + ' onclick="window.Usage&&Usage.hit(&quot;act.bikeRent&quot;)" style="color:#86efac;font-weight:700">' + esc(T("rent", null, "Wypożycz ↗")) + "</a>" : "");
   }
   window.BikesNear = { on: t72On, get: get, lineHtml: lineHtml, linkOf: linkOf };
   function box() {
@@ -62,7 +67,7 @@
         var n = s.renting ? (s.bikes || 0) : 0;
         var cnt = n > 0 ? '<span class="bn">' + esc(T("count", { n: n }, "rowery: {n}")) + "</span>" : '<span class="bn zero">' + esc(T("empty", null, "brak wolnych rowerów")) + "</span>";
         return '<div class="br"><span>' + esc(T("dist", { m: s.m, w: walk }, "{m} m · ok. {w} min pieszo")) + "</span>" + cnt +
-          (linkOf(s) && n > 0 ? '<a href="' + esc(linkOf(s)) + '" target="_blank" rel="noopener">' + esc(T("rent", null, "Wypożycz ↗")) + "</a>" : "") + "</div>";
+          (linkOf(s) && n > 0 ? '<a href="' + esc(linkOf(s)) + '"' + tgt(s) + ' onclick="window.Usage&&Usage.hit(&quot;act.bikeRent&quot;)">' + esc(T("rent", null, "Wypożycz ↗")) + "</a>" : "") + "</div>";
       }).join("");
       b.innerHTML = '<div class="bh">' + esc(T("title", null, "🚲 Metrorower w pobliżu")) + "<small>" + esc(T("at", { t: d.at || "" }, "stan z {t}")) + "</small></div>" + rows;
       b.style.display = "block";
