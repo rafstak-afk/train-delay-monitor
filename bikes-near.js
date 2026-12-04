@@ -22,7 +22,10 @@
   var ANDROID = /Android/i.test(navigator.userAgent || "");
   function linkOf(s) {
     if (!t72On() || !s.app) return s.url;
-    if (ANDROID) return "intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.nextbike.gzm;S.browser_fallback_url=" + encodeURIComponent(s.url || s.app) + ";end";
+    // 4.12 (notatka 2do036): uruchamianie przez MAIN/LAUNCHER Chrome blokuje (z przeglądarki wolno otworzyć tylko ekrany „BROWSABLE”).
+    // Aplikacja Metrorower jest zweryfikowaną aplikacją domeny metrorower.transportgzm.pl (assetlinks.json; iOS: wszystkie ścieżki),
+    // więc celujemy w tę domenę w tej aplikacji; bez aplikacji — strona stacji nextbike jak dotąd.
+    if (ANDROID) return "intent://metrorower.transportgzm.pl/#Intent;scheme=https;package=com.nextbike.gzm;S.browser_fallback_url=" + encodeURIComponent(s.url || s.app) + ";end";
     return s.url || s.app;
   }
   function tgt(s) { return /^intent:/.test(linkOf(s) || "") ? "" : ' target="_blank" rel="noopener"';
