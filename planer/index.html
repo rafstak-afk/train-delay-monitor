@@ -1496,7 +1496,9 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
   var TYPICAL_TRIPS_KEY='dziennikTrasyTypowe';
   function getJournalPlan(){try{var v=JSON.parse(localStorage.getItem(JOURNAL_PLAN_KEY));return Array.isArray(v)?v:[]}catch(e){return[]}}
   function saveJournalPlan(list){
+    var n0=getJournalPlan().length;   // TODO 159
     try{localStorage.setItem(JOURNAL_PLAN_KEY,JSON.stringify(list))}catch(e){return false}
+    if(list.length>n0&&window.Usage)Usage.hit('act.journalPlan');
     if(window.ProfileSync){if(ProfileSync.pushBeacon)ProfileSync.pushBeacon({plannedTrips:list});else ProfileSync.push({plannedTrips:list})}
     return true;
   }

@@ -585,7 +585,9 @@ function getJournalEntries(){try{const v=JSON.parse(localStorage.getItem(JOURNAL
 // a użytkownik nie miał jak się o tym dowiedzieć.
 function saveJournalEntries(list){
   try{
+    const n0=getJournalEntries().length;   // TODO 159: licznik dodanych wpisów (bieg pociągu)
     localStorage.setItem(JOURNAL_KEY,JSON.stringify(list));
+    if(list.length>n0&&window.Usage)Usage.hit('act.journalAdd_train');
   }catch(e){
     return false;
   }

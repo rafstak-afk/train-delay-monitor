@@ -228,7 +228,7 @@
       }
       entries.forEach(function (e) {
         var i = base.findIndex(function (x) { return sameTrip(x, e); });
-        if (i >= 0) { e._key = base[i]._key; base[i] = e; } else base.push(e);
+        if (i >= 0) { e._key = base[i]._key; base[i] = e; } else { base.push(e); if (window.Usage) Usage.hit("act.journalAdd_guard"); }   // TODO 159
       });
       write(JOURNAL_KEY, base);
       finishPatch(conn, keys, p, { journalEntries: base });

@@ -444,7 +444,7 @@ function scheduleJournalSyncVerification(expectedList){
     }catch(e){}
   },4000);
 }
-function saveJournalEntries(list){localStorage.setItem(JOURNAL_KEY,JSON.stringify(list));if(window.ProfileSync){if(ProfileSync.pushBeacon)ProfileSync.pushBeacon({journalEntries:list});else ProfileSync.push({journalEntries:list});scheduleJournalSyncVerification(list)}}
+function saveJournalEntries(list){const n0=getJournalEntries().length;localStorage.setItem(JOURNAL_KEY,JSON.stringify(list));if(list.length>n0&&window.Usage)Usage.hit('act.journalAdd_journal');if(window.ProfileSync){if(ProfileSync.pushBeacon)ProfileSync.pushBeacon({journalEntries:list});else ProfileSync.push({journalEntries:list});scheduleJournalSyncVerification(list)}}
 // Trasy typowe sa teraz lista (dowolna liczba), nie sztywnym obiektem z
 // dwoma kluczami jak do v0.98. Stary zapis {domPraca:{...},pracaDom:{...}}
 // czytamy tu i zamieniamy w locie na liste, zachowujac oryginalne id —
