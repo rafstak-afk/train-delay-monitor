@@ -168,5 +168,34 @@
     return feed;
   }
 
-  return { decodeFeed: decodeFeed };
+  // TODO 161: prognoza startu kursów, których autobus jeszcze jedzie POPRZEDNIM kursem brygady.
+  // W danych na żywo ZTM jest tylko bieżący kurs pojazdu (następny pojawia się dopiero, gdy pojazd
+  // skończy poprzedni), więc spóźniony autobus wyglądał na kurs „wg rozkładu”.
+  //   trips:  { trip_id: [seq, opóźnienie s | "X", lat, lon, czas] } — jak w /api/gzm-rt
+  //   blocks: { trip_id: [start, koniec, następny trip_id, start następnego, koniec następnego] } (minuty od północy, pliki blocks/)
+  //   nowMin: teraz, minuty od północy (ta sama doba co blocks)
+  // Zwraca { trip_id następnego kursu: [opóźnienie s, trip_id kursu, którym autobus jedzie teraz, ile kursów wstecz] }.
+  // Przyjazd na pętlę = plan + bieżące opóźnienie (bez „odrabiania”); spóźniony kierowca rusza od razu (test 4.12
+  // na dwóch odczytach: postój 1 min zawyżał prognozę o minutę); start nie wcześniej niż wg rozkładu ani niż teraz.
+  // Łańcuch najwyżej 3 kursy.
+  function blockForecast(trips, blocks, nowMin) {
+    var fc = {};
+    if (!trips || !blocks) return fc;
+    Object.keys(trips).forEach(function (tid) {
+      var t = trips[tid]; if (!t || t[1] === "X") return;
+      var cur = blocks[tid], d = Math.max(0, Math.round((+t[1] || 0) / 60));
+      for (var hop = 1; cur && hop <= 3; hop++) {
+        var nx = cur[2], ns = cur[3];
+        if (!nx || trips[nx] || ns == null) return;          // następny kurs już jest w danych na żywo — one mają pierwszeństwo
+        var start = Math.max(ns, cur[1] + d, Math.ceil(nowMin || 0));
+        var fd = Math.round(start - ns);
+        if (fd < 1) return;                                  // zdąży na czas — nic nie zmieniamy
+        if (!fc[nx] || fc[nx][0] < fd * 60) fc[nx] = [fd * 60, tid, hop];
+        cur = blocks[nx]; d = fd;
+      }
+    });
+    return fc;
+  }
+
+  return { decodeFeed: decodeFeed, blockForecast: blockForecast };
 });

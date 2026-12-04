@@ -332,8 +332,9 @@
     // z /api/gzm-rt. Bez danych na żywo — rozkład (to nie „brak danych”).
     if (leg.mode === "gzm") {
       var gt = data && data.t, cx = !!(gt && gt[1] === "X"), gd = gt && !cx ? Math.round((gt[1] || 0) / 60) : 0;
-      var src = gt ? "live" : "sched";
-      return { noData: false, gzm: true, cancelled: cx, started: !!gt, boarded: false, arrived: false,
+      // TODO 161: gt[5] === "fc" — prognoza z brygady (autobus jeszcze jedzie poprzednim kursem), kurs nie ruszył
+      var fcb = !!(gt && gt[5] === "fc"), src = fcb ? "fcBlock" : gt ? "live" : "sched";
+      return { noData: false, gzm: true, cancelled: cx, started: !!gt && !fcb, boarded: false, arrived: false,
         plannedDep: leg.board.time, plannedArr: leg.alight.time, delayDep: gd, delayArr: gd, depSource: src, arrSource: src, platformDep: "", platformArr: "" };
     }
     if (!data || data.error || !Array.isArray(data.route) || !data.route.length) return { noData: true };

@@ -172,5 +172,22 @@ const u = feed.entities[0].tripUpdate;
 t("RT: nagłówek", feed.version === "2.0" && feed.timestamp === 100);
 t("RT: trip_id, stop_sequence, ujemne opóźnienie −120 s", u.trip.tripId === "1_5" && u.stu[0].seq === 7 && u.stu[0].arr.delay === -120, JSON.stringify(u));
 
+// ---------- TODO 161: prognoza startu z brygady ----------
+// brygada 114/3: kurs a (15:01→15:29), b (15:31→15:58), c (16:06→16:34); minuty od północy
+const BL = { a: [901, 929, "b", 931, 958], b: [931, 958, "c", 966, 994] };
+let fc = R.blockForecast({ a: [10, 300, 50.3, 18.9, 0] }, BL, 920);
+t("brygada: a +5 → b startuje 15:34 (+3), c bez zmian (8 min postoju)", fc.b && fc.b[0] === 180 && fc.b[1] === "a" && fc.b[2] === 1 && !fc.c, JSON.stringify(fc));
+fc = R.blockForecast({ a: [10, 900, 50.3, 18.9, 0] }, BL, 920);
+t("brygada: a +15 → b +13, c +5 (łańcuch, 2 kursy wstecz)", fc.b && fc.b[0] === 780 && fc.c && fc.c[0] === 300 && fc.c[2] === 2, JSON.stringify(fc));
+t("brygada: a punktualnie → brak prognozy", Object.keys(R.blockForecast({ a: [10, 0] }, BL, 920)).length === 0);
+t("brygada: a −2 (przed czasem) → brak prognozy", Object.keys(R.blockForecast({ a: [10, -120] }, BL, 920)).length === 0);
+t("brygada: a odwołany → brak prognozy", Object.keys(R.blockForecast({ a: [10, "X"] }, BL, 920)).length === 0);
+t("brygada: b już w danych na żywo → nie nadpisujemy", Object.keys(R.blockForecast({ a: [10, 300], b: [0, 0] }, BL, 920)).length === 0);
+fc = R.blockForecast({ a: [27, 60] }, BL, 933.4);
+t("brygada: po planowym starcie b autobus wciąż na a → start nie wcześniej niż teraz (+3)", fc.b && fc.b[0] === 180, JSON.stringify(fc));
+const GC = require("../guard-core.js");
+const rl = GC.readLeg({ mode: "gzm", board: { time: "15:31" }, alight: { time: "15:58" } }, { gzm: true, t: [null, 180, null, null, null, "fc", "a", 1] });
+t("Pilnowane: prognoza z brygady → nie ruszył, +3, źródło fcBlock", rl.started === false && rl.delayDep === 3 && rl.depSource === "fcBlock", JSON.stringify(rl));
+
 console.log(fail ? `\n${fail} błędów, ${ok} OK` : `\n${ok}/${ok} testów OK`);
 process.exit(fail ? 1 : 0);

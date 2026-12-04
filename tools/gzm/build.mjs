@@ -327,6 +327,7 @@ const UP_MAX = 90;      // wcześniejsze przystanki kursu (dojazd pod stację): 
 async function buildNetwork(date, zipsFor) {
   const out = { names: [], stops: [], lines: [], pats: [], trips: [] };
   const nameIdx = new Map(), stopIdx = new Map(), lineIdx = new Map(), patIdx = new Map();
+  const blk = new Map();   // TODO 161: brygada (block_id, osobno na dzień rozkładu) → [[start, koniec, trip_id], …]
   for (const [d, shift] of [[G.addDays(date, -1), -1440], [date, 0]]) {
     const z = zipsFor(d); if (!z) continue;
     const on = G.activeServices(G.readTable(z.zip, "calendar.txt"), G.readTable(z.zip, "calendar_dates.txt"), d);
@@ -342,6 +343,7 @@ async function buildNetwork(date, zipsFor) {
       const rows = rows0.filter(r => stops.has(r[1]) && r[2] != null && r[3] != null).sort((a, b) => a[0] - b[0]);
       if (rows.length < 2) continue;
       const t0 = rows[0][3] + shift;
+      { const b = trips.get(tid).block_id; if (b) { const k = d + "|" + b; (blk.get(k) || blk.set(k, []).get(k)).push([t0, t0 + rows[rows.length - 1][2] - rows[0][3], tid]); } }
       if (t0 + rows[rows.length - 1][2] - rows[0][3] < 0) continue;   // kurs z D−1, który skończył się przed północą
       const tr = trips.get(tid), rt = routes.get(tr.route_id) || { short: "?", type: 3 };
       const lk = rt.short + "|" + rt.type + "|" + tr.trip_headsign;
@@ -362,7 +364,26 @@ async function buildNetwork(date, zipsFor) {
     }
   }
   out.trips.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  Object.defineProperty(out, "blocks", { value: blockShards(blk), enumerable: false });   // nie trafia do pliku sieci
   return out;
+}
+
+// TODO 161: kolejne kursy brygady — do prognozy startu kursu, którego autobus jeszcze jedzie poprzednim kursem
+// (w danych na żywo ZTM jest tylko BIEŻĄCY kurs pojazdu). Pliki wg godziny planowego KOŃCA kursu:
+// blocks/<dzień>/<h>.json → { t: { trip_id: [start, koniec, następny trip_id, start następnego, koniec następnego] } },
+// minuty od północy dnia (kursy z D−1 po północy: ujemny start). Tylko kursy, po których brygada jedzie dalej.
+function blockShards(blk) {
+  const shards = new Map();
+  for (const list of blk.values()) {
+    list.sort((a, b) => a[0] - b[0]);
+    for (let i = 0; i + 1 < list.length; i++) {
+      const [s, e, tid] = list[i], nx = list[i + 1];
+      if (e < 0 || nx[0] < e - 1 || nx[0] - e > 180) continue;   // kurs przed północą D−1, nakładające się kursy, przerwa > 3 h (zjazd do zajezdni)
+      const h = Math.floor(e / 60);
+      (shards.get(h) || shards.set(h, {}).get(h))[tid] = [s, e, nx[2], nx[0], nx[1]];
+    }
+  }
+  return shards;
 }
 
 // ---------- główny przebieg ----------
@@ -527,6 +548,9 @@ async function main() {
       // stacje bez przystanku w zasięgu: najbliższe przystanki do 2,5 km (index.json → far)
       if (!farDone) { farDone = true; const nf = addFar(index, net); writeJson(path.join(TMP, "index.json"), index); writeJson(path.join(TMP, "stop-names.json"), { v: 1, date: d, names: [...new Set(net.names)].sort((x, y) => x.localeCompare(y, "pl")) }); log("dalekie przystanki dla stacji bez słupków:", nf); }
       fs.writeFileSync(path.join(TMP, "network", d + ".json"), JSON.stringify(Object.assign({ v: 1, date: d, generated: gen }, net)));
+      { const dir = path.join(TMP, "blocks", d); fs.mkdirSync(dir, { recursive: true }); let nB = 0;
+        for (const [h, tt] of net.blocks) { nB += Object.keys(tt).length; fs.writeFileSync(path.join(dir, h + ".json"), JSON.stringify({ v: 1, date: d, h, t: tt })); }
+        log("brygady", d, "kursów z następnym kursem brygady:", nB, "plików:", net.blocks.size); }
       log("sieć", d, "kursów", net.trips.length, "przystanków", net.stops.length, "wzorów", net.pats.length);
     }
   }

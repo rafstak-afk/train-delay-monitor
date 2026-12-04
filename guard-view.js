@@ -128,7 +128,7 @@
     function delayHtml(d, src) {
       if (d == null) return '';
       var cls = d >= 10 ? 'vlate' : (d >= 3 ? 'late' : 'ontime');
-      var srcT = src === 'live' ? T('gzm.live', null, 'na żywo') : src === 'sched' ? T('gzm.sched', null, 'wg rozkładu') : src === 'forecast' ? T('guard.src.forecast', null, 'prognoza PLK') : (src === 'confirmed' ? T('guard.src.confirmed', null, 'potwierdzone') : (src === 'notStarted' ? T('guard.src.notStarted', null, 'jeszcze nie wyjechał') : ''));
+      var srcT = src === 'live' ? T('gzm.live', null, 'na żywo') : src === 'sched' ? T('gzm.sched', null, 'wg rozkładu') : src === 'forecast' ? T('guard.src.forecast', null, 'prognoza PLK') : src === 'fcBlock' ? T('guard.src.fcBlock', null, 'prognoza — autobus kończy poprzedni kurs') : (src === 'confirmed' ? T('guard.src.confirmed', null, 'potwierdzone') : (src === 'notStarted' ? T('guard.src.notStarted', null, 'jeszcze nie wyjechał') : ''));
       return ' <span class="dl ' + cls + '">' + (d > 0 ? '+' + d : d === 0 ? '0' : d) + ' min</span>' + (srcT ? ' <span class="src">(' + esc(srcT) + ')</span>' : '');
     }
 
@@ -140,7 +140,11 @@
     var gzmRtP = null, gzmRtAt = 0;
     function fetchTrain(leg, date) {
       if (leg.mode === "gzm") {
-        if (!gzmRtP || Date.now() - gzmRtAt > 20000) { gzmRtAt = Date.now(); gzmRtP = fetch('/api/gzm-rt', { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return null; }); }
+        // TODO 161 (profil autora): ?fc=1 — prognoza startu, gdy autobus tej brygady jeszcze kończy poprzedni kurs
+        if (!gzmRtP || Date.now() - gzmRtAt > 20000) { gzmRtAt = Date.now(); var fc161 = false; try { fc161 = localStorage.getItem('showVersionBadge') === '1'; } catch (e) {}
+          gzmRtP = fetch('/api/gzm-rt' + (fc161 ? '?fc=1' : ''), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+            if (j && j.fc && j.trips) Object.keys(j.fc).forEach(function (k) { if (!j.trips[k]) j.trips[k] = [null, j.fc[k][0], null, null, null, 'fc', j.fc[k][1], j.fc[k][2]]; });
+            return j; }).catch(function () { return null; }); }
         return gzmRtP.then(function (rt) { return { gzm: true, t: rt && rt.ok && rt.trips ? rt.trips[leg.trip] || null : null }; });
       }
       var k = leg.scheduleId + '|' + leg.orderId + '|' + date;
@@ -388,7 +392,8 @@
           '<br>' + esc(T('guard.liveArrFc', { s: l.alight.stationName, t: aT }, 'przyjazd do: {s} ok. {t}').replace('{s}', l.alight.stationName).replace('{t}', aT)) + (rr.arrSource === 'forecast' ? ' <span style="color:#9fb0c2">(' + esc(T('guard.srcForecast', null, 'prognoza PLK')) + ')</span>' : '') + recoveryLine(l, rr);
       }
       else if (rr.started) s = '🟢 ' + esc(T('guard.liveRun', null, 'jedzie')) + (rr.posName ? ' · ' + esc(T('guard.liveLast', null, 'ostatnio')) + ': ' + esc(rr.posName) + (hhmm(rr.posTime) ? ' ' + esc(hhmm(rr.posTime)) : '') : '') + ' · ' + dl(rr.delayArr || rr.delayDep || 0);
-      else s = '⏳ ' + esc(T('guard.liveNotYet', null, 'jeszcze nie wyjechał')) + (rr.delayDep > 0 ? ' · ' + esc(T('guard.liveFc', null, 'prognoza')) + ' ' + dl(rr.delayDep) : '');
+      else s = '⏳ ' + esc(T('guard.liveNotYet', null, 'jeszcze nie wyjechał')) + (rr.delayDep > 0 ? ' · ' + esc(T('guard.liveFc', null, 'prognoza')) + ' ' + dl(rr.delayDep) : '') +
+        (rr.depSource === 'fcBlock' ? ' · ' + esc(T('guard.liveFcBlock', null, 'autobus kończy poprzedni kurs')) : '');
       return '<div style="flex-basis:100%;font-size:13px;color:#cfe0f5;font-weight:400;margin-top:2px">' + s + '</div>';
     }
     function legAHtml(c, r, l, i) {

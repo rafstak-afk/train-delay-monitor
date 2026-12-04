@@ -126,6 +126,15 @@
     var g = function (t) { return (p.find(function (x) { return x.type === t; }) || {}).value; };
     return { date: g("year") + "-" + g("month") + "-" + g("day"), min: (+g("hour") % 24) * 60 + +g("minute") + (+g("second")) / 60 };
   }
+  // TODO 161 (profil autora): prognoza startu kursu, gdy autobus tej brygady jeszcze kończy poprzedni kurs (/api/gzm-rt?fc=1).
+  // Prognoza trafia do rt.trips jako [null, opóźnienie s, null, null, null, "fc", kurs, którym autobus jedzie teraz, ile kursów wstecz]
+  // — liczy się w czasach jak dane na żywo, ale bez pozycji pojazdu i z podpisem „prognoza”.
+  function fc161On() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  function fcMerge(j) {
+    if (j && j.fc && j.trips) Object.keys(j.fc).forEach(function (k) { if (!j.trips[k]) { var x = j.fc[k]; j.trips[k] = [null, x[0], null, null, null, "fc", x[1], x[2]]; } });
+    return j;
+  }
+  function isFc(t) { return !!(t && t[5] === "fc"); }
   function nowOn(date) { var n = warsawNow(); var dd = Math.round((Date.parse(n.date) - Date.parse(date)) / 86400000); return n.min + dd * 1440; }
   var TYPE_ICON = { bus: "🚌", tram: "🚋", trolley: "🚎" };
 
@@ -150,8 +159,8 @@
       return fetch(dataUrl("stations/" + id + ".json")).then(function (r) { if (!r.ok) throw new Error("brak danych stacji"); return r.json(); }).then(function (j) { file = j; return j; });
     }
     function getRt() {
-      return fetch("/api/gzm-rt", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
-        rtOk = !!(j && j.ok && j.age != null && j.age < 120); rt = rtOk ? j : null; rtAt = Date.now();
+      return fetch("/api/gzm-rt" + (fc161On() ? "?fc=1" : ""), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+        rtOk = !!(j && j.ok && j.age != null && j.age < 120); rt = rtOk ? fcMerge(j) : null; rtAt = Date.now();
       }).catch(function () { rtOk = false; rt = null; });
     }
     // Pociąg: planowy przyjazd + opóźnienie na stacji wysiadki, peron.
@@ -262,7 +271,9 @@
         var bd = 1e9; seq.forEach(function (sx, i) { var d2 = Math.pow(net.lat[sx] - rtT[2], 2) + Math.pow((net.lon[sx] - rtT[3]) * 0.64, 2); if (d2 < bd) { bd = d2; nearIdx = i; } });
       }
       var pos = "";
-      if (rtT && rtT[2] != null) {
+      if (isFc(rtT)) {
+        pos = '<div class="gz-trip-pos" style="color:#ffd400">⏳ ' + esc(T("gzm.tFc", { n: dl, t: C.fmt(tr[1] + dl) }, "autobus kończy poprzedni kurs — start ok. {t} (prognoza +{n} min)").replace("{n}", dl).replace("{t}", C.fmt(tr[1] + dl))) + "</div>";
+      } else if (rtT && rtT[2] != null) {
         var ago = rtT[4] ? Math.max(0, Math.round((Date.now() / 1000 - rtT[4]) / 60)) : null;
         pos = '<div class="gz-trip-pos">📍 ' + esc(T("gzm.tPos", { s: net.name[seq[nearIdx]] }, "pojazd teraz w pobliżu: {s}")) + (ago != null ? " · " + esc(T("gzm.tAgo", { n: ago }, "{n} min temu")) : "") +
           ' · <a href="https://www.openstreetmap.org/?mlat=' + rtT[2] + "&mlon=" + rtT[3] + "#map=17/" + rtT[2] + "/" + rtT[3] + '" target="_blank" rel="noopener">' + esc(T("gzm.tMap", null, "mapa")) + "</a></div>";
@@ -1532,7 +1543,7 @@
           (net._patTrips[pi] || []).forEach(function (tr) {
             var plan = tr[1] + off[2 * i + 1], rtT = rt && rt.trips && rt.trips[tr[2]], dl = rtT && rtT[1] !== "X" ? Math.round((rtT[1] || 0) / 60) : 0;
             if (plan + dl < lo || (planHi ? plan : plan + dl) > hi) return;
-            out.push({ trip: tr[2], line: ln[0], kind: NET_KIND[ln[1]] || "bus", head: ln[2], plan: plan, real: plan + dl, live: !!rtT, delay: dl, stop: net.name[seq[i]], code: net.j.stops[seq[i]][3] });
+            out.push({ trip: tr[2], line: ln[0], kind: NET_KIND[ln[1]] || "bus", head: ln[2], plan: plan, real: plan + dl, live: !!rtT, fc: isFc(rtT), delay: dl, stop: net.name[seq[i]], code: net.j.stops[seq[i]][3] });
           });
         }
       });
@@ -2499,7 +2510,7 @@
       }
       var isToday = date === warsawNow().date, nowT = nowOn(date), schedIdx = -1;
       if (isToday) seq.forEach(function (sx, i) { if (tr[1] + off[2 * i + 1] <= nowT) schedIdx = i; });
-      var pos = { cx: !!(rtT && rtT[1] === "X"), live: !!rtT, near: nearIdx, ago: ago, lat: rtT ? rtT[2] : null, lon: rtT ? rtT[3] : null,
+      var pos = { cx: !!(rtT && rtT[1] === "X"), live: !!rtT && !isFc(rtT), fc: isFc(rtT) ? dl : null, near: nearIdx, ago: ago, lat: rtT ? rtT[2] : null, lon: rtT ? rtT[3] : null,
         here: nearIdx >= 0 ? nearIdx : (cur != null ? cur - 1 : -1), sched: schedIdx, start: tr[1], end: tr[1] + off[2 * (seq.length - 1) + 1], today: isToday, nowT: nowT };
       return { rows: rows, ib: ib, ia: ia, dl: dl, pos: pos };
     }
@@ -2579,6 +2590,7 @@
       }
       if (p.live) return L("🟢 " + esc(T("gzm.v3pLive", null, "jedzie (dane na żywo)")) + (p.here >= 0 ? " · " + esc(T("gzm.v3pLast", { s: nm(p.here) }, "ostatnio: {s}").replace("{s}", nm(p.here))) : ""));
       if (!p.today) return "";
+      if (p.fc) return L("⏳ " + esc(T("gzm.v3pGzFc", { s: nm(0), t: C.fmt(p.start), n: p.fc }, "jeszcze nie wyjechał z: {s} — autobus kończy poprzedni kurs (plan {t}, prognoza +{n} min)").replace("{s}", nm(0)).replace("{t}", C.fmt(p.start)).replace("{n}", p.fc)));
       if (p.nowT < p.start) return L("⏳ " + esc(T("gzm.v3pGzNotYet", { s: nm(0), t: C.fmt(p.start) }, "jeszcze nie wyjechał z: {s} (wg rozkładu start {t})").replace("{s}", nm(0)).replace("{t}", C.fmt(p.start))), "old");
       if (p.nowT < p.end && p.sched >= 0) return L("🕒 " + esc(T("gzm.v3pSched", { a: nm(p.sched), b: nm(p.sched + 1) }, "brak pozycji na żywo — wg rozkładu powinien być między: {a} → {b}").replace("{a}", nm(p.sched)).replace("{b}", nm(p.sched + 1))), "old");
       return L("❔ " + esc(T("gzm.v3pGzNoData", null, "brak danych na żywo — godziny wg rozkładu")), "old");
@@ -3186,7 +3198,7 @@
       var inMin = Math.round(r.dep - nowOn(cState.date));
       var tTxt = (r.live && r.delay) ? '<span class="plan-strike">' + C.fmt(r.depPlan) + "</span> " + C.fmt(r.dep) : C.fmt(r.dep);
       var stTxt = r.status === "ok" ? "🟢 " + T("gzm.st.ok", null, "zdążysz") : r.status === "tight" ? "🟡 " + T("gzm.st.tight", null, "na styk") : "🔴 " + T("gzm.cTooLate", null, "za późno na ten pociąg");
-      var liveTxt = r.live ? (r.delay ? (r.delay > 0 ? "+" : "") + r.delay + " min, " + T("gzm.live", null, "na żywo") : T("gzm.onTimeLive", null, "punktualnie, na żywo")) : T("gzm.sched", null, "wg rozkładu");
+      var liveTxt = r.live ? (r.delay ? (r.delay > 0 ? "+" : "") + r.delay + " min, " + (isFc(rt && rt.trips && rt.trips[r.trip]) ? T("gzm.fcPrev", null, "prognoza — autobus kończy poprzedni kurs") : T("gzm.live", null, "na żywo")) : T("gzm.onTimeLive", null, "punktualnie, na żywo")) : T("gzm.sched", null, "wg rozkładu");
       return '<div class="gz-dep ' + (r.status || "missed") + (cls || "") + '">' +
         '<div class="gz-line ' + r.type + '">' + esc(r.line) + "<small>" + TYPE_ICON[r.type] + "</small></div>" +
         '<div class="gz-main"><div class="gz-dir">' + esc(r.from) + " → " + esc(r.stop.n) + "</div>" +
