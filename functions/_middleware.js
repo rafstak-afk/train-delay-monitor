@@ -17,6 +17,16 @@ function featureOf(req, path) {
   if (/node|curl|python|GitHub/i.test(ua)) return "akcje-skrypty";
   return "bez-strony";
 }
+// TODO 155 (4.12): zgrubna kategoria klienta przy zapytaniach „bez-strony” — skąd serie odmów 429 (bez IP i pełnego User-Agent)
+function clientKind(req) {
+  const ua = req.headers.get("User-Agent") || "";
+  if (/googlebot|google-inspectiontool|adsbot/i.test(ua)) return "google-bot";
+  if (/bingbot|yandex|baidu|duckduck|applebot|petal|semrush|ahrefs|mj12|gptbot|claudebot|bytespider|bot|crawl|spider|slurp/i.test(ua)) return "inny-bot";
+  if (/PowerShell/i.test(ua)) return "powershell";
+  if (/Cloudflare-Workers|workers/i.test(ua) || !ua) return "serwer";
+  if (/Mozilla/i.test(ua)) return "przegladarka";
+  return "inny";
+}
 function plkEndpoint(url) {
   try { return new URL(url).pathname.replace(/^\/api\/v1/, "").replace(/\/\d[\w-]*/g, "/:id").slice(0, 60); } catch (e) { return "?"; }
 }
@@ -30,7 +40,7 @@ function patch() {
     const p = orig.apply(this, arguments);
     if (!(url && url.indexOf("pdp-api.plk-sa.pl") >= 0 && c && c.ds)) return p;
     return p.then(function (res) {
-      try { c.ds.writeDataPoint({ blobs: [c.feat, c.ep, plkEndpoint(url), String(res.headers.get("cf-cache-status") || "BRAK").toUpperCase(), String(res.status)], doubles: [1], indexes: [c.feat] }); } catch (e) {}
+      try { c.ds.writeDataPoint({ blobs: [c.feat, c.ep, plkEndpoint(url), String(res.headers.get("cf-cache-status") || "BRAK").toUpperCase(), String(res.status), c.kind || ""], doubles: [1], indexes: [c.feat] }); } catch (e) {}
       return res;
     });
   };
@@ -41,6 +51,7 @@ export async function onRequest(context) {
   const path = new URL(context.request.url).pathname;
   if (!(path.startsWith("/api/") || path === "/train")) return context.next();
   patch();
-  CUR = { ds, feat: featureOf(context.request, path), ep: path };
+  const feat = featureOf(context.request, path);
+  CUR = { ds, feat, ep: path, kind: feat === "bez-strony" ? clientKind(context.request) : "" };
   return context.next();
 }
