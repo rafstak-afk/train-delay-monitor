@@ -30,7 +30,7 @@ function patch() {
     const p = orig.apply(this, arguments);
     if (!(url && url.indexOf("pdp-api.plk-sa.pl") >= 0 && c && c.ds)) return p;
     return p.then(function (res) {
-      try { c.ds.writeDataPoint({ blobs: [c.feat, c.ep, plkEndpoint(url), String(res.headers.get("cf-cache-status") || "BRAK").toUpperCase()], doubles: [1], indexes: [c.feat] }); } catch (e) {}
+      try { c.ds.writeDataPoint({ blobs: [c.feat, c.ep, plkEndpoint(url), String(res.headers.get("cf-cache-status") || "BRAK").toUpperCase(), String(res.status)], doubles: [1], indexes: [c.feat] }); } catch (e) {}
       return res;
     });
   };

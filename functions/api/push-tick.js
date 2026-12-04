@@ -235,7 +235,9 @@ async function checkTrain(origin, item, cachedLookup, author, lang) {
   // odwołanym albo za bardzo spóźnionym kursem, alarm wcześniej niż PLK (ta sama logika co w pilnowanych).
   if (author && GuardCore && GuardCore.rotationResolve && trainPhase(data, item.station) === "notStarted" && !cancelInfo(data, item.station).cancelled) {
     const date = data.operatingDate || warsawNow().date, cache = new Map();
-    const getBoard = q => { const k = "b|" + new URLSearchParams(q); if (!cache.has(k)) cache.set(k, fetchJson(origin, "/api/departures?" + new URLSearchParams(q).toString())); return cache.get(k); };
+    // TODO 155/156 (4.12): tablica do obiegu w trybie lite — bez dociągania pełnych tras (do 20 zapytań PLK na tablicę) i przyczyn;
+    // obieg potrzebuje tylko numerów, godzin przyjazdu, statusu, „kończy bieg” i identyfikatorów kursu (są w lite)
+    const getBoard = q => { const qq = Object.assign({}, q, { lite: "1" }), k = "b|" + new URLSearchParams(qq); if (!cache.has(k)) cache.set(k, fetchJson(origin, "/api/departures?" + new URLSearchParams(qq).toString())); return cache.get(k); };
     const getTrain = (r, dt) => fetchJson(origin, "/api/train-details?" + new URLSearchParams({ scheduleId: r.scheduleId, orderId: r.orderId, operatingDate: dt, train: r.train }).toString());
     const rot = await GuardCore.rotationResolve(data, item.trainNum, date, getBoard, getTrain);
     if (rot && (rot.cancelled || rot.expDelay >= 5 || (rot.prev && rot.prev.cancelled))) {
@@ -324,7 +326,7 @@ async function checkStation(origin, stationName, followUps = new Map()) {
     const earliest = Math.min(...followed.map(([, f]) => f.planned));
     fromTime = `${String(Math.floor(earliest / 60)).padStart(2, "0")}:${String(earliest % 60).padStart(2, "0")}`;
   }
-  const params = new URLSearchParams({ station: stationName, limit: followed.length ? "60" : "20", date, time: fromTime });
+  const params = new URLSearchParams({ station: stationName, limit: followed.length ? "60" : "20", date, time: fromTime, routes: "0" });   // TODO 155/156: bez pełnych tras
   const data = await fetchJson(origin, `/api/departures?${params.toString()}`);
   if (!data || !Array.isArray(data.departures)) return [];
 
@@ -840,7 +842,7 @@ async function runGuard(env, origin, token, profile, subs, conns, fetchTrain, su
         if (l.mode === "gzm" || !rd) continue;
         if (!GuardCore.rotationQuery(rd, conn.date)) continue;
         // 24.11: cały obieg na żywo (bieg poprzedniego kursu + ogniwo wcześniej, gdy jeszcze nie wyruszył)
-        const getBoard = q => { const k = "rot|" + new URLSearchParams(q).toString(); if (!rotBoards.has(k)) rotBoards.set(k, fetchJson(origin, "/api/departures?" + new URLSearchParams(q).toString())); return rotBoards.get(k); };
+        const getBoard = q => { const qq = Object.assign({}, q, { lite: "1" }), k = "rot|" + new URLSearchParams(qq).toString(); if (!rotBoards.has(k)) rotBoards.set(k, fetchJson(origin, "/api/departures?" + new URLSearchParams(qq).toString())); return rotBoards.get(k); };   // TODO 155/156: lite
         const getTrain = (r, date) => { const k = "rt|" + r.scheduleId + "|" + r.orderId + "|" + date; if (!rotBoards.has(k)) rotBoards.set(k, fetchJson(origin, "/api/train-details?" + new URLSearchParams({ scheduleId: r.scheduleId, orderId: r.orderId, operatingDate: date, train: r.train }).toString())); return rotBoards.get(k); };
         rd._rot = await GuardCore.rotationResolve(rd, (l.train && l.train.number) || rd.train, conn.date, getBoard, getTrain);
         summary.guardRotation = (summary.guardRotation || 0) + 1;

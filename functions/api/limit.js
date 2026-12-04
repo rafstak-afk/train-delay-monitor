@@ -122,7 +122,12 @@ export async function onRequest(context) {
       q(`SELECT toStartOfHour(timestamp) AS godzina, SUM(_sample_interval) AS zapytan FROM plk_calls ${W} GROUP BY godzina ORDER BY godzina`),
       q(`SELECT blob4 AS pamiec, SUM(_sample_interval) AS odwolan FROM plk_calls ${W0} GROUP BY pamiec ORDER BY odwolan DESC`)
     ]);
-    return json({ ok: true, godzin: h, uwaga: "liczone tylko prawdziwe zapytania do PLK (od 2.12); pamiecPodreczna = odwołania obsłużone przez pamięć Cloudflare", wgFunkcji: byFeat, szczegoly: byEp, wgGodzin: byHour, pamiecPodreczna: cacheSplit });
+    // TODO 155/156 (4.12): kody odpowiedzi PLK (blob5, od 4.12 ok. 13:30) — odmowy 429 i błędy minuta po minucie
+    const [byStatus, badByMin] = await Promise.all([
+      q(`SELECT blob5 AS kod, SUM(_sample_interval) AS zapytan FROM plk_calls ${W0} AND blob5 != '' GROUP BY kod ORDER BY zapytan DESC`),
+      q(`SELECT toStartOfMinute(timestamp) AS minuta, blob5 AS kod, blob1 AS funkcja, SUM(_sample_interval) AS zapytan FROM plk_calls ${W0} AND blob5 != '' AND blob5 != '200' AND blob5 != '304' GROUP BY minuta, kod, funkcja ORDER BY minuta LIMIT 300`)
+    ]);
+    return json({ ok: true, godzin: h, kodyPLK: byStatus, bledyWgMinut: badByMin, uwaga: "liczone tylko prawdziwe zapytania do PLK (od 2.12); pamiecPodreczna = odwołania obsłużone przez pamięć Cloudflare", wgFunkcji: byFeat, szczegoly: byEp, wgGodzin: byHour, pamiecPodreczna: cacheSplit });
   }
   if (mode0 === 'log') {
     const env = context.env || {};
