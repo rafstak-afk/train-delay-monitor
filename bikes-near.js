@@ -27,7 +27,10 @@
     // więc celujemy w tę domenę w tej aplikacji; bez aplikacji — strona stacji nextbike jak dotąd.
     // 4.12 13:18 (notatka l71crf): link do domeny Metroroweru też spadał na stronę nextbike — aplikacja nie przyjmuje żadnego
     // znanego nam adresu. Pewna droga: karta aplikacji Metrorower w Sklepie Play (przycisk „Otwórz”, a bez aplikacji — „Zainstaluj”).
-    if (ANDROID) return "intent://details?id=com.nextbike.gzm#Intent;scheme=market;package=com.android.vending;S.browser_fallback_url=" + encodeURIComponent("https://play.google.com/store/apps/details?id=com.nextbike.gzm") + ";end";
+    // 4.12 (decyzja autora, „furtka awaryjna”): ogólna aplikacja nextbike (de.nextbike) obsługuje Metrorower i otwiera STACJĘ
+    // z adresu app.nextbike.net/station?id=… (GBFS); bez niej — karta Metroroweru w Sklepie Play („Otwórz” / „Zainstaluj”).
+    // Link prosto do stacji w aplikacji Metrorower: do ustalenia później (test wariantów / pytanie do Nextbike — TODO 151).
+    if (ANDROID) { var m = /[?&]id=(d+)/.exec(s.app || ""); if (m) return "intent://app.nextbike.net/station?id=" + m[1] + "#Intent;scheme=https;package=de.nextbike;S.browser_fallback_url=" + encodeURIComponent("https://play.google.com/store/apps/details?id=com.nextbike.gzm") + ";end"; }
     return s.url || s.app;
   }
   function tgt(s) { return /^intent:/.test(linkOf(s) || "") ? "" : ' target="_blank" rel="noopener"';
