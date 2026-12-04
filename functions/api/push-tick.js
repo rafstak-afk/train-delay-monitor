@@ -690,6 +690,64 @@ async function guardMinute(env, origin, now, nowMinutes, fetchGuardTrain, summar
   }
   return summary;
 }
+// ===== TODO 152 (4.12, pomysł autora: „dwa okna pilnowania”): okno obiegu — od 15 min przed planowym przyjazdem
+// pociągu, który DOWOZI skład na stację początkową naszego kursu, do startu zwykłego okna. Powiadomienie tylko przy ryzyku
+// (skład ≥ 5 min spóźniony, odwołany albo jego poprzedni kurs odwołany), raz na poziom; stan w guardstate (pole pre).
+// Kandydaci: dzisiejsze pilnowane połączenia, jeszcze nie w oknie, pierwszy odjazd za ≤ 3 h. Tylko pełny przebieg (co 5 min).
+const PRE_LEAD_MAX = 180, PRE_BEFORE_ARR = 15;
+function preRotationConnections(profile, now, nowMinutes, activeIds) {
+  if (!GuardCore || !GuardCore.rotationResolve) return [];
+  const set = guardSettingsOf(profile);
+  const manual = Array.isArray(profile.guardedConnections) ? profile.guardedConnections.filter(c => c && c.id && Array.isArray(c.legs) && c.legs.length) : [];
+  const list = manual.slice();
+  if (set.autoPlan) {
+    const off = Array.isArray(profile.guardPlanOff) ? profile.guardPlanOff : [];
+    const have = new Set(manual.map(c => c.id));
+    for (const c of GuardCore.fromPlannedTrips(profile.plannedTrips)) if (!off.includes(c.id) && !have.has(c.id) && !have.has(c.id.replace(/^plan:/, ""))) list.push(c);
+  }
+  return list.filter(c => {
+    if (c.date !== now.date || activeIds.has(c.id)) return false;
+    const dep = GuardCore.hm(c.legs[0].board.time);
+    return dep != null && nowMinutes >= dep - PRE_LEAD_MAX && nowMinutes < dep - set.leadMin;
+  }).slice(0, GuardCore.MAX_ACTIVE);
+}
+async function runRotationPre(env, origin, token, profile, subs, conns, fetchTrain, summary, lang) {
+  const rotBoards = new Map(), nw = warsawNow(), rel = GuardCore.hm(nw.time);
+  let state = null;
+  for (const conn of conns) {
+    for (let i = 0; i < conn.legs.length; i++) {
+      const l = conn.legs[i];
+      if (l.mode === "gzm") continue;
+      const rd = await fetchTrain(l, conn.date);
+      if (!rd || !GuardCore.rotationQuery(rd, conn.date)) continue;
+      const getBoard = q => { const qq = Object.assign({}, q, { lite: "1" }), k = "rot|" + new URLSearchParams(qq).toString(); if (!rotBoards.has(k)) rotBoards.set(k, fetchJson(origin, "/api/departures?" + new URLSearchParams(qq).toString())); return rotBoards.get(k); };
+      const getTrain = (r, date) => { const k = "rt|" + r.scheduleId + "|" + r.orderId + "|" + date; if (!rotBoards.has(k)) rotBoards.set(k, fetchJson(origin, "/api/train-details?" + new URLSearchParams({ scheduleId: r.scheduleId, orderId: r.orderId, operatingDate: date, train: r.train }).toString())); return rotBoards.get(k); };
+      const rot = await GuardCore.rotationResolve(rd, (l.train && l.train.number) || rd.train, conn.date, getBoard, getTrain);
+      summary.rotPreChecked = (summary.rotPreChecked || 0) + 1;
+      if (!rot) continue;
+      const pa = GuardCore.hm(rot.plannedArr);
+      if (pa == null || rel < pa - PRE_BEFORE_ARR) continue;   // okno obiegu jeszcze się nie zaczęło
+      if (!GuardCore.rotationRisk({ rotation: rot, started: false, noData: false })) continue;
+      const level = rot.cancelled || (rot.prev && rot.prev.cancelled) ? "X" : rot.expDelay;
+      if (state === null) { try { state = JSON.parse((await env.USER_PROFILES.get(GUARD_STATE_PREFIX + token)) || "{}") || {}; } catch (e) { state = {}; } }
+      const k = conn.id, prevPre = state[k] && state[k].pre && state[k].pre[i];
+      if (prevPre === "X" || (prevPre != null && level !== "X" && level < Number(prevPre) + 5)) continue;   // już powiadomione (ponownie: +5 min albo odwołanie)
+      const origin0 = rd.route && rd.route[0] ? rd.route[0].stationName : "";
+      const tr = GuardCore.trainLabel(l.train || {}) + " " + (l.board.time || "");
+      const body = tr + ": 🔁 " + GuardCore.rotationLine(rot, origin0, lang, { hedge: true });
+      const title = "🛡️ " + (conn.legs[0].board.stationName || "") + " → " + (conn.legs[conn.legs.length - 1].alight.stationName || "") + " " + (conn.legs[0].board.time || "");
+      let sent = false;
+      for (const sub of subs) {
+        try { const st = await sendPush(env, sub, { title, body, url: "/planer/?gid=" + encodeURIComponent(conn.id) + "#pilnowane", kind: "guard", tag: "rotpre-" + conn.id + "-" + i }); if (st >= 200 && st < 300) { summary.pushSent++; summary.rotPrePushes = (summary.rotPrePushes || 0) + 1; sent = true; } }
+        catch (e) { summary.errors.push(token + " push (rot pre): " + e.message); }
+      }
+      if (sent) {
+        state[k] = Object.assign({}, state[k], { pre: Object.assign({}, state[k] && state[k].pre, { [i]: level }) });
+        await env.USER_PROFILES.put(GUARD_STATE_PREFIX + token, JSON.stringify(state), { expirationTtl: GUARD_STATE_TTL });
+      }
+    }
+  }
+}
 function activeGuardConnections(profile, now, nowMinutes) {
   if (!GuardCore) return [];
   const set = guardSettingsOf(profile);
@@ -954,6 +1012,9 @@ async function runGuard(env, origin, token, profile, subs, conns, fetchTrain, su
       }
     }
   }
+  // TODO 152: stan okna obiegu (pre) połączeń spoza bieżącego przebiegu — nie gubimy go przy zapisie
+  for (const k of Object.keys(prevState)) if (k !== "_seen" && !next[k] && prevState[k] && prevState[k].pre) next[k] = { pre: prevState[k].pre };
+  for (const k of Object.keys(next)) if (k !== "_seen" && prevState[k] && prevState[k].pre && next[k] && !next[k].pre) next[k].pre = prevState[k].pre;
   // Zapis tylko przy zmianie (limit zapisów KV).
   // 28.11 (ostrzeżenie Cloudflare: 50% dziennego limitu KV): w przebiegu CO MINUTĘ nie zapisujemy samych zmian opóźnienia
   // i jego historii (delayA, hist) — zmieniały się prawie co minutę przy dużych opóźnieniach; zapisze je pełny przebieg (co 5 min).
@@ -1066,6 +1127,14 @@ export async function onRequestPost(context) {
       const useStations = watchedStations.length > 0;
       const guardConns = subs.length ? activeGuardConnections(profile, now, nowMinutes) : [];
       if (guardConns.some(c => guardHot(c, now, nowMinutes))) hotTokens.push(token);
+      // TODO 152 (4.12): okno obiegu przed zwykłym pilnowaniem — na razie tylko profil autora
+      if (subs.length && profile.showVersion === true) {
+        const pre = preRotationConnections(profile, now, nowMinutes, new Set(guardConns.map(c => c.id)));
+        if (pre.length && await isAuthor(env, token)) {
+          try { await runRotationPre(env, origin, token, profile, subs, pre, fetchGuardTrain, summary, typeof profile.language === "string" ? profile.language : "pl"); }
+          catch (e) { summary.errors.push(token + " rot pre: " + e.message); }
+        }
+      }
       if (!subs.length || (!useTrains && !useStations && !guardConns.length)) continue;
 
       summary.profilesChecked++;
