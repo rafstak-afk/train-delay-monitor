@@ -878,6 +878,7 @@ async function runGuard(env, origin, token, profile, subs, conns, fetchTrain, su
   const next = {};
   // 24.11 (v6.84): obieg składu, „czy poczeka”, skrót przed wyjściem, plan B i komunikaty KŚ/ZTM — dla wszystkich
   const author = true, rotBoards = new Map();
+  let startAlt;
   let waitStats;
   for (const conn of conns) {
     if (conn._remind) {
@@ -949,7 +950,8 @@ async function runGuard(env, origin, token, profile, subs, conns, fetchTrain, su
     // samego miejsca i godziny startu bierzemy z pamięci (stan w KV).
     let altText = null;
     if ((res.status === "broken" || res.status === "cancelled" || res.status === "risk") && kind !== "better") {   // notatka 25.11: plan B już przy 🟡 — dla wszystkich
-      const o = GuardCore.altOrigin(conn, res);
+      if (startAlt === undefined) startAlt = profile.showVersion === true && await isAuthor(env, token);   // TODO 153: tylko autor
+      const o = GuardCore.altOrigin(conn, res, { startAlt });
       if (o && !(o.mixed && !o.plkTo)) {
         const key = o.station + "|" + o.time;
         if (prev && prev.alt && prev.alt.key === key) altText = prev.alt.text || null;

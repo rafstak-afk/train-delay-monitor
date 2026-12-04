@@ -211,7 +211,7 @@
           // Alternatywy przy 🟡/🔴/⚫ — od stacji zagrożonej przesiadki; ponowne
           // wyszukanie, gdy zmieni się stacja albo godzina startu o ≥ 5 min.
           if (res.status === 'risk' || res.status === 'broken' || res.status === 'cancelled' || res.status === 'missed') {
-            var o = G.altOrigin(c, res), prev = alts[c.id];
+            var o = G.altOrigin(c, res, { startAlt: t153On() }), prev = alts[c.id];
             if (o && (!prev || !prev.origin || prev.origin.station !== o.station || Math.abs(G.hm(prev.origin.time) - G.hm(o.time)) >= 5)) findAlternatives(c, res);
           }
         });
@@ -228,7 +228,7 @@
     // Alternatywy — ta sama logika co w powiadomieniu (guard-core.js: altOrigin,
     // altQuery, pickAlternatives), więc strona i push proponują to samo.
     function findAlternatives(c, res) {
-      var o = G.altOrigin(c, res); if (!o) return;
+      var o = G.altOrigin(c, res, { startAlt: t153On() }); if (!o) return;
       if (o.mixed && !o.plkTo) { alts[c.id] = { list: [], origin: o }; render(); return; }   // dalej od razu autobus — tylko przycisk Pociąg + GZM
       alts[c.id] = { loading: true, origin: o };
       var qs = new URLSearchParams(G.altQuery(c, o));
@@ -347,6 +347,7 @@
       return bikeC[st].h;
     }
     function t147On() { return true; }   // TODO 147/148: dla wszystkich od 3.12 ok. 22:15 (decyzja autora)
+    function t153On() { try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }   // TODO 153: tylko profil autora
     function t141On() { try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }   // TODO 141: tylko profil autora
     function hhmm(v) { var m = String(v || '').match(/(\d\d:\d\d)/); return m ? m[1] : ''; }
     // TODO 141 (3.12, profil autora): „⏱️ zwykle odrabia X min” z naszych tablic (data/odrabianie.json) — pociąg dziś

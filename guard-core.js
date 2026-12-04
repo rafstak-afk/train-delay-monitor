@@ -746,9 +746,11 @@
   // stacji, gdzie miałem do niego wsiąść, od jego planowego odjazdu; inaczej
   // od stacji przesiadki, od przewidywanej godziny dotarcia tam (z opóźnieniem).
   // keep = ile pierwszych nóg zostaje przy przełączeniu na alternatywę.
-  function altOrigin(conn, res) {
+  // opt.startAlt — TODO 153 (4.12, notatka krsjon): gdy zagrożona przesiadka wynika ze spóźnienia PIERWSZEGO pociągu, który
+  // jeszcze nie odjechał ze stacji wsiadania — alternatywy od stacji wsiadania (od teraz), nie od stacji przesiadki.
+  function altOrigin(conn, res, opt) {
     if (!res || !res.legs) return null;
-    var o = altOrigin0(conn, res); if (!o) return null;
+    var o = altOrigin0(conn, res, opt); if (!o) return null;
     // 26.11: podróż z autobusem/tramwajem — pociągi PLK tylko do stacji, z której jedzie dalszy autobus; pełny plan B
     // (pociągi + autobusy) liczy w aplikacji wyszukiwarka Pociąg + GZM (przycisk na karcie)
     var legs = conn.legs || [];
@@ -761,7 +763,7 @@
     }
     return o;
   }
-  function altOrigin0(conn, res) {
+  function altOrigin0(conn, res, opt) {
     var ci = -1;
     res.legs.forEach(function (x, i) { if (ci < 0 && x && !x.noData && (x.cancelled || rotationRisk(x))) ci = i; });
     var tIdx = res.worst;
@@ -772,6 +774,11 @@
     }
     var t = res.transfers && res.transfers[tIdx];
     if (!t) return null;
+    var x0 = res.legs[0];
+    if (opt && opt.startAlt && tIdx === 0 && x0 && !x0.noData && !x0.boarded && conn.legs[0] && conn.legs[0].mode !== "gzm") {
+      var l0 = conn.legs[0], nw = warsawNow(), b0 = hm(l0.board.time), nm = nw.date === conn.date ? nw.min : -1;
+      return { keep: 0, station: l0.board.stationName, stationId: l0.board.stationId || "", time: fmt(Math.max(b0 == null ? 0 : b0, nm)), fromStart: true };
+    }
     return { keep: tIdx + 1, station: t.station, stationId: conn.legs[tIdx].alight.stationId || "", time: t.etaA || conn.legs[tIdx].alight.time };
   }
   // Zapytanie do /api/planner dla alternatyw.
