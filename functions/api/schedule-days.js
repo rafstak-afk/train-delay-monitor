@@ -26,6 +26,10 @@ export async function onRequestGet({ request, env }) {
     for (const p of ["page", "pageSize", "pageNumber", "limit", "offset", "carriers", "fullRoutes"]) if (url.searchParams.get(p)) qs.set(p, url.searchParams.get(p));
     const t0 = Date.now();
     const r = await fetch(PLK_BASE + "/schedules?" + qs, { headers: { "X-API-Key": env.PLK_API_KEY, Accept: "application/json" } });
+    if (url.searchParams.get("count") === "1" && r.ok && r.body) {   // tylko rozmiar — strumieniem, bez trzymania w pamięci
+      let n = 0; const rd = r.body.getReader(); for (;;) { const c = await rd.read(); if (c.done) break; n += c.value.length; }
+      return json({ ok: true, http: r.status, ms: Date.now() - t0, bytes: n, query: qs.toString(), headers: Object.fromEntries([...r.headers].filter(([k]) => /page|total|count|link|limit|rate|encoding|length/i.test(k))) }, 200);
+    }
     const text = await r.text(), ms = Date.now() - t0;
     const out = { ok: r.ok, http: r.status, ms, bytes: text.length, query: qs.toString(), headers: Object.fromEntries([...r.headers].filter(([k]) => /page|total|count|link|limit|rate/i.test(k))) };
     if (!r.ok) { out.body = text.slice(0, 400); return json(out, 200); }
