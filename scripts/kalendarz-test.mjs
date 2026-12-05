@@ -1,0 +1,58 @@
+// Testy kalendarza kursowania (TODO 163): node scripts/kalendarz-test.mjs
+// Dane: 40452 S8 Lubliniec → Katowice z PLK (sprawdzone 5.12.2026), 4 zamówienia.
+import * as K from "../tools/kalendarz/core.mjs";
+
+let ok = 0, fail = 0;
+function t(name, cond, info) { if (cond) ok++; else { fail++; console.log("  ✘ " + name + (info ? "  → " + info : "")); } }
+
+const R = (a, b, pred) => K.dateRange(a, b).filter(pred);
+const W = d => K.wday(d) <= 5, WE = d => K.wday(d) >= 6;
+const not = list => d => list.indexOf(d) < 0;
+// trasa: [stacja, przyjazd, odjazd]
+const FULL = [["Lubliniec", null, "05:38"], ["Tarnowskie Góry", "06:07", "06:09"], ["Bytom", "06:27", "06:28"], ["Chorzów Batory", "06:40", "06:41"], ["Katowice Załęże", "06:44", "06:44"], ["Katowice", "06:48", null]];
+const SHORT = [["Lubliniec", null, "05:38"], ["Tarnowskie Góry", "06:07", "06:09"], ["Bytom", "06:27", "06:28"], ["Chorzów Batory", "06:40", null]];
+const WEEKEND = FULL.map(s => [s[0], s[1] && K.ymdAdd("2026-01-01", 0) && shift(s[1], 15), s[2] && shift(s[2], 15)]);
+const SPRING = FULL.map(s => [s[0], s[1] && shift(s[1], 16), s[2] && shift(s[2], 16)]);
+function shift(hm, n) { const [h, m] = hm.split(":").map(Number), x = h * 60 + m + n; return String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0"); }
+
+const HOL = ["2026-12-24", "2026-12-25", "2027-01-01", "2027-01-06"];
+const A = { orderId: 339021089, carrier: "KS", cat: "Os", name: "S8", stations: FULL,
+  dates: R("2026-12-14", "2027-01-15", W).filter(not(HOL)).concat(R("2027-02-03", "2027-03-12", W)) };
+const B = { orderId: 990651805, carrier: "KS", cat: "Os", name: "S8", stations: SHORT, dates: R("2027-01-18", "2027-02-02", W) };
+const C = { orderId: 349008832, carrier: "KS", cat: "Os", name: "S8", stations: WEEKEND, dates: R("2026-12-19", "2027-03-13", WE).concat(HOL).filter(d => d <= "2027-03-13") };
+const D = { orderId: 190911490, carrier: "KS", cat: "Os", name: "S8", stations: SPRING, dates: K.dateRange("2027-03-14", "2027-04-12") };
+
+// ---------- święta ----------
+t("święta 2027: Wielkanoc 28.03, Boże Ciało 27.05, Wigilia 24.12", K.isHoliday("2027-03-28") && K.isHoliday("2027-03-29") && K.isHoliday("2027-05-27") && K.isHoliday("2026-12-24") && !K.isHoliday("2027-01-18"));
+t("typ dnia: pn 18.01 = W, sb 16.01 = H, śr 6.01 = H", K.dayType("2027-01-18") === "W" && K.dayType("2027-01-16") === "H" && K.dayType("2027-01-06") === "H");
+
+// ---------- legenda ----------
+t("legenda PLK jak w rozkładzie (wariant A)", K.legendPlk(A.dates) === "14 XII–15 I 1–5 / 24–25 XII, 1 I, 6 I; 3 II–12 III 1–5", K.legendPlk(A.dates));
+t("legenda po polsku (wariant A)", K.legendPl(A.dates) === "pn–pt 14.12–15.01 i 3.02–12.03, bez 24–25.12, 1.01, 6.01", K.legendPl(A.dates));
+t("legenda: ferie (wariant B)", K.legendPl(B.dates) === "pn–pt 18.01–2.02", K.legendPl(B.dates));
+t("legenda: codziennie (wariant D)", K.legendPl(D.dates) === "codziennie 14.03–12.04", K.legendPl(D.dates));
+
+// ---------- warianty ----------
+const V = K.variantsOf([A, B, C, D]);
+t("4 warianty, podstawowy = A (najwięcej dni)", V.length === 4 && V[0].orders[0] === 339021089, V.map(v => v.orders + ":" + v.days.length).join(" "));
+t("to samo zamówienie w 2 zapytaniach (różne dni) → 1 wariant", K.variantsOf([A, Object.assign({}, A, { dates: ["2027-04-01"] })]).length === 1);
+
+// ---------- porównanie ----------
+const cB = K.compare(V[0], V.find(v => v.orders[0] === 990651805));
+t("B wobec A: skrócony, kończy w Chorzowie Batorym, bez fałszywej zmiany godziny", cB.kinds.join() === "short" && cB.info.endsAt === "Chorzów Batory", JSON.stringify(cB));
+const cD = K.compare(V[0], V.find(v => v.orders[0] === 190911490));
+t("D wobec A: inna godzina +16 min", cD.kinds.join() === "time" && cD.info.shift === 16, JSON.stringify(cD));
+
+// ---------- odchylenia ----------
+const dev = K.deviations(V);
+const short = dev.find(x => x.kinds.indexOf("short") >= 0);
+t("odchylenie: 18.01–2.02 skrócony do Chorzowa Batorego (dni robocze)", short && short.from === "2027-01-18" && short.to === "2027-02-02" && short.info.endsAt === "Chorzów Batory" && short.type === "W", JSON.stringify(short));
+const spring = dev.find(x => x.type === "W" && x.kinds.indexOf("time") >= 0);
+t("odchylenie: od 15.03 w dni robocze inna godzina (+16 min, wariant D)", spring && spring.from === "2027-03-15" && spring.info.shift === 16, JSON.stringify(spring));
+t("święta (24–25.12, 1.01, 6.01) to dni typu H — nie są „nie kursuje” w dni robocze", !dev.some(x => x.type === "W" && x.kinds[0] === "none"), JSON.stringify(dev.filter(x => x.kinds[0] === "none")));
+const gap = K.deviations(K.variantsOf([{ orderId: 1, carrier: "KS", stations: FULL, dates: R("2027-01-04", "2027-01-29", W).filter(not(["2027-01-20", "2027-01-21"])) }]));
+t("luka w dni robocze bez zastępstwa → „nie kursuje” 20–21.01", gap.length === 1 && gap[0].kinds[0] === "none" && gap[0].legend === "20–21.01", JSON.stringify(gap));
+t("koniec danych PLK to nie odchylenie", !dev.some(x => x.from > "2027-04-12"));
+
+console.log(fail ? `\n${fail} błędów, ${ok} OK` : `\n${ok}/${ok} testów OK`);
+process.exit(fail ? 1 : 0);

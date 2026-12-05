@@ -1,0 +1,50 @@
+name: kalendarz-pkp
+
+# TODO 163 krok 2: kalendarz kursowania CAŁEJ sieci PKP (PLK /schedules bez filtra stacji, 120 dni naprzód):
+# warianty pociągów, odchylenia (nie kursuje / skrócony / wydłużony / inna godzina / inna trasa) i legenda.
+# Na razie tylko budowa i podsumowanie w logu — dane NIGDZIE nie są publikowane (decyzja: prywatne
+# repozytorium czy gałąź publiczna, warunki API PLK). Uruchamiane ręcznie; później z Workera cron ok. 2:30.
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Ile dni naprzód"
+        default: "120"
+      chunk:
+        description: "Dni w jednym zapytaniu PLK"
+        default: "28"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kalendarz-pkp
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+
+      - name: Testy logiki
+        run: node scripts/kalendarz-test.mjs
+
+      - name: Budowa kalendarza
+        env:
+          PLK_API_KEY: ${{ secrets.PLK_API_KEY }}
+        run: node --max-old-space-size=6144 tools/kalendarz/build.mjs --days=${{ inputs.days }} --chunk=${{ inputs.chunk }}
+
+      - name: Rozmiar wyniku
+        run: |
+          du -sh tools/kalendarz/out tools/kalendarz/out/t tools/kalendarz/out/zmiany
+          ls tools/kalendarz/out/t | wc -l
+          cat tools/kalendarz/out/index.json
