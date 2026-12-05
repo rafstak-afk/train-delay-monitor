@@ -60,7 +60,7 @@ async function main() {
       let o = orders.get(r.orderId);
       if (!o) {
         const st = (r.stations || []).slice().sort((x, y) => x.orderNumber - y.orderNumber).map(s => [s.stationId, hm(s.arrivalTime), hm(s.departureTime)]);
-        orders.set(r.orderId, o = { orderId: r.orderId, no, carrier: r.carrierCode || "", cat: r.commercialCategorySymbol || "", name: r.name || "", stations: st, dates: new Set() });
+        orders.set(r.orderId, o = { orderId: r.orderId, no, sid: r.scheduleId, carrier: r.carrierCode || "", cat: r.commercialCategorySymbol || "", name: r.name || "", stations: st, dates: new Set() });
       }
       for (const d of r.operatingDates || []) o.dates.add(String(d).slice(0, 10));
     }
@@ -78,11 +78,19 @@ async function main() {
   let nDev = 0, bytesT = 0;
   const nm = id => names[id] || String(id);
   for (const [no, list] of byNo) {
-    const V = K.variantsOf(list), dev = K.deviations(V);
+    // osobno dla każdego rozkładu rocznego (scheduleId) — stary i nowy rozkład to nie „odchylenia”
+    const V = [], dev = [];
+    const bySid = new Map(); list.forEach(o => (bySid.get(o.sid) || bySid.set(o.sid, []).get(o.sid)).push(o));
+    for (const [sid, part] of [...bySid].sort((a, b) => a[0] - b[0])) {
+      const vs = K.variantsOf(part), off = V.length;
+      vs.forEach(v => { v.id += off; v.sid = sid; });
+      V.push(...vs); dev.push(...K.deviations(vs));
+    }
+    const byId = new Map(V.map(v => [v.id, v]));
     V.forEach(v => v.stations.forEach(s => usedSt.add(s[0])));
     const file = {
       v: 1, n: no, gen: new Date().toISOString(), range: [start, end],
-      variants: V.map(v => ({ id: v.id, carrier: v.carrier, cat: v.cat, name: v.name, orders: v.orders, from: nm(v.stations[0][0]), to: nm(v.stations[v.stations.length - 1][0]),
+      variants: V.map(v => ({ id: v.id, sid: v.sid, carrier: v.carrier, cat: v.cat, name: v.name, orders: v.orders, from: nm(v.stations[0][0]), to: nm(v.stations[v.stations.length - 1][0]),
         st: v.stations, days: v.days.length, first: v.days[0], last: v.days[v.days.length - 1], legend: K.legendPl(v.days), legendPlk: K.legendPlk(v.days) })),
       dev: dev.map(x => ({ type: x.type, kinds: x.kinds, base: x.base, variant: x.variant ?? null, from: x.from, to: x.to, legend: x.legend, dates: x.dates,
         info: Object.assign({}, x.info, x.info.endsAt != null ? { endsAtName: nm(x.info.endsAt) } : {}, x.info.startsAt != null ? { startsAtName: nm(x.info.startsAt) } : {}) }))
@@ -91,7 +99,7 @@ async function main() {
     fs.writeFileSync(path.join(TMP, "t", no + ".json"), txt);
     for (const x of file.dev) {
       nDev++; kinds[x.kinds.join("+")] = (kinds[x.kinds.join("+")] || 0) + 1;
-      const base = V[x.base], aff = base.stations.map(s => s[0]);
+      const base = byId.get(x.base), aff = base.stations.map(s => s[0]);
       for (const d of x.dates) (changes[d] = changes[d] || []).push([no, x.kinds.join("+"), x.info.endsAt ?? null, x.info.startsAt ?? null, x.info.shift ?? null, aff[0], aff[aff.length - 1], hm(base.stations[0][2])]);
     }
   }

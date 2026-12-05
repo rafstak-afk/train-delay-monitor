@@ -30,6 +30,8 @@ t("typ dnia: pn 18.01 = W, sb 16.01 = H, śr 6.01 = H", K.dayType("2027-01-18") 
 t("legenda PLK jak w rozkładzie (wariant A)", K.legendPlk(A.dates) === "14 XII–15 I 1–5 / 24–25 XII, 1 I, 6 I; 3 II–12 III 1–5", K.legendPlk(A.dates));
 t("legenda po polsku (wariant A)", K.legendPl(A.dates) === "pn–pt 14.12–15.01 i 3.02–12.03, bez 24–25.12, 1.01, 6.01", K.legendPl(A.dates));
 t("legenda: ferie (wariant B)", K.legendPl(B.dates) === "pn–pt 18.01–2.02", K.legendPl(B.dates));
+t("legenda: weekendy + święta w środku tygodnia osobno (wariant C)", K.legendPl(C.dates) === "sb, nd 19.12–13.03 oraz 24–25.12, 1.01, 6.01", K.legendPl(C.dates));
+t("legenda PLK: weekendy + święta (wariant C)", K.legendPlk(C.dates) === "19 XII–13 III 6,7 oraz 24–25 XII, 1 I, 6 I", K.legendPlk(C.dates));
 t("legenda: codziennie (wariant D)", K.legendPl(D.dates) === "codziennie 14.03–12.04", K.legendPl(D.dates));
 
 // ---------- warianty ----------

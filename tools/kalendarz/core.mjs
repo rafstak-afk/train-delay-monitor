@@ -124,9 +124,13 @@ function maskTxt(m, pl) {
   return runs.map(([a, b]) => pl ? (a === b ? PL[a] : (b - a === 1 ? PL[a] + ", " + PL[b] : PL[a] + "–" + PL[b])) : (a === b ? "" + a : (b - a === 1 ? a + "," + b : a + "–" + b))).join(pl ? ", " : ",");
 }
 // odcinki: dni z maski między pierwszym a ostatnim; przerwa ≥ 3 dni z maski → nowy odcinek, krótsza → wyjątek
-function segments(dates) {
-  if (!dates.length) return { mask: [], segs: [] };
-  const set = new Set(dates), mask = maskOf(dates), segs = [];
+// święta poza zwykłym wzorem dni (np. środa 6.01 dla pociągu weekendowego) → osobno jako „oraz …”
+function segments(dates0) {
+  if (!dates0.length) return { mask: [], segs: [], extra: [] };
+  const normal = dates0.filter(d => !isHoliday(d)), mask = maskOf(normal.length ? normal : dates0);
+  const extra = dates0.filter(d => isHoliday(d) && mask.indexOf(wday(d)) < 0), dates = dates0.filter(d => extra.indexOf(d) < 0);
+  if (!dates.length) return { mask: maskOf(dates0), segs: [], extra: dates0 };
+  const set = new Set(dates), segs = [];
   let seg = null, gap = [];
   for (const d of dateRange(dates[0], dates[dates.length - 1])) {
     if (mask.indexOf(wday(d)) < 0) continue;
@@ -138,7 +142,7 @@ function segments(dates) {
     } else if (seg) gap.push(d);
   }
   if (seg) segs.push(seg);
-  return { mask, segs };
+  return { mask, segs, extra };
 }
 function groupDays(list, fmt, sep, monthSep) {   // kolejne dni → „24–25 XII”, osobne → „1 I”
   const out = [];
@@ -150,17 +154,19 @@ function groupDays(list, fmt, sep, monthSep) {   // kolejne dni → „24–25 X
   return out.join(sep);
 }
 export function legendPlk(dates) {
-  const { mask, segs } = segments(dates.slice().sort());
+  const { mask, segs, extra } = segments(dates.slice().sort());
   const m = maskTxt(mask, false);
-  return segs.map(s => (s.a === s.b ? plkDay(s.a) : plkDay(s.a) + "–" + plkDay(s.b)) + " " + m + (s.exc.length ? " / " + groupDays(s.exc, plkDay, ", ", true) : "")).join("; ");
+  return segs.map(s => (s.a === s.b ? plkDay(s.a) : plkDay(s.a) + "–" + plkDay(s.b)) + " " + m + (s.exc.length ? " / " + groupDays(s.exc, plkDay, ", ", true) : "")).join("; ") +
+    (extra.length ? (segs.length ? " oraz " : "") + groupDays(extra, plkDay, ", ", true) : "");
 }
 export function legendPl(dates) {
-  const { mask, segs } = segments(dates.slice().sort());
-  if (!segs.length) return "";
+  const { mask, segs, extra } = segments(dates.slice().sort());
+  if (!segs.length) return extra.length ? groupDays(extra, plDay, ", ", true) : "";
+  const plus = extra.length ? " oraz " + groupDays(extra, plDay, ", ", true) : "";
   const exc = segs.flatMap(s => s.exc);
   const daily = mask.length === 7, single = segs.every(s => s.a === s.b);
   const per = segs.map(s => (s.a === s.b ? plDay(s.a) : plDay(s.a) + "–" + plDay(s.b))).join(", ").replace(/, ([^,]*)$/, " i $1");
   const all = dates.slice().sort();
   if (single || Date.parse(all[all.length - 1]) - Date.parse(all[0]) < 7 * DAY) return groupDays(all, plDay, ", ", true);   // krótki okres: same daty
-  return (daily ? "codziennie" : maskTxt(mask, true)) + " " + per + (exc.length ? ", bez " + groupDays(exc, plDay, ", ", true) : "");
+  return (daily ? "codziennie" : maskTxt(mask, true)) + " " + per + (exc.length ? ", bez " + groupDays(exc, plDay, ", ", true) : "") + plus;
 }
