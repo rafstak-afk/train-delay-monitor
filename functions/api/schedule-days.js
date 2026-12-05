@@ -12,8 +12,9 @@ const HEADERS = { "Content-Type": "application/json; charset=utf-8", "Access-Con
 const json = (d, s, maxAge) => new Response(JSON.stringify(d), { status: s || 200, headers: Object.assign({ "Cache-Control": "public, max-age=" + (maxAge || 0) }, HEADERS) });
 const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s || "");
 
-function trainNo(r) { return String(r.trainNumber || r.nationalNumber || r.number || r.trainNo || r.name || "").trim(); }
-function opDate(r) { return String(r.operatingDate || r.date || r.runDate || "").slice(0, 10); }
+// PLK: jeden wpis na zamówienie pociągu, dni kursowania w tablicy operatingDates, numer w nationalNumber
+function trainNo(r) { return String(r.nationalNumber || r.trainNumber || r.number || "").trim(); }
+function opDates(r) { return (Array.isArray(r.operatingDates) ? r.operatingDates : [r.operatingDate]).map(d => String(d || "").slice(0, 10)).filter(Boolean); }
 
 export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
@@ -39,19 +40,20 @@ export async function onRequestGet({ request, env }) {
 
   if (diag) {
     const perDate = {};
-    routes.forEach(r => { const d = opDate(r); perDate[d] = (perDate[d] || 0) + 1; });
+    routes.forEach(r => opDates(r).forEach(d => { perDate[d] = (perDate[d] || 0) + 1; }));
     const sample = routes[0] ? Object.fromEntries(Object.entries(routes[0]).map(([k, v]) => [k, Array.isArray(v) ? "[" + v.length + "] " + JSON.stringify(v[0]).slice(0, 300) : v])) : null;
-    const out = json({ ok: true, ms, bytes: text.length, topKeys: Object.keys(data), routes: routes.length, perDate, sample, meta: Object.fromEntries(Object.entries(data).filter(([k, v]) => !Array.isArray(v))) }, 200, 300);
+    const out = json({ ok: true, ms, bytes: text.length, topKeys: Object.keys(data), routes: routes.length, perDate, sample, period: data.period, generatedAt: data.generatedAt }, 200, 300);
     return out;
   }
 
   const trains = {};
   for (const r of routes) {
-    const no = trainNo(r), d = opDate(r);
-    if (!no || !d) continue;
+    const no = trainNo(r), ds = opDates(r);
+    if (!no || !ds.length) continue;
     const st = (r.stations || []).find(s => Number(s.stationId) === Number(station)) || {};
-    const t = trains[no] || (trains[no] = { name: r.trainName || r.commercialName || r.name || "", cat: r.commercialCategorySymbol || r.category || "", time: String(st.departureTime || st.arrivalTime || "").slice(0, 5), dest: r.destinationStationName || r.destination || "", days: [] });
-    if (t.days.indexOf(d) < 0) t.days.push(d);
+    const t = trains[no] || (trains[no] = { cat: r.commercialCategorySymbol || "", carrier: r.carrierCode || "", time: String(st.departureTime || st.arrivalTime || "").slice(0, 5), orders: 0, days: [] });
+    t.orders++;
+    ds.forEach(d => { if (t.days.indexOf(d) < 0) t.days.push(d); });
   }
   Object.values(trains).forEach(t => t.days.sort());
   const out = json({ ok: true, station: +station, from, to, days, ms, trains }, 200, CACHE_S);
