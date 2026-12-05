@@ -326,7 +326,7 @@
     var rotPend = {};   // TODO 124: odcinki, dla których obieg składu jeszcze się wczytuje
     function rotEarly() { if (Date.now() >= Date.parse("2026-11-27T16:00:00+01:00")) return true; try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }   // TODO 124, 132: dla wszystkich od 27.11 16:00
     function layoutA() { if (!window.StopsView || !StopsView.legA) return false; if (Date.now() >= Date.parse("2026-11-26T16:00:00+01:00")) return true; try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }
-    function srcTxt(src) { return src === 'live' || src === 'confirmed' ? T('guard.srcLive', null, 'na żywo') : src === 'forecast' ? T('guard.srcForecast', null, 'prognoza PLK') : ''; }
+    function srcTxt(src) { return src === 'live' || src === 'confirmed' ? T('guard.srcLive', null, 'na żywo') : src === 'forecast' ? T('guard.srcForecast', null, 'prognoza PLK') : src === 'fcBlock' ? T('guard.src.fcBlock', null, 'prognoza — autobus kończy poprzedni kurs') : ''; }
     // TODO 132: stan odcinka — nie wyruszył / w drodze / dojechał, „punktualnie wg PLK”, tory (z biegu pociągu)
     function legState(r, rr, l, i) {
       var raw = r.raw && r.raw[i], out = [], route = raw && Array.isArray(raw.route) ? raw.route : [];
@@ -412,7 +412,9 @@
       }
       if (d && rr.setReason && !rr.cancelled && rotOpt().hedge && G.gx) det.push('<span style="color:#9fb0c2">' + esc(G.gx(curLang(), rr.rotation ? "rotWhy" : "rotWhyNo", { r: rr.setReason })) + '</span>');   // notatka 0uu1zy (2.12, profil autora)
       if (d && !rr.rotation && rr.rotTried && !rr.started && !rotWait && G.gx) det.push('<span style="color:#9fb0c2">' + esc(G.gx(curLang(), "rotNone", { st: rr.originName || "" })) + '</span>');   // 2.12 (notatka wrio24): brak obiegu — wprost, nie cisza
-      if (d && !gz && !rr.cancelled) tag += liveLine(c, rr, l);   // TODO 139 (30.11, profil autora): stan pociągu na wierzchu karty
+      if (d && !gz && !rr.cancelled) tag += liveLine(c, rr, l);
+      // TODO 161 (profil autora): kurs GZM, którego autobus jeszcze kończy poprzedni kurs — stan na wierzchu karty
+      if (d && gz && !rr.cancelled && rr.depSource === 'fcBlock') tag += '<div style="flex-basis:100%;font-size:13px;color:#cfe0f5;font-weight:400;margin-top:2px">⏳ ' + esc(T('guard.liveNotYet', null, 'jeszcze nie wyjechał')) + ' · ' + esc(T('guard.liveFcBlock', null, 'autobus kończy poprzedni kurs')) + ' · ' + esc(T('guard.liveFc', null, 'prognoza')) + ' <b style="color:' + (rr.delayDep >= 10 ? '#ff6b6b' : '#ffcc00') + '">+' + rr.delayDep + ' min</b></div>';   // TODO 139 (30.11, profil autora): stan pociągu na wierzchu karty
       if (d && !gz && rotEarly()) det.push.apply(det, legState(r, rr, l, i));   // TODO 132 (27.11, profil autora): szczegóły przy każdym pociągu — także punktualnym
       if (d && (rr.delayDep || rr.delayArr)) det.push(esc(T('xfer.dDelay', { a: rr.delayDep || 0, b: rr.delayArr || 0 }, 'Opóźnienie: odjazd +{a} min, przyjazd +{b} min').replace('{a}', rr.delayDep || 0).replace('{b}', rr.delayArr || 0)) + (srcTxt(rr.arrSource || rr.depSource) ? ' (' + esc(srcTxt(rr.arrSource || rr.depSource)) + ')' : ''));
       if (t) {
