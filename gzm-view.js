@@ -1559,13 +1559,13 @@
         var inTxt = inMin > 180 || inMin < -1 ? "" : inMin <= 0 ? T("gzm.now", null, "teraz") : T("gzm.inMin", { n: inMin }, "za {n} min");
         return '<div class="card v2-dep s-ok" data-fx="' + esc(tk) + '" role="button" tabindex="0" title="' + esc(T("gzm.tTap", null, "Stuknij — cały bieg kursu")) + '">' +
           '<div class="c-head"><div><div class="c-route">' + (TYPE_ICON[x.kind] || "🚌") + " " + esc(x.line) + " → " + esc(x.head) + "</div>" +
-          '<div class="c-date">' + esc(x.stop + stTag(x.code)) + v2Dl(x.live, x.delay) + "</div></div>" +
+          '<div class="c-date">' + esc(x.stop + stTag(x.code)) + v2Dl(x.live, x.delay) + (x.fc ? ' <span class="src">' + esc(T("gzm.fcShort", null, "prognoza — autobus kończy poprzedni kurs")) + "</span>" : "") + "</div></div>" +
           '<span class="chip s-ok"><span class="ct">' + tTxt + "</span>" + esc(inTxt) + "</span></div></div>";
       }).join("");
       return list.map(function (x) {
         var tk = x.trip + "|" + date + "|" + x.stop, inMin = Math.round(x.real - now);
         return '<div class="gz-fardep" data-fx="' + esc(tk) + '" role="button" tabindex="0"><b>' + (x.live && x.delay ? '<span class="plan-strike">' + C.fmt(x.plan) + "</span> " : "") + C.fmt(x.real) + "</b> " +
-          (TYPE_ICON[x.kind] || "🚌") + " <b>" + esc(x.line) + "</b> → " + esc(x.head) + ' <span class="gz-sub">' + esc(inMin <= 0 ? T("gzm.now", null, "teraz") : T("gzm.inMin", { n: inMin }, "za {n} min")) + (x.live ? " · " + esc(T("gzm.liveOn", null, "na żywo")) : "") + "</span></div>";
+          (TYPE_ICON[x.kind] || "🚌") + " <b>" + esc(x.line) + "</b> → " + esc(x.head) + ' <span class="gz-sub">' + esc(inMin <= 0 ? T("gzm.now", null, "teraz") : T("gzm.inMin", { n: inMin }, "za {n} min")) + (x.live ? " · " + esc(x.fc ? T("gzm.fcShort", null, "prognoza — autobus kończy poprzedni kurs") : T("gzm.liveOn", null, "na żywo")) : "") + "</span></div>";
       }).join("");
     }
     // rozwijanie odjazdu z listy przystanku ([data-fx] = kurs|data|przystanek)
