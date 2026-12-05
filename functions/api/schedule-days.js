@@ -38,6 +38,12 @@ export async function onRequestGet({ request, env }) {
   let data; try { data = JSON.parse(text); } catch (e) { return json({ ok: false, error: "nie JSON", ms, body: text.slice(0, 300) }, 502); }
   const routes = Array.isArray(data.routes) ? data.routes : Array.isArray(data) ? data : [];
 
+  if (diag && url.searchParams.get("train")) {
+    // diagnostyka jednego numeru: każde zamówienie osobno, z pełnym wpisem PLK (bez słownika)
+    const no = url.searchParams.get("train");
+    const list = routes.filter(r => trainNo(r) === no).map(r => Object.assign({}, r, { operatingDates: opDates(r) }));
+    return json({ ok: true, ms, train: no, orders: list, dictKeys: Object.keys(data.dictionaries || {}) }, 200, 300);
+  }
   if (diag) {
     const perDate = {};
     routes.forEach(r => opDates(r).forEach(d => { perDate[d] = (perDate[d] || 0) + 1; }));
