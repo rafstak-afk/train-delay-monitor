@@ -140,9 +140,9 @@
     var gzmRtP = null, gzmRtAt = 0;
     function fetchTrain(leg, date) {
       if (leg.mode === "gzm") {
-        // TODO 161 (profil autora): ?fc=1 — prognoza startu, gdy autobus tej brygady jeszcze kończy poprzedni kurs
-        if (!gzmRtP || Date.now() - gzmRtAt > 20000) { gzmRtAt = Date.now(); var fc161 = false; try { fc161 = localStorage.getItem('showVersionBadge') === '1'; } catch (e) {}
-          gzmRtP = fetch('/api/gzm-rt' + (fc161 ? '?fc=1' : ''), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+        // TODO 161 (dla wszystkich od 5.12.2026, v8.59): ?fc=1 — prognoza startu, gdy autobus tej brygady jeszcze kończy poprzedni kurs
+        if (!gzmRtP || Date.now() - gzmRtAt > 20000) { gzmRtAt = Date.now();
+          gzmRtP = fetch('/api/gzm-rt?fc=1', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
             if (j && j.fc && j.trips) Object.keys(j.fc).forEach(function (k) { if (!j.trips[k]) j.trips[k] = [null, j.fc[k][0], null, null, null, 'fc', j.fc[k][1], j.fc[k][2]]; });
             return j; }).catch(function () { return null; }); }
         return gzmRtP.then(function (rt) { return { gzm: true, t: rt && rt.ok && rt.trips ? rt.trips[leg.trip] || null : null }; });
@@ -413,7 +413,7 @@
       if (d && rr.setReason && !rr.cancelled && rotOpt().hedge && G.gx) det.push('<span style="color:#9fb0c2">' + esc(G.gx(curLang(), rr.rotation ? "rotWhy" : "rotWhyNo", { r: rr.setReason })) + '</span>');   // notatka 0uu1zy (2.12, profil autora)
       if (d && !rr.rotation && rr.rotTried && !rr.started && !rotWait && G.gx) det.push('<span style="color:#9fb0c2">' + esc(G.gx(curLang(), "rotNone", { st: rr.originName || "" })) + '</span>');   // 2.12 (notatka wrio24): brak obiegu — wprost, nie cisza
       if (d && !gz && !rr.cancelled) tag += liveLine(c, rr, l);
-      // TODO 161 (profil autora): kurs GZM, którego autobus jeszcze kończy poprzedni kurs — stan na wierzchu karty
+      // TODO 161 (dla wszystkich od v8.59): kurs GZM, którego autobus jeszcze kończy poprzedni kurs — stan na wierzchu karty
       if (d && gz && !rr.cancelled && rr.depSource === 'fcBlock') tag += '<div style="flex-basis:100%;font-size:13px;color:#cfe0f5;font-weight:400;margin-top:2px">⏳ ' + esc(T('guard.liveNotYet', null, 'jeszcze nie wyjechał')) + ' · ' + esc(T('guard.liveFcBlock', null, 'autobus kończy poprzedni kurs')) + ' · ' + esc(T('guard.liveFc', null, 'prognoza')) + ' <b style="color:' + (rr.delayDep >= 10 ? '#ff6b6b' : '#ffcc00') + '">+' + rr.delayDep + ' min</b></div>';   // TODO 139 (30.11, profil autora): stan pociągu na wierzchu karty
       if (d && !gz && rotEarly()) det.push.apply(det, legState(r, rr, l, i));   // TODO 132 (27.11, profil autora): szczegóły przy każdym pociągu — także punktualnym
       if (d && (rr.delayDep || rr.delayArr)) det.push(esc(T('xfer.dDelay', { a: rr.delayDep || 0, b: rr.delayArr || 0 }, 'Opóźnienie: odjazd +{a} min, przyjazd +{b} min').replace('{a}', rr.delayDep || 0).replace('{b}', rr.delayArr || 0)) + (srcTxt(rr.arrSource || rr.depSource) ? ' (' + esc(srcTxt(rr.arrSource || rr.depSource)) + ')' : ''));

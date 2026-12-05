@@ -1214,7 +1214,8 @@
     "src": {
       "forecast": "prognóza PLK",
       "confirmed": "potvrzeno",
-      "notStarted": "ještě neodjel"
+      "notStarted": "ještě neodjel",
+      "fcBlock": "odhad — autobus dokončuje předchozí spoj"
     },
     "xferNoData": "Přestup ve stanici {st}: chybí data o jednom z vlaků.",
     "xferCancelled": "Přestup ve stanici {st}: vlak zrušen.",
@@ -1305,7 +1306,8 @@
     "legTracks": "Kolej: odjezd {a}, příjezd {b}",
     "srcLive": "živě",
     "srcForecast": "předpověď PLK",
-    "liveArrFc": "příjezd do: {s} cca {t}"
+    "liveArrFc": "příjezd do: {s} cca {t}",
+    "liveFcBlock": "autobus dokončuje předchozí spoj"
   },
   "gzm": {
     "title": "🚌 Přestupy GZM",
@@ -1678,7 +1680,11 @@
     "rtPlan": "plánovaný s odchylkou (09:59⁺³)",
     "rtReal": "se zpožděním (10:02)",
     "v3tMidT": "{n} mezilehlých stanic",
-    "v3tMidG": "{n} mezilehlých zastávek"
+    "v3tMidG": "{n} mezilehlých zastávek",
+    "v3pGzFc": "ještě nevyjel z: {s} — autobus dokončuje předchozí spoj (plán {t}, odhad +{n} min)",
+    "tFc": "autobus dokončuje předchozí spoj — odjezd cca {t} (odhad +{n} min)",
+    "fcPrev": "odhad — autobus dokončuje předchozí spoj",
+    "fcShort": "odhad — autobus dokončuje předchozí spoj"
   },
   "tt": {
     "swapLater": "Nahradit od 13.12",

@@ -1214,7 +1214,8 @@
     "src": {
       "forecast": "PLK-Prognose",
       "confirmed": "bestätigt",
-      "notStarted": "noch nicht abgefahren"
+      "notStarted": "noch nicht abgefahren",
+      "fcBlock": "Prognose — der Bus beendet noch seine vorige Fahrt"
     },
     "xferNoData": "Umstieg in {st}: keine Daten zu einem der Züge.",
     "xferCancelled": "Umstieg in {st}: Zug fällt aus.",
@@ -1305,7 +1306,8 @@
     "legTracks": "Gleis: Abfahrt {a}, Ankunft {b}",
     "srcLive": "live",
     "srcForecast": "PLK-Prognose",
-    "liveArrFc": "Ankunft in {s} ca. {t}"
+    "liveArrFc": "Ankunft in {s} ca. {t}",
+    "liveFcBlock": "der Bus beendet noch seine vorige Fahrt"
   },
   "gzm": {
     "title": "🚌 GZM-Anschlüsse",
@@ -1678,7 +1680,11 @@
     "rtPlan": "Plan mit Abweichung (09:59⁺³)",
     "rtReal": "mit Verspätung (10:02)",
     "v3tMidT": "{n} Zwischenhalte",
-    "v3tMidG": "{n} Zwischenhaltestellen"
+    "v3tMidG": "{n} Zwischenhaltestellen",
+    "v3pGzFc": "noch nicht abgefahren ab {s} — der Bus beendet noch seine vorige Fahrt (Plan {t}, Prognose +{n} Min.)",
+    "tFc": "der Bus beendet noch seine vorige Fahrt — Start ca. {t} (Prognose +{n} Min.)",
+    "fcPrev": "Prognose — der Bus beendet noch seine vorige Fahrt",
+    "fcShort": "Prognose — der Bus beendet noch seine vorige Fahrt"
   },
   "tt": {
     "swapLater": "Ab 13.12 ersetzen",

@@ -1214,7 +1214,8 @@
     "src": {
       "forecast": "prognoza PLK",
       "confirmed": "potwierdzone",
-      "notStarted": "jeszcze nie wyjechał"
+      "notStarted": "jeszcze nie wyjechał",
+      "fcBlock": "prognoza — autobus kończy poprzedni kurs"
     },
     "xferNoData": "Przesiadka na stacji {st}: brak danych o jednym z pociągów.",
     "xferCancelled": "Przesiadka na stacji {st}: pociąg odwołany.",
@@ -1305,7 +1306,8 @@
     "legTracks": "Tor: odjazd {a}, przyjazd {b}",
     "srcLive": "na żywo",
     "srcForecast": "prognoza PLK",
-    "liveArrFc": "przyjazd do: {s} ok. {t}"
+    "liveArrFc": "przyjazd do: {s} ok. {t}",
+    "liveFcBlock": "autobus kończy poprzedni kurs"
   },
   "gzm": {
     "title": "🚌 Przesiadki GZM",
@@ -1678,7 +1680,11 @@
     "rtPlan": "planowa z odchyleniem (09:59⁺³)",
     "rtReal": "z uwzględnieniem opóźnienia (10:02)",
     "v3tMidT": "{n} stacji pośrednich",
-    "v3tMidG": "{n} przystanków pośrednich"
+    "v3tMidG": "{n} przystanków pośrednich",
+    "v3pGzFc": "jeszcze nie wyjechał z: {s} — autobus kończy poprzedni kurs (plan {t}, prognoza +{n} min)",
+    "tFc": "autobus kończy poprzedni kurs — start ok. {t} (prognoza +{n} min)",
+    "fcPrev": "prognoza — autobus kończy poprzedni kurs",
+    "fcShort": "prognoza — autobus kończy poprzedni kurs"
   },
   "tt": {
     "swapLater": "Zamień od 13.12",

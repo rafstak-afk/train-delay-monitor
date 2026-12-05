@@ -126,10 +126,10 @@
     var g = function (t) { return (p.find(function (x) { return x.type === t; }) || {}).value; };
     return { date: g("year") + "-" + g("month") + "-" + g("day"), min: (+g("hour") % 24) * 60 + +g("minute") + (+g("second")) / 60 };
   }
-  // TODO 161 (profil autora): prognoza startu kursu, gdy autobus tej brygady jeszcze kończy poprzedni kurs (/api/gzm-rt?fc=1).
+  // TODO 161 (dla wszystkich od 5.12.2026, v8.59): prognoza startu kursu, gdy autobus tej brygady jeszcze kończy poprzedni kurs (/api/gzm-rt?fc=1).
   // Prognoza trafia do rt.trips jako [null, opóźnienie s, null, null, null, "fc", kurs, którym autobus jedzie teraz, ile kursów wstecz]
   // — liczy się w czasach jak dane na żywo, ale bez pozycji pojazdu i z podpisem „prognoza”.
-  function fc161On() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  function fc161On() { return true; }
   function fcMerge(j) {
     if (j && j.fc && j.trips) Object.keys(j.fc).forEach(function (k) { if (!j.trips[k]) { var x = j.fc[k]; j.trips[k] = [null, x[0], null, null, null, "fc", x[1], x[2]]; } });
     return j;

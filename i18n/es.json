@@ -1214,7 +1214,8 @@
     "src": {
       "forecast": "previsión PLK",
       "confirmed": "confirmado",
-      "notStarted": "aún no ha salido"
+      "notStarted": "aún no ha salido",
+      "fcBlock": "previsión — el autobús está terminando su viaje anterior"
     },
     "xferNoData": "Transbordo en {st}: faltan datos de uno de los trenes.",
     "xferCancelled": "Transbordo en {st}: tren cancelado.",
@@ -1305,7 +1306,8 @@
     "legTracks": "Vía: salida {a}, llegada {b}",
     "srcLive": "en vivo",
     "srcForecast": "previsión de PLK",
-    "liveArrFc": "llegada a {s} aprox. {t}"
+    "liveArrFc": "llegada a {s} aprox. {t}",
+    "liveFcBlock": "el autobús está terminando su viaje anterior"
   },
   "gzm": {
     "title": "🚌 Conexiones GZM",
@@ -1678,7 +1680,11 @@
     "rtPlan": "prevista con desviación (09:59⁺³)",
     "rtReal": "con el retraso (10:02)",
     "v3tMidT": "{n} estaciones intermedias",
-    "v3tMidG": "{n} paradas intermedias"
+    "v3tMidG": "{n} paradas intermedias",
+    "v3pGzFc": "aún no ha salido de {s} — el autobús está terminando su viaje anterior (horario {t}, previsión +{n} min)",
+    "tFc": "el autobús está terminando su viaje anterior — salida aprox. {t} (previsión +{n} min)",
+    "fcPrev": "previsión — el autobús está terminando su viaje anterior",
+    "fcShort": "previsión — el autobús está terminando su viaje anterior"
   },
   "tt": {
     "swapLater": "Sustituir desde el 13.12",

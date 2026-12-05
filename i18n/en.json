@@ -1214,7 +1214,8 @@
     "src": {
       "forecast": "PLK forecast",
       "confirmed": "confirmed",
-      "notStarted": "not departed yet"
+      "notStarted": "not departed yet",
+      "fcBlock": "forecast — the bus is finishing its previous trip"
     },
     "xferNoData": "Change at {st}: no data for one of the trains.",
     "xferCancelled": "Change at {st}: train cancelled.",
@@ -1305,7 +1306,8 @@
     "legTracks": "Track: departure {a}, arrival {b}",
     "srcLive": "live",
     "srcForecast": "PLK forecast",
-    "liveArrFc": "arrival at {s} approx. {t}"
+    "liveArrFc": "arrival at {s} approx. {t}",
+    "liveFcBlock": "the bus is finishing its previous trip"
   },
   "gzm": {
     "title": "🚌 GZM connections",
@@ -1678,7 +1680,11 @@
     "rtPlan": "scheduled with deviation (09:59⁺³)",
     "rtReal": "including the delay (10:02)",
     "v3tMidT": "{n} intermediate stations",
-    "v3tMidG": "{n} intermediate stops"
+    "v3tMidG": "{n} intermediate stops",
+    "v3pGzFc": "not departed yet from {s} — the bus is finishing its previous trip (scheduled {t}, forecast +{n} min)",
+    "tFc": "the bus is finishing its previous trip — start approx. {t} (forecast +{n} min)",
+    "fcPrev": "forecast — the bus is finishing its previous trip",
+    "fcShort": "forecast — the bus is finishing its previous trip"
   },
   "tt": {
     "swapLater": "Replace from 13.12",
