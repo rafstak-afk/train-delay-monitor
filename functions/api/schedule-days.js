@@ -26,7 +26,7 @@ export async function onRequestGet({ request, env }) {
   if (!env.PLK_API_KEY) return json({ ok: false, error: "brak PLK_API_KEY" }, 500);
 
   const cache = caches.default;
-  const key = new Request(url.origin + "/api/schedule-days?v=1&station=" + station + "&from=" + from + "&to=" + to + (diag ? "&diag=1" : ""));
+  const key = new Request(url.origin + "/api/schedule-days?v=2&station=" + station + "&from=" + from + "&to=" + to + (diag ? "&diag=1" : ""));
   const hit = await cache.match(key);
   if (hit) return hit;
 
@@ -51,11 +51,14 @@ export async function onRequestGet({ request, env }) {
     const no = trainNo(r), ds = opDates(r);
     if (!no || !ds.length) continue;
     const st = (r.stations || []).find(s => Number(s.stationId) === Number(station)) || {};
-    const t = trains[no] || (trains[no] = { cat: r.commercialCategorySymbol || "", carrier: r.carrierCode || "", time: String(st.departureTime || st.arrivalTime || "").slice(0, 5), orders: 0, days: [] });
-    t.orders++;
-    ds.forEach(d => { if (t.days.indexOf(d) < 0) t.days.push(d); });
+    // pod jednym numerem bywa kilka zamówień (inne godziny/dni, np. wariant „szkolny”) — osobno, wg godziny na stacji
+    const time = String(st.departureTime || st.arrivalTime || "").slice(0, 5);
+    const t = trains[no] || (trains[no] = { cat: r.commercialCategorySymbol || "", carrier: r.carrierCode || "", variants: {} });
+    const v = t.variants[time] || (t.variants[time] = { orders: [], dep: !!st.departureTime, days: [] });
+    v.orders.push(r.orderId);
+    ds.forEach(d => { if (v.days.indexOf(d) < 0) v.days.push(d); });
   }
-  Object.values(trains).forEach(t => t.days.sort());
+  Object.values(trains).forEach(t => Object.values(t.variants).forEach(v => v.days.sort()));
   const out = json({ ok: true, station: +station, from, to, days, ms, trains }, 200, CACHE_S);
   await cache.put(key, out.clone());
   return out;
