@@ -1238,7 +1238,7 @@
     "altLoading": "Szukam połączeń…",
     "altNone": "Nie znalazłem alternatyw.",
     "altRetry": "Szukaj ponownie",
-    "fastTitle": "Szybciej dojedziesz: {st}",
+    "fastTitle": "Szybciej dojedziesz ze stacji {st}",
     "fastPlat": "peron {p}",
     "fastGain": "{n} min wcześniej niż {t}",
     "xferOk": "przesiadka OK",

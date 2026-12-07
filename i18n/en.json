@@ -1238,7 +1238,7 @@
     "altLoading": "Searching for connections…",
     "altNone": "No alternatives found.",
     "altRetry": "Search again",
-    "fastTitle": "Get there faster: {st}",
+    "fastTitle": "Get there faster from {st}",
     "fastPlat": "platform {p}",
     "fastGain": "{n} min earlier than {t}",
     "xferOk": "transfer OK",

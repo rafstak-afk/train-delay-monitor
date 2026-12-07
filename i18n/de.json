@@ -1238,7 +1238,7 @@
     "altLoading": "Suche Verbindungen…",
     "altNone": "Keine Alternativen gefunden.",
     "altRetry": "Erneut suchen",
-    "fastTitle": "Schneller ans Ziel: {st}",
+    "fastTitle": "Schneller ans Ziel ab {st}",
     "fastPlat": "Bahnsteig {p}",
     "fastGain": "{n} Min. früher als {t}",
     "xferOk": "Umstieg OK",

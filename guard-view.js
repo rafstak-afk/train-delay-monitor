@@ -261,7 +261,7 @@
     function fastHtml(c, s) {
       var l = fastList(c, s); if (!l.length) return '';
       var f = fast[c.id], old = G.trainLabel(c.legs[f.o.keep].train);
-      return '<div class="alts"><h4>⚡ ' + esc(T('guard.fastTitle', { st: f.o.station }, 'Szybciej dojedziesz: {st}').replace('{st}', f.o.station)) + '</h4>' + l.map(function (x) {
+      return '<div class="alts"><h4>⚡ ' + esc(T('guard.fastTitle', { st: f.o.station }, 'Szybciej dojedziesz ze stacji {st}').replace('{st}', f.o.station)) + '</h4>' + l.map(function (x) {
         var n = f.o.eta - x.arrMin, det = [];
         if (x.platform) det.push(T('guard.fastPlat', { p: x.platform }, 'peron {p}').replace('{p}', x.platform));
         if (x.delay > 0) det.push('+' + x.delay + ' min');

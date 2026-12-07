@@ -1238,7 +1238,7 @@
     "altLoading": "Hledám spojení…",
     "altNone": "Alternativy jsem nenašel.",
     "altRetry": "Hledat znovu",
-    "fastTitle": "Dojedeš rychleji: {st}",
+    "fastTitle": "Dojedeš rychleji ze stanice {st}",
     "fastPlat": "nástupiště {p}",
     "fastGain": "o {n} min dříve než {t}",
     "xferOk": "přestup OK",

@@ -1238,7 +1238,7 @@
     "altLoading": "Buscando conexiones…",
     "altNone": "No encontré alternativas.",
     "altRetry": "Buscar de nuevo",
-    "fastTitle": "Llegarás antes: {st}",
+    "fastTitle": "Llegarás antes desde {st}",
     "fastPlat": "andén {p}",
     "fastGain": "{n} min antes que {t}",
     "xferOk": "transbordo OK",
