@@ -845,10 +845,14 @@
   function arrMinOf(x, leg, after) { var m = hm(x.plannedArr || leg.alight.time); if (m == null) return null; if (after != null && m < after - 720) m += 1440; return m + (x.delayArr || 0); }
   function fasterOrigin(conn, res, nowMin) {
     if (!conn || !res || res.status !== "ok" || !res.legs) return null;
-    var legs = conn.legs || [], n = legs.length, i = -1;
-    for (var k = 0; k < n; k++) { var x = res.legs[k]; if (legs[k].mode !== "gzm" && x && !x.noData && !x.cancelled && !x.boarded && !x.arrived && x.delayDep >= FAST_MIN) { i = k; break; } }
-    if (i < 0) return null;
-    for (var j = i; j < n; j++) if (legs[j].mode === "gzm" || !res.legs[j] || res.legs[j].noData) return null;
+    // i — pierwszy pociąg, do którego jeszcze nie wsiadł (dalej same pociągi); late — najbardziej spóźniony z dalszych (≥ 10 min)
+    var legs = conn.legs || [], n = legs.length, i = -1, late = -1;
+    for (var k = n - 1; k >= 0; k--) {
+      var x = res.legs[k];
+      if (legs[k].mode === "gzm" || !x || x.noData || x.cancelled || x.boarded || x.arrived) break;
+      i = k; if (x.delayDep >= FAST_MIN && (late < 0 || x.delayDep > res.legs[late].delayDep)) late = k;
+    }
+    if (late < 0) return null;
     var b = hm(legs[i].board.time), last = res.legs[n - 1];
     if (b == null || !(last.delayArr >= FAST_MIN)) return null;
     var eta = arrMinOf(last, legs[n - 1], b), ready = b;
@@ -859,29 +863,76 @@
     }
     if (nowMin != null && nowMin > ready) ready = nowMin;
     if (eta == null || ready >= 1440 || eta - ready < FAST_MIN) return null;
-    return { keep: i, station: legs[i].board.stationName, stationId: legs[i].board.stationId || "", time: fmt(ready), ready: ready, eta: eta, delay: res.legs[i].delayDep };
+    return { keep: i, station: legs[i].board.stationName, stationId: legs[i].board.stationId || "", time: fmt(ready), ready: ready, eta: eta, late: late, delay: res.legs[late].delayDep };
   }
   // Przewoźnik odcinka: z planera, a w starszych zapisach z kategorii (IC/EIP/TLK…) albo nazwy linii (S1, S8 → KŚ)
-  var CARRIERS = { IC: "PKP Intercity", KS: "Koleje Śląskie", PR: "POLREGIO" };
+  var CARRIERS = { IC: "PKP Intercity", KS: "KŚ", PR: "POLREGIO", KML: "KMŁ" };
   function carrierOf(t) {
     if (!t) return "";
     if (/^(IC|EIP|EIC|EC|EN|TLK)/.test(t.category || "")) return "IC";
     return t.carrier || (/^S[0-9]/.test(t.name || "") ? "KS" : "");
   }
-  // „inny bilet”: nazwy przewoźników, których nie obejmuje bilet na zastępowany odcinek. Bilet IC jest na konkretny pociąg — zawsze inny.
-  function otherTicket(it, oldLegs) {
-    var old = (oldLegs || []).map(function (l) { return carrierOf(l.train); }), out = [];
-    it.legs.forEach(function (l) {
-      var c = carrierOf(l.train), n = CARRIERS[c] || c;
-      if (c && (c === "IC" || (old.every(Boolean) && old.indexOf(c) < 0)) && out.indexOf(n) < 0) out.push(n);
+  // ===== Honorowanie biletów KŚ ↔ PKP IC (7.12.2026, strony KŚ i PKP IC). Przebudowa węzła katowickiego: ważne do 12.12.2026, klasa 2, bez EIP.
+  // ⏰ Po 12.12 sprawdzić nowe zasady i poprawić HON.to / odcinki; bez aktualizacji aplikacja od 13.12 pokazuje „inny bilet”.
+  // Mysłowice pominięte celowo (tylko bilety w kierunku Oświęcimia). Awaryjnie (za zarządzeniem): IC > 40 min, POLREGIO i KMŁ > 60 min,
+  // odwołanie albo utrata przesiadki — bez EIP i pociągów międzynarodowych.
+  var HON_URL = "https://www.kolejeslaskie.pl/obsluga-podroznych/";
+  var HON = { from: "2025-12-14", to: "2026-12-12", sections: [
+    ["Katowice", "Katowice Załęże", "Chorzów Batory", "Świętochłowice", "Ruda Chebzie", "Ruda Śląska", "Zabrze", "Gliwice"],
+    ["Katowice", "Katowice Załęże", "Chorzów Batory", "Chorzów Miasto", "Chorzów Stary", "Bytom"],
+    ["Katowice", "Katowice Brynów", "Katowice Ligota", "Katowice Piotrowice", "Katowice Podlesie", "Mąkołowiec", "Tychy"],
+    ["Katowice", "Katowice Zawodzie", "Katowice Szopienice Południowe", "Sosnowiec Główny"],
+    ["Katowice", "Katowice Zawodzie", "Katowice Szopienice Południowe", "Sosnowiec Południowy"] ] };
+  var EMERG = { IC: 40, PR: 60, KML: 60 };
+  // stops — nazwy stacji od wsiadania do wysiadania. Zwraca null albo { full } / { from, to } (najdłuższy honorowany kawałek od początku lub od końca).
+  function honoured(stops, date) {
+    if (!(date >= HON.from && date <= HON.to) || stops.length < 2) return null;
+    var best = null, n = stops.length;
+    HON.sections.forEach(function (sec) {
+      var S = sec.map(norm), inS = function (x) { return S.indexOf(norm(x)) >= 0; }, a = 0, z = 0;
+      while (a < n && inS(stops[a])) a++;
+      while (z < n && inS(stops[n - 1 - z])) z++;
+      var m = Math.max(a, z);
+      if (m >= 2 && (!best || m > best.n)) best = { n: m, full: m === n, from: a >= z ? stops[0] : stops[n - z], to: a >= z ? stops[a - 1] : stops[n - 1] };
     });
-    return out.join(" + ");
+    return best;
+  }
+  // Informacja o bilecie na zastępcze połączenie: lista { k: "ok" | "part" | "other", a: stary przewoźnik, c: nowy, s: odcinek, n: próg awaryjny }.
+  // why: { delay, lost } — opóźnienie / odwołanie lub utrata przesiadki; routeOf(leg) → nazwy stacji albo null.
+  function ticketInfo(it, oldLegs, date, why, routeOf) {
+    var old = (oldLegs || []).filter(function (l) { return l.mode !== "gzm"; }).map(function (l) { return carrierOf(l.train); }), one = old.length && old.every(function (c) { return c && c === old[0]; }) ? old[0] : "", out = [];
+    (it.legs || []).forEach(function (l) {
+      var c = carrierOf(l.train); if (!c || (c !== "IC" && (!old.every(Boolean) || old.indexOf(c) >= 0))) return;
+      var eip = /^EIP/.test(l.train.category || ""), pair = one && one !== c ? [one, c].sort().join("-") : "", r = { k: "other", a: CARRIERS[one] || one, c: CARRIERS[c] || c };
+      if (pair === "IC-KS" && !eip) {
+        var st = routeOf && routeOf(l), h = honoured(st && st.length > 1 ? st : [l.board.stationName, l.alight.stationName], date);
+        if (h) { r.k = h.full ? "ok" : "part"; if (!h.full) r.s = h.from + " – " + h.to; }
+      }
+      var lim = /KS/.test(pair) && !eip ? EMERG[one === "KS" ? c : one] : 0;
+      if (r.k !== "ok" && lim && why && (why.lost || why.delay > lim)) r.n = lim;
+      var key = JSON.stringify(r); if (!out.some(function (o) { return JSON.stringify(o) === key; })) out.push(r);
+    });
+    return out;
+  }
+  var TICK = {
+    pl: { ok: "✅ Bilet {a} honorowany w {c} (2 klasa). Zgłoś się do konduktora przed wejściem.", part: "🎫 Bilet {a} honorowany w {c} tylko {s}, dalej inny bilet.", other: "🎫 Inny bilet: {c}.", em: " Przy takim utrudnieniu bilet może być honorowany do celu — zapytaj konduktora." },
+    en: { ok: "✅ {a} ticket accepted on {c} (2nd class). See the conductor before boarding.", part: "🎫 {a} ticket accepted on {c} only {s}; a different ticket for the rest.", other: "🎫 Different ticket: {c}.", em: " With this disruption your ticket may be accepted to your destination — ask the conductor." },
+    de: { ok: "✅ {a}-Ticket gilt im Zug von {c} (2. Klasse). Vor dem Einsteigen beim Schaffner melden.", part: "🎫 {a}-Ticket gilt bei {c} nur {s}, sonst anderes Ticket.", other: "🎫 Anderes Ticket: {c}.", em: " Bei dieser Störung gilt das Ticket evtl. bis zum Ziel — Schaffner fragen." },
+    cs: { ok: "✅ Jízdenka {a} platí ve vlaku {c} (2. třída). Před nástupem se ohlas u průvodčího.", part: "🎫 Jízdenka {a} platí u {c} jen {s}, dál jiná jízdenka.", other: "🎫 Jiná jízdenka: {c}.", em: " Při takovém omezení může jízdenka platit až do cíle — zeptej se průvodčího." },
+    es: { ok: "✅ Billete de {a} válido en {c} (2.ª clase). Habla con el revisor antes de subir.", part: "🎫 Billete de {a} válido en {c} solo {s}; para el resto, otro billete.", other: "🎫 Otro billete: {c}.", em: " Con esta incidencia el billete puede valer hasta el destino: pregunta al revisor." },
+    uk: { ok: "✅ Квиток {a} дійсний у {c} (2 клас). Звернися до провідника перед посадкою.", part: "🎫 Квиток {a} дійсний у {c} лише {s}, далі інший квиток.", other: "🎫 Інший квиток: {c}.", em: " За такого збою квиток може діяти до кінцевої станції — запитай провідника." } };
+  function ticketText(list, lang) { var t = TICK[lang] || TICK.pl; return (list || []).map(function (r) { return fill(t[r.k], r) + (r.n ? t.em : ""); }).join(" "); }
+  // stacje odcinka z biegu pociągu (train-details)
+  function legStops(l, d) {
+    var r = d && Array.isArray(d.route) ? d.route : [], b = findStop(r, l.board.stationName, 0), a = b < 0 ? -1 : findStop(r, l.alight.stationName, b + 1);
+    return a < 0 ? null : r.slice(b, a + 1).map(function (x) { return x.stationName; });
   }
   // Kandydaci z wyszukiwarki sprawdzeni na żywo (najwyżej 3): nieodwołani, z dostępnymi danymi, bez zerwanej przesiadki,
   // do złapania (odjazd ≥ teraz + 3) i z przyjazdem co najmniej 10 min przed obecną prognozą.
-  function fasterPick(itineraries, conn, o, nowMin, getTrain) {
+  // lateNums — numery spóźnionych pociągów, które wg rozkładu już odjechały: wtedy liczą się tylko połączenia zaczynające się jednym z nich.
+  function fasterPick(itineraries, conn, o, nowMin, getTrain, lateNums) {
     var lim = o.eta - FAST_MIN, abs = function (it) { var m = hm(it.arrivalTime); return m == null ? 1e9 : m + (it.arrivalNextDay ? 1440 : 0); };
-    var its = pickAlternatives(itineraries, 99, conn, o).filter(function (it) { return abs(it) <= lim && it.legs.every(function (l) { return l && l.orderId; }); }).slice(0, 3);
+    var its = pickAlternatives(itineraries, 99).filter(function (it) { return (!lateNums || lateNums.indexOf(String(it.legs[0].train && it.legs[0].train.number)) >= 0) && abs(it) <= lim && it.legs.every(function (l) { return l && l.orderId; }); }).slice(0, 3);
     return Promise.all(its.map(function (it) {
       return Promise.all(it.legs.map(function (l) { return Promise.resolve(getTrain(l, conn.date)).catch(function () { return null; }); })).then(function (rs) {
         var r = evaluate({ date: conn.date, legs: it.legs }, rs, {}), f = r.legs[0], z = r.legs[r.legs.length - 1];
@@ -889,9 +940,30 @@
         var d0 = hm(f.plannedDep); if (d0 == null || f.boarded) return null;
         var dep = d0 + (f.delayDep || 0), arr = arrMinOf(z, it.legs[it.legs.length - 1], d0);
         if (dep < o.ready || (nowMin != null && dep < nowMin + 3) || arr == null || arr > lim) return null;
-        return { it: it, dep: fmt(dep), arr: fmt(arr), arrMin: arr, gain: o.eta - arr, delay: f.delayDep || 0, started: f.started, platform: f.platformDep || "", risk: r.status === "risk", ticket: otherTicket(it, conn.legs.slice(o.keep)) };
+        return { it: it, dep: fmt(dep), arr: fmt(arr), arrMin: arr, gain: o.eta - arr, delay: f.delayDep || 0, started: f.started, platform: f.platformDep || "", risk: r.status === "risk", planned: f.plannedDep,
+          ticket: ticketInfo(it, conn.legs.slice(o.keep), conn.date, { delay: o.delay }, function (l) { return legStops(l, rs[it.legs.indexOf(l)]); }) };
       });
     })).then(function (a) { return a.filter(Boolean).sort(function (p, q) { return p.arrMin - q.arrMin; }).slice(0, 2); });
+  }
+  // Całość: zwykłe wyszukanie od „ready” + (e) pociągi spóźnione, które wg rozkładu odjechały do 2 h wcześniej, a naprawdę dopiero odjadą
+  // (7.12: IC 4207 SZTYGAR, plan 16:21, z Katowic 17:49). Drugie wyszukanie tylko, gdy tablica stacji pokazuje taki pociąg.
+  // getPlan(q), getBoard(q) → Promise odpowiedzi /api/planner i /api/departures.
+  function fasterFind(conn, o, nowMin, getPlan, getBoard, getTrain) {
+    var q = altQuery(conn, o), t0 = fmt(Math.max(0, o.ready - 120)), soft = function (p) { return Promise.resolve(p).catch(function () { return null; }); };
+    var a = soft(getPlan(q)).then(function (d) { return fasterPick(d && d.itineraries, conn, o, nowMin, getTrain); });
+    var own = conn.legs.slice(o.keep).map(function (l) { return String(l.train && l.train.number); });
+    var b = soft(getBoard({ station: o.station, date: conn.date, time: t0, lite: "1", limit: "400" })).then(function (d) {
+      var nums = (d && Array.isArray(d.departures) ? d.departures : []).filter(function (x) {
+        var p = hm(x.plannedTime), m = p + (Number(x.delay) || 0);
+        return p != null && !x.terminates && !x.cancelled && p < o.ready && m >= o.ready && m <= o.eta - FAST_MIN && own.indexOf(String(x.train)) < 0;
+      }).map(function (x) { return String(x.train); });
+      if (!nums.length) return [];
+      return soft(getPlan(Object.assign({}, q, { time: t0, maxResults: "12" }))).then(function (d) { return fasterPick(d && d.itineraries, conn, o, nowMin, getTrain, nums); });
+    });
+    return Promise.all([a, b]).then(function (r) {
+      var seen = {};
+      return r[0].concat(r[1]).sort(function (p, q) { return p.arrMin - q.arrMin; }).filter(function (x) { var k = x.it.legs.map(function (l) { return l.orderId; }).join("+"); return seen[k] ? false : (seen[k] = true); }).slice(0, 2);
+    });
   }
   // Ponowne szukanie: inna stacja, opóźnienie zmienione o ≥ 10 min albo minęło „every” minut.
   function fasterAgain(prev, o, nowMin, every) { return !prev || prev.st !== o.station || Math.abs(prev.d - o.delay) >= FAST_MIN || nowMin - prev.at >= every || nowMin < prev.at; }
@@ -1058,7 +1130,7 @@
     REM_DEFAULTS: REM_DEFAULTS, remindMins: remindMins, remindPlan: remindPlan, remindShift: remindShift, remindText: remindText, remindIcs: remindIcs,
     DEFAULTS: DEFAULTS, RANK: RANK, MAX_ACTIVE: MAX_ACTIVE,
     lastArrMin: lastArrMin, stopDelay: stopDelay, buildJournalEntries: buildJournalEntries, kmFor: kmFor, remindMessage: remindMessage,
-    altOrigin: altOrigin, altQuery: altQuery, pickAlternatives: pickAlternatives, altText: altText, filterCancelledAlts: filterCancelledAlts, fasterOrigin: fasterOrigin, fasterPick: fasterPick, fasterAgain: fasterAgain, otherTicket: otherTicket,
+    altOrigin: altOrigin, altQuery: altQuery, pickAlternatives: pickAlternatives, altText: altText, filterCancelledAlts: filterCancelledAlts, fasterOrigin: fasterOrigin, fasterPick: fasterPick, fasterAgain: fasterAgain, fasterFind: fasterFind, ticketInfo: ticketInfo, ticketText: ticketText, legStops: legStops, honUrl: HON_URL,
     norm: norm, hm: hm, fmt: fmt, connectionId: connectionId, fromItinerary: fromItinerary, fromPlannedTrips: fromPlannedTrips,
     timeWindow: timeWindow, isActive: isActive, readLeg: readLeg, evalTransfer: evalTransfer, evaluate: evaluate, setSoftMargin: setSoftMargin,
     rising: rising, shouldNotify: shouldNotify, message: message, tx: tx, trainLabel: trainLabel,

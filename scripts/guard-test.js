@@ -393,12 +393,32 @@ test("168: 40429 sam +15, odwołany, bez danych, za 1 min albo ten sam 40213 →
   eq((await pick168(run168(CB, "18:06", TG, "18:37", 0, 0, { x: { status: "X" } }))).length, 0, "odwołany");
   eq((await pick168(null)).length, 0, "brak danych");
   eq((await pick168(run168(CB, "18:06", TG, "18:37", 0, 0), 18 * 60 + 5)).length, 0, "za 1 min");
-  eq((await pick168(run168(CB, "18:06", TG, "18:37", 0, 0), 0, [it168(leg168("40213", CB, "18:06", TG, "18:37"))])).length, 0, "ten sam");
+  eq((await pick168(run168(CB, "17:39", TG, "18:11", 50, 46), 0, [it168(leg168("40213", CB, "17:39", TG, "18:11"))])).length, 0, "ten sam");
 });
-test("168: inny bilet — IC zawsze, KŚ zamiast KŚ nie, Polregio zamiast KŚ tak, nieznany stary przewoźnik tylko IC", () => {
-  const l = (category, name, carrier) => ({ train: { category, name, carrier } }), t = (n, ...o) => G.otherTicket({ legs: [n] }, o);
-  eq(t(l("IC", "SIEMIRADZKI", "IC"), l("Os", "S1")), "PKP Intercity"); eq(t(l("IC", "A", "IC"), l("IC", "B")), "PKP Intercity");
-  eq(t(l("OsP", "S1 WARTA", "KS"), l("Os", "S1")), ""); eq(t(l("Os", "", "PR"), l("Os", "S1")), "POLREGIO"); eq(t(l("Os", "", "PR"), l("Os", "")), ""); eq(t(l("Os", "S1", "KS"), l("TLK", "X")), "Koleje Śląskie");
+const L9 = (category, name, carrier, a, b) => ({ train: { category, name, carrier }, board: { stationName: a }, alight: { stationName: b } });
+const tk = (n, old, why, stops, date) => G.ticketInfo({ legs: [n] }, old, date || "2026-12-07", why, () => stops || null);
+const ks = L9("Os", "S1"), KT = "Katowice", SZT = [KT, "Chorzów Miasto", "Bytom", TG];
+test("168 bilety: KŚ → IC do Gliwic honorowany, do Tarnowskich Gór tylko Katowice – Bytom; przy > 40 min dopisek awaryjny", () => {
+  eq(tk(L9("IC", "", "IC", KT, "Gliwice"), [ks], { delay: 34 }, [KT, CB, "Zabrze", "Gliwice"])[0].k, "ok");
+  let r = tk(L9("IC", "", "IC", KT, TG), [ks, ks], { delay: 34 }, SZT)[0]; eq(r.k, "part"); eq(r.s, "Katowice – Bytom"); eq(r.n, undefined);
+  r = tk(L9("IC", "", "IC", KT, TG), [ks, ks], { delay: 50 }, SZT)[0]; eq(r.n, 40);
+  r = tk(L9("IC", "", "IC", TG, KT), [ks], { delay: 5 }, SZT.slice().reverse())[0]; eq(r.s, "Bytom – Katowice");
+});
+test("168 bilety: EIP, po 12.12, inny IC, KŚ zamiast KŚ, IC → KŚ, Polregio", () => {
+  eq(tk(L9("EIP", "", "IC", KT, "Gliwice"), [ks], { delay: 90 })[0].k, "other"); eq(tk(L9("EIP", "", "IC", KT, "Gliwice"), [ks], { delay: 90 })[0].n, undefined);
+  eq(tk(L9("IC", "", "IC", KT, "Gliwice"), [ks], {}, null, "2026-12-13")[0].k, "other");
+  eq(tk(L9("IC", "", "IC", KT, "Gliwice"), [L9("IC", "X")], {})[0].k, "other"); eq(tk(L9("OsP", "S1 WARTA", "KS", KT, "Gliwice"), [ks], {}).length, 0);
+  eq(tk(L9("Os", "S1", "KS", KT, "Gliwice"), [L9("TLK", "X")], {})[0].k, "ok"); eq(tk(L9("Os", "", "PR", KT, "Gliwice"), [ks], { delay: 50 })[0].n, undefined); eq(tk(L9("Os", "", "PR", KT, "Gliwice"), [ks], { lost: true })[0].n, 60);
+  eq(tk(L9("Os", "", "PR", KT, "Gliwice"), [L9("Os", "")], {}).length, 0);
+});
+test("168 (e): SZTYGAR — plan 16:21, +88; pasażer jeszcze w Katowicach o 17:30 → 17:49 → 18:17", async () => {
+  const r = r168(50, { x: { lastConfirmedStation: "Sosnowiec" } }), now = 17 * 60 + 30, o = G.fasterOrigin(c168, r, now), calls = [];
+  eq(r.status, "ok"); eq(o.station, KT); eq(o.keep, 0);
+  const szt = it168(Object.assign(leg168("4207", KT, "16:21", TG, "16:48"), { train: { category: "IC", number: "4207", carrier: "IC" } }));
+  const bd = d => ({ departures: [{ train: "4207", plannedTime: "16:21", delay: d }, { train: "40627", plannedTime: "17:19", delay: 23 }] });
+  const go = d => G.fasterFind(c168, o, now, q => { calls.push(q.time); return Promise.resolve({ itineraries: q.time === "17:30" ? [] : [it168(leg168("40623", KT, "15:51", TG, "16:37")), szt] }); }, () => Promise.resolve(bd(d)), () => Promise.resolve(run168(KT, "16:21", TG, "16:48", 88, 89)));
+  const l = await go(88); eq(l.length, 1); eq(l[0].dep, "17:49"); eq(l[0].arr, "18:17"); eq(l[0].gain, 40); eq(l[0].planned, "16:21"); eq(calls.join(), "17:30,15:30");
+  calls.length = 0; eq((await go(3)).length, 0); eq(calls.length, 1, "bez drugiego szukania:");
 });
 test("168: ponowne szukanie tylko po zmianie stacji, opóźnienia o ≥ 10 albo po czasie", () => {
   const p = { st: CB, d: 50, at: 100 }, o = d => ({ station: CB, delay: d });

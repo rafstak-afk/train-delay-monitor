@@ -248,8 +248,8 @@
       if (!o) { delete fast[c.id]; return; }
       if (!G.fasterAgain(p, o, nm, 10)) { p.o.eta = o.eta; return; }
       var f = fast[c.id] = { st: o.station, d: o.delay, at: nm, o: o, list: p && p.st === o.station ? p.list : [] };
-      fetch('/api/planner?' + new URLSearchParams(G.altQuery(c, o)).toString() + '&live=0', { headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); })
-        .then(function (d) { return G.fasterPick(d && d.itineraries, c, o, nm, fetchTrain); })
+      var api = function (p, q) { return fetch('/api/' + p + '?' + new URLSearchParams(q).toString(), { headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); }); };
+      G.fasterFind(c, o, nm, function (q) { return api('planner', Object.assign({ live: '0' }, q)); }, function (q) { return api('departures', q); }, fetchTrain)
         .then(function (l) { f.list = l; render(); }).catch(function () { f.list = []; render(); });
     }
     // tylko propozycje, które jeszcze da się złapać i nadal dają ≥ 10 min
@@ -258,17 +258,28 @@
       var nm = nowWarsawMin(c.date);
       return f.list.filter(function (x) { return G.hm(x.dep) >= nm && f.o.eta - x.arrMin >= 10; });
     }
+    // honorowanie biletów KŚ ↔ PKP IC (guard-core: ticketInfo) + źródło
+    function tickHtml(l) {
+      if (!l || !l.length) return '';
+      return '<div style="color:' + (l.every(function (r) { return r.k === 'ok'; }) ? 'var(--green)' : 'var(--yellow)') + ';font-size:13px;line-height:1.4">' + esc(G.ticketText(l, curLang())) + ' <a href="' + G.honUrl + '" target="_blank" rel="noopener" style="color:#9fdcff">' + esc(T('guard.tickRules', null, 'zasady')) + ' ↗</a></div>';
+    }
+    function altTick(c, a, it) {
+      if (!t168On()) return '';
+      var r = results[c.id], x = r && r.legs && r.legs[a.origin.keep];
+      return tickHtml(G.ticketInfo(it, c.legs.slice(a.origin.keep), c.date, { lost: r && (r.status === 'broken' || r.status === 'cancelled' || r.status === 'missed'), delay: x && x.delayDep || 0 },
+        function (l) { var h = cache[l.scheduleId + '|' + l.orderId + '|' + c.date]; return h ? G.legStops(l, h.data) : null; }));
+    }
     function fastHtml(c, s) {
       var l = fastList(c, s); if (!l.length) return '';
-      var f = fast[c.id], old = G.trainLabel(c.legs[f.o.keep].train);
+      var f = fast[c.id], old = G.trainLabel(c.legs[f.o.late].train);
       return '<div class="alts"><h4>⚡ ' + esc(T('guard.fastTitle', { st: f.o.station }, 'Szybciej dojedziesz ze stacji {st}').replace('{st}', f.o.station)) + '</h4>' + l.map(function (x) {
         var n = f.o.eta - x.arrMin, det = [];
         if (x.platform) det.push(T('guard.fastPlat', { p: x.platform }, 'peron {p}').replace('{p}', x.platform));
-        if (x.delay > 0) det.push('+' + x.delay + ' min');
+        if (x.delay > 0) det.push(T('guard.fastPlan', { t: x.planned, n: x.delay }, 'plan {t}, +{n} min').replace('{t}', x.planned).replace('{n}', x.delay));
         if (!x.started) det.push(T('guard.liveNotYet', null, 'jeszcze nie wyjechał'));
         det.push(x.it.legs.length > 1 ? T('guard.altChanges', { n: x.it.legs.length - 1 }, 'przesiadki: ' + (x.it.legs.length - 1)) : T('guard.altDirect', null, 'bezpośrednio'));
         return '<div class="alt"><div><b>' + esc(x.dep) + ' → ' + esc(x.arr) + '</b> · ' + esc(x.it.legs.map(function (q) { return G.trainLabel(q.train); }).join(' + ')) +
-          '<div style="color:var(--green);font-weight:700">' + esc(T('guard.fastGain', { n: n, t: old }, '{n} min wcześniej niż {t}').replace('{n}', n).replace('{t}', old)) + '</div><div class="src">' + esc(det.join(' · ')) + '</div>' + (x.ticket ? '<div style="color:var(--yellow);font-size:13px;font-weight:700">🎫 ' + esc(T('guard.fastTicket', { c: x.ticket }, 'inny bilet: {c}').replace('{c}', x.ticket)) + '</div>' : '') + '</div>' +
+          '<div style="color:var(--green);font-weight:700">' + esc(T('guard.fastGain', { n: n, t: old }, '{n} min wcześniej niż {t}').replace('{n}', n).replace('{t}', old)) + '</div><div class="src">' + esc(det.join(' · ')) + '</div>' + tickHtml(x.ticket) + '</div>' +
           '<button type="button" class="btn-sm" data-act="fastSwitch" data-id="' + esc(c.id) + '" data-k="' + f.list.indexOf(x) + '">' + esc(T('guard.switch', null, '🛡️ Pilnuj tej')) + '</button></div>';
       }).join('') + '</div>';
     }
@@ -684,7 +695,7 @@
           // TODO 92 (autor): plan B od pierwszej stacji — o której wyjść z domu (dojście z ⏰ przypomnień)
           var lv = '';
           /* „wyjdź o” — dla wszystkich od 24.11 */ if (a.origin.keep === 0) { var dpm = G.hm(it.departureTime); if (dpm != null) lv = ' · <b style="color:var(--green)">🚶 ' + esc(T('guard.altLeave', { t: G.fmt(dpm - (Number(remCfg(c).walk) || 0)) }, 'wyjdź ' + G.fmt(dpm - (Number(remCfg(c).walk) || 0)))) + '</b>'; }
-          html += '<div class="alt"><div><b>' + esc(it.departureTime) + ' → ' + esc(it.arrivalTime) + '</b> · ' + esc(trs) + '<div class="src">' + esc(it.legs.length > 1 ? T('guard.altChanges', { n: it.legs.length - 1 }, 'przesiadki: ' + (it.legs.length - 1)) : T('guard.altDirect', null, 'bezpośrednio')) + lv + '</div></div>' +
+          html += '<div class="alt"><div><b>' + esc(it.departureTime) + ' → ' + esc(it.arrivalTime) + '</b> · ' + esc(trs) + '<div class="src">' + esc(it.legs.length > 1 ? T('guard.altChanges', { n: it.legs.length - 1 }, 'przesiadki: ' + (it.legs.length - 1)) : T('guard.altDirect', null, 'bezpośrednio')) + lv + '</div>' + altTick(c, a, it) + '</div>' +
             (a.origin.mixed ? '' : '<button type="button" class="btn-sm" data-act="switch" data-id="' + esc(c.id) + '" data-k="' + k + '">' + esc(T('guard.switch', null, '🛡️ Pilnuj tej')) + '</button>') + '</div>';
         });
         // TODO 136 etap 3: „🚆🚌 Plan B z autobusami” także dla podróży samymi pociągami (Pociąg + GZM liczy pociągi + komunikację)
