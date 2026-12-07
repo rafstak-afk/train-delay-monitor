@@ -39,6 +39,14 @@ test("planowo: 10 min zapasu → 🟢", () => {
   const r = ev(trainA(), trainB());
   eq(r.status, "ok"); eq(r.transfers[0].plannedSlack, 10); eq(r.transfers[0].slack, 10);
 });
+// TODO 108: para z komunikatu KŚ ma pierwszeństwo, gdy tamten pociąg naprawdę kończy bieg na stacji
+test("obieg z komunikatów KŚ: 40680 zamiast późniejszego pociągu tej samej linii; bez 40680 na tablicy — zwykła reguła", () => {
+  const own = { train: "40631", carrier: "KS", name: "S1" }, x = { train: "40680", carrier: "KS", name: "S1", terminates: true, plannedArrivalTime: "16:57" }, y = { train: "40682", carrier: "KS", name: "S1", terminates: true, plannedArrivalTime: "17:20" };
+  const f = rows => (G.rotationFrom(rows, "40631", "17:34", null) || {}).train;
+  eq(f([own, x, y]), "40682");
+  G.setRotPairs({ pary: { 40631: { 40680: 2 } } });
+  try { eq(f([own, x, y]), "40680"); eq(f([own, y]), "40682"); eq(f([own, Object.assign({}, x, { terminates: false }), y]), "40682"); } finally { G.setRotPairs(null); }
+});
 // 7.12: minimalny czas na przesiadkę z ustawień (> 3 min) — od 17:00
 const after17 = fn => () => { const n = Date.now; Date.now = () => Math.max(n(), Date.parse("2026-12-07T17:00:00+01:00")); try { fn(); } finally { Date.now = n; } };
 test("minimum 10: A +2 → 8 min < 10 → 🟡, w powiadomieniu „potrzebne 10”", after17(() => {

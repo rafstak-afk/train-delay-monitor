@@ -134,6 +134,15 @@
 
     function curLang() { return window.I18n && I18n.getLang ? I18n.getLang() : "pl"; }
     // TODO 75 (autor): statystyka czekania na spóźnione dowożące — raz na sesję
+    // TODO 108: pary obiegu z komunikatów KŚ — profil autora od razu, dla wszystkich od 7.12 17:00
+    var rotPairsPr = null;
+    function rotPairsP() {
+      if (!rotPairsPr) {
+        var on = Date.now() >= Date.parse('2026-12-07T17:00:00+01:00'); try { on = on || localStorage.getItem('showVersionBadge') === '1'; } catch (e) {}
+        rotPairsPr = !on || !G.setRotPairs ? Promise.resolve() : fetch('/data/obiegi.json').then(function (r) { return r.ok ? r.json() : null; }).then(G.setRotPairs).catch(function () {});
+      }
+      return rotPairsPr;
+    }
     var waitStatsPr = null;
     function waitStatsP() { if (!waitStatsPr) waitStatsPr = fetch('/data/czekanie.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); return waitStatsPr; }
     var rlegOpen = {};   // TODO 101: rozwinięte odcinki pociągów „idPołączenia|nr”
@@ -190,7 +199,7 @@
             };
             var getBoard = function (q) { var s = new URLSearchParams(q).toString(); return cached('rot|' + s, '/api/departures?' + s); };
             var getTrain = function (r, date) { var s = new URLSearchParams({ scheduleId: r.scheduleId, orderId: r.orderId, operatingDate: date, train: r.train }).toString(); return cached('rt|' + s, '/api/train-details?' + s); };
-            return G.rotationResolve(rd, (l.train && l.train.number) || rd.train, c.date, getBoard, getTrain).then(function (rot) { rd._rot = rot; rd._rotTried = true; });
+            return rotPairsP().then(function () { return G.rotationResolve(rd, (l.train && l.train.number) || rd.train, c.date, getBoard, getTrain); }).then(function (rot) { rd._rot = rot; rd._rotTried = true; });
           }));
           if (!early || !Object.keys(pend).length) return rotP.then(function () { return rs; });
           rotPend[c.id] = pend;

@@ -25,7 +25,7 @@
     ".burger-menu a{display:block;width:100%;box-sizing:border-box;padding:14px 16px;color:#fff;text-decoration:none;border:0;border-top:1px solid #2e4155;font-size:15px;background:transparent;text-align:left;cursor:pointer;font-family:inherit}" +
     ".burger-menu a:first-child{border-top:0}" +
     ".burger-menu a:hover{background:#253445}" +
-    ".burger-sec{padding:9px 16px 5px;background:#16212c;color:#9fb6cc;font:800 12px/1.2 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;border-top:1px solid #34495e}.burger-sec:first-child{border-top:0}.burger-menu.sec.open{display:grid!important;grid-template-columns:1fr 1fr;max-height:calc(100vh - 92px)!important;max-height:calc(100dvh - 92px)!important;overflow-y:auto!important;overscroll-behavior:contain}.burger-menu.sec .burger-sec,.burger-menu.sec #usageToggle{grid-column:1/-1}.burger-menu.sec a{padding:12px 10px 12px 14px;display:flex;align-items:center;min-height:46px;overflow-wrap:anywhere}" +
+    ".burger-sec{padding:9px 16px 5px;background:#16212c;color:#9fb6cc;font:800 12px/1.2 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;border-top:1px solid #34495e}.burger-sec:first-child{border-top:0}.burger-menu.sec.open{max-height:calc(100vh - 92px)!important;max-height:calc(100dvh - 92px)!important;overflow-y:auto!important;overscroll-behavior:contain}.burger-menu.sec a{padding:11px 16px}.burger-menu.sec .burger-sec{padding:7px 16px 4px}" +
     "@media(max-width:700px){.burger-wrap{left:5px!important;right:5px!important;bottom:53px!important}.burger-menu{width:calc(100vw - 10px)!important;max-width:none!important}}";
 
   // N1 (audyt UX 2.12, profil autora): jeden dolny pasek na każdej stronie — Tablica · Moje · Planer · Dziennik · Menu.
@@ -199,7 +199,7 @@
 
   window.toggleBurgerMenu = function () {
     var m = document.getElementById("burgerMenu");
-    if (m) { m.classList.toggle("open"); if (m.classList.contains("open") && window.Usage) Usage.hit("view.menu"); }
+    if (m) { m.classList.toggle("open"); if (m.classList.contains("open")) m.scrollTop = 0; if (m.classList.contains("open") && window.Usage) Usage.hit("view.menu"); }
   };
   window.toggleUsageStats = function () {
     if (!window.Usage) return;

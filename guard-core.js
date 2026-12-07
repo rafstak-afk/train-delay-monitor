@@ -137,15 +137,31 @@
     if (dep == null || !o0.stationName || date !== n.date || n.min < dep - 120 || n.min > dep + 5) return null;
     return { station: o0.stationName, date: date, time: fmt(Math.max(0, dep - 75)), limit: "40", arrivals: "1" };
   }
+  // TODO 108 (7.12): pary obiegu z komunikatów Kolei Śląskich („z powodu wtórności opóźnienia pociągu nr X”), data/obiegi.json
+  // (skrypt notatki/skrypty/obiegi.mjs, co noc). Mają pierwszeństwo przed regułą „ta sama linia”, ale tylko, gdy X tego dnia
+  // naprawdę kończy bieg na stacji początkowej przed naszym odjazdem.
+  var ROT_PAIRS = null;
+  function setRotPairs(j) { ROT_PAIRS = j && j.pary ? j.pary : null; }
+  function rotKnown(rows, trainNum, dep) {
+    var pk = ROT_PAIRS && ROT_PAIRS[String(trainNum)], best = null, bn = 0, bt = 0;
+    if (pk) rows.forEach(function (r) {
+      var n = r.terminates ? pk[String(r.train)] : 0; if (!n) return;
+      var pa = hm(r.plannedArrivalTime || r.plannedTime);
+      if (pa == null || pa > dep - 1 || pa < dep - 75) return;
+      if (!best || n > bn || (n === bn && pa > bt)) { best = r; bn = n; bt = pa; }
+    });
+    return best;
+  }
   // hint = { name } z danych kursu — gdy nasz pociąg zniknął z tablicy (jak 40474 23.11), dopasowanie po samej linii.
   function rotationFrom(rows, trainNum, depTime, hint) {
     rows = Array.isArray(rows) ? rows : [];
     var dep = hm(depTime); if (dep == null) return null;
     var own = rows.filter(function (r) { return !r.terminates && String(r.train) === String(trainNum); })[0]
       || (hint && hint.name ? { carrier: "", name: hint.name } : null);
-    if (!own || (!own.carrier && !own.name)) return null;
-    var best = null;
-    rows.forEach(function (r) {
+    var known = rotKnown(rows, trainNum, dep);
+    if (!known && (!own || (!own.carrier && !own.name))) return null;
+    var best = known;
+    if (!known) rows.forEach(function (r) {
       if (!r.terminates || (own.carrier && r.carrier !== own.carrier) || (own.name && r.name !== own.name)) return;
       var pa = hm(r.plannedArrivalTime || r.plannedTime);
       if (pa == null || pa > dep - 3 || pa < dep - 60) return;
@@ -991,7 +1007,7 @@
     timeWindow: timeWindow, isActive: isActive, readLeg: readLeg, evalTransfer: evalTransfer, evaluate: evaluate, setSoftMargin: setSoftMargin,
     rising: rising, shouldNotify: shouldNotify, message: message, tx: tx, trainLabel: trainLabel,
     isCancelled: isCancelled, partialCancel: partialCancel, likelyCancelled: likelyCancelled,
-    rotationQuery: rotationQuery, rotationFrom: rotationFrom, rotationRisk: rotationRisk, rotationText: rotationText,
+    setRotPairs: setRotPairs, rotationQuery: rotationQuery, rotationFrom: rotationFrom, rotationRisk: rotationRisk, rotationText: rotationText,
     rotationLive: rotationLive, rotationResolve: rotationResolve, rotationLine: rotationLine,
     lineOf: lineOf, waitHint: waitHint, waitText: waitText, gx: gx, xferHint: xferHint, xferClass: xferClass, unifyOn: unifyOn, phaseText: phaseText, phaseBadge: phaseBadge
   };

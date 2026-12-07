@@ -239,7 +239,7 @@ async function checkTrain(origin, item, cachedLookup, author, lang) {
     // obieg potrzebuje tylko numerów, godzin przyjazdu, statusu, „kończy bieg” i identyfikatorów kursu (są w lite)
     const getBoard = q => { const qq = Object.assign({}, q, { lite: "1" }), k = "b|" + new URLSearchParams(qq); if (!cache.has(k)) cache.set(k, fetchJson(origin, "/api/departures?" + new URLSearchParams(qq).toString())); return cache.get(k); };
     const getTrain = (r, dt) => fetchJson(origin, "/api/train-details?" + new URLSearchParams({ scheduleId: r.scheduleId, orderId: r.orderId, operatingDate: dt, train: r.train }).toString());
-    const rot = await GuardCore.rotationResolve(data, item.trainNum, date, getBoard, getTrain);
+    const rot = await rotResolve(origin, data, item.trainNum, date, getBoard, getTrain);
     if (rot && (rot.cancelled || rot.expDelay >= 5 || (rot.prev && rot.prev.cancelled))) {
       const label = [data.category, item.trainNum, data.name].filter(Boolean).join(" ");
       const up = new URLSearchParams({ train: item.trainNum, station: item.station });
@@ -695,6 +695,15 @@ async function guardMinute(env, origin, now, nowMinutes, fetchGuardTrain, summar
 // (skład ≥ 5 min spóźniony, odwołany albo jego poprzedni kurs odwołany), raz na poziom; stan w guardstate (pole pre).
 // Kandydaci: dzisiejsze pilnowane połączenia, jeszcze nie w oknie, pierwszy odjazd za ≤ 3 h. Tylko pełny przebieg (co 5 min).
 const PRE_LEAD_MAX = 180, PRE_BEFORE_ARR = 15;
+// TODO 108: pary obiegu z komunikatów KŚ (data/obiegi.json) — wczytywane raz na godzinę na instancję, tylko gdy liczymy obieg
+let rotPairsAt = 0;
+async function rotResolve(origin, ...args) {
+  if (GuardCore.setRotPairs && Date.now() >= Date.parse("2026-12-07T17:00:00+01:00") && Date.now() - rotPairsAt > 3600000) {
+    rotPairsAt = Date.now();
+    const j = await fetchJson(origin, "/data/obiegi.json"); if (j && j.pary) GuardCore.setRotPairs(j);
+  }
+  return GuardCore.rotationResolve(...args);
+}
 function preRotationConnections(profile, now, nowMinutes, activeIds) {
   if (!GuardCore || !GuardCore.rotationResolve) return [];
   const set = guardSettingsOf(profile);
@@ -722,7 +731,7 @@ async function runRotationPre(env, origin, token, profile, subs, conns, fetchTra
       if (!rd || !GuardCore.rotationQuery(rd, conn.date)) continue;
       const getBoard = q => { const qq = Object.assign({}, q, { lite: "1" }), k = "rot|" + new URLSearchParams(qq).toString(); if (!rotBoards.has(k)) rotBoards.set(k, fetchJson(origin, "/api/departures?" + new URLSearchParams(qq).toString())); return rotBoards.get(k); };
       const getTrain = (r, date) => { const k = "rt|" + r.scheduleId + "|" + r.orderId + "|" + date; if (!rotBoards.has(k)) rotBoards.set(k, fetchJson(origin, "/api/train-details?" + new URLSearchParams({ scheduleId: r.scheduleId, orderId: r.orderId, operatingDate: date, train: r.train }).toString())); return rotBoards.get(k); };
-      const rot = await GuardCore.rotationResolve(rd, (l.train && l.train.number) || rd.train, conn.date, getBoard, getTrain);
+      const rot = await rotResolve(origin, rd, (l.train && l.train.number) || rd.train, conn.date, getBoard, getTrain);
       summary.rotPreChecked = (summary.rotPreChecked || 0) + 1;
       if (!rot) continue;
       const pa = GuardCore.hm(rot.plannedArr);
@@ -903,7 +912,7 @@ async function runGuard(env, origin, token, profile, subs, conns, fetchTrain, su
         // 24.11: cały obieg na żywo (bieg poprzedniego kursu + ogniwo wcześniej, gdy jeszcze nie wyruszył)
         const getBoard = q => { const qq = Object.assign({}, q, { lite: "1" }), k = "rot|" + new URLSearchParams(qq).toString(); if (!rotBoards.has(k)) rotBoards.set(k, fetchJson(origin, "/api/departures?" + new URLSearchParams(qq).toString())); return rotBoards.get(k); };   // TODO 155/156: lite
         const getTrain = (r, date) => { const k = "rt|" + r.scheduleId + "|" + r.orderId + "|" + date; if (!rotBoards.has(k)) rotBoards.set(k, fetchJson(origin, "/api/train-details?" + new URLSearchParams({ scheduleId: r.scheduleId, orderId: r.orderId, operatingDate: date, train: r.train }).toString())); return rotBoards.get(k); };
-        rd._rot = await GuardCore.rotationResolve(rd, (l.train && l.train.number) || rd.train, conn.date, getBoard, getTrain);
+        rd._rot = await rotResolve(origin, rd, (l.train && l.train.number) || rd.train, conn.date, getBoard, getTrain);
         summary.guardRotation = (summary.guardRotation || 0) + 1;
       }
     }
