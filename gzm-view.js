@@ -287,6 +287,7 @@
           (inRun ? '<br><span style="color:#ffd400">🕒 ' + esc(T("gzm.tSched", { a: net.name[seq[schedIdx]], b: net.name[seq[schedIdx + 1]] }, "wg rozkładu teraz między: {a} → {b}")) + "</span>" : "") + "</div>";
         var schedBetween = inRun ? schedIdx : -1;
       }
+      if (rtT && !isFc(rtT)) curSeq = pastBound(curSeq, nearIdx, rtT[4]);
       var rows = seq.map(function (sx, i) {
         var plan = tr[1] + off[2 * i + 1], nm = net.name[sx];
         var cls = (curSeq != null && i < curSeq ? " past" : "") + (nm === boardName || (alightName && nm === alightName) ? " me" : "") + (i === nearIdx || (schedBetween != null && schedBetween >= 0 && i === schedBetween) ? " here" : "");
@@ -1294,7 +1295,23 @@
       }
       step(sel, " ");
     }
+    // 7.12 (TODO 160, 162) — na razie tylko profil autora
+    function testOn() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+    // TODO 160: „Osiedle Wieczorka Szkoła”, „… Plac Wolności”, „… 3 Maja” wyglądają jak adres, a to nazwy przystanków — dokładna nazwa
+    // przystanku ma pierwszeństwo przed wyszukiwarką adresów (inaczej celem była najbliższa ulica, np. „Jana Pawła II”).
     function resolvePlace(txt) {
+      if (!testOn() || placeKey(txt) || stationByName(txt) || !looksAddress(txt)) return resolvePlace0(txt);
+      var n = normName(txt);
+      return getNet(warsawNow().date).then(function (net) { return Object.keys(net.byName).some(function (x) { return normName(x) === n; }); }, function () { return false; })
+        .then(function (isStop) { return isStop ? null : resolvePlace0(txt); });
+    }
+    // TODO 162: przygaszone tylko przystanki już obsłużone. Numer przystanku z ZTM (cur) bywa kilka przystanków przed pojazdem, więc
+    // przy świeżej pozycji GPS (do 3 min) granicą jest przystanek przy pojeździe; stara albo odległa (> 8 przystanków) pozycja — jak dotąd.
+    function pastBound(cur, near, at) {
+      if (!testOn() || cur == null || !(near >= 0) || !at || Date.now() / 1000 - at > 180 || Math.abs(near - cur) > 8) return cur;
+      return near;
+    }
+    function resolvePlace0(txt) {
       var k = placeKey(txt);
       if (!k && uniOn() && !stationByName(txt) && looksAddress(txt)) return geocode(txt).then(function (g) {
         if (!g) throw new Error("addr:" + txt);
@@ -2507,6 +2524,7 @@
       if (rtT && rtT[2] != null) {
         var bd = 1e9; seq.forEach(function (sx, i) { var d2 = Math.pow(net.lat[sx] - rtT[2], 2) + Math.pow((net.lon[sx] - rtT[3]) * 0.64, 2); if (d2 < bd) { bd = d2; nearIdx = i; } });
         ago = rtT[4] ? Math.max(0, Math.round((Date.now() / 1000 - rtT[4]) / 60)) : null;
+        if (!isFc(rtT)) { var pb = pastBound(cur, nearIdx, rtT[4]); if (pb !== cur) rows.forEach(function (r, i) { r.past = i < pb; }); }
       }
       var isToday = date === warsawNow().date, nowT = nowOn(date), schedIdx = -1;
       if (isToday) seq.forEach(function (sx, i) { if (tr[1] + off[2 * i + 1] <= nowT) schedIdx = i; });
