@@ -494,6 +494,7 @@
     "tabGzm": "GZM",
     "tabTrain": "Train",
     "tabTrainGzm": "Train + GZM",
+    "tabTrainCity": "Train + city",
     "historyGzmDeps": "departures near the station",
     "det": {
       "open": "▾ details",

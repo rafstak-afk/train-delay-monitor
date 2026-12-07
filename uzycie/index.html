@@ -17,21 +17,21 @@ select,label{font:inherit;color:inherit}select{background:#1c2833;border:1px sol
 <script src="/burger-menu.js"></script>
 <div class="w">
 <h1>📊 Raport użycia (anonimowy)</h1>
-<div class="muted">TODO 107. Od 7.12 dane przychodzą tego samego dnia, po wyjściu z aplikacji (najwyżej co 10 minut z jednego telefonu). „Telefony” = telefony, które danego dnia użyły aplikacji (bez rozpoznawania, czy to te same osoby). „Urządzenia autora” = telefon i komputer z włączonym trybem autora. Dane sprzed 7.12 po południu są orientacyjne — część liczników gubił Cloudflare (próbkowanie).</div>
-<p><label>Okres: <select id="days"><option value="7">7 dni</option><option value="14">14 dni</option><option value="30">30 dni</option></select></label>
+<div class="muted">TODO 107. Od 7.12 dane przychodzą tego samego dnia, po wyjściu z aplikacji (najwyżej co 10 minut z jednego telefonu). „Telefony” = telefony, które danego dnia użyły aplikacji (bez rozpoznawania, czy to te same osoby). „Urządzenia autora” = każda przeglądarka (telefon i komputer) z Twoim profilem; każda liczy się osobno, jako 1 „telefon” dziennie. Dane sprzed 7.12 po południu są orientacyjne — część liczników gubił Cloudflare (próbkowanie).</div>
+<p><label>Okres: <select id="days"><option value="dzis">dziś</option><option value="wczoraj">wczoraj</option><option value="7" selected>7 dni</option><option value="14">14 dni</option><option value="30">30 dni</option></select></label>
  <label><input type="checkbox" id="autor"> razem z urządzeniami autora</label></p>
 <div id="out" class="muted">Wczytuję…</div>
 </div>
 <script>
 var NAMES={"view.board":"🚉 Tablica","view.myTrains":"🚆 Moje pociągi","view.planner":"🧭 Planer (otwarcie)","view.trainRun":"🚆 Bieg pociągu","view.journal":"📓 Dziennik","view.profile":"👤 Profil","view.contact":"💬 Kontakt","view.howItWorks":"📖 Jak działa","view.tgzm":"🚋 TGZM","view.tickets":"🎫 Bilety","view.chat":"💬 Asystent","view.menu":"☰ Menu",
-"tab.search":"Planer: Szukaj","tab.saved":"Planer: Moje / Zapisane","tab.history":"Planer: Ostatnie","tab.gzm":"Planer: Pociąg + GZM","tab.guard":"Planer: 🛡️ Pilnowane",
+"tab.search":"Planer: Szukaj","tab.saved":"Planer: Moje / Zapisane","tab.history":"Planer: Ostatnie","tab.gzm":"Planer: Pociąg + GZM / miasto","tab.guard":"Planer: 🛡️ Pilnowane",
 "act.search":"🔎 Wyszukanie w planerze","act.save":"📌 Zapisz","act.guard":"🛡️ Pilnuj","act.myTrainAdd":"★ Do Moich pociągów","act.bikeRent":"🚲 Wypożycz","act.migrate":"➡️ Przeniesienie na czyzdaze.pl","act.journalAdd_train":"📓 Wpis do dzienniczka: z biegu pociągu","act.journalAdd_board":"📓 Wpis do dzienniczka: z tablicy","act.journalAdd_guard":"📓 Wpis do dzienniczka: z Pilnowanych","act.journalAdd_journal":"📓 Wpis do dzienniczka: ręcznie w Dzienniku","act.journalPlan":"📓 Plan przejazdu z planera (Do dziennika)"};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function tbl(rows,k,lbl){if(!Array.isArray(rows)||!rows.length)return'<div class="muted">brak danych</div>';var mx=Math.max.apply(null,rows.map(function(r){return r.n}))||1;
 return'<table>'+rows.map(function(r){var name=lbl?lbl(r[k]):r[k];return'<tr><td>'+esc(name||'—')+'<div class="bar" style="width:'+Math.round(100*r.n/mx)+'%"></div></td><td class="n">'+r.n+'</td></tr>'}).join('')+'</table>'}
 function load(){var d=document.getElementById('days').value,a=document.getElementById('autor').checked?'&autor=1':'';
 document.getElementById('out').textContent='Wczytuję…';
-fetch('/api/usage?days='+d+a).then(function(r){return r.json()}).then(function(j){
+fetch('/api/usage?'+(/^[0-9]+$/.test(d)?'days=':'dzien=')+d+a).then(function(r){return r.json()}).then(function(j){
 if(!j.ok){document.getElementById('out').textContent='Błąd: '+(j.error||'?');return}
 var v=(j.liczniki||[]).filter(function(r){return /^view\./.test(r.licznik)}),t=(j.liczniki||[]).filter(function(r){return /^tab\./.test(r.licznik)}),ac=(j.liczniki||[]).filter(function(r){return /^act\./.test(r.licznik)});
 var nm=function(x){return NAMES[x]||x};

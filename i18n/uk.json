@@ -494,6 +494,7 @@
     "tabGzm": "GZM",
     "tabTrain": "Потяг",
     "tabTrainGzm": "Потяг + GZM",
+    "tabTrainCity": "Потяг + місто",
     "historyGzmDeps": "відправлення біля станції",
     "det": {
       "open": "▾ деталі",

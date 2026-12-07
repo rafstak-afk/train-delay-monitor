@@ -18,3 +18,7 @@ Rozkłady jazdy, przystanki i linie (pliki sieci i stacji na gałęzi `gzm-data`
 ## Pomiary w terenie
 
 Czasy w `station-overrides.json` to pomiary w terenie autora aplikacji i zgłoszenia użytkowników. Są **powszechnie dostępne**: każdy może z nich korzystać bez pytania o zgodę. Ponieważ łączymy je z bazą dojść z OpenStreetMap, udostępniamy je razem z nią na licencji ODbL 1.0. Użytkownik przed wysłaniem pomiaru widzi informację, że zostanie on udostępniony publicznie (bez danych osobowych — tylko stacja, przystanek, czas i opis drogi).
+
+## Rozkłady jazdy w Krakowie — CC BY 4.0
+
+Pliki w katalogu `krk/` na gałęzi `gzm-data`. Źródło: ZTP w Krakowie – www.ztp.krakow.pl. Licencja: CC BY 4.0. Dane przetworzone (złączone trzy pliki GTFS, szacowane dojścia ze stacji).

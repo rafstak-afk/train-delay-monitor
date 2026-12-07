@@ -494,6 +494,7 @@
     "tabGzm": "GZM",
     "tabTrain": "Zug",
     "tabTrainGzm": "Zug + GZM",
+    "tabTrainCity": "Zug + Stadt",
     "historyGzmDeps": "Abfahrten am Bahnhof",
     "det": {
       "open": "▾ Details",

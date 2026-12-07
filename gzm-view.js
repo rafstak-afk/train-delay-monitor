@@ -139,8 +139,25 @@
   function nowOn(date) { var n = warsawNow(); var dd = Math.round((Date.parse(n.date) - Date.parse(date)) / 86400000); return n.min + dd * 1440; }
   var TYPE_ICON = { bus: "🚌", tram: "🚋", trolley: "🚎" };
 
+  // TODO 56 (7.12, profil autora): druga komunikacja miejska w tej samej zakładce — Kraków (dane krk/ w tym samym układzie plików co GZM).
+  // Etap 1: sam rozkład, bez danych na żywo, Pilnuj, Zapisz i Przypomnij. Teksty krakowskie na razie po polsku.
+  var T0 = T, KRK_T = {
+    "gzm.license": "Źródło danych rozkładowych: ZTP w Krakowie – www.ztp.krakow.pl (CC BY 4.0)",
+    "gzm.liveOff": "Kraków: autobusy i tramwaje wg rozkładu (na żywo — w następnym kroku), pociągi na żywo",
+    "gzm.uNoAddr": "Nie znalazłem adresu „{a}” (szukam w Krakowie i okolicy). Dopisz miasto, np. „Długa 5, Kraków”.",
+    "gzm.mmNote": "Jedno wyszukiwanie: pociągi z planera PLK i dalsza podróż autobusem lub tramwajem w Krakowie (do 1 przesiadki). Pilnuj, Zapisz i dane na żywo dojdą w następnym kroku.",
+    "gzm.walkNote": "Czas dojścia z peronu jest szacowany (linia prosta z zapasem).",
+    "gzm.aliasStop": "„{a}” to w rozkładzie ZTP przystanek „{b}”."
+  };
+  function krkT(k, p, fb) {
+    if (KRK_T[k]) return KRK_T[k].replace(/\{(\w+)\}/g, function (_, n) { return p && p[n] != null ? p[n] : ""; });
+    return String(T0(k, p, fb)).replace(/ZTM GZM|ZTM/g, "ZTP").replace(/przystank(i|ów|u) GZM/g, "przystank$1 w Krakowie").replace(/GZM/g, "Kraków");
+  }
   function mount(root, opts) {
     opts = opts || {};
+    var krk = opts.city === "krk", sfx = krk ? "_krk" : "";
+    var LS = "gzmViewV1" + sfx, FAV = "gzmFavLinesV1" + sfx, DEST = "gzmDestV1" + sfx;
+    var T = function (k, p, fb) { return opts.multi && k === "gzm.uTitle" ? "🚆🚌 " + T0("planer.tabTrainCity", null, "Pociąg + miasto") : (krk ? krkT : T0)(k, p, fb); };
     if (!document.getElementById("gzm-view-css")) { var s = document.createElement("style"); s.id = "gzm-view-css"; s.textContent = CSS; document.head.appendChild(s); }
     root.classList.add("gz");
     var st = load(LS, { windowMin: 60, mode: "line", types: [], onlyFavs: true });
@@ -150,7 +167,7 @@
     var cfg = { stationId: opts.stationId || st.stationId || null, arr: opts.arr || null, date: opts.date || null, train: opts.train || null, alighted: false };
     var shown = false, tRt = null, tTick = null, tTrain = null, showMore = 0, lastOrder = "";
 
-    function dataUrl(p) { return "/api/gzm-data/" + p; }
+    function dataUrl(p) { return "/api/gzm-data/" + (krk ? "krk/" : "") + p; }
     function getIndex() {
       if (index) return Promise.resolve(index);
       return fetch(dataUrl("index.json")).then(function (r) { if (!r.ok) throw new Error("index " + r.status); return r.json(); }).then(function (j) { index = j; return j; });
@@ -160,6 +177,7 @@
       return fetch(dataUrl("stations/" + id + ".json")).then(function (r) { if (!r.ok) throw new Error("brak danych stacji"); return r.json(); }).then(function (j) { file = j; return j; });
     }
     function getRt() {
+      if (krk) { rtOk = false; rt = null; rtAt = Date.now(); return Promise.resolve(); }   // na żywo w następnym kroku
       return fetch("/api/gzm-rt" + (fc161On() ? "?fc=1" : ""), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
         rtOk = !!(j && j.ok && j.age != null && j.age < 120); rt = rtOk ? fcMerge(j) : null; rtAt = Date.now();
       }).catch(function () { rtOk = false; rt = null; });
@@ -801,7 +819,7 @@
         '<div style="font-size:11.5px;margin-top:4px">' + esc(T("gzm.uMoreNote", null, "Okno czasu dotyczy listy odjazdów ze stacji (gdy „Dokąd” jest puste). Gwiazdka ☆ przy odjeździe zapamiętuje ulubioną linię.")) + "</div>";
       var win = a.querySelector("#gzWin"); if (win) more.querySelector("div").appendChild(win.parentNode);
       u.appendChild(more);
-      var wm = document.getElementById("walkMeasure");
+      var wm = krk ? null : document.getElementById("walkMeasure");
       if (wm) more.appendChild(wm); // pomiar dojścia — w „⚙️ Więcej opcji”
       more.querySelector("summary").textContent = "⚙️ " + T("gzm.uMore", null, "Więcej opcji");
       root.insertBefore(u, a);
@@ -1026,6 +1044,7 @@
       })();
     }
     function announce(from, to) {
+      if (krk) return;   // „Ostatnie” otwierają GZM — Kraków dojdzie razem z Zapisz / Pilnuj
       try {
         var d = root.querySelector("#gzCDate"), t = root.querySelector("#gzCTime");
         window.dispatchEvent(new CustomEvent("gzmsearch", { detail: { from: from, to: to || "", date: (d && d.value) || warsawNow().date, time: (t && t.value) || C.fmt(warsawNow().min) } }));
@@ -1074,11 +1093,11 @@
       return out.filter(function (x, i) { return out.indexOf(x) === i; }).slice(0, 5);
     }
     function geoOnce(q) {
-      var p = new URLSearchParams({ format: "jsonv2", q: q, addressdetails: "1", countrycodes: "pl", viewbox: "18.2,50.75,19.75,49.9", bounded: "1", limit: "1", "accept-language": "pl" });
+      var p = new URLSearchParams({ format: "jsonv2", q: q, addressdetails: "1", countrycodes: "pl", viewbox: krk ? "19.4,50.4,20.6,49.75" : "18.2,50.75,19.75,49.9", bounded: "1", limit: "1", "accept-language": "pl" });
       return fetch("https://nominatim.openstreetmap.org/search?" + p, { headers: { Accept: "application/json" } }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; });
     }
     function geocode(txt) {
-      var key = normName(txt), cache = load(GEO, {});
+      var key = (krk ? "krk|" : "") + normName(txt), cache = load(GEO, {});
       if (cache[key] && (cache[key].o || looksAddress(txt) || !testOn())) return Promise.resolve(cache[key]);   // 7.12: bez adresu potrzebny rodzaj miejsca
       var vars = geoVariants(txt), i = 0;
       var next = function () {
@@ -1431,7 +1450,7 @@
       var m = modes(), L = { train: T("gzm.mTrain", null, "🚆 Pociąg"), bus: T("gzm.mBus", null, "🚌 Autobus"), tram: T("gzm.mTram", null, "🚋 Tramwaj"), trolley: T("gzm.mTrolley", null, "🚎 Trolejbus") };
       return '<span class="gz-modes-l">' + esc(T("gzm.modesLbl", null, "Środki transportu:")) + "</span>" + ["train", "bus", "tram", "trolley"].map(function (k) {
         return '<label class="gz-mode"><input type="checkbox" data-mode="' + k + '"' + (m[k] ? " checked" : "") + "> " + esc(L[k]) + "</label>";
-      }).join("") + (window.BikesNear && BikesNear.avail && BikesNear.avail() ? '<label class="gz-mode"><input type="checkbox" data-bikemode="1"' + (BikesNear.modeOn() ? " checked" : "") + "> " + esc(T("bikes.mode", null, "🚲 Rower (Metrorower)")) + '</label><span class="gz-modes-l">' + esc(T("bikes.modeNote", null, "Odznacz rower, gdy jest zimno, pada albo jedziesz w garniturze. Od listopada do marca jest wyłączony, dopóki go nie zaznaczysz.")) + "</span>" : "") + walkPrefsHtml() + hideHtml() + pwPrefsHtml() + rtPrefsHtml();
+      }).join("") + (!krk && window.BikesNear && BikesNear.avail && BikesNear.avail() ? '<label class="gz-mode"><input type="checkbox" data-bikemode="1"' + (BikesNear.modeOn() ? " checked" : "") + "> " + esc(T("bikes.mode", null, "🚲 Rower (Metrorower)")) + '</label><span class="gz-modes-l">' + esc(T("bikes.modeNote", null, "Odznacz rower, gdy jest zimno, pada albo jedziesz w garniturze. Od listopada do marca jest wyłączony, dopóki go nie zaznaczysz.")) + "</span>" : "") + walkPrefsHtml() + hideHtml() + pwPrefsHtml() + rtPrefsHtml();
     }
     // 30.11 (autor): Twoje czasy peron → przystanek także z preferencji — przystanek, którego wyszukiwarka nie wybiera
     // (np. Kopernika Dworzec liczony 9 min), inaczej nie miałby gdzie dostać przycisku „mój czas”
@@ -1461,7 +1480,7 @@
     // Ukryte linie (TODO 16): lista nazw linii, np. ["M3","6"]; dla wszystkich od v6.17
     var HIDE_LS = "gzmHideLinesV1";
     function hiddenLines() { if (!modesOn()) return []; var v = load(HIDE_LS, null); return Array.isArray(v) ? v.filter(function (x) { return typeof x === "string" && x; }).slice(0, 30) : []; }
-    function hideOf() { var h = hiddenLines(), o = null; h.forEach(function (x) { o = o || {}; o[x.toUpperCase()] = 1; }); return o; }
+    function hideOf() { if (krk) return null; var h = hiddenLines(), o = null; h.forEach(function (x) { o = o || {}; o[x.toUpperCase()] = 1; }); return o; }
     function setHidden(list) {
       var seen = {}, l = list.map(function (x) { return String(x).trim().toUpperCase().replace(/\s+/g, ""); }).filter(function (x) { if (!x || x.length > 8 || seen[x]) return false; seen[x] = 1; return true; }).slice(0, 30);
       if (l.length) save(HIDE_LS, l); else { try { localStorage.removeItem(HIDE_LS); } catch (e) {} }
@@ -1469,6 +1488,7 @@
       return l;
     }
     function hideHtml() {
+      if (krk) return "";   // ukryte linie w profilu są numerami linii GZM
       if (!modesOn()) return "";
       var h = hiddenLines();
       return '<div class="gz-hide" style="margin-top:8px"><span class="gz-modes-l">' + esc(T("gzm.hideLbl", null, "🚫 Nie pokazuj linii:")) + "</span> " +
@@ -1561,7 +1581,7 @@
     // 24.11 (v6.85): wszystkie funkcje testowane dotąd na profilu autora — dla wszystkich (karty F, mapki dojść, oznaczenia
     // przybliżonych przejść, stacje wysiadania, stacje spoza GZM, czasy dojścia z Dom/Praca). Nowe testy: wrócić do warunku showVersionBadge.
     function authorOn() { return true; }
-    function standOf(code) { var m = String(code || "").split("-")[1]; return m && m.length >= 5 ? m.slice(3) : ""; }
+    function standOf(code) { var m = String(code || "").split("-")[1]; return krk ? (m ? m.replace(/[a-z]$/, "") : "") : m && m.length >= 5 ? m.slice(3) : ""; }
     function stTag(code) { if (!standOn()) return ""; var s = standOf(code); return s ? " · " + T("gzm.stand", { n: s }, "stan. {n}") : ""; }
     function stopDeps(net, name, fromMin, limit) {
       return stopDepsWin(net, name, fromMin - 1, fromMin + 120, true).slice(0, limit || 8);
@@ -2059,6 +2079,7 @@
     }
     function v2Btn(html) { return html.replace(/class="gz-btn sec"/g, 'class="btn-sm secondary"'); }
     function v2Foot(i, tKey, open, meta) {
+      if (krk) return meta ? '<div class="c-foot"><span class="c-meta">' + meta + "</span></div>" : "";
       return '<div class="c-foot"><span class="c-meta">' + (meta || "") + '</span><span class="c-actions">' + gSaveBtn() +
         (i != null ? '<button type="button" class="btn-sm secondary" data-guard="' + i + '">🛡️ ' + esc(T("gzm.v2Guard", null, "Pilnuj")) + "</button>" : "") +
         (i != null ? v2Btn(remBtnHtml(v2Cur[i], i)) : "") +
@@ -2669,7 +2690,7 @@
       return out;
     }
     // ===== TODO 158 etap C (7.12, profil autora): trasy z rowerem na stację i ze stacji =====
-    function bkModeC(date) { return !!(window.BikesNear && BikesNear.modeOn && BikesNear.ready && BikesNear.modeOn() && date === warsawNow().date); }
+    function bkModeC(date) { return !!(!krk && window.BikesNear && BikesNear.modeOn && BikesNear.ready && BikesNear.modeOn() && date === warsawNow().date); }
     function bkEnd(net, pl, st2, names) { if (pl) return { lat: pl.lat, lon: pl.lon }; if (st2) return { lat: st2.lat, lon: st2.lon }; var p = names && names.length ? bkPt(names[0], net) : null; return p ? { lat: p[0], lon: p[1] } : null; }
     // najwyżej jedna dodatkowa stacja startu i jedna końca (= najwyżej 2 zapytania do PLK więcej), i tylko gdy rower wyraźnie (≥ 3 min)
     // bije stacje już wybrane; miara: czas rowerem + reszta drogi w linii prostej po 1 km/min
@@ -3261,7 +3282,7 @@
       var guardOk = !!(window.GuardStore && window.GuardCore && GuardStore.enabled && GuardStore.enabled());
       cState.shown = out;   // TODO 136: przed rysowaniem — karty widzą sąsiadów („➡️ Zamiast”)
       var goneH = v3On() && S.date === warsawNow().date ? v3Gone(S, out, now).map(function (x) { try { return v3Card(x, S, detKey(x), true); } catch (e) { return ""; } }).join("") : "";
-      res.innerHTML = gpsWarn(S) + aliasNote(S) + walkTop + bkWhole(S, geo, base, out) + goneH + (S.date !== warsawNow().date ? '<div class="gz-live off" style="margin:4px 2px">📅 ' + esc(T("gzm.uSched", { d: S.date }, "{d} — godziny wg rozkładu")) + "</div>" : '<div class="gz-live ' + (rtOk ? "on" : "off") + '" style="margin:4px 2px">' + (rtOk ? "● " + esc(T("gzm.liveOn", null, "na żywo")) : "○ " + esc(T("gzm.liveOff", null, "dane na żywo niedostępne, pokazuję rozkład"))) + "</div>") +
+      res.innerHTML = gpsWarn(S) + aliasNote(S) + walkTop + (krk ? "" : bkWhole(S, geo, base, out)) + goneH + (S.date !== warsawNow().date ? '<div class="gz-live off" style="margin:4px 2px">📅 ' + esc(T("gzm.uSched", { d: S.date }, "{d} — godziny wg rozkładu")) + "</div>" : '<div class="gz-live ' + (rtOk ? "on" : "off") + '" style="margin:4px 2px">' + (rtOk ? "● " + esc(T("gzm.liveOn", null, "na żywo")) : "○ " + esc(T("gzm.liveOff", null, "dane na żywo niedostępne, pokazuję rozkład"))) + "</div>") +
         out.map(function (x, i) {
           v2Cur[i] = x;
           // TODO 76 (profil autora): lista jak w oficjalnych wyszukiwarkach — 3 linijki, szczegóły po stuknięciu
@@ -3352,7 +3373,7 @@
         '<div class="gz-right"><div class="gz-t">' + tTxt + '</div><div class="gz-in">' + (inMin > 180 || inMin < -1 ? "" : inMin <= 0 ? esc(T("gzm.now", null, "teraz")) : esc(T("gzm.inMin", { n: inMin }, "za {n} min"))) + '</div><div class="gz-in gz-st-' + (r.status || "missed") + '">' + esc(stTxt) + "</div></div></div>";
     }
     function netCard(jn, gi, x) {
-      var gBtns = gi == null ? "" : '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="gz-btn sec" data-guard="' + gi + '">🛡️ ' + esc(T("gzm.cGuardAll", null, "Pilnuj całej podróży")) + "</button>" +
+      var gBtns = krk || gi == null ? "" : '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="gz-btn sec" data-guard="' + gi + '">🛡️ ' + esc(T("gzm.cGuardAll", null, "Pilnuj całej podróży")) + "</button>" +
         (x ? remBtnHtml(x, gi) : "") + "</div>";
       if (tripExpandOn()) {
         var f0 = jn.legs.find(function (l) { return l.type === "ride"; }), k = jKey(jn), lv = jn.leave != null ? jn.leave : jn.legs[0].type === "walk" ? f0.dep - jn.legs[0].min : jn.dep;
@@ -3611,7 +3632,7 @@
           return accList + cancelWrap(x, '<div class="gz-dep ' + worst + '" style="grid-template-columns:minmax(0,1fr) auto">' +
             '<div class="gz-main">' + (L ? '<div class="gz-dir" style="white-space:normal">⏰ ' + esc(T("gzm.cLeave", { t: C.fmt(L.dep), s: L.from }, "wyjdź: {t} z {s}")) + "</div>" : '<div class="gz-dir" style="white-space:normal">🚆 ' + esc(T("gzm.cTrainAt", { t: it.departureTime, s: x.p.cb.a.st.n }, "pociąg {t} z {s}")) + "</div>") +
             steps.map(function (h) { return '<div class="gz-stop" style="white-space:normal;margin-top:4px">' + h + "</div>"; }).join("") +
-            (guardOk ? '<div style="margin-top:8px"><button type="button" class="gz-btn sec" data-guard="' + i + '">🛡️ ' + esc(T("gzm.cGuard", null, "Pilnuj pociągów tej podróży")) + "</button></div>" : "") +
+            (guardOk && !krk ? '<div style="margin-top:8px"><button type="button" class="gz-btn sec" data-guard="' + i + '">🛡️ ' + esc(T("gzm.cGuard", null, "Pilnuj pociągów tej podróży")) + "</button></div>" : "") +
             "</div>" +
             '<div class="gz-right"><div class="gz-t">' + C.fmt(x.final) + '</div><div class="gz-in">' + esc(T("gzm.bArrive", null, "na miejscu")) + "</div></div></div>") + list;   // TODO 134: odwołany pociąg — czerwona ramka (zapasowy widok)
         }).join("") +
@@ -3739,7 +3760,14 @@
       }).catch(function () { return null; });
     }
     // TODO 136 etap 4: GZM jako pierwszy dostawca „komunikacji miejskiej” (city-transit.js)
-    if (window.CityTransit) CityTransit.register({ id: "gzm", label: "GZM",
+    if (krk) ready.then(function () {   // te same id pól co w widoku GZM — etykiety podpinamy bez „for”
+      root.querySelectorAll("label[for]").forEach(function (l) {
+        var i = root.querySelector("#" + l.htmlFor); if (!i) return;
+        if (!i.getAttribute("aria-label")) i.setAttribute("aria-label", l.textContent);
+        l.removeAttribute("for"); l.addEventListener("click", function () { i.focus(); });
+      });
+    });
+    if (!krk && window.CityTransit) CityTransit.register({ id: "gzm", label: "GZM",
       covers: function (name) { return getIndex().then(function (ix) { var st = (ix.stations || []).find(function (x) { return normName(x.n) === normName(name); }); return !!st; }); },
       altJourney: altJourney });
     return {
@@ -3764,5 +3792,32 @@
     };
   }
 
-  window.GzmView = { mount: mount };
+  // Wybór miasta (GZM | Kraków) nad formularzem — na razie profil autora. Widok GZM działa jak dotąd; Kraków powstaje dopiero po
+  // wybraniu, więc nikt nie pobiera zbędnych danych. Otwarcia z innych miejsc (Zapisane, Ostatnie, bieg pociągu, Plan B) zawsze pokazują GZM.
+  var CITY = "gzmCityV1";
+  function cityOn() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  function mountCities(root, opts) {
+    if (!cityOn()) return mount(root, opts);
+    opts = opts || {};
+    var gz = mount(root, Object.assign({ multi: true }, opts)), kr = null, kEl = null, shown = false, cur = "gzm";
+    var bar = document.createElement("div"); bar.className = "gz"; bar.innerHTML = '<div class="gz-chips" role="group" aria-label="Komunikacja miejska" style="margin:4px 2px 8px"><button type="button" class="gz-chip" data-city="gzm">GZM</button><button type="button" class="gz-chip" data-city="krk">Kraków</button></div>';
+    root.parentNode.insertBefore(bar, root);
+    function show(c) {
+      if (c === "krk" && !kr) { kEl = document.createElement("div"); root.after(kEl); kr = mount(kEl, { city: "krk", multi: true }); }
+      cur = c; root.hidden = c === "krk"; if (kEl) kEl.hidden = c !== "krk";
+      bar.querySelectorAll("[data-city]").forEach(function (b) { var on = b.dataset.city === c; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+      if (shown) { if (c === "krk") { gz.stop(); kr.start(); } else { if (kr) kr.stop(); gz.start(); } }
+    }
+    bar.addEventListener("click", function (e) { var b = e.target.closest("[data-city]"); if (!b || b.dataset.city === cur) return; save(CITY, b.dataset.city); show(b.dataset.city); });
+    var first = !opts.stationId && load(CITY, "gzm") === "krk" ? "krk" : "gzm", opened = false;
+    show("gzm");
+    return {
+      altJourney: gz.altJourney,
+      start: function () { shown = true; if (!opened) { opened = true; show(first); } else show(cur); },
+      stop: function () { shown = false; gz.stop(); if (kr) kr.stop(); },
+      rerun: function (q) { opened = true; show("gzm"); gz.rerun(q); },
+      open: function (o) { opened = true; show("gzm"); gz.open(o); }
+    };
+  }
+  window.GzmView = { mount: mountCities };
 })();

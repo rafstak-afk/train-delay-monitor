@@ -494,6 +494,7 @@
     "tabGzm": "GZM",
     "tabTrain": "Vlak",
     "tabTrainGzm": "Vlak + GZM",
+    "tabTrainCity": "Vlak + MHD",
     "historyGzmDeps": "odjezdy u stanice",
     "det": {
       "open": "▾ podrobnosti",

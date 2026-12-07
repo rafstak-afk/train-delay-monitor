@@ -1,0 +1,146 @@
+// TODO 56: dane komunikacji miejskiej w Krakowie (ZTP: A = MPK autobusy, M = Mobilis, T = tramwaje) w TYM SAMYM układzie plików
+// co GZM, w podkatalogu krk/ (gzm-view.js czyta /api/gzm-data/krk/…). Uruchamiane po build.mjs w akcji gzm-data.
+//   node tools/gzm/build-krk.mjs --out=tools/gzm/out/krk [--prev=KATALOG] [--zips=KATALOG] [--date=RRRR-MM-DD]
+// Warunki ZTP (pismo TZ.49.23.2026): CC BY 4.0, podpis „ZTP w Krakowie – www.ztp.krakow.pl”, pobieranie najwyżej raz na dobę —
+// gdy poprzednie dane (--prev) powstały dziś, używamy ich ponownie, a gdy pobranie się nie uda, też zostają poprzednie.
+// Dojścia peron ↔ przystanek: na razie szacunek (linia prosta × 1,4 przy 1,2 m/s + 2 min na wyjście z peronu), oznaczone „do sprawdzenia”.
+import fs from "fs";
+import os from "os";
+import path from "path";
+import { fileURLToPath } from "url";
+import * as G from "./gtfs.mjs";
+import { addFar } from "./far.mjs";
+
+const DIR = path.dirname(fileURLToPath(import.meta.url));
+const args = Object.fromEntries(process.argv.slice(2).map(a => { const m = /^--([^=]+)(?:=(.*))?$/.exec(a); return m ? [m[1], m[2] == null ? true : m[2]] : [a, true]; }));
+const OUT = path.resolve(args.out || path.join(DIR, "out/krk"));
+const FEEDS = ["A", "M", "T"], BASE = "https://gtfs.ztp.krakow.pl/GTFS_KRK_";
+const RADIUS = 700, MAX_WALK = 10, DOWN_MAX = 120, UP_MAX = 90;
+const pl = d => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Warsaw" }).format(d);
+const hav = (a, b, c, d) => { const t = Math.PI / 180, x = Math.sin((c - a) * t / 2) ** 2 + Math.cos(a * t) * Math.cos(c * t) * Math.sin((d - b) * t / 2) ** 2; return 12742000 * Math.asin(Math.sqrt(x)); };
+const put = (f, o) => { const p = path.join(OUT, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, JSON.stringify(o)); };
+
+async function zips() {
+  if (args.zips) return Object.fromEntries(FEEDS.map(f => [f, path.join(args.zips, f + ".zip")]));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "krk-")), out = {};
+  for (const f of FEEDS) {
+    const r = await fetch(BASE + f + ".zip", { headers: { "User-Agent": "czy-zdaze-gtfs/1.0" } });
+    if (!r.ok) throw new Error("ZTP " + f + ": HTTP " + r.status);
+    out[f] = path.join(dir, f + ".zip"); fs.writeFileSync(out[f], Buffer.from(await r.arrayBuffer()));
+  }
+  return out;
+}
+
+async function readFeed(f, zip, days) {
+  const cal = G.readTable(zip, "calendar.txt"), cd = G.readTable(zip, "calendar_dates.txt");
+  const on = days.map(d => G.activeServices(cal, cd, d));
+  const routes = new Map(G.readTable(zip, "routes.txt").map(r => [r.route_id, [r.route_short_name, +r.route_type === 900 ? 0 : +r.route_type]]));
+  const stops = new Map(G.readTable(zip, "stops.txt").map(s => [s.stop_id, s]));
+  const trips = new Map();
+  for (const t of G.readTable(zip, "trips.txt")) { const d = on.map(s => s.has(t.service_id)); if (d.some(Boolean)) trips.set(t.trip_id, { on: d, rt: routes.get(t.route_id) || ["?", 3], head: t.trip_headsign, rows: [] }); }
+  await G.streamTable(zip, "stop_times.txt", r => {
+    const t = trips.get(r.trip_id), a = G.hmsMin(r.arrival_time), d = G.hmsMin(r.departure_time);
+    if (t && a != null && d != null && stops.has(r.stop_id)) t.rows.push([+r.stop_sequence, r.stop_id, a, d, (r.pickup_type === "1" ? 1 : 0) + (r.drop_off_type === "1" ? 2 : 0)]);
+  });
+  for (const t of trips.values()) t.rows.sort((a, b) => a[0] - b[0]);
+  return { f, stops, trips };
+}
+
+// ten sam kod słupka w dwóch plikach = jeden przystanek, o ile leżą blisko siebie
+const poles = new Map();
+function poleKey(feed, s) {
+  if (s._k) return s._k;
+  const lat = +s.stop_lat, lon = +s.stop_lon; let k = s.stop_code || feed + s.stop_id;
+  const p = poles.get(k);
+  if (p && hav(p.lat, p.lon, lat, lon) > 120) k += feed.toLowerCase();
+  if (!poles.has(k)) poles.set(k, { name: s.stop_name.trim(), lat, lon });
+  return (s._k = k);
+}
+
+function network(feeds, i) {   // i = indeks dnia w days (days[0] = dzień przed pierwszym)
+  const out = { names: [], stops: [], lines: [], pats: [], trips: [] }, ni = new Map(), si = new Map(), li = new Map(), pi = new Map();
+  const idx = (m, k, list, v) => { if (!m.has(k)) { m.set(k, list.length); list.push(v()); } return m.get(k); };
+  for (const F of feeds) for (const [di, shift] of [[i - 1, -1440], [i, 0]]) for (const [tid, t] of F.trips) {
+    const rows = t.rows; if (!t.on[di] || rows.length < 2) continue;
+    const s0 = rows[0][3], t0 = s0 + shift; if (t0 + rows[rows.length - 1][2] - s0 < 0) continue;
+    const l = idx(li, t.rt.join("|") + "|" + t.head, out.lines, () => [...t.rt, t.head]);
+    const seq = rows.map(r => { const k = poleKey(F.f, F.stops.get(r[1])); return idx(si, k, out.stops, () => { const p = poles.get(k); return [idx(ni, p.name, out.names, () => p.name), +p.lat.toFixed(5), +p.lon.toFixed(5), k]; }); });
+    const off = []; rows.forEach(r => off.push(r[2] - s0, r[3] - s0));
+    const fl = rows.map(r => r[4]).join("");
+    out.trips.push([idx(pi, l + "|" + seq + "|" + off + "|" + fl, out.pats, () => [l, seq, off, fl]), t0, F.f + "|" + tid]);   // przedrostek pliku — numery kursów są osobne w każdym
+  }
+  out.trips.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  return out;
+}
+
+async function main() {
+  const today = args.date || pl(new Date()), dow = new Date(today + "T12:00:00Z").getUTCDay();
+  const n = Math.max(3, (dow === 0 ? 7 : 7 - dow) + 1), days = Array.from({ length: n + 1 }, (_, i) => G.addDays(today, i - 1)), dates = days.slice(1);
+  const z = await zips(), feeds = [];
+  for (const f of FEEDS) feeds.push(await readFeed(f, z[f], days));
+  const nets = dates.map((d, i) => network(feeds, i + 1));
+  nets.forEach((x, i) => { if (x.trips.length < 3000) throw new Error("za mało kursów " + dates[i] + ": " + x.trips.length); });
+
+  const gen = new Date().toISOString(), range = [dates[0], dates[n - 1]];
+  const geo = JSON.parse(fs.readFileSync(path.join(DIR, "../../data/stations-geo.json"), "utf8")).stations;
+  const pass = new Set(JSON.parse(fs.readFileSync(path.join(DIR, "../../data/stations-pl.json"), "utf8")).stations.map(s => s[0]));
+  const index = { v: 1, city: "krk", generated: gen, range, missingDays: [], sources: FEEDS, license: "ZTP w Krakowie – www.ztp.krakow.pl (CC BY 4.0)", dataset: "https://www.ztp.krakow.pl", maxWalkMin: MAX_WALK, stations: [] };
+  const feeders = new Map(), egress = new Map();
+  const note = (m, nm, id, off) => { const e = m.get(nm) || m.set(nm, new Map()).get(nm); if (!(e.get(id) <= off)) e.set(id, off); };
+  const used = new Map(); nets.forEach(x => x.stops.forEach(s => used.set(s[3], s)));
+  for (const [id, name, lat, lon] of geo) {
+    if (!pass.has(id) || lat < 49.8 || lat > 50.35 || lon < 19.5 || lon > 20.5) continue;
+    const big = name === "Kraków Główny" ? 4 : 2;   // długie perony i tłok w przejściach
+    const near = [...used.keys()].map(c => { const p = poles.get(c), d = hav(lat, lon, p.lat, p.lon), w = Math.ceil(d * 1.4 / 1.2 / 60) + big; return { c, p, d, w }; }).filter(x => x.d <= RADIUS && x.w <= MAX_WALK + big - 2).sort((a, b) => a.d - b.d);
+    index.stations.push({ id, n: name, lat, lon, s: near.map(x => [x.c, x.p.name, x.w, x.w, -2, 0, 1]) });
+    if (!near.length) continue;
+    const at = new Map(near.map((x, i) => [x.c, i]));
+    const D = { lines: [], li: new Map(), ds: [], di: new Map(), pt: [], pi: new Map(), days: {} }, A = { lines: [], li: new Map(), ds: [], di: new Map(), pt: [], pi: new Map(), days: {} };
+    const add = (B, date, min, line, si, tid, k, list) => {
+      const lk = line.join("|"); if (!B.li.has(lk)) { B.li.set(lk, B.lines.length); B.lines.push(line); }
+      const flat = []; for (const [nm, o] of list) { if (!B.di.has(nm)) { B.di.set(nm, B.ds.length); B.ds.push(nm); } flat.push(B.di.get(nm), o); }
+      const pk = flat.join(","); if (flat.length && !B.pi.has(pk)) { B.pi.set(pk, B.pt.length); B.pt.push(flat); }
+      B.days[date].push([min, B.li.get(lk), si, tid, k, flat.length ? B.pi.get(pk) : -1]);
+    };
+    nets.forEach((net, i) => {
+      const date = dates[i], ix = net.stops.map(s => at.get(s[3])); D.days[date] = []; A.days[date] = [];
+      const nm = s => net.names[net.stops[s][0]], cache = new Map(), seen = new Set();
+      for (const [p, t0, tid] of net.trips) {
+        const [l, seq, off, fl] = net.pats[p];
+        if (!cache.has(p)) cache.set(p, seq.map((s, k) => {
+          if (ix[s] == null) return null;
+          const down = [], up = [], s1 = new Set(), s2 = new Set();
+          for (let q = k + 1; q < seq.length; q++) { const o = off[2 * q] - off[2 * k + 1], x = nm(seq[q]); if (o > DOWN_MAX) break; if (!(fl[q] & 2) && !s1.has(x)) { s1.add(x); down.push([x, o]); } }
+          for (let q = k - 1; q >= 0; q--) { const o = off[2 * k] - off[2 * q + 1], x = nm(seq[q]); if (o > UP_MAX) break; if (!(fl[q] & 1) && !s2.has(x)) { s2.add(x); up.push([x, o]); } }
+          if (!(fl[k] & 1)) down.forEach(e => note(egress, e[0], id, e[1]));
+          if (!(fl[k] & 2)) up.forEach(e => note(feeders, e[0], id, e[1]));
+          return { k, si: ix[s], down, up };
+        }).filter(Boolean));
+        for (const c of cache.get(p)) {
+          const md = t0 + off[2 * c.k + 1], ma = t0 + off[2 * c.k], kd = "d" + c.si + "|" + md + "|" + l, ka = "a" + c.si + "|" + ma + "|" + l;
+          if (c.down.length && !(fl[c.k] & 1) && md >= 0 && md < 1440 && !seen.has(kd)) { seen.add(kd); add(D, date, md, net.lines[l], c.si, tid, c.k + 1, c.down); }
+          if (c.up.length && !(fl[c.k] & 2) && ma >= 0 && ma < 1440 && !seen.has(ka)) { seen.add(ka); add(A, date, ma, net.lines[l], c.si, tid, c.k + 1, c.up); }
+        }
+      }
+      D.days[date].sort((a, b) => a[0] - b[0]); A.days[date].sort((a, b) => a[0] - b[0]);
+    });
+    const head = { v: 1, id, name, generated: gen, range };
+    put("stations/" + id + ".json", { ...head, stops: near.map(x => ({ c: x.c, n: x.p.name, lat: x.p.lat, lon: x.p.lon, w: [x.w, x.w], src: "fallback" })), lines: D.lines, days: D.days, ds: D.ds, pt: D.pt });
+    put("stations/" + id + "-arr.json", { ...head, stops: near.map(x => ({ c: x.c, n: x.p.name, w: [x.w, x.w] })), lines: A.lines, us: A.ds, up: A.pt, days: A.days });
+  }
+  addFar(index, nets[0]);
+  index.stations = index.stations.filter(s => s.s.length || s.far).sort((a, b) => a.n.localeCompare(b.n, "pl"));
+  if (index.stations.filter(s => s.s.length).length < 10) throw new Error("za mało stacji");
+  const top = m => Object.fromEntries([...m].map(([k, v]) => [k, [...v].sort((a, b) => a[1] - b[1]).slice(0, 6)]));
+  put("feeders.json", { v: 1, generated: gen, stops: top(feeders) });
+  put("egress.json", { v: 1, generated: gen, stops: top(egress) });
+  put("stop-names.json", { v: 1, date: dates[0], names: [...new Set(nets[0].names)].sort((x, y) => x.localeCompare(y, "pl")) });
+  nets.forEach((x, i) => put("network/" + dates[i] + ".json", { v: 1, date: dates[i], generated: gen, ...x }));
+  put("index.json", index);
+  console.log("Kraków:", dates[0], "–", dates[n - 1], "kursów:", nets.map(x => x.trips.length).join(" "), "stacje:", index.stations.map(s => s.n + " " + s.s.length).join(", "));
+}
+
+const prev = args.prev && fs.existsSync(path.join(args.prev, "index.json")) ? args.prev : null;
+const usePrev = why => { fs.rmSync(OUT, { recursive: true, force: true }); fs.cpSync(prev, OUT, { recursive: true }); console.log("Kraków: poprzednie dane (" + why + ")"); };
+if (prev && pl(new Date(JSON.parse(fs.readFileSync(path.join(prev, "index.json"), "utf8")).generated)) === pl(new Date())) usePrev("pobrane już dziś");
+else try { await main(); } catch (e) { if (!prev) { fs.rmSync(OUT, { recursive: true, force: true }); throw e; } usePrev(e.message || e); }

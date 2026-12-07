@@ -1,7 +1,7 @@
 // /api/usage — TODO 107 (3.12): anonimowe, zbiorcze liczniki użycia (paczki z telefonu przy wyjściu ze strony, najwyżej co 10 min, usage.js).
 //   POST {d:"RRRR-MM-DD", m:{lang,pwa,prof,notif,a}, c:{"view.board":3,…}, dev:true} → Analytics Engine (zbiór plk_calls,
 //        blob1 = "use", blob2 = licznik, blob3 = dzień, blob4 = "" — żeby zestawienia zapytań PLK ich nie liczyły)
-//   GET  ?days=7[&autor=1] → zestawienie: telefony na dzień, liczniki razem, język/PWA/profil/powiadomienia (z wierszy "_dev")
+//   GET  ?days=7[&autor=1] albo ?dzien=dzis|wczoraj[&autor=1] → zestawienie: telefony na dzień, liczniki razem, język/PWA/profil/powiadomienia (z wierszy "_dev")
 // 7.12 (v8.70): jeden zapis na paczkę (blob2 = "_pkg", blob10 = liczniki jako JSON, double1 = 1, gdy telefon liczony pierwszy raz
 // tego dnia) z losowym kluczem indeksu. Wcześniej każdy licznik był osobnym zapisem pod wspólnym kluczem „use” i Cloudflare je
 // próbkował (z 15 próbnych zostało 5, pomnożone przez 3) — wyniki sprzed 7.12 są więc tylko orientacyjne.
@@ -41,7 +41,9 @@ export async function onRequestGet(context) {
   const u = new URL(context.request.url);
   const days = Math.max(1, Math.min(60, parseInt(u.searchParams.get("days") || "7", 10) || 7));
   const who = u.searchParams.get("autor") === "1" ? "" : " AND blob9 != 'autor'";
-  const W = `WHERE blob1 = 'use' AND timestamp > NOW() - INTERVAL '${days + 1}' DAY${who}`;
+  // jeden dzień: wg dnia użycia; paczki z wczoraj mogą dojść dopiero dziś
+  const dz = u.searchParams.get("dzien"), one = dz === "dzis" ? today() : dz === "wczoraj" ? new Date(Date.parse(today() + "T12:00:00Z") - 864e5).toISOString().slice(0, 10) : "";
+  const W = `WHERE blob1 = 'use' AND timestamp > NOW() - INTERVAL '${one ? 3 : days + 1}' DAY${one ? ` AND blob3 = '${one}'` : ""}${who}`;
   const q = async (sql) => {
     const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/analytics_engine/sql`, { method: "POST", headers: { Authorization: `Bearer ${env.CF_AE_TOKEN}` }, body: sql });
     const t = await r.text();
@@ -69,5 +71,5 @@ export async function onRequestGet(context) {
   if (Array.isArray(keys)) { for (let i = keys.length - 1; i >= 0; i--) if (TEST.test(keys[i].licznik)) keys.splice(i, 1); keys.sort((a, b) => b.n - a.n); }
   if (Array.isArray(perDay)) perDay.sort((a, b) => (a.dzien < b.dzien ? -1 : 1));
   for (const l of [lang, pwa, prof, notif]) if (Array.isArray(l)) l.sort((a, b) => b.n - a.n);
-  return json({ ok: true, dni: days, bezAutora: !!who, uwaga: "telefony = paczki dzienne (1 telefon = 1 na dzień); liczniki = suma z tych dni; dzień = dzień użycia; od 7.12 paczki przychodzą tego samego dnia (telefon liczony raz dziennie)", paczekOd7grudnia: Array.isArray(pkgs) ? pkgs.length : pkgs, telefonyNaDzien: perDay, liczniki: keys, jezyk: lang, pwa, profil: prof, powiadomienia: notif }, 200, 600);
+  return json({ ok: true, dni: one ? 1 : days, dzien: one || undefined, bezAutora: !!who, uwaga: "telefony = paczki dzienne (1 telefon = 1 na dzień); liczniki = suma z tych dni; dzień = dzień użycia; od 7.12 paczki przychodzą tego samego dnia (telefon liczony raz dziennie)", paczekOd7grudnia: Array.isArray(pkgs) ? pkgs.length : pkgs, telefonyNaDzien: perDay, liczniki: keys, jezyk: lang, pwa, profil: prof, powiadomienia: notif }, 200, one ? 120 : 600);
 }

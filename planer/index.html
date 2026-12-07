@@ -417,7 +417,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
     {
       var tS=document.querySelector('.ptab[data-tab="search"]'),tG=$('tabGzm');
       tS.querySelector('.ptab-ico').textContent='🚆';var lS=tS.querySelector('.ptab-lbl');lS.setAttribute('data-i18n','planer.tabTrain');lS.textContent=T('planer.tabTrain');
-      tG.querySelector('.ptab-ico').textContent='🚆🚌';var lG=tG.querySelector('.ptab-lbl');lG.setAttribute('data-i18n','planer.tabTrainGzm');lG.textContent=T('planer.tabTrainGzm');
+      tG.querySelector('.ptab-ico').textContent='🚆🚌';var lG=tG.querySelector('.ptab-lbl');var kG=localStorage.getItem('showVersionBadge')==='1'?'planer.tabTrainCity':'planer.tabTrainGzm';lG.setAttribute('data-i18n',kG);lG.textContent=T(kG); /* TODO 56 */
       tS.after(tG);
       tS.parentNode.classList.add('names2');
     }
