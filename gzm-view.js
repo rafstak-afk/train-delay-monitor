@@ -2686,7 +2686,7 @@
             var tag = isHere ? '<span style="color:#ffd400;font-weight:800">' + esc(q.train ? T("gzm.v3pHereT", { t: hereAt }, "pociąg tu był {t}").replace("{t}", hereAt) : T("gzm.v3pHereG", null, "pojazd teraz tutaj")) + "</span> " :
               isNext ? '<span style="color:#67e8f9;font-weight:700">' + esc(q.train ? T("gzm.v3pNextT", null, "następna") : T("gzm.v3pNextG", null, "następny")) + "</span> " : "";
             var sub = tag + (q.train ? esc(r.plat || "") : "") + mk(j);
-            return v3tRow(r.t, { d: d }, pre + lab + esc(r.n) + (end ? bk158(r.n, q.train, net158) : ""), sub, (r.past && !isHere ? "past" : "") + (isHere ? " here" : isNext ? " next" : "") + (seg ? "" : " v3t-out"), (end ? "" : "sm") + (j === ib ? " first" : "") + (j === ia ? " last" : ""));
+            return v3tRow(r.t, { d: d }, pre + lab + esc(r.n) + (end ? bk158(q.train ? r.n : String(r.n).split(" · ")[0], q.train, net158) : ""), sub, (r.past && !isHere ? "past" : "") + (isHere ? " here" : isNext ? " next" : "") + (seg ? "" : " v3t-out"), (end ? "" : "sm") + (j === ib ? " first" : "") + (j === ia ? " last" : ""));
           };
           var fk = (q.train ? "tr|" + (q.leg && q.leg.orderId) : "gz|" + q.trip);
           var fold = function (a, b, side) {
