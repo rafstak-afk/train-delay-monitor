@@ -799,8 +799,8 @@ function guardTrainFetcher(origin) {
   let gzmRt = null;   // dane na żywo GZM — raz na przebieg (i tak z pamięci podręcznej 20 s)
   return (leg, date) => {
     if (leg.mode === "gzm") {
-      if (!gzmRt) gzmRt = fetchJson(origin, "/api/gzm-rt");
-      return gzmRt.then(rt => ({ gzm: true, t: rt && rt.ok && rt.trips ? rt.trips[leg.trip] || null : null }));
+      if (!gzmRt) gzmRt = fetchJson(origin, "/api/gzm-rt?fc=1");
+      return gzmRt.then(rt => ({ gzm: true, ok: !!(rt && rt.ok), t: rt && rt.ok && rt.trips ? rt.trips[leg.trip] || null : null, f: rt && rt.ok && rt.fc ? rt.fc[leg.trip] || null : null }));
     }
     const k = leg.scheduleId + "|" + leg.orderId + "|" + date;
     if (!cache.has(k)) {
@@ -880,6 +880,27 @@ function briefText(conn, res, readings, lang) {
   [...msgs].slice(0, 2).forEach(m => parts.push("⚠️ " + m));
   return { title: "📋 " + (EM[res.status] || "") + " " + conn.from + " → " + conn.to + " " + conn.legs[0].board.time, body: parts.join(" · ") };
 }
+// 7.12 (TODO 161, dalszy ciąg): prognoza „autobus kończy poprzedni kurs” także w powiadomieniach. Autor od razu, wszyscy od 7.12 17:00.
+// Po ruszeniu z pętli ZTM podaje na pierwszym przystanku fałszywe 0, a między kursami autobus na chwilę znika z danych — wtedy
+// trzymamy ostatnią prognozę (do 15 min przy pierwszym przystanku, do 8 min przy braku danych), żeby nie wysłać błędnego „znów bezpiecznie”.
+// store: { kurs: [s, minuta zapisu] } w stanie strażnika; minuta odświeżana najwyżej co 4 min (zapisy KV).
+function gzmForecast(rd, trip, held, store, nowM) {
+  const h = held && held[trip], t = rd.t;
+  if (!t && rd.f) {
+    store[trip] = h && Math.abs(h[0] - rd.f[0]) < 60 && nowM - h[1] < 4 ? h : [rd.f[0], nowM];
+    return { gzm: true, t: [null, rd.f[0], null, null, null, "fc", rd.f[1], rd.f[2]] };
+  }
+  const firstZero = t && t[1] !== "X" && (t[0] == null || t[0] <= 1) && Math.abs(Number(t[1]) || 0) < 60;
+  if (h && ((firstZero && nowM - h[1] <= 15) || (!t && nowM - h[1] <= 8))) { store[trip] = h; return { gzm: true, t: [null, h[0], null, null, null, "fc"] }; }
+  return rd;
+}
+const FC_LATE_MIN = 5, FC_TXT = {
+  pl: ["{l} z {p}: ok. +{n} min", "{s}: odjazd ok. {t} zamiast {p}. Pojazd kończy jeszcze poprzedni kurs (prognoza)."],
+  en: ["{l} at {p}: about +{n} min", "{s}: departure at about {t} instead of {p}. The vehicle is still finishing its previous trip (forecast)."],
+  de: ["{l} um {p}: ca. +{n} Min.", "{s}: Abfahrt ca. {t} statt {p}. Das Fahrzeug beendet noch die vorherige Fahrt (Prognose)."],
+  cs: ["{l} v {p}: asi +{n} min", "{s}: odjezd asi {t} místo {p}. Vozidlo ještě dokončuje předchozí spoj (prognóza)."],
+  es: ["{l} de las {p}: unos +{n} min", "{s}: salida hacia las {t} en vez de las {p}. El vehículo aún termina su viaje anterior (previsión)."],
+  uk: ["{l} о {p}: близько +{n} хв", "{s}: відправлення близько {t} замість {p}. Транспорт ще завершує попередній рейс (прогноз)."] };
 async function runGuard(env, origin, token, profile, subs, conns, fetchTrain, summary, lang, light) {
   let prevState = {};
   try { prevState = JSON.parse((await env.USER_PROFILES.get(GUARD_STATE_PREFIX + token)) || "{}") || {}; } catch (e) {}
@@ -903,6 +924,9 @@ async function runGuard(env, origin, token, profile, subs, conns, fetchTrain, su
     }
     summary.guardChecked = (summary.guardChecked || 0) + 1;
     const readings = await Promise.all(conn.legs.map(l => fetchTrain(l, conn.date)));
+    const fcStore = {}, fcPrev = prevState[conn.id] || {};
+    if (Date.now() >= Date.parse("2026-12-07T17:00:00+01:00") || profile.showVersion === true)
+      conn.legs.forEach((l, i) => { if (l.mode === "gzm" && l.trip && readings[i] && readings[i].gzm) readings[i] = gzmForecast(readings[i], l.trip, fcPrev.fc, fcStore, Math.floor(Date.now() / 60000)); });
     // TODO 88 (autor): obieg składu — tablica stacji początkowej z przyjazdami, gdy kurs jeszcze nie wyruszył.
     if (author && GuardCore.rotationQuery) {
       for (let i = 0; i < conn.legs.length; i++) {
@@ -930,7 +954,25 @@ async function runGuard(env, origin, token, profile, subs, conns, fetchTrain, su
     // poprzedniego odczytu — inaczej narastanie po minucie nigdy by nie dało ostrzeżenia.
     const prevForNotify = prev ? { status: prev.status, delayA: typeof prev.notifiedDelay === "number" ? prev.notifiedDelay : prev.delayA } : null;
     const kind = GuardCore.shouldNotify(prevForNotify, cur);
-    next[conn.id] = { status: base.status, delayA: base.delayA, hist: hist.slice(-5), notifiedDelay: prev ? prev.notifiedDelay : undefined, alt: prev ? prev.alt : undefined, brief: prev ? prev.brief : undefined };
+    next[conn.id] = { status: base.status, delayA: base.delayA, hist: hist.slice(-5), notifiedDelay: prev ? prev.notifiedDelay : undefined, alt: prev ? prev.alt : undefined, brief: prev ? prev.brief : undefined,
+      fc: Object.keys(fcStore).length ? fcStore : undefined, fcLate: prev ? prev.fcLate : undefined };
+    // pilnowany autobus/tramwaj ruszy z pętli później o ≥ 5 min: powiadomienie raz, kolejne dopiero przy +5 min więcej; odjazd w ciągu 60 min
+    const nwF = warsawNow(), relF = GuardCore.hm(nwF.time) + dayDiff(nwF.date, conn.date) * 1440;
+    const lateF = conn.legs.map((l, i) => ({ l, x: res.legs[i] || {} })).filter(o => o.l.mode === "gzm" && o.x.depSource === "fcBlock" && o.x.delayDep >= FC_LATE_MIN && GuardCore.hm(o.l.board.time) - relF <= 60 && GuardCore.hm(o.l.board.time) + o.x.delayDep >= relF
+      && o.x.delayDep >= ((prev && prev.fcLate && prev.fcLate[o.l.trip]) || 0) + FC_LATE_MIN);
+    // przy równoczesnym powiadomieniu o przesiadce osobnego nie wysyłamy
+    if (lateF.length) {
+      let okF = !!kind || !subs.length;
+      if (!kind) for (const o of lateF) {
+        const p = { l: GuardCore.trainLabel(o.l.train), p: o.l.board.time, n: o.x.delayDep, s: o.l.board.stationName, t: GuardCore.fmt(GuardCore.hm(o.l.board.time) + o.x.delayDep) };
+        const [ti, bo] = (FC_TXT[lang] || FC_TXT.pl).map(s => s.replace(/[{]([a-z])[}]/g, (m, k) => p[k]));
+        for (const sub of subs) {
+          try { const st = await sendPush(env, sub, { title: ti, body: bo, url: "/planer/?gid=" + encodeURIComponent(conn.id) + "#pilnowane", kind: "guard", tag: "fclate-" + conn.id }); if (st >= 200 && st < 300) { okF = true; summary.pushSent++; summary.guardFcLate = (summary.guardFcLate || 0) + 1; } }
+          catch (e) { summary.errors.push(token + " push (gzm fc): " + e.message); }
+        }
+      }
+      if (okF) next[conn.id].fcLate = Object.assign({}, prev && prev.fcLate, Object.fromEntries(lateF.map(o => [o.l.trip, o.x.delayDep])));
+    }
     // TODO 91 (autor): skrót przed wyjściem — raz, 20–35 min przed wyjściem z domu (odjazd − dojście):
     // stan pociągów, przesiadki, obieg składu i komunikaty PLK dla tych kursów. Bez dodatkowych zapytań do PLK.
     if (author && !(prev && prev.brief) && !kind) {

@@ -23,16 +23,17 @@ const rawPub = Buffer.from(await webcrypto.subtle.exportKey("raw", ua.publicKey)
 const sub = { endpoint: "https://push.example/sub1", keys: { p256dh: rawPub, auth: Buffer.from(webcrypto.getRandomValues(new Uint8Array(16))).toString("base64url") } };
 const TOKEN = "GZMTEST123456789";
 const store = new Map();
-store.set(TOKEN, JSON.stringify({ language: "pl", pushSubscriptions: [sub], guardedConnections: [conn], guardSettings: { leadMin: 120, minTransfer: 3 } }));
+const profileJson = () => JSON.stringify({ showVersion: true, language: "pl", pushSubscriptions: [sub], guardedConnections: [conn], guardSettings: { leadMin: 120, minTransfer: 3 } });
+store.set(TOKEN, profileJson());
 store.set("disruptionTypes:checked:" + today.slice(0, 7), "1");
 const env = { PUSH_TICK_SECRET: "s", VAPID_PRIVATE_KEY: JSON.stringify(jwk), USER_PROFILES: {
   get: async k => store.get(k) ?? null, put: async (k, v) => { store.set(k, v); },
   list: async () => ({ keys: [...store.keys()].map(name => ({ name })), list_complete: true }) } };
-let busDelay = null, pushes = [], bodies = [], rtCalls = 0;
+let busDelay = null, busSeq = 2, fcDelay = null, pushes = [], bodies = [], rtCalls = 0;
 globalThis.fetch = async (url, opts) => {
   const u = String(url);
   if (u.startsWith("https://push.example/")) { pushes.push(u); return new Response("", { status: 201 }); }
-  if (u.includes("/api/gzm-rt")) { rtCalls++; return new Response(JSON.stringify({ ok: true, age: 5, trips: busDelay == null ? {} : { "1_777": [2, busDelay * 60, 50.2, 19.0, 0] } }), { status: 200 }); }
+  if (u.includes("/api/gzm-rt")) { rtCalls++; return new Response(JSON.stringify({ ok: true, age: 5, trips: busDelay == null ? {} : { "1_777": [busSeq, busDelay * 60, 50.2, 19.0, 0] }, fc: fcDelay == null ? {} : { "1_777": [fcDelay * 60, "1_776", 1] } }), { status: 200 }); }
   if (u.includes("/api/train-details")) {
     return new Response(JSON.stringify({ status: "", delay: 0, lastConfirmedStation: "", route: [
       { stationName: "Katowice", status: "upcoming", plannedDeparture: hm(P.dep), forecastDepartureDelay: 0, platform: "4" },
@@ -40,24 +41,35 @@ globalThis.fetch = async (url, opts) => {
   }
   return new Response("{}", { status: 404 });
 };
-async function tick(d) {
-  busDelay = d; pushes = []; rtCalls = 0;
+async function tick(d, f, seq) {
+  busDelay = d; fcDelay = f == null ? null : f; busSeq = seq || 2; pushes = []; rtCalls = 0;
   const res = await mod.onRequestPost({ request: new Request("https://app.test/api/push-tick", { method: "POST", headers: { Authorization: "Bearer s" } }), env });
   const body = await res.json();
   const st = JSON.parse(store.get("guardstate:" + TOKEN) || "{}")[conn.id] || {};
   return { pushes: pushes.length, status: st.status, errors: body.errors, rtCalls };
 }
 const steps = [
-  [null, 0, "ok", "brak danych na żywo → rozkład, 🟢, cisza"],
+  [null, 1, "ok", "brak danych na żywo → rozkład, 🟢, tylko skrót przed wyjściem"],
   [0, 0, "ok", "autobus punktualnie (na żywo) — cisza"],
   [4, 1, "risk", "autobus +4 → na peronie 2 min przed pociągiem → 🟡 powiadomienie"],
   [9, 1, "broken", "autobus +9 → pod dworcem 1 min przed pociągiem, dojście 2 min → 🔴 powiadomienie"],
-  [1, 1, "ok", "autobus +1 → znów 🟢 — „znów bezpieczna”"]
+  [1, 1, "ok", "autobus +1 → znów 🟢 — „znów bezpieczna”"],
+  // prognoza z brygady (autobus kończy poprzedni kurs); profil z showVersion = autor, więc działa też przed 7.12 17:00
+  [null, 1, "broken", "prognoza +9 → 🔴 jedno powiadomienie (bez osobnego o spóźnieniu)", 9],
+  [null, 0, "broken", "autobus na chwilę znika z danych → prognoza trzymana, cisza"],
+  [0, 0, "broken", "pierwszy przystanek z fałszywym 0 → prognoza trzymana, cisza", null, 1],
+  [1, 1, "ok", "drugi przystanek +1 (na żywo) → „znów bezpieczna”"],
+  ["solo", 1, null, "sam autobus, prognoza +7 → powiadomienie o późniejszym starcie", 7],
+  ["solo", 0, null, "ta sama prognoza +8 → cisza", 8],
+  ["solo", 1, null, "prognoza urosła do +12 → drugie powiadomienie", 12]
 ];
 let fail = 0;
-for (const [d, wantPush, wantStatus, label] of steps) {
-  const r = await tick(d);
-  const ok = r.pushes === wantPush && r.status === wantStatus && !r.errors.length && r.rtCalls <= 1;
+for (const [d, wantPush, wantStatus, label, f, seq] of steps) {
+  if (d === "solo" && conn.legs.length > 1) {   // sam autobus, bez pociągu; skrót przed wyjściem już był
+    conn.legs.pop(); store.set(TOKEN, profileJson()); store.set("guardstate:" + TOKEN, JSON.stringify({ [conn.id]: { status: "ok", delayA: null, hist: [], brief: today } }));
+  }
+  const r = await tick(d === "solo" ? null : d, f, seq);
+  const ok = r.pushes === wantPush && (wantStatus == null || r.status === wantStatus) && !r.errors.length && r.rtCalls <= 2;   // odczyt odcinków + komunikaty ZTM
   if (!ok) fail++;
   console.log((ok ? "  ✔ " : "  ✘ ") + label + `  [push: ${r.pushes}, status: ${r.status}, zapytań gzm-rt: ${r.rtCalls}${r.errors.length ? ", błędy: " + r.errors.join("; ") : ""}]`);
 }
