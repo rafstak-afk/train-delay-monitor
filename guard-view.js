@@ -261,7 +261,8 @@
     // honorowanie biletów KŚ ↔ PKP IC (guard-core: ticketInfo) + źródło
     function tickHtml(l) {
       if (!l || !l.length) return '';
-      return '<div style="color:' + (l.every(function (r) { return r.k === 'ok'; }) ? 'var(--green)' : 'var(--yellow)') + ';font-size:13px;line-height:1.4">' + esc(G.ticketText(l, curLang())) + ' <a href="' + G.honUrl + '" target="_blank" rel="noopener" style="color:#9fdcff">' + esc(T('guard.tickRules', null, 'zasady')) + ' ↗</a></div>';
+      var col = { ok: 'var(--green)', part: 'var(--yellow)', other: '#ff9d66' };
+      return '<div style="font-size:13px;line-height:1.4;margin-top:3px">' + l.map(function (r) { return '<div style="color:' + col[r.k] + '">' + esc(G.ticketText([r], curLang())) + '</div>'; }).join('') + '<a href="' + G.honUrl + '" target="_blank" rel="noopener" style="color:#9fdcff">' + esc(T('guard.tickRules', null, 'zasady')) + ' ↗</a></div>';
     }
     function altTick(c, a, it) {
       if (!t168On()) return '';
