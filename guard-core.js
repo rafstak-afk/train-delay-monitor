@@ -379,6 +379,10 @@
   // ===== 26.11 (od 15:00): JEDNA zasada przesiadek wszędzie — zapas = czas między przyjazdem a odjazdem − przejście
   // (zmiana peronu +2, inna stacja +5, dojście pieszo z mapy); <0 za mało, 0–1 na granicy, 2–4 na styk, 5+ zapas.
   var UNIFY_AT = Date.parse("2026-11-26T16:00:00+01:00");
+  // 7.12 (decyzja autora, dla wszystkich od 17:00): „Minimalny czas na przesiadkę” z ustawień Pilnowanych, gdy większy niż domyślne
+  // 3 min — pociąg → pociąg z krótszym czasem to 🟡 (nie 🔴: 🔴 nadal dopiero, gdy naprawdę nie zdążysz). Gdy już rozkład daje mniej
+  // niż minimum, punktualne połączenie zostaje 🟢, a 🟡 pojawia się, gdy opóźnienie skróci przesiadkę. Po przyjeździe pociągu A nie działa.
+  var USERMIN_AT = Date.parse("2026-12-07T17:00:00+01:00");
   function unifyOn() { return Date.now() >= UNIFY_AT; }
   function xferClass(r) { return r == null || !isFinite(r) ? "nodata" : r < 0 ? "broken" : r <= 1 ? "edge" : r < 5 ? "risk" : "ok"; }
   function evalTransfer(legA, legB, rA, rB, minTransfer, x2) {
@@ -421,6 +425,8 @@
     if (rB.boarded && !rA.arrived && out.status !== "ok") out.status = "broken";
     out.bGone = !!(rB.boarded && !rA.arrived);
     if (x2) xferPhase(out, rA, rB, plannedA, plannedB, need, x2);
+    if (uni && Date.now() >= USERMIN_AT && minTransfer > DEFAULTS.minTransfer && out.status === "ok" && !out.phase && !rA.arrived
+      && legA.mode !== "gzm" && legB.mode !== "gzm" && legB.walkBefore == null && out.slack < Math.min(minTransfer, plannedSlack)) { out.status = "risk"; out.userMin = minTransfer; }
     return out;
   }
   // ===== TODO 129 (26.11, profil autora): status przesiadki zmienia się w miarę napływu danych PLK — od najwcześniejszej informacji:
@@ -692,7 +698,7 @@
     } else if (tr && res.status === "broken") {
       body = fill(t.brk, { st: tr.station, a: trainLabel(tr.trainA), d: tr.delayA, b: trainLabel(tr.trainB), t: fmt(hm(tr.plannedDepB) + (tr.delayB || 0)) });
     } else if (tr) {
-      body = fill(t.warn, { st: tr.station, a: trainLabel(tr.trainA), d: tr.delayA, b: trainLabel(tr.trainB), s: Math.max(0, tr.slack), n: tr.need });
+      body = fill(t.warn, { st: tr.station, a: trainLabel(tr.trainA), d: tr.delayA, b: trainLabel(tr.trainB), s: Math.max(0, tr.slack), n: tr.userMin || tr.need });
       if (tr.onlyThanksToB) { var hx = Date.now() >= Date.parse("2026-11-26T16:00:00+01:00") ? xferHint(tr, lang) : ""; body += hx ? " " + hx : fill(t.onlyB, { b: trainLabel(tr.trainB) }); }   // 26.11 15:00: nowe „Zdążysz, dopóki…”
     } else {
       body = t[res.status] || res.status;

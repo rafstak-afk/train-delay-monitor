@@ -39,6 +39,19 @@ test("planowo: 10 min zapasu → 🟢", () => {
   const r = ev(trainA(), trainB());
   eq(r.status, "ok"); eq(r.transfers[0].plannedSlack, 10); eq(r.transfers[0].slack, 10);
 });
+// 7.12: minimalny czas na przesiadkę z ustawień (> 3 min) — od 17:00
+const after17 = fn => () => { const n = Date.now; Date.now = () => Math.max(n(), Date.parse("2026-12-07T17:00:00+01:00")); try { fn(); } finally { Date.now = n; } };
+test("minimum 10: A +2 → 8 min < 10 → 🟡, w powiadomieniu „potrzebne 10”", after17(() => {
+  const r = ev(trainA({ forecast: 2 }), trainB(), { minTransfer: 10 });
+  eq(r.status, "risk"); eq(r.transfers[0].userMin, 10);
+  if (!/potrzebne 10/.test(G.message(conn, r, "worse", "pl").body)) throw new Error(G.message(conn, r, "worse", "pl").body);
+}));
+test("minimum 15, rozkład daje 10: punktualnie → 🟢, A +1 → 🟡, A +15 → 🔴", after17(() => {
+  eq(ev(trainA(), trainB(), { minTransfer: 15 }).status, "ok"); eq(ev(trainA({ forecast: 1 }), trainB(), { minTransfer: 15 }).status, "risk"); eq(ev(trainA({ forecast: 15 }), trainB(), { minTransfer: 15 }).status, "broken");
+}));
+test("minimum 7: A +3 → 7 min → 🟢, A +4 → 6 min → 🟡; domyślne 3: A +4 → 🟢", after17(() => {
+  eq(ev(trainA({ forecast: 3 }), trainB(), { minTransfer: 7 }).status, "ok"); eq(ev(trainA({ forecast: 4 }), trainB(), { minTransfer: 7 }).status, "risk"); eq(ev(trainA({ forecast: 4 }), trainB()).status, "ok");
+}));
 // 2.12: model zapasu od 26.11 (unifyOn) — ten sam peron: potrzeba 0 min, zmiana peronu +2, inna stacja +5; 🟢 od potrzeby + 5
 test("A +4 (prognoza) → zapas 6 ≥ 0 + 5 → 🟢 (ten sam peron, bez minimum)", () => {
   const r = ev(trainA({ started: true, cur: 4, forecast: 4 }), trainB());
