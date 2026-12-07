@@ -1565,6 +1565,7 @@
     "mTrain": "🚆 Train",
     "mBus": "🚌 Bus",
     "mTram": "🚋 Tram",
+    "aliasStop": "“{a}” is the stop “{b}” in the ZTM timetable.",
     "mTrolley": "🚎 Trolleybus",
     "modesMin": "Keep at least one means of transport selected.",
     "paceLbl": "Walking pace:",

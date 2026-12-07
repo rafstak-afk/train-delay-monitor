@@ -1565,6 +1565,7 @@
     "mTrain": "🚆 Zug",
     "mBus": "🚌 Bus",
     "mTram": "🚋 Straßenbahn",
+    "aliasStop": "„{a}“ heißt im ZTM-Fahrplan „{b}“.",
     "mTrolley": "🚎 Oberleitungsbus",
     "modesMin": "Lass mindestens ein Verkehrsmittel ausgewählt.",
     "paceLbl": "Gehtempo:",

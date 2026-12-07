@@ -1079,7 +1079,7 @@
     }
     function geocode(txt) {
       var key = normName(txt), cache = load(GEO, {});
-      if (cache[key]) return Promise.resolve(cache[key]);
+      if (cache[key] && (cache[key].o || looksAddress(txt) || !testOn())) return Promise.resolve(cache[key]);   // 7.12: bez adresu potrzebny rodzaj miejsca
       var vars = geoVariants(txt), i = 0;
       var next = function () {
         if (i >= vars.length) return Promise.resolve(null);
@@ -1088,7 +1088,7 @@
           if (!j || !j[0]) return i < vars.length ? new Promise(function (r) { setTimeout(r, 1100); }).then(next) : null;
           var ad = j[0].address || {}, street = [ad.road || ad.pedestrian || ad.square || j[0].name || "", ad.house_number || ""].join(" ").trim(), town = ad.city || ad.town || ad.village || ad.suburb || "";
           var lab = [street, town].filter(Boolean).join(", ") || String(j[0].display_name || txt).split(",").slice(0, 2).join(",");
-          var v = { lat: +(+j[0].lat).toFixed(6), lon: +(+j[0].lon).toFixed(6), label: "📍 " + lab };
+          var v = { lat: +(+j[0].lat).toFixed(6), lon: +(+j[0].lon).toFixed(6), label: "📍 " + lab, o: (j[0].category || "") + "/" + (j[0].type || "") };
           cache[key] = v; var ks = Object.keys(cache); if (ks.length > 40) delete cache[ks[0]]; save(GEO, cache);
           return v;
         });
@@ -1190,10 +1190,28 @@
       if (!netP[date]) netP[date] = fetch(dataUrl("network/" + date + ".json")).then(function (r) { if (!r.ok) throw new Error("net"); return r.json(); }).then(function (j) { var pn = GzmRaptor.prepare(j); pn._stay = testOn(); /* TODO 164 */ return pn; });
       return netP[date];
     }
+    // 7.12 (zgłoszenie „Pętla Brynowska”): potoczna nazwa przystanku, której nie ma w rozkładzie ZTM. Mapa zna takie miejsce jako przystanek,
+    // pętlę albo dworzec → bierzemy najbliższy przystanek GZM (do 300 m) zamiast punktu na mapie. Adresy i inne miejsca bez zmian.
+    var stopAlias = {};
+    function aliasStop(net, txt, g) {
+      if (!testOn() || !(/^(public_transport|railway)[/]|[/](bus_stop|bus_station|tram_stop|platform)$/.test(g.o || "") || /(^| )(petla|przystanek|dworzec|centrum przesiadkowe)( |$)/.test(normName(txt)))) return false;
+      var b = -1, bd = 300;
+      for (var i = 0; i < net.n; i++) { var d = havM(g.lat, g.lon, net.lat[i], net.lon[i]); if (d <= bd) { bd = d; b = i; } }
+      if (b < 0) return false;
+      stopAlias[normName(txt)] = net.name[b]; return true;
+    }
+    function aliasNote(S) {
+      return ["#gzCFrom", "#gzCTo"].map(function (q) { var e = root.querySelector(q), v = e ? e.value.trim() : "", a = stopAlias[normName(v)]; return a && ((q === "#gzCFrom" ? S.fN : S.tN) || [])[0] === a ? '<div class="gz-sub" style="margin:4px 2px">🚏 ' + esc(T("gzm.aliasStop", { a: v, b: a }, "„{a}” to w rozkładzie ZTM przystanek „{b}”.")) + "</div>" : ""; }).join("");
+    }
     function netNames(net, txt) {
       var n = normName(txt), keys = Object.keys(net.byName);
       var ex = keys.filter(function (k) { return normName(k) === n; });
-      return ex.length ? ex : keys.filter(function (k) { return normName(k).indexOf(n) >= 0; });
+      if (!ex.length) ex = keys.filter(function (k) { return normName(k).indexOf(n) >= 0; });
+      if (ex.length || !testOn()) return ex;
+      if (stopAlias[n] && net.byName[stopAlias[n]]) return [stopAlias[n]];
+      // 7.12: te same słowa w innej kolejności („Centrum Przesiadkowe Brynów”)
+      var w = n.split(/[ ,]+/).filter(Boolean);
+      return w.length < 2 ? [] : keys.filter(function (k) { var kw = normName(k).split(/[ ,]+/); return w.every(function (x) { return kw.indexOf(x) >= 0; }); });
     }
     function getEgress() {
       if (egressIx) return Promise.resolve(egressIx);
@@ -1322,7 +1340,7 @@
       // nie stacja, nie przystanek, nie moje miejsce → spróbuj jeszcze jako adres (zanim powiemy „nie znam”)
       if (!k && uniOn() && !stationByName(txt)) return getNet(warsawNow().date).then(function (net) {
         if (netNames(net, txt).length) return null;
-        return geocode(txt).then(function (g) { return g ? { key: "addr", label: g.label, lat: g.lat, lon: g.lon, far: true } : null; });
+        return geocode(txt).then(function (g) { return g && !aliasStop(net, txt, g) ? { key: "addr", label: g.label, lat: g.lat, lon: g.lon, far: true } : null; });
       }, function () { return null; });
       if (!k) return Promise.resolve(null);
       if (k === "gps") return gpsNow().then(function (g) {
@@ -3189,7 +3207,7 @@
       var guardOk = !!(window.GuardStore && window.GuardCore && GuardStore.enabled && GuardStore.enabled());
       cState.shown = out;   // TODO 136: przed rysowaniem — karty widzą sąsiadów („➡️ Zamiast”)
       var goneH = v3On() && S.date === warsawNow().date ? v3Gone(S, out, now).map(function (x) { try { return v3Card(x, S, detKey(x), true); } catch (e) { return ""; } }).join("") : "";
-      res.innerHTML = gpsWarn(S) + walkTop + bkWhole(S, geo, base, out) + goneH + (S.date !== warsawNow().date ? '<div class="gz-live off" style="margin:4px 2px">📅 ' + esc(T("gzm.uSched", { d: S.date }, "{d} — godziny wg rozkładu")) + "</div>" : '<div class="gz-live ' + (rtOk ? "on" : "off") + '" style="margin:4px 2px">' + (rtOk ? "● " + esc(T("gzm.liveOn", null, "na żywo")) : "○ " + esc(T("gzm.liveOff", null, "dane na żywo niedostępne, pokazuję rozkład"))) + "</div>") +
+      res.innerHTML = gpsWarn(S) + aliasNote(S) + walkTop + bkWhole(S, geo, base, out) + goneH + (S.date !== warsawNow().date ? '<div class="gz-live off" style="margin:4px 2px">📅 ' + esc(T("gzm.uSched", { d: S.date }, "{d} — godziny wg rozkładu")) + "</div>" : '<div class="gz-live ' + (rtOk ? "on" : "off") + '" style="margin:4px 2px">' + (rtOk ? "● " + esc(T("gzm.liveOn", null, "na żywo")) : "○ " + esc(T("gzm.liveOff", null, "dane na żywo niedostępne, pokazuję rozkład"))) + "</div>") +
         out.map(function (x, i) {
           v2Cur[i] = x;
           // TODO 76 (profil autora): lista jak w oficjalnych wyszukiwarkach — 3 linijki, szczegóły po stuknięciu

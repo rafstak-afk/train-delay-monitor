@@ -1565,6 +1565,7 @@
     "mTrain": "🚆 Tren",
     "mBus": "🚌 Autobús",
     "mTram": "🚋 Tranvía",
+    "aliasStop": "«{a}» es la parada «{b}» en el horario de ZTM.",
     "mTrolley": "🚎 Trolebús",
     "modesMin": "Deja marcado al menos un medio de transporte.",
     "paceLbl": "Ritmo al caminar:",

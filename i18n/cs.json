@@ -1565,6 +1565,7 @@
     "mTrain": "🚆 Vlak",
     "mBus": "🚌 Autobus",
     "mTram": "🚋 Tramvaj",
+    "aliasStop": "„{a}“ je v jízdním řádu ZTM zastávka „{b}“.",
     "mTrolley": "🚎 Trolejbus",
     "modesMin": "Ponechte vybraný alespoň jeden dopravní prostředek.",
     "paceLbl": "Tempo chůze:",

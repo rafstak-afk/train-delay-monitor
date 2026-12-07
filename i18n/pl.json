@@ -1565,6 +1565,7 @@
     "mTrain": "🚆 Pociąg",
     "mBus": "🚌 Autobus",
     "mTram": "🚋 Tramwaj",
+    "aliasStop": "„{a}” to w rozkładzie ZTM przystanek „{b}”.",
     "mTrolley": "🚎 Trolejbus",
     "modesMin": "Zostaw zaznaczony co najmniej jeden środek transportu.",
     "paceLbl": "Tempo chodzenia:",
