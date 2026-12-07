@@ -3,6 +3,8 @@
 // Zero zapytań do PLK, bez zapisów KV. Stacje rowerowe nie mają nazw (tylko numery) — podajemy odległość od stacji kolejowej.
 //   GET /api/bikes?station=Katowice        → najbliższe stacje rowerowe (do 800 m) przy stacji PLK (współrzędne z /data/stations-geo.json)
 //   GET /api/bikes?lat=50.25&lon=19.01     → to samo dla dowolnego punktu
+//   GET /api/bikes?all=1                   → TODO 158 etap A: wszystkie stacje naraz (jedno zapytanie na całą trasę):
+//                                            st: [[lat, lon, wolne rowery, id do linku]], pl: { "nazwa stacji PLK": [lat, lon] } (tylko obszar GZM)
 // Odpowiedź: { ok, at: "HH:MM" (stan z GBFS), near: [{ id, m, bikes, docks, renting, lat, lon, url }] }
 const GBFS = "https://gbfs.nextbike.net/maps/gbfs/v2/nextbike_zz/en/";
 const MAX_M = 800, MAX_N = 3;
@@ -27,6 +29,22 @@ export async function onRequest(context) {
   const cache = caches.default, key = new Request(url.toString(), { method: "GET" });
   const hit = await cache.match(key);
   if (hit) return hit;
+
+  if (url.searchParams.get("all") === "1") {
+    try {
+      const [geo, inf, sta] = await Promise.all([getJson(new URL("/data/stations-geo.json", request.url).toString(), 86400), getJson(GBFS + "station_information.json", 3600), getJson(GBFS + "station_status.json", 60)]);
+      const z = new Map((sta.data && sta.data.stations || []).map((x) => [x.station_id, x])), pl = {}, r5 = (v) => Math.round(v * 1e5) / 1e5;
+      for (const x of geo.stations || []) if (x[2] >= 49.9 && x[2] <= 50.75 && x[3] >= 18.4 && x[3] <= 19.6) pl[norm(x[1])] = [x[2], x[3]];
+      const st = (inf.data && inf.data.stations || []).map((s) => {
+        const q = z.get(s.station_id) || {}, m = /[?&]id=([0-9]+)/.exec((s.rental_uris && s.rental_uris.android) || "");
+        return [r5(s.lat), r5(s.lon), q.is_renting === false || q.is_installed === false ? 0 : q.num_bikes_available || 0, m ? m[1] : ""];
+      });
+      const at = new Intl.DateTimeFormat("pl-PL", { timeZone: "Europe/Warsaw", hour: "2-digit", minute: "2-digit" }).format(new Date(sta.last_updated ? sta.last_updated * 1000 : Date.now()));
+      const res = json({ ok: true, at, st, pl });
+      context.waitUntil(cache.put(key, res.clone()));
+      return res;
+    } catch (e) { return json({ ok: false, error: "Metrorower: brak danych" }, 503, 30); }
+  }
 
   let lat = parseFloat(url.searchParams.get("lat")), lon = parseFloat(url.searchParams.get("lon"));
   const station = url.searchParams.get("station");

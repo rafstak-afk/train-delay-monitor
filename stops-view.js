@@ -204,7 +204,7 @@
       if (a && b && a !== b) return T("xfer.plat", { a: a, b: b }, "Peron {a} → {b}").replace("{a}", a).replace("{b}", b).toLowerCase();
       return a ? (/^\D/.test(a) ? a : T("gzm.c99Plat", { p: a }, "peron {p}").replace("{p}", a)) : (b ? T("gzm.c99Plat", { p: b }, "peron {p}").replace("{p}", b) : "");
     };
-    var row = function (p, next, badge) { if (!p) return ""; var pc = pcell(p, next); return '<div class="jl-r"><div class="jl-t">' + tcell(p) + '</div><div class="jl-s">' + esc(p.station || "") + (pc ? "<small>" + esc(pc) + "</small>" : "") + "</div><div>" + (badge || "") + "</div></div>"; };
+    var row = function (p, next, badge) { if (!p) return ""; var pc = pcell(p, next); return '<div class="jl-r"><div class="jl-t">' + tcell(p) + '</div><div class="jl-s">' + esc(p.station || "") + (window.BikesNear && BikesNear.chip ? BikesNear.chip({ name: p.station }) : "") + (pc ? "<small>" + esc(pc) + "</small>" : "") + "</div><div>" + (badge || "") + "</div></div>"; };
     var x = o.xfer, cls = "jl" + (x ? " jl-" + (x.status || "ok") : "");
     var dk = o.key ? ' data-svk="' + esc("l|" + o.key) + '"' + (openMk["l|" + o.key] ? " open" : "") : "";
     var late = (o.dep && sh(o.dep.time) && sh(o.dep.plan) && sh(o.dep.time) !== sh(o.dep.plan)) || (o.arr && sh(o.arr.time) && sh(o.arr.plan) && sh(o.arr.time) !== sh(o.arr.plan));

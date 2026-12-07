@@ -52,7 +52,49 @@
     return "🚲 " + esc(T("lineAt", { s: station, m: s.m, w: walk, n: s.bikes }, "Metrorower przy stacji {s}: {m} m (ok. {w} min), rowery: {n}")) +
       (linkOf(s) ? ' <a href="' + esc(linkOf(s)) + '"' + tgt(s) + ' onclick="window.Usage&&Usage.hit(&quot;act.bikeRent&quot;)" style="color:#86efac;font-weight:700">' + esc(T("rent", null, "Wypożycz ↗")) + "</a>" : "");
   }
-  window.BikesNear = { on: t72On, get: get, lineHtml: lineHtml, linkOf: linkOf };
+  // ===== TODO 158 etap A (7.12, profil autora): „🚲 4” przy przystanku / stacji, gdzie wsiadasz albo wysiadasz, i na liście odjazdów
+  // z przystanku. Liczba = wolne rowery na najbliższej stacji Metroroweru, która je ma (do 800 m, a gdy w 800 m nie ma żadnej stacji —
+  // do 1,5 km); stacje są, ale puste → „🚲 0”. Stuknięcie: odległość, dojście, „Wypożycz”. Jedno zapytanie na całą stronę.
+  function chipOn() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  var ALL = null, allAt = 0, allP = null, openB = {};
+  function dist(a, b, c, d) { var r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return Math.round(6371000 * Math.sqrt(x * x + y * y)); }
+  function near158(q) {
+    var p = q.lat != null ? [q.lat, q.lon] : ALL.pl[String(q.name || "").trim().toLowerCase()];
+    if (!p) return null;
+    var l = ALL.st.map(function (s) { return { m: dist(p[0], p[1], s[0], s[1]), n: s[2], id: s[3] }; }).filter(function (s) { return s.m <= 1500; }).sort(function (a, b) { return a.m - b.m; });
+    if (l.length && l[0].m <= 800) l = l.filter(function (s) { return s.m <= 800; });
+    return l.length ? (l.filter(function (s) { return s.n > 0; })[0] || l[0]) : null;
+  }
+  function inner158(key) {
+    var v = key.split("|"), s = ALL && near158(v[0] ? { lat: +v[0], lon: +v[1] } : { name: v[2] });
+    if (!s) return "";
+    var w = Math.max(1, Math.round(s.m * 1.3 / 80)), none = !s.n, op = !!openB[key], o = { app: s.id ? "https://app.nextbike.net/station?id=" + s.id : null, url: s.id ? "https://nxtb.it/p/" + s.id : null };
+    return '<button type="button" class="bkb" aria-expanded="' + op + '" aria-label="' + esc("Metrorower: " + (none ? T("empty", null, "brak wolnych rowerów") : T("count", { n: s.n }, "rowery: {n}"))) + '" style="border:1px solid ' + (none ? "#7f1d1d" : "#2b6a45") + ";background:" + (none ? "rgba(127,29,29,.2)" : "rgba(22,101,52,.25)") + ";color:" + (none ? "#fca5a5" : "#86efac") + ';border-radius:10px;padding:2px 8px;margin:0 0 0 6px;font:700 12.5px/1.3 system-ui,sans-serif;cursor:pointer;vertical-align:middle;width:auto;min-height:0">🚲 ' + s.n + "</button>" +
+      (op ? '<span class="bkp" style="display:block;font-weight:400;font-size:12.5px;line-height:1.5;color:#dcfce7;margin:3px 0 2px">Metrorower: ' + esc(T("dist", { m: s.m, w: w }, "{m} m · ok. {w} min pieszo")) + " · " + esc(none ? T("empty", null, "brak wolnych rowerów") : T("count", { n: s.n }, "rowery: {n}")) + " · " + esc(T("at", { t: ALL.at || "" }, "stan z {t}")) +
+        (!none && linkOf(o) ? ' · <a href="' + esc(linkOf(o)) + '"' + tgt(o) + ' style="color:#86efac;font-weight:700">' + esc(T("rent", null, "Wypożycz ↗")) + "</a>" : "") + "</span>" : "");
+  }
+  function fill158() { [].forEach.call(document.querySelectorAll(".bkc"), function (e) { var h = inner158(e.getAttribute("data-bk")); if (e.innerHTML !== h) e.innerHTML = h; }); }
+  function load158() {
+    if (allP || (ALL && Date.now() - allAt < 90000)) return;
+    allP = fetch("/api/bikes?all=1").then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok) ALL = j; }).catch(function () {}).then(function () { allAt = Date.now(); allP = null; if (ALL) fill158(); else allAt = 0; });
+  }
+  // q: { name } (stacja PLK) albo { lat, lon } (przystanek GZM)
+  function chip(q) {
+    if (!chipOn() || !q || (q.lat == null && !q.name)) return "";
+    load158();
+    var key = (q.lat != null ? (+q.lat).toFixed(5) + "|" + (+q.lon).toFixed(5) : "|") + "|" + (q.lat != null ? "" : q.name);
+    return '<span class="bkc" data-bk="' + esc(key) + '">' + (ALL ? inner158(key) : "") + "</span>";
+  }
+  // faza przechwytywania: stuknięcie w 🚲 nie rozwija karty ani kursu pod spodem
+  document.addEventListener("click", function (e) {
+    var c = e.target.closest && e.target.closest(".bkc"); if (!c) return;
+    e.stopPropagation();
+    if (e.target.closest("a")) { if (window.Usage) Usage.hit("act.bikeRent"); return; }
+    e.preventDefault();
+    if (e.target.closest(".bkb")) { var k = c.getAttribute("data-bk"); if (openB[k]) delete openB[k]; else openB[k] = 1; load158(); fill158(); }
+  }, true);
+  setInterval(function () { if (ALL && document.visibilityState === "visible" && document.querySelector(".bkc")) load158(); }, 120000);
+  window.BikesNear = { on: t72On, get: get, lineHtml: lineHtml, linkOf: linkOf, chip: chip };
   function box() {
     var b = document.getElementById("bikesNear");
     if (b) return b;

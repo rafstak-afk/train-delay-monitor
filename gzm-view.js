@@ -1619,7 +1619,7 @@
         });
         res.innerHTML = depBoxes.map(function (bx, i) {
           var g = bx.g;
-          return '<div class="gz-farbox" data-depbox="' + i + '" style="border-color:var(--line);background:var(--panel)"><b>🚏 ' + esc(g.name) + "</b>" + (g.walk ? ' <span class="gz-sub">· 🚶 ' + g.walk + " min" + (g.mark ? " · " + esc(g.mark) : "") + "</span>" : "") +
+          return '<div class="gz-farbox" data-depbox="' + i + '" style="border-color:var(--line);background:var(--panel)"><b>🚏 ' + esc(g.name) + "</b>" + bk158(g.name, false, net) + (g.walk ? ' <span class="gz-sub">· 🚶 ' + g.walk + " min" + (g.mark ? " · " + esc(g.mark) : "") + "</span>" : "") +
             '<div class="gz-fardeps" style="margin-left:0">' + depBoxInner(bx) + "</div></div>";
         }).join("") + (standOn() ? depsModesNote(anyDep) : "") + '<div class="gz-sub" style="margin:6px 2px">' + esc(T("gzm.fromOnlyHint", null, "Wpisz też „Dokąd”, żeby ułożyć całą podróż.")) + "</div>";
         scrollToFirst(res, ".gz-farbox");
@@ -2617,7 +2617,16 @@
     function v3tRow(t, sup, name, sub, cls, dcls) {
       return '<div class="v3t-r' + (cls ? " " + cls : "") + '"><div class="t' + (dcls && dcls.indexOf("sm") >= 0 ? " sm" : "") + '">' + (t != null ? (sup && typeof sup === "object" ? v3Time(t, sup.d, true) : C.fmt(t) + (sup || "")) : "") + '</div><div class="d' + (dcls ? " " + dcls : "") + '"></div><div class="n' + (dcls && dcls.indexOf("sm") >= 0 ? " sm" : "") + '">' + name + (sub ? "<small>" + sub + "</small>" : "") + "</div></div>";
     }
+    // TODO 158 etap A: 🚲 przy przystanku (środek słupków o tej nazwie) albo stacji kolejowej
+    function bk158(name, train, net) {
+      if (!window.BikesNear || !BikesNear.chip || !name) return "";
+      if (train) return BikesNear.chip({ name: name });
+      if (!net) return "";
+      if (!net._bkPt) { net._bkPt = {}; for (var i = 0; i < net.n; i++) { var o = net._bkPt[net.name[i]] || (net._bkPt[net.name[i]] = [0, 0, 0]); o[0] += net.lat[i]; o[1] += net.lon[i]; o[2]++; } }
+      var p = net._bkPt[name]; return p ? BikesNear.chip({ lat: p[0] / p[2], lon: p[1] / p[2] }) : "";
+    }
     function v3Full(x, S) {
+      var net158 = S.net || (netP[S.date] && netP[S.date]._net) || null;
       v3Css(); v3tCss();
       var info = v3Info(x, S), now = nowOn(S.date), today = S.date === warsawNow().date, date = S.date;
       var inLive = today && info.dep0 - now <= V3_LIVE_MIN;
@@ -2677,7 +2686,7 @@
             var tag = isHere ? '<span style="color:#ffd400;font-weight:800">' + esc(q.train ? T("gzm.v3pHereT", { t: hereAt }, "pociąg tu był {t}").replace("{t}", hereAt) : T("gzm.v3pHereG", null, "pojazd teraz tutaj")) + "</span> " :
               isNext ? '<span style="color:#67e8f9;font-weight:700">' + esc(q.train ? T("gzm.v3pNextT", null, "następna") : T("gzm.v3pNextG", null, "następny")) + "</span> " : "";
             var sub = tag + (q.train ? esc(r.plat || "") : "") + mk(j);
-            return v3tRow(r.t, { d: d }, pre + lab + esc(r.n), sub, (r.past && !isHere ? "past" : "") + (isHere ? " here" : isNext ? " next" : "") + (seg ? "" : " v3t-out"), (end ? "" : "sm") + (j === ib ? " first" : "") + (j === ia ? " last" : ""));
+            return v3tRow(r.t, { d: d }, pre + lab + esc(r.n) + (end ? bk158(r.n, q.train, net158) : ""), sub, (r.past && !isHere ? "past" : "") + (isHere ? " here" : isNext ? " next" : "") + (seg ? "" : " v3t-out"), (end ? "" : "sm") + (j === ib ? " first" : "") + (j === ia ? " last" : ""));
           };
           var fk = (q.train ? "tr|" + (q.leg && q.leg.orderId) : "gz|" + q.trip);
           var fold = function (a, b, side) {
@@ -2699,10 +2708,10 @@
           rows.push(one(data.rows[ia], ia, true));
           rows.push(fold(ia + 1, data.rows.length - 1, "a"));
         } else {
-          rows.push(v3tRow(q.depPlan, { d: q.dDep }, esc(q.from), q.train ? esc((p99 && p99.b) || "") : esc(stand(q.fromSt)), "", "first"));
+          rows.push(v3tRow(q.depPlan, { d: q.dDep }, esc(q.from) + bk158(q.from, q.train, net158), q.train ? esc((p99 && p99.b) || "") : esc(stand(q.fromSt)), "", "first"));
           if (data === null) rows.push('<div class="v3t-load">' + esc(T("gzm.v3tLoad", null, "Wczytuję przystanki…")) + "</div>");
           else if (data && data.err) rows.push('<div class="v3t-load" style="color:#fbbf24">⚠️ ' + esc(T("gzm.tLoadErr", null, "Nie udało się wczytać przystanków pociągu.")) + ' <button type="button" class="btn-sm secondary" data-trretry="' + esc(data.err) + '" style="padding:2px 9px">🔄 ' + esc(T("gzm.tRetry", null, "Spróbuj ponownie")) + "</button></div>");
-          rows.push(v3tRow(arrPlan, { d: q.dArr }, esc(q.to), q.train ? esc((p99 && p99.a) || "") : esc(stand(q.toSt)), "", "last"));
+          rows.push(v3tRow(arrPlan, { d: q.dArr }, esc(q.to) + bk158(q.to, q.train, net158), q.train ? esc((p99 && p99.a) || "") : esc(stand(q.toSt)), "", "last"));
         }
         out.push('<div class="v3t-b v3t-ride ' + kind + '">' + h + rows.join("") + "</div>");
         prevRide = q;
