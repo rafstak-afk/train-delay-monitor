@@ -903,12 +903,12 @@ const FC_LATE_MIN = 5, FC_TXT = {
   uk: ["{l} о {p}: близько +{n} хв", "{s}: відправлення близько {t} замість {p}. Транспорт ще завершує попередній рейс (прогноз)."] };
 // TODO 168: „⚡ szybciej dojedziesz innym pociągiem” — tytuł, treść, dopisek gdy pociąg jeszcze nie wyruszył
 const FAST_TXT = {
-  pl: ["⚡ Szybciej: {tr} o {dep}", "{st} {dep} → {to} {arr}, {n} min wcześniej niż {old} (+{d} min).", " Ten pociąg jeszcze nie wyruszył."],
-  en: ["⚡ Faster: {tr} at {dep}", "{st} {dep} → {to} {arr}, {n} min earlier than {old} (+{d} min).", " This train has not set off yet."],
-  de: ["⚡ Schneller: {tr} um {dep}", "{st} {dep} → {to} {arr}, {n} Min. früher als {old} (+{d} Min.).", " Dieser Zug ist noch nicht losgefahren."],
-  cs: ["⚡ Rychleji: {tr} v {dep}", "{st} {dep} → {to} {arr}, o {n} min dříve než {old} (+{d} min).", " Tento vlak ještě nevyjel."],
-  es: ["⚡ Más rápido: {tr} a las {dep}", "{st} {dep} → {to} {arr}, {n} min antes que {old} (+{d} min).", " Este tren aún no ha salido."],
-  uk: ["⚡ Швидше: {tr} о {dep}", "{st} {dep} → {to} {arr}, на {n} хв раніше, ніж {old} (+{d} хв).", " Цей поїзд ще не вирушив."] };
+  pl: ["⚡ Szybciej: {tr} o {dep}", "{st} {dep} → {to} {arr}, {n} min wcześniej niż {old} (+{d} min).", " Ten pociąg jeszcze nie wyruszył.", " 🎫 Inny bilet: {c}."],
+  en: ["⚡ Faster: {tr} at {dep}", "{st} {dep} → {to} {arr}, {n} min earlier than {old} (+{d} min).", " This train has not set off yet.", " 🎫 Different ticket: {c}."],
+  de: ["⚡ Schneller: {tr} um {dep}", "{st} {dep} → {to} {arr}, {n} Min. früher als {old} (+{d} Min.).", " Dieser Zug ist noch nicht losgefahren.", " 🎫 Anderes Ticket: {c}."],
+  cs: ["⚡ Rychleji: {tr} v {dep}", "{st} {dep} → {to} {arr}, o {n} min dříve než {old} (+{d} min).", " Tento vlak ještě nevyjel.", " 🎫 Jiná jízdenka: {c}."],
+  es: ["⚡ Más rápido: {tr} a las {dep}", "{st} {dep} → {to} {arr}, {n} min antes que {old} (+{d} min).", " Este tren aún no ha salido.", " 🎫 Otro billete: {c}."],
+  uk: ["⚡ Швидше: {tr} о {dep}", "{st} {dep} → {to} {arr}, на {n} хв раніше, ніж {old} (+{d} хв).", " Цей поїзд ще не вирушив.", " 🎫 Інший квиток: {c}."] };
 async function runGuard(env, origin, token, profile, subs, conns, fetchTrain, summary, lang, light) {
   let prevState = {};
   try { prevState = JSON.parse((await env.USER_PROFILES.get(GUARD_STATE_PREFIX + token)) || "{}") || {}; } catch (e) {}
@@ -992,11 +992,11 @@ async function runGuard(env, origin, token, profile, subs, conns, fetchTrain, su
         const st = next[conn.id].fast = { st: o.station, d: o.delay, at: relF, p: pf ? pf.p : undefined };
         const key = best ? best.it.legs.map(l => l.train && l.train.number).join("+") : "";
         if (best && key !== st.p) {
-          const [ti, bo, ns] = FAST_TXT[lang] || FAST_TXT.pl;
+          const [ti, bo, ns, tk] = FAST_TXT[lang] || FAST_TXT.pl;
           const p = { tr: best.it.legs.map(l => GuardCore.trainLabel(l.train)).join(" + "), dep: best.dep, arr: best.arr, n: best.gain, st: o.station, to: conn.to, old: GuardCore.trainLabel(conn.legs[o.keep].train), d: o.delay };
           const f = s => s.replace(/[{]([a-z]+)[}]/g, (m, k) => p[k]);
           for (const sub of subs) {
-            try { const c = await sendPush(env, sub, { title: f(ti), body: f(bo) + (best.started ? "" : ns), url: "/planer/?gid=" + encodeURIComponent(conn.id) + "#pilnowane", kind: "guard", tag: "fast-" + conn.id }); if (c >= 200 && c < 300) { st.p = key; summary.pushSent++; summary.guardFast = (summary.guardFast || 0) + 1; } }
+            try { const c = await sendPush(env, sub, { title: f(ti), body: f(bo) + (best.ticket ? tk.replace("{c}", best.ticket) : "") + (best.started ? "" : ns), url: "/planer/?gid=" + encodeURIComponent(conn.id) + "#pilnowane", kind: "guard", tag: "fast-" + conn.id }); if (c >= 200 && c < 300) { st.p = key; summary.pushSent++; summary.guardFast = (summary.guardFast || 0) + 1; } }
             catch (e) { summary.errors.push(token + " push (szybciej): " + e.message); }
           }
         }

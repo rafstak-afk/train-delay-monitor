@@ -268,7 +268,7 @@
         if (!x.started) det.push(T('guard.liveNotYet', null, 'jeszcze nie wyjechał'));
         det.push(x.it.legs.length > 1 ? T('guard.altChanges', { n: x.it.legs.length - 1 }, 'przesiadki: ' + (x.it.legs.length - 1)) : T('guard.altDirect', null, 'bezpośrednio'));
         return '<div class="alt"><div><b>' + esc(x.dep) + ' → ' + esc(x.arr) + '</b> · ' + esc(x.it.legs.map(function (q) { return G.trainLabel(q.train); }).join(' + ')) +
-          '<div style="color:var(--green);font-weight:700">' + esc(T('guard.fastGain', { n: n, t: old }, '{n} min wcześniej niż {t}').replace('{n}', n).replace('{t}', old)) + '</div><div class="src">' + esc(det.join(' · ')) + '</div></div>' +
+          '<div style="color:var(--green);font-weight:700">' + esc(T('guard.fastGain', { n: n, t: old }, '{n} min wcześniej niż {t}').replace('{n}', n).replace('{t}', old)) + '</div><div class="src">' + esc(det.join(' · ')) + '</div>' + (x.ticket ? '<div style="color:var(--yellow);font-size:13px;font-weight:700">🎫 ' + esc(T('guard.fastTicket', { c: x.ticket }, 'inny bilet: {c}').replace('{c}', x.ticket)) + '</div>' : '') + '</div>' +
           '<button type="button" class="btn-sm" data-act="fastSwitch" data-id="' + esc(c.id) + '" data-k="' + f.list.indexOf(x) + '">' + esc(T('guard.switch', null, '🛡️ Pilnuj tej')) + '</button></div>';
       }).join('') + '</div>';
     }

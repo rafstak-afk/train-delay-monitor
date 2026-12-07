@@ -284,7 +284,7 @@
   function fromItinerary(it, query) {
     var legs = (it.legs || []).map(function (l) {
       return {
-        train: { category: (l.train && l.train.category) || "", number: (l.train && l.train.number) || "", name: (l.train && l.train.name) || "" },
+        train: { category: (l.train && l.train.category) || "", number: (l.train && l.train.number) || "", name: (l.train && l.train.name) || "", carrier: (l.train && l.train.carrier) || undefined },
         scheduleId: String(l.scheduleId || ""), orderId: String(l.orderId || ""), trainOrderId: String(l.trainOrderId || ""),
         board: { stationName: l.board.stationName, stationId: l.board.stationId || "", time: l.board.time, platform: l.board.platform || "" },
         alight: { stationName: l.alight.stationName, stationId: l.alight.stationId || "", time: l.alight.time, nextDay: !!l.alight.nextDay }
@@ -861,6 +861,22 @@
     if (eta == null || ready >= 1440 || eta - ready < FAST_MIN) return null;
     return { keep: i, station: legs[i].board.stationName, stationId: legs[i].board.stationId || "", time: fmt(ready), ready: ready, eta: eta, delay: res.legs[i].delayDep };
   }
+  // Przewoźnik odcinka: z planera, a w starszych zapisach z kategorii (IC/EIP/TLK…) albo nazwy linii (S1, S8 → KŚ)
+  var CARRIERS = { IC: "PKP Intercity", KS: "Koleje Śląskie", PR: "POLREGIO" };
+  function carrierOf(t) {
+    if (!t) return "";
+    if (/^(IC|EIP|EIC|EC|EN|TLK)/.test(t.category || "")) return "IC";
+    return t.carrier || (/^S[0-9]/.test(t.name || "") ? "KS" : "");
+  }
+  // „inny bilet”: nazwy przewoźników, których nie obejmuje bilet na zastępowany odcinek. Bilet IC jest na konkretny pociąg — zawsze inny.
+  function otherTicket(it, oldLegs) {
+    var old = (oldLegs || []).map(function (l) { return carrierOf(l.train); }), out = [];
+    it.legs.forEach(function (l) {
+      var c = carrierOf(l.train), n = CARRIERS[c] || c;
+      if (c && (c === "IC" || (old.every(Boolean) && old.indexOf(c) < 0)) && out.indexOf(n) < 0) out.push(n);
+    });
+    return out.join(" + ");
+  }
   // Kandydaci z wyszukiwarki sprawdzeni na żywo (najwyżej 3): nieodwołani, z dostępnymi danymi, bez zerwanej przesiadki,
   // do złapania (odjazd ≥ teraz + 3) i z przyjazdem co najmniej 10 min przed obecną prognozą.
   function fasterPick(itineraries, conn, o, nowMin, getTrain) {
@@ -873,7 +889,7 @@
         var d0 = hm(f.plannedDep); if (d0 == null || f.boarded) return null;
         var dep = d0 + (f.delayDep || 0), arr = arrMinOf(z, it.legs[it.legs.length - 1], d0);
         if (dep < o.ready || (nowMin != null && dep < nowMin + 3) || arr == null || arr > lim) return null;
-        return { it: it, dep: fmt(dep), arr: fmt(arr), arrMin: arr, gain: o.eta - arr, delay: f.delayDep || 0, started: f.started, platform: f.platformDep || "", risk: r.status === "risk" };
+        return { it: it, dep: fmt(dep), arr: fmt(arr), arrMin: arr, gain: o.eta - arr, delay: f.delayDep || 0, started: f.started, platform: f.platformDep || "", risk: r.status === "risk", ticket: otherTicket(it, conn.legs.slice(o.keep)) };
       });
     })).then(function (a) { return a.filter(Boolean).sort(function (p, q) { return p.arrMin - q.arrMin; }).slice(0, 2); });
   }
@@ -1042,7 +1058,7 @@
     REM_DEFAULTS: REM_DEFAULTS, remindMins: remindMins, remindPlan: remindPlan, remindShift: remindShift, remindText: remindText, remindIcs: remindIcs,
     DEFAULTS: DEFAULTS, RANK: RANK, MAX_ACTIVE: MAX_ACTIVE,
     lastArrMin: lastArrMin, stopDelay: stopDelay, buildJournalEntries: buildJournalEntries, kmFor: kmFor, remindMessage: remindMessage,
-    altOrigin: altOrigin, altQuery: altQuery, pickAlternatives: pickAlternatives, altText: altText, filterCancelledAlts: filterCancelledAlts, fasterOrigin: fasterOrigin, fasterPick: fasterPick, fasterAgain: fasterAgain,
+    altOrigin: altOrigin, altQuery: altQuery, pickAlternatives: pickAlternatives, altText: altText, filterCancelledAlts: filterCancelledAlts, fasterOrigin: fasterOrigin, fasterPick: fasterPick, fasterAgain: fasterAgain, otherTicket: otherTicket,
     norm: norm, hm: hm, fmt: fmt, connectionId: connectionId, fromItinerary: fromItinerary, fromPlannedTrips: fromPlannedTrips,
     timeWindow: timeWindow, isActive: isActive, readLeg: readLeg, evalTransfer: evalTransfer, evaluate: evaluate, setSoftMargin: setSoftMargin,
     rising: rising, shouldNotify: shouldNotify, message: message, tx: tx, trainLabel: trainLabel,

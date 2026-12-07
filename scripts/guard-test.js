@@ -395,6 +395,11 @@ test("168: 40429 sam +15, odwołany, bez danych, za 1 min albo ten sam 40213 →
   eq((await pick168(run168(CB, "18:06", TG, "18:37", 0, 0), 18 * 60 + 5)).length, 0, "za 1 min");
   eq((await pick168(run168(CB, "18:06", TG, "18:37", 0, 0), 0, [it168(leg168("40213", CB, "18:06", TG, "18:37"))])).length, 0, "ten sam");
 });
+test("168: inny bilet — IC zawsze, KŚ zamiast KŚ nie, Polregio zamiast KŚ tak, nieznany stary przewoźnik tylko IC", () => {
+  const l = (category, name, carrier) => ({ train: { category, name, carrier } }), t = (n, ...o) => G.otherTicket({ legs: [n] }, o);
+  eq(t(l("IC", "SIEMIRADZKI", "IC"), l("Os", "S1")), "PKP Intercity"); eq(t(l("IC", "A", "IC"), l("IC", "B")), "PKP Intercity");
+  eq(t(l("OsP", "S1 WARTA", "KS"), l("Os", "S1")), ""); eq(t(l("Os", "", "PR"), l("Os", "S1")), "POLREGIO"); eq(t(l("Os", "", "PR"), l("Os", "")), ""); eq(t(l("Os", "S1", "KS"), l("TLK", "X")), "Koleje Śląskie");
+});
 test("168: ponowne szukanie tylko po zmianie stacji, opóźnienia o ≥ 10 albo po czasie", () => {
   const p = { st: CB, d: 50, at: 100 }, o = d => ({ station: CB, delay: d });
   eq(G.fasterAgain(p, o(55), 105, 15), false); eq(G.fasterAgain(p, o(60), 105, 15), true); eq(G.fasterAgain(p, o(50), 115, 15), true); eq(G.fasterAgain(null, o(50), 1, 15), true);

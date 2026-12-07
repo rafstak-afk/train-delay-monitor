@@ -1241,6 +1241,7 @@
     "fastTitle": "Schneller ans Ziel ab {st}",
     "fastPlat": "Bahnsteig {p}",
     "fastGain": "{n} Min. früher als {t}",
+    "fastTicket": "anderes Ticket: {c}",
     "xferOk": "Umstieg OK",
     "lateAtDest": "Ankunft +{n} Min.",
     "altChanges": "Umstiege: {n}",

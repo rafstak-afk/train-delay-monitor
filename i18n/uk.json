@@ -1241,6 +1241,7 @@
     "fastTitle": "Доїдеш швидше зі станції {st}",
     "fastPlat": "платформа {p}",
     "fastGain": "на {n} хв раніше, ніж {t}",
+    "fastTicket": "інший квиток: {c}",
     "xferOk": "пересадка OK",
     "lateAtDest": "прибуття +{n} хв",
     "altChanges": "пересадки: {n}",

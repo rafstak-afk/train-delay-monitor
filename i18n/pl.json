@@ -1241,6 +1241,7 @@
     "fastTitle": "Szybciej dojedziesz ze stacji {st}",
     "fastPlat": "peron {p}",
     "fastGain": "{n} min wcześniej niż {t}",
+    "fastTicket": "inny bilet: {c}",
     "xferOk": "przesiadka OK",
     "lateAtDest": "na miejscu +{n} min",
     "altChanges": "przesiadki: {n}",

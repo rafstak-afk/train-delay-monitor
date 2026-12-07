@@ -1241,6 +1241,7 @@
     "fastTitle": "Get there faster from {st}",
     "fastPlat": "platform {p}",
     "fastGain": "{n} min earlier than {t}",
+    "fastTicket": "different ticket: {c}",
     "xferOk": "transfer OK",
     "lateAtDest": "arrival +{n} min",
     "altChanges": "changes: {n}",

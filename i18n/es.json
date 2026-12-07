@@ -1241,6 +1241,7 @@
     "fastTitle": "Llegarás antes desde {st}",
     "fastPlat": "andén {p}",
     "fastGain": "{n} min antes que {t}",
+    "fastTicket": "otro billete: {c}",
     "xferOk": "transbordo OK",
     "lateAtDest": "llegada +{n} min",
     "altChanges": "transbordos: {n}",
