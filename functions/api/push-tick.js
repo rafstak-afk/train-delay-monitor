@@ -1072,7 +1072,7 @@ async function runGuard(env, origin, token, profile, subs, conns, fetchTrain, su
   // 28.11 (ostrzeżenie Cloudflare: 50% dziennego limitu KV): w przebiegu CO MINUTĘ nie zapisujemy samych zmian opóźnienia
   // i jego historii (delayA, hist) — zmieniały się prawie co minutę przy dużych opóźnieniach; zapisze je pełny przebieg (co 5 min).
   // Status, wysłane powiadomienia, alternatywy, skrót itd. — zapisywane od razu, jak dotąd.
-  const strip = o => JSON.stringify(o, (k, v) => (k === "delayA" || k === "hist") ? undefined : v);
+  const strip = o => JSON.stringify(o, (k, v) => (k === "delayA" || k === "hist" || k === "fc") ? undefined : v);
   const changed = light ? strip(next) !== strip(prevState) : JSON.stringify(next) !== JSON.stringify(prevState);
   if (light && !changed && JSON.stringify(next) !== JSON.stringify(prevState)) summary.guardWriteSkipped = (summary.guardWriteSkipped || 0) + 1;
   if (changed) {
