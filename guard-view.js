@@ -221,6 +221,7 @@
           var before = results[c.id] && results[c.id].status;
           if (before && before !== 'waiting' && before !== 'nodata' && (G.RANK[res.status] || 0) > (G.RANK[before] || 0) && (G.RANK[res.status] || 0) >= G.RANK.risk && window.AlarmSound) AlarmSound.playOnce();
           results[c.id] = res;
+          findFaster(c, res);
           // Alternatywy przy 🟡/🔴/⚫ — od stacji zagrożonej przesiadki; ponowne
           // wyszukanie, gdy zmieni się stacja albo godzina startu o ≥ 5 min.
           if (res.status === 'risk' || res.status === 'broken' || res.status === 'cancelled' || res.status === 'missed') {
@@ -238,6 +239,46 @@
       });
     }
 
+    // TODO 168 (notatka 39gf62, profil autora): przesiadka OK, ale pociąg mocno spóźniony — szukamy szybszego (guard-core: fasterOrigin/fasterPick)
+    var fast = {};   // id → { st, d, at, o, list }
+    function t168On() { try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }
+    function findFaster(c, res) {
+      if (!t168On()) return;
+      var nm = nowWarsawMin(c.date), o = G.fasterOrigin(c, res, nm), p = fast[c.id];
+      if (!o) { delete fast[c.id]; return; }
+      if (!G.fasterAgain(p, o, nm, 10)) { p.o.eta = o.eta; return; }
+      var f = fast[c.id] = { st: o.station, d: o.delay, at: nm, o: o, list: p && p.st === o.station ? p.list : [] };
+      fetch('/api/planner?' + new URLSearchParams(G.altQuery(c, o)).toString() + '&live=0', { headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); })
+        .then(function (d) { return G.fasterPick(d && d.itineraries, c, o, nm, fetchTrain); })
+        .then(function (l) { f.list = l; render(); }).catch(function () { f.list = []; render(); });
+    }
+    // tylko propozycje, które jeszcze da się złapać i nadal dają ≥ 10 min
+    function fastList(c, s) {
+      var f = fast[c.id]; if (!f || s !== 'ok' || !t168On()) return [];
+      var nm = nowWarsawMin(c.date);
+      return f.list.filter(function (x) { return G.hm(x.dep) >= nm && f.o.eta - x.arrMin >= 10; });
+    }
+    function fastHtml(c, s) {
+      var l = fastList(c, s); if (!l.length) return '';
+      var f = fast[c.id], old = G.trainLabel(c.legs[f.o.keep].train);
+      return '<div class="alts"><h4>⚡ ' + esc(T('guard.fastTitle', { st: f.o.station }, 'Szybciej dojedziesz: {st}').replace('{st}', f.o.station)) + '</h4>' + l.map(function (x) {
+        var n = f.o.eta - x.arrMin, det = [];
+        if (x.platform) det.push(T('guard.fastPlat', { p: x.platform }, 'peron {p}').replace('{p}', x.platform));
+        if (x.delay > 0) det.push('+' + x.delay + ' min');
+        if (!x.started) det.push(T('guard.liveNotYet', null, 'jeszcze nie wyjechał'));
+        det.push(x.it.legs.length > 1 ? T('guard.altChanges', { n: x.it.legs.length - 1 }, 'przesiadki: ' + (x.it.legs.length - 1)) : T('guard.altDirect', null, 'bezpośrednio'));
+        return '<div class="alt"><div><b>' + esc(x.dep) + ' → ' + esc(x.arr) + '</b> · ' + esc(x.it.legs.map(function (q) { return G.trainLabel(q.train); }).join(' + ')) +
+          '<div style="color:var(--green);font-weight:700">' + esc(T('guard.fastGain', { n: n, t: old }, '{n} min wcześniej niż {t}').replace('{n}', n).replace('{t}', old)) + '</div><div class="src">' + esc(det.join(' · ')) + '</div></div>' +
+          '<button type="button" class="btn-sm" data-act="fastSwitch" data-id="' + esc(c.id) + '" data-k="' + f.list.indexOf(x) + '">' + esc(T('guard.switch', null, '🛡️ Pilnuj tej')) + '</button></div>';
+      }).join('') + '</div>';
+    }
+    // przesiadka OK, a na miejscu duże spóźnienie — mówimy to wprost zamiast samego „OK”
+    function chipText(c, r, s) {
+      var z = r.legs && r.legs[r.legs.length - 1], n = z && !z.noData ? z.delayArr : 0;
+      if (s !== 'ok' || !(n >= 10) || !t168On()) return EMO[s] + ' ' + esc(statusText(s));
+      return (c.legs.length > 1 ? EMO.ok + ' ' + esc(T('guard.xferOk', null, 'przesiadka OK')) + '<br>' : '') + '<span style="color:#ff6b6b">' + esc(T('guard.lateAtDest', { n: n }, 'na miejscu +{n} min').replace('{n}', n)) + '</span>';
+    }
+
     // Alternatywy — ta sama logika co w powiadomieniu (guard-core.js: altOrigin,
     // altQuery, pickAlternatives), więc strona i push proponują to samo.
     function findAlternatives(c, res) {
@@ -253,14 +294,15 @@
         });
       }).catch(function () { alts[c.id] = { error: true, origin: o }; render(); });
     }
-    function switchTo(c, idx) {
-      var a = alts[c.id]; if (!a || !a.list || !a.list[idx]) return;
+    function switchTo(c, idx, fa) {
+      var a = fa ? { list: fa.list.map(function (x) { return x.it; }), origin: fa.o } : alts[c.id]; if (!a || !a.list || !a.list[idx]) return;
       var it = a.list[idx];
       var head = c.legs.slice(0, a.origin.keep);
       var altConn = G.fromItinerary({ legs: it.legs }, { date: c.date });
+      if (fa && altConn.legs[0] && c.legs[a.origin.keep].walkBefore != null) altConn.legs[0].walkBefore = c.legs[a.origin.keep].walkBefore;   // dojście z autobusu na peron
       var legs = head.concat(altConn.legs);
       var conn = { id: G.connectionId(c.date, legs), date: c.date, from: legs[0].board.stationName, to: legs[legs.length - 1].alight.stationName, legs: legs, source: 'switched', createdAt: new Date().toISOString() };
-      S.replace(c.id, conn).then(function () { delete alts[c.id]; focusId = conn.id; refresh(); });
+      S.replace(c.id, conn).then(function () { delete alts[c.id]; delete fast[c.id]; focusId = conn.id; refresh(); });
     }
 
     // „14:58” → przy opóźnieniu: <s>14:58</s> 15:00 (kolor wg opóźnienia), jak na tablicy.
@@ -609,9 +651,9 @@
           var l0 = r.legs && r.legs[0], ln = r.legs && r.legs[r.legs.length - 1], ok0 = l0 && !l0.noData, okn = ln && !ln.noData;
           return timeHtml(ok0 && l0.plannedDep || c.legs[0].board.time, ok0 ? l0.delayDep : 0) + ' → ' + timeHtml(okn && ln.plannedArr || c.legs[c.legs.length - 1].alight.time, okn ? ln.delayArr : 0);
         })() + '</div></div>' +
-        '<span class="chip s-' + s + '">' + EMO[s] + ' ' + esc(statusText(s)) + '</span></div>';
+        '<span class="chip s-' + s + '">' + chipText(c, r, s) + '</span></div>';
       // notatka 21.11: zwijanie szczegółów (profil autora) — zostaje nagłówek, skrót odcinków i alarmy
-      if (authorOnG() && folded[c.id] && s !== 'risk' && s !== 'broken' && s !== 'cancelled') {
+      if (authorOnG() && folded[c.id] && s !== 'risk' && s !== 'broken' && s !== 'cancelled' && !fastList(c, s).length) {
         html += '<div class="gv-sum">' + c.legs.map(function (l) { return esc(G.trainLabel(l.train)) + ' ' + esc(l.board.time); }).join(' → ') + '</div>' +
           '<button type="button" class="gv-fbtn" data-fold="' + esc(c.id) + '">▾ ' + esc(T('guard.unfold', null, 'pokaż szczegóły')) + '</button></div>';
         return html;
@@ -626,6 +668,7 @@
       if (s === 'waiting') {
         var st = r.startMin; html += '<div class="waiting">⏳ ' + esc(T('guard.waitingInfo', { time: G.fmt(st) }, 'Pilnowanie zacznie się ok. ' + G.fmt(st) + ' tego dnia.')) + '</div>';
       }
+      html += fastHtml(c, s);
       var a = alts[c.id];
       if (a && (s === 'risk' || s === 'broken' || s === 'cancelled' || s === 'missed')) {
         html += '<div class="alts"><h4>🔀 ' + (s === 'risk' ? esc(T('guard.planB', null, 'Plan B')) + ': ' : '') + esc(T('guard.altTitle', { st: a.origin.station, time: a.origin.time }, 'Alternatywy z ' + a.origin.station + ' od ' + a.origin.time)) + '</h4>';
@@ -728,6 +771,7 @@
         return;
       }
       if (act === 'dismiss' && c) { b.disabled = true; S.dismissTrip(c).then(function () { delete results[id]; render(); }); return; }
+      if (act === 'fastSwitch' && c && fast[id]) { b.disabled = true; switchTo(c, Number(b.dataset.k), fast[id]); return; }
       if (act === 'planbGzm' && c) { var ao = alts[id] && alts[id].origin; if (ao) { var tm = ao.time, nw = new Date().toLocaleTimeString('sv-SE', { timeZone: 'Europe/Warsaw', hour: '2-digit', minute: '2-digit' }), td = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Warsaw' }); if (c.date === td && tm < nw) tm = nw; window.dispatchEvent(new CustomEvent('gzmplanb', { detail: { from: ao.station, to: ao.finalTo || c.to, date: c.date, time: tm } })); } return; }
       if (act === 'altRetry' && c) { delete alts[id]; findAlternatives(c, results[id]); render(); }
     });

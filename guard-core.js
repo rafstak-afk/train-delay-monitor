@@ -839,6 +839,46 @@
       return { ok: ok, skipped: skipped };
     });
   }
+  // ===== TODO 168 (7.12, notatka 39gf62): „⚡ szybciej dojedziesz” — przesiadka bezpieczna (status ok), ale pociąg, do którego
+  // pasażer jeszcze nie wsiadł, ma ≥ 10 min opóźnienia; inny pociąg może dowieźć wcześniej. Dalsza droga tylko pociągami.
+  var FAST_MIN = 10;
+  function arrMinOf(x, leg, after) { var m = hm(x.plannedArr || leg.alight.time); if (m == null) return null; if (after != null && m < after - 720) m += 1440; return m + (x.delayArr || 0); }
+  function fasterOrigin(conn, res, nowMin) {
+    if (!conn || !res || res.status !== "ok" || !res.legs) return null;
+    var legs = conn.legs || [], n = legs.length, i = -1;
+    for (var k = 0; k < n; k++) { var x = res.legs[k]; if (legs[k].mode !== "gzm" && x && !x.noData && !x.cancelled && !x.boarded && !x.arrived && x.delayDep >= FAST_MIN) { i = k; break; } }
+    if (i < 0) return null;
+    for (var j = i; j < n; j++) if (legs[j].mode === "gzm" || !res.legs[j] || res.legs[j].noData) return null;
+    var b = hm(legs[i].board.time), last = res.legs[n - 1];
+    if (b == null || !(last.delayArr >= FAST_MIN)) return null;
+    var eta = arrMinOf(last, legs[n - 1], b), ready = b;
+    if (i > 0) {
+      var t = res.transfers[i - 1], e = t ? hm(t.etaA) : null; if (e == null) return null;
+      if (e < b - 720) e += 1440;
+      ready = e + Math.max(3, t.need || 0);
+    }
+    if (nowMin != null && nowMin > ready) ready = nowMin;
+    if (eta == null || ready >= 1440 || eta - ready < FAST_MIN) return null;
+    return { keep: i, station: legs[i].board.stationName, stationId: legs[i].board.stationId || "", time: fmt(ready), ready: ready, eta: eta, delay: res.legs[i].delayDep };
+  }
+  // Kandydaci z wyszukiwarki sprawdzeni na żywo (najwyżej 3): nieodwołani, z dostępnymi danymi, bez zerwanej przesiadki,
+  // do złapania (odjazd ≥ teraz + 3) i z przyjazdem co najmniej 10 min przed obecną prognozą.
+  function fasterPick(itineraries, conn, o, nowMin, getTrain) {
+    var lim = o.eta - FAST_MIN, abs = function (it) { var m = hm(it.arrivalTime); return m == null ? 1e9 : m + (it.arrivalNextDay ? 1440 : 0); };
+    var its = pickAlternatives(itineraries, 99, conn, o).filter(function (it) { return abs(it) <= lim && it.legs.every(function (l) { return l && l.orderId; }); }).slice(0, 3);
+    return Promise.all(its.map(function (it) {
+      return Promise.all(it.legs.map(function (l) { return Promise.resolve(getTrain(l, conn.date)).catch(function () { return null; }); })).then(function (rs) {
+        var r = evaluate({ date: conn.date, legs: it.legs }, rs, {}), f = r.legs[0], z = r.legs[r.legs.length - 1];
+        if (r.status !== "ok" && r.status !== "risk") return null;
+        var d0 = hm(f.plannedDep); if (d0 == null || f.boarded) return null;
+        var dep = d0 + (f.delayDep || 0), arr = arrMinOf(z, it.legs[it.legs.length - 1], d0);
+        if (dep < o.ready || (nowMin != null && dep < nowMin + 3) || arr == null || arr > lim) return null;
+        return { it: it, dep: fmt(dep), arr: fmt(arr), arrMin: arr, gain: o.eta - arr, delay: f.delayDep || 0, started: f.started, platform: f.platformDep || "", risk: r.status === "risk" };
+      });
+    })).then(function (a) { return a.filter(Boolean).sort(function (p, q) { return p.arrMin - q.arrMin; }).slice(0, 2); });
+  }
+  // Ponowne szukanie: inna stacja, opóźnienie zmienione o ≥ 10 min albo minęło „every” minut.
+  function fasterAgain(prev, o, nowMin, every) { return !prev || prev.st !== o.station || Math.abs(prev.d - o.delay) >= FAST_MIN || nowMin - prev.at >= every || nowMin < prev.at; }
   var ALT_FMT = { pl: "{tr} o {dep} (przyj. {arr})", en: "{tr} at {dep} (arr. {arr})", de: "{tr} um {dep} (an {arr})", cs: "{tr} v {dep} (příj. {arr})", es: "{tr} a las {dep} (llega {arr})", uk: "{tr} о {dep} (приб. {arr})" };
   // „KŚ 40602 o 17:42 (przyj. 18:30)” — do treści powiadomienia.
   function altText(it, lang) {
@@ -1002,7 +1042,7 @@
     REM_DEFAULTS: REM_DEFAULTS, remindMins: remindMins, remindPlan: remindPlan, remindShift: remindShift, remindText: remindText, remindIcs: remindIcs,
     DEFAULTS: DEFAULTS, RANK: RANK, MAX_ACTIVE: MAX_ACTIVE,
     lastArrMin: lastArrMin, stopDelay: stopDelay, buildJournalEntries: buildJournalEntries, kmFor: kmFor, remindMessage: remindMessage,
-    altOrigin: altOrigin, altQuery: altQuery, pickAlternatives: pickAlternatives, altText: altText, filterCancelledAlts: filterCancelledAlts,
+    altOrigin: altOrigin, altQuery: altQuery, pickAlternatives: pickAlternatives, altText: altText, filterCancelledAlts: filterCancelledAlts, fasterOrigin: fasterOrigin, fasterPick: fasterPick, fasterAgain: fasterAgain,
     norm: norm, hm: hm, fmt: fmt, connectionId: connectionId, fromItinerary: fromItinerary, fromPlannedTrips: fromPlannedTrips,
     timeWindow: timeWindow, isActive: isActive, readLeg: readLeg, evalTransfer: evalTransfer, evaluate: evaluate, setSoftMargin: setSoftMargin,
     rising: rising, shouldNotify: shouldNotify, message: message, tx: tx, trainLabel: trainLabel,

@@ -901,6 +901,14 @@ const FC_LATE_MIN = 5, FC_TXT = {
   cs: ["{l} v {p}: asi +{n} min", "{s}: odjezd asi {t} místo {p}. Vozidlo ještě dokončuje předchozí spoj (prognóza)."],
   es: ["{l} de las {p}: unos +{n} min", "{s}: salida hacia las {t} en vez de las {p}. El vehículo aún termina su viaje anterior (previsión)."],
   uk: ["{l} о {p}: близько +{n} хв", "{s}: відправлення близько {t} замість {p}. Транспорт ще завершує попередній рейс (прогноз)."] };
+// TODO 168: „⚡ szybciej dojedziesz innym pociągiem” — tytuł, treść, dopisek gdy pociąg jeszcze nie wyruszył
+const FAST_TXT = {
+  pl: ["⚡ Szybciej: {tr} o {dep}", "{st} {dep} → {to} {arr}, {n} min wcześniej niż {old} (+{d} min).", " Ten pociąg jeszcze nie wyruszył."],
+  en: ["⚡ Faster: {tr} at {dep}", "{st} {dep} → {to} {arr}, {n} min earlier than {old} (+{d} min).", " This train has not set off yet."],
+  de: ["⚡ Schneller: {tr} um {dep}", "{st} {dep} → {to} {arr}, {n} Min. früher als {old} (+{d} Min.).", " Dieser Zug ist noch nicht losgefahren."],
+  cs: ["⚡ Rychleji: {tr} v {dep}", "{st} {dep} → {to} {arr}, o {n} min dříve než {old} (+{d} min).", " Tento vlak ještě nevyjel."],
+  es: ["⚡ Más rápido: {tr} a las {dep}", "{st} {dep} → {to} {arr}, {n} min antes que {old} (+{d} min).", " Este tren aún no ha salido."],
+  uk: ["⚡ Швидше: {tr} о {dep}", "{st} {dep} → {to} {arr}, на {n} хв раніше, ніж {old} (+{d} хв).", " Цей поїзд ще не вирушив."] };
 async function runGuard(env, origin, token, profile, subs, conns, fetchTrain, summary, lang, light) {
   let prevState = {};
   try { prevState = JSON.parse((await env.USER_PROFILES.get(GUARD_STATE_PREFIX + token)) || "{}") || {}; } catch (e) {}
@@ -955,7 +963,7 @@ async function runGuard(env, origin, token, profile, subs, conns, fetchTrain, su
     const prevForNotify = prev ? { status: prev.status, delayA: typeof prev.notifiedDelay === "number" ? prev.notifiedDelay : prev.delayA } : null;
     const kind = GuardCore.shouldNotify(prevForNotify, cur);
     next[conn.id] = { status: base.status, delayA: base.delayA, hist: hist.slice(-5), notifiedDelay: prev ? prev.notifiedDelay : undefined, alt: prev ? prev.alt : undefined, brief: prev ? prev.brief : undefined,
-      fc: Object.keys(fcStore).length ? fcStore : undefined, fcLate: prev ? prev.fcLate : undefined };
+      fc: Object.keys(fcStore).length ? fcStore : undefined, fcLate: prev ? prev.fcLate : undefined, fast: prev ? prev.fast : undefined };
     // pilnowany autobus/tramwaj ruszy z pętli później o ≥ 5 min: powiadomienie raz, kolejne dopiero przy +5 min więcej; odjazd w ciągu 60 min
     const nwF = warsawNow(), relF = GuardCore.hm(nwF.time) + dayDiff(nwF.date, conn.date) * 1440;
     const lateF = conn.legs.map((l, i) => ({ l, x: res.legs[i] || {} })).filter(o => o.l.mode === "gzm" && o.x.depSource === "fcBlock" && o.x.delayDep >= FC_LATE_MIN && GuardCore.hm(o.l.board.time) - relF <= 60 && GuardCore.hm(o.l.board.time) + o.x.delayDep >= relF
@@ -972,6 +980,27 @@ async function runGuard(env, origin, token, profile, subs, conns, fetchTrain, su
         }
       }
       if (okF) next[conn.id].fcLate = Object.assign({}, prev && prev.fcLate, Object.fromEntries(lateF.map(o => [o.l.trip, o.x.delayDep])));
+    }
+    // TODO 168 (profil autora): przesiadka OK, ale pociąg ≥ 10 min spóźniony, a inny dowiezie ≥ 10 min wcześniej. Szukamy przy odjeździe
+    // w ciągu 60 min, ponownie po zmianie opóźnienia o ≥ 10 min albo po 15 min; ta sama propozycja — jedno powiadomienie.
+    if (!kind && subs.length && profile.showVersion === true) {
+      const o = GuardCore.fasterOrigin(conn, res, relF), pf = prev && prev.fast;
+      if (o && GuardCore.hm(conn.legs[o.keep].board.time) - relF <= 60 && GuardCore.fasterAgain(pf, o, relF, 15) && await isAuthor(env, token)) {
+        const d = await fetchJson(origin, "/api/planner?" + new URLSearchParams(GuardCore.altQuery(conn, o)).toString() + "&live=0");
+        const best = (await GuardCore.fasterPick(d && d.itineraries, conn, o, relF, fetchTrain))[0];
+        summary.guardFastSearches = (summary.guardFastSearches || 0) + 1;
+        const st = next[conn.id].fast = { st: o.station, d: o.delay, at: relF, p: pf ? pf.p : undefined };
+        const key = best ? best.it.legs.map(l => l.train && l.train.number).join("+") : "";
+        if (best && key !== st.p) {
+          const [ti, bo, ns] = FAST_TXT[lang] || FAST_TXT.pl;
+          const p = { tr: best.it.legs.map(l => GuardCore.trainLabel(l.train)).join(" + "), dep: best.dep, arr: best.arr, n: best.gain, st: o.station, to: conn.to, old: GuardCore.trainLabel(conn.legs[o.keep].train), d: o.delay };
+          const f = s => s.replace(/[{]([a-z]+)[}]/g, (m, k) => p[k]);
+          for (const sub of subs) {
+            try { const c = await sendPush(env, sub, { title: f(ti), body: f(bo) + (best.started ? "" : ns), url: "/planer/?gid=" + encodeURIComponent(conn.id) + "#pilnowane", kind: "guard", tag: "fast-" + conn.id }); if (c >= 200 && c < 300) { st.p = key; summary.pushSent++; summary.guardFast = (summary.guardFast || 0) + 1; } }
+            catch (e) { summary.errors.push(token + " push (szybciej): " + e.message); }
+          }
+        }
+      }
     }
     // TODO 91 (autor): skrót przed wyjściem — raz, 20–35 min przed wyjściem z domu (odjazd − dojście):
     // stan pociągów, przesiadki, obieg składu i komunikaty PLK dla tych kursów. Bez dodatkowych zapytań do PLK.

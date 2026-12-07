@@ -47,11 +47,15 @@ const env = {
   }
 };
 
-let delayIn = 40, delayA = 0, pushes = [], smartLookups = 0, plannerCalls = [];
+let fast168 = null, delayIn = 40, delayA = 0, pushes = [], smartLookups = 0, plannerCalls = [];
 globalThis.fetch = async (url, opts) => {
   const u = String(url);
   if (u.startsWith("https://push.example/")) { pushes.push(u); return new Response("", { status: 201 }); }
   const q = new URL(u).searchParams;
+  if (u.includes("/api/planner") && fast168) { plannerCalls.push(q.get("from")); const l = { train: { category: "Os", number: fast168.n }, scheduleId: "2026", orderId: "F1", board: { stationName: "Katowice", time: hm(nowMin + 35) }, alight: { stationName: "Chorzów Batory", time: hm(nowMin + 55) } };
+    return new Response(JSON.stringify({ itineraries: [{ departureTime: l.board.time, arrivalTime: l.alight.time, legs: [l] }] }), { status: 200 }); }
+  if (u.includes("/api/train-details") && fast168) { const F = q.get("orderId") === "F1", b = F ? nowMin + 35 : nowMin + 20, d = F ? 0 : fast168.d;
+    return new Response(JSON.stringify({ status: "", delay: d, lastConfirmedStation: "", route: [{ stationName: "Katowice", status: "upcoming", plannedDeparture: hm(b), forecastDepartureDelay: d }, { stationName: "Chorzów Batory", status: "upcoming", plannedArrival: hm(b + 20), forecastArrivalDelay: d }] }), { status: 200 }); }
   if (u.includes("/api/planner")) {
     plannerCalls.push(q.get("from") + " " + q.get("time"));
     return new Response(JSON.stringify({ ok: true, itineraries: [
@@ -144,6 +148,22 @@ if (!works) fail++;
   for (const [late, want, label] of [[0, 0, "skład punktualny — cisza"], [40, 1, "skład +40 — powiadomienie"], [42, 0, "skład +42 — cisza"], [46, 1, "skład +46 (o 6 więcej) — powiadomienie"]]) {
     delayIn = late; const x = await tick(0), ok = x.pushes === want && !x.errors.length; if (!ok) fail++;
     console.log((ok ? "  ✔ " : "  ✘ ") + "TODO 152: " + label + "  [push: " + x.pushes + (x.errors.length ? ", błędy: " + x.errors.join("; ") : "") + "]");
+  }
+}
+// TODO 168: pociąg bez przesiadki spóźniony, inny dowiezie ≥ 10 min wcześniej — jedno powiadomienie na propozycję, tylko autor
+{
+  rot152 = false; store.delete("guardstate:" + TOKEN);
+  const h = Buffer.from(await webcrypto.subtle.digest("SHA-256", new TextEncoder().encode(TOKEN))).toString("hex");
+  const realGet = env.USER_PROFILES.get; env.USER_PROFILES.get = async k => k === "author:hashes" ? JSON.stringify([h]) : realGet(k);
+  Date.now = () => Math.max(realNow(), GATE) + 600000;   // świeża lista autorów (pamięć 5 min)
+  const c3 = { id: today + "|fast", date: today, from: "Katowice", to: "Chorzów Batory", source: "planner", legs: [{ train: { category: "Os", number: "40500" }, scheduleId: "2026", orderId: "S1", board: { stationName: "Katowice", time: hm(nowMin + 20) }, alight: { stationName: "Chorzów Batory", time: hm(nowMin + 40) } }] };
+  const set = sv => { const p3 = JSON.parse(store.get(TOKEN)); p3.showVersion = sv; p3.guardedConnections = [c3]; p3.guardSettings = { leadMin: 120, minTransfer: 3 }; store.set(TOKEN, JSON.stringify(p3)); };
+  // brief (skrót przed wyjściem) już wysłany — liczymy tylko „szybciej”
+  store.set("guardstate:" + TOKEN, JSON.stringify({ [c3.id]: { status: "ok", delayA: null, hist: [], brief: today } }));
+  for (const [sv, d, n, want, calls, label] of [[false, 40, "F", 0, 0, "zwykły profil — cisza, bez szukania"], [true, 8, "F", 0, 0, "+8 — cisza, bez szukania"], [true, 40, "F", 1, 1, "+40 — powiadomienie"], [true, 43, "F", 0, 0, "+43 — cisza, bez szukania"], [true, 52, "F", 0, 1, "+52, ta sama propozycja — cisza"], [true, 63, "G", 1, 1, "+63, inny pociąg — powiadomienie"]]) {
+    set(sv); fast168 = { d, n }; plannerCalls = [];
+    const x = await tick(0), ok = x.pushes === want && plannerCalls.length === calls && !x.errors.length; if (!ok) fail++;
+    console.log((ok ? "  ✔ " : "  ✘ ") + "TODO 168: " + label + "  [push: " + x.pushes + ", szukań: " + plannerCalls.length + (x.errors.length ? ", błędy: " + x.errors.join("; ") : "") + "]");
   }
 }
 console.log(fail ? `\n${fail} błędów` : "\nwszystko OK");

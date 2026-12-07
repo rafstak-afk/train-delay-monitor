@@ -363,7 +363,46 @@ test("27.11 „jeszcze nie odjechał”: B ostatnio przed stacją przesiadki →
   if (!/ostatnio: Gliwice 14:05/.test(G.phaseText(t, "pl"))) throw new Error(G.phaseText(t, "pl"));
 });
 
+// ===== TODO 168 (notatka 39gf62, 7.12): przesiadka OK, B +50, a 40429 dowozi 20 min wcześniej
+const leg168 = (n, a, at, b, bt) => ({ train: { category: "Os", number: n }, scheduleId: "2026", orderId: n, board: { stationName: a, time: at }, alight: { stationName: b, time: bt } });
+const run168 = (a, at, b, bt, dd, da, o) => Object.assign({ status: "", delay: dd, lastConfirmedStation: "", route: [
+  { stationName: a, status: o && o.dep ? "confirmed" : "upcoming", plannedDeparture: at, forecastDepartureDelay: dd, departureDelay: o && o.dep ? dd : undefined, delay: dd, platform: "2" },
+  { stationName: b, status: o && o.arr ? "confirmed" : "upcoming", plannedArrival: bt, forecastArrivalDelay: da, arrivalDelay: o && o.arr ? da : undefined, delay: da, platform: "2" }] }, o && o.x);
+const CB = "Chorzów Batory", TG = "Tarnowskie Góry";
+const c168 = { date: "2026-12-07", from: "Katowice", to: TG, legs: [leg168("40627", "Katowice", "17:19", CB, "17:26"), leg168("40213", CB, "17:39", TG, "18:11")] };
+const r168 = (db, a) => G.evaluate(c168, [run168("Katowice", "17:19", CB, "17:26", 23, 24, a || { dep: 1, arr: 1, x: { lastConfirmedStation: CB } }), run168(CB, "17:39", TG, "18:11", db, db > 4 ? db - 4 : db)], x2(1074));
+const it168 = (...l) => ({ departureTime: l[0].board.time, arrivalTime: l[l.length - 1].alight.time, legs: l });
+const IT = [it168(leg168("40429", CB, "18:06", TG, "18:37"))], NOW = 17 * 60 + 54;
+const pick168 = (data, now, its) => { const r = r168(50), o = G.fasterOrigin(c168, r, NOW); return G.fasterPick(its || IT, c168, o, now || NOW, () => Promise.resolve(data)); };
+test("168: B +50 przy 🟢 → szukanie od Chorzowa Batorego od teraz", () => {
+  const r = r168(50), o = G.fasterOrigin(c168, r, NOW);
+  eq(r.status, "ok"); eq(o.station, CB); eq(o.keep, 1); eq(o.time, "17:54"); eq(G.fmt(o.eta), "18:57");
+});
+test("168: B +9 → nic; już w B → nic; dalej autobus → nic", () => {
+  eq(G.fasterOrigin(c168, r168(9), 1040), null);
+  const r = r168(50); r.legs[1].boarded = true; eq(G.fasterOrigin(c168, r, NOW), null);
+  const g = { date: c168.date, legs: c168.legs.concat({ mode: "gzm", train: { number: "1" }, board: { stationName: TG, time: "18:30" }, alight: { stationName: "X", time: "18:40" } }) };
+  eq(G.fasterOrigin(g, { status: "ok", legs: r168(50).legs.concat({ noData: false, delayArr: 46 }), transfers: r168(50).transfers }, NOW), null);
+});
+test("168: 40429 punktualny → 18:06–18:37, 20 min wcześniej", async () => {
+  const l = await pick168(run168(CB, "18:06", TG, "18:37", 0, 0));
+  eq(l.length, 1); eq(l[0].dep, "18:06"); eq(l[0].arr, "18:37"); eq(l[0].gain, 20); eq(l[0].started, false);
+});
+test("168: 40429 sam +15, odwołany, bez danych, za 1 min albo ten sam 40213 → bez propozycji", async () => {
+  eq((await pick168(run168(CB, "18:06", TG, "18:37", 15, 15))).length, 0, "+15");
+  eq((await pick168(run168(CB, "18:06", TG, "18:37", 0, 0, { x: { status: "X" } }))).length, 0, "odwołany");
+  eq((await pick168(null)).length, 0, "brak danych");
+  eq((await pick168(run168(CB, "18:06", TG, "18:37", 0, 0), 18 * 60 + 5)).length, 0, "za 1 min");
+  eq((await pick168(run168(CB, "18:06", TG, "18:37", 0, 0), 0, [it168(leg168("40213", CB, "18:06", TG, "18:37"))])).length, 0, "ten sam");
+});
+test("168: ponowne szukanie tylko po zmianie stacji, opóźnienia o ≥ 10 albo po czasie", () => {
+  const p = { st: CB, d: 50, at: 100 }, o = d => ({ station: CB, delay: d });
+  eq(G.fasterAgain(p, o(55), 105, 15), false); eq(G.fasterAgain(p, o(60), 105, 15), true); eq(G.fasterAgain(p, o(50), 115, 15), true); eq(G.fasterAgain(null, o(50), 1, 15), true);
+});
+
+(async () => {
 let fail = 0;
-for (const t of T) { try { t.fn(); console.log("  ✔ " + t.name); } catch (e) { fail++; console.log("  ✘ " + t.name + "\n      " + e.message); } }
+for (const t of T) { try { await t.fn(); console.log("  ✔ " + t.name); } catch (e) { fail++; console.log("  ✘ " + t.name + "\n      " + e.message); } }
 console.log("\n" + (T.length - fail) + "/" + T.length + " testów OK");
 process.exit(fail ? 1 : 0);
+})();
