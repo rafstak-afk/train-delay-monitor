@@ -790,7 +790,7 @@
       }
       if (act === 'dismiss' && c) { b.disabled = true; S.dismissTrip(c).then(function () { delete results[id]; render(); }); return; }
       if (act === 'fastSwitch' && c && fast[id]) { b.disabled = true; switchTo(c, Number(b.dataset.k), fast[id]); return; }
-      if (act === 'planbGzm' && c) { var ao = alts[id] && alts[id].origin; if (ao) { var tm = ao.time, nw = new Date().toLocaleTimeString('sv-SE', { timeZone: 'Europe/Warsaw', hour: '2-digit', minute: '2-digit' }), td = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Warsaw' }); if (c.date === td && tm < nw) tm = nw; window.dispatchEvent(new CustomEvent('gzmplanb', { detail: { city: c.legs.some(function (l) { return /^krk/.test(l.trip || ''); }) ? 'krk' : undefined, from: ao.station, to: ao.finalTo || c.to, date: c.date, time: tm } })); } return; }
+      if (act === 'planbGzm' && c) { var ao = alts[id] && alts[id].origin; if (ao) { var tm = ao.time, nw = new Date().toLocaleTimeString('sv-SE', { timeZone: 'Europe/Warsaw', hour: '2-digit', minute: '2-digit' }), td = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Warsaw' }); if (c.date === td && tm < nw) tm = nw; window.dispatchEvent(new CustomEvent('gzmplanb', { detail: { city: c.legs.some(function (l) { return /^krk/.test(l.trip || ''); }) ? (c.legs.some(function (l) { return l.mode === 'gzm' && !/^krk/.test(l.trip || ''); }) ? 'mix' : 'krk') : undefined, from: ao.station, to: ao.finalTo || c.to, date: c.date, time: tm } })); } return; }
       if (act === 'altRetry' && c) { delete alts[id]; findAlternatives(c, results[id]); render(); }
     });
 
