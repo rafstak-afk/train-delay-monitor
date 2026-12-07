@@ -1605,7 +1605,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
     var g=e.gzm||{},q=e.query||{},past=isPastDate(q.date),k=escapeHtml(e._key);
     var tot=g.total>0?(Math.floor(g.total/60)?Math.floor(g.total/60)+' h ':'')+(g.total%60)+' min':'';
     var rows=(g.steps||[]).map(function(st){
-      if(st.k==='walk')return '<div class="gzs-r" style="color:var(--muted);padding:2px 0">🚶 '+escapeHtml(st.min+' min')+(st.to?' → '+escapeHtml(st.to):'')+'</div>';
+      if(st.k==='walk')return '<div class="gzs-r" style="color:var(--muted);padding:2px 0">'+(st.bike?'🚲':'🚶')+' '+escapeHtml(st.min+' min')+(st.to?' → '+escapeHtml(st.to):'')+'</div>';
       return '<div class="gzs-r" style="padding:3px 0"><b>'+escapeHtml(st.dep)+'</b> '+escapeHtml(st.icon||'')+' <b>'+escapeHtml(st.line||'')+'</b> '+escapeHtml(st.from||'')+' → <b>'+escapeHtml(st.arr)+'</b> '+escapeHtml(st.to||'')+'</div>';
     }).join('');
     var dateLine=q.date?'<div class="saved-date'+(past?' past':'')+'">'+escapeHtml(T(past?'planer.savedPast':'planer.savedFor',{date:shortDate(q.date)}))+'</div>':'';

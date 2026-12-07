@@ -141,7 +141,7 @@
     e.preventDefault();
     if (e.target.closest("[data-bkoff]")) setMode(false);
   }, true);
-  window.BikesNear = { on: t72On, get: get, lineHtml: lineHtml, linkOf: linkOf, chip: chip, avail: chipOn, modeOn: modeOn, setMode: setMode, route: route, offerHtml: offerHtml };
+  window.BikesNear = { on: t72On, get: get, lineHtml: lineHtml, linkOf: linkOf, chip: chip, avail: chipOn, modeOn: modeOn, setMode: setMode, route: route, offerHtml: offerHtml, partsTxt: function (r) { return T("parts", { a: r.wa, r: r.ride, b: r.wb, n: r.n }, "dojście {a} min, jazda {r} min, dojście {b} min, wypożyczenie i zwrot 3 min · rowery teraz: {n}"); }, ready: function () { load158(); return allP || Promise.resolve(); } };
   function box() {
     var b = document.getElementById("bikesNear");
     if (b) return b;

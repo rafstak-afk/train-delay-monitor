@@ -1780,7 +1780,7 @@
         setTimeout(function () { clearInterval(stopBusy); searchBusy(false); }, 20000);
       }
       var fromPlace = null, toPlace = null;
-      Promise.all([resolvePlace(fromTxt), resolvePlace(toTxt)]).then(function (pp) { fromPlace = pp[0]; toPlace = pp[1]; return Promise.all([getNet(date), getRt(), authorOn() ? getEgress().catch(function () { return null; }) : null]); }, function (e) {
+      Promise.all([resolvePlace(fromTxt), resolvePlace(toTxt)]).then(function (pp) { fromPlace = pp[0]; toPlace = pp[1]; return Promise.all([getNet(date), getRt(), authorOn() ? getEgress().catch(function () { return null; }) : null, bkModeC(date) ? BikesNear.ready() : null]); }, function (e) {
         var m = String(e && e.message || "");
         if (m.indexOf("addr:") === 0) { res.innerHTML = '<div class="gz-warn">' + esc(T("gzm.uNoAddr", { a: m.slice(5) }, "Nie znalazłem adresu „{a}” (szukam na Śląsku). Dopisz miasto, np. „Opolska 5, Tarnowskie Góry”.")) + "</div>"; throw "handled"; }
         res.innerHTML = m.indexOf("unset:") === 0 ? '<div class="gz-warn">' + esc(T("gzm.pUnset", { p: PL_TOK[m.slice(6)] }, "Najpierw ustaw miejsce {p} — poniżej, w „Moje miejsca”.")) + "</div>" : gpsErrHtml(m);
@@ -1832,6 +1832,7 @@
         // każda stacja wysiadki choć raz (z najlepszą stacją wsiadania), potem reszta — przy limicie zapytań do PLK
         if (authorOn() && egrSt.length > 2) { var first = egrSt.map(function (e) { return combos.find(function (c) { return c.e.st.id === e.id; }); }).filter(Boolean); combos = first.concat(combos.filter(function (c) { return first.indexOf(c) < 0; })); }
         combos = combos.slice(0, authorOn() && egrSt.length > 2 ? 5 : 4);
+        if (bkModeC(date)) combos = combos.concat(bkCombos(net, { fromSt: fromSt, toSt: toSt, fromPlace: fromPlace, toPlace: toPlace, fN: fN, tN: tN }, accSt, egrSt));
         if (!modes().train) combos = [];   // pociąg odznaczony — bez zapytań do PLK
         var date2 = date;
         return Promise.all(combos.map(function (cb) {
@@ -2081,7 +2082,7 @@
       var S = cState, leave = ceLeave(x);
       return { leave: C.fmt(leave), arr: C.fmt(x.final), total: Math.round(x.final - leave), why: x.why || "",
         steps: ceSteps(x, S).filter(function (q) { return q.k === "walk" || q.k === "ride"; }).map(function (q) {
-          if (q.k === "walk") return { k: "walk", min: q.min, to: String(q.to || "") };
+          if (q.k === "walk") return { k: "walk", min: q.min, to: String(q.to || ""), bike: q.bike ? true : undefined };
           return { k: "ride", train: !!q.train, icon: q.icon, line: q.train ? gTrainName(q.leg) || q.line : q.line, head: q.head || "", from: q.from, to: q.to,
             dep: C.fmt(q.depPlan), arr: C.fmt(q.arrPlan != null ? q.arrPlan : q.arr - (q.live ? (q.delay || 0) : 0)) };
         }) };
@@ -2125,7 +2126,7 @@
     }
     // ===== TODO 76: zwarta karta połączenia =====
     var detOpen = {};
-    function detKey(x) { return x.net ? jKey(x.net) : "t|" + cKey(x.p, x.it); }
+    function detKey(x) { return x.net ? jKey(x.net) : "t|" + cKey(x.p, x.it) + (x.bk ? "|b" + x.bk : ""); }
     root.addEventListener("click", function (e) {
       // notatka 20.11: rozwiniętą kartę zwija też stuknięcie w jej nagłówek (godziny, trasa) — nie tylko mały przycisk
       var tb = e.target.closest("[data-trasa]");   // „▼ Trasa” na zwiniętej karcie: rozwiń i pokaż przystanki
@@ -2263,7 +2264,7 @@
       var out = [];
       if (x.net) { ceJourney(x.net, out); return out; }
       var c = x.c || {}, L = c.latest, L0 = x.it.legs || [], e0 = c.egr && c.egr[0];
-      if (c.walkA) out.push({ k: "walk", min: c.walkA.min, from: c.walkA.name, to: x.p.cb.a.st.n, mk: "", mb: ptMapBtn(placePt(S.fromPlace), stationPt(x.p.cb.a.st)) });
+      if (c.walkA) out.push({ k: "walk", bike: c.walkA.bike, min: c.walkA.min, from: c.walkA.name, to: x.p.cb.a.st.n, mk: "", mb: ptMapBtn(placePt(S.fromPlace), stationPt(x.p.cb.a.st)) });
       if (L) {
         ceJourney(L.jn, out);
         var lastL = L.jn.legs[L.jn.legs.length - 1], poleA = lastL && lastL.to, pA = poleA != null ? (polesOf(x.p.cb.a.st).find(function (q) { return q.s === poleA; }) || {}) : {};
@@ -2277,7 +2278,7 @@
         out.push({ k: "ride", train: true, icon: "🚆", line: nm.trim(), short: t.name && /^S\d/.test(t.name) ? t.name : (t.category || "") + " " + (t.number || ""), head: "", dep: C.hm(l.board.time), depPlan: C.hm(l.board.time),
           arr: last && x.tDelay ? x.arr : ap, arrPlan: ap, delay: 0, arrDelay: last ? (x.tDelay || 0) : 0, from: l.board.stationName, to: l.alight.stationName, leg: l });
       });
-      if (c.walkE) out.push({ k: "walk", min: c.walkE.min, from: L0.length ? L0[L0.length - 1].alight.stationName : "", to: c.walkE.name, mk: "", mb: ptMapBtn(stationPt(x.p.cb.e.st), placePt(S.toPlace)) });
+      if (c.walkE) out.push({ k: "walk", bike: c.walkE.bike, min: c.walkE.min, from: L0.length ? L0[L0.length - 1].alight.stationName : "", to: c.walkE.name, mk: "", mb: ptMapBtn(stationPt(x.p.cb.e.st), placePt(S.toPlace)) });
       else if (e0) {
         var r0 = e0.legs.find(function (l) { return l.type === "ride"; }), wk = 0;
         e0.legs.some(function (l) { if (l.type === "walk") { wk += l.min; return false; } return true; });
@@ -2434,6 +2435,7 @@
       var segs = [], wk = 0;
       var flushW = function () { if (wk) segs.push('<span class="v3-s v3-walk"><span class="v3-n">🚶 ' + wk + " min</span></span>"); wk = 0; };
       info.steps.forEach(function (q, i) {
+        if (q.k === "walk" && q.bike) { flushW(); segs.push('<span class="v3-s v3-walk" style="border-color:#2b6a45;color:#86efac"><span class="v3-n">🚲 ' + q.min + " min</span></span>"); return; }
         if (q.k === "walk") { wk += q.min || 0; return; }
         if (q.k === "xfer") { if (bad.indexOf(i) >= 0) { flushW(); segs.push('<span class="v3-x v3-bad" title="' + esc(T("gzm.v3XferBad", { s: q.at }, "przesiadka zagrożona: {s}").replace("{s}", q.at || "")) + '">(!)</span>'); } return; }
         flushW();
@@ -2478,7 +2480,7 @@
         var lm = Math.ceil(info.leave - now - 1e-9);
         leaveL = '<div class="v3-leave">🚶 ' + esc(lm <= 0 ? T("gzm.v3LeaveNow", { t: C.fmt(info.leave) }, "wyjdź teraz (plan {t})").replace("{t}", C.fmt(info.leave)) : T("gzm.v3LeaveIn", { t: C.fmt(info.leave), n: lm }, "wyjdź o {t} — za {n} min").replace("{t}", C.fmt(info.leave)).replace("{n}", lm)) + "</div>";
       }
-      var xs = info.steps.filter(function (q) { return q.k === "xfer"; }).length, walk = info.steps.reduce(function (a, q) { return a + (q.k === "walk" ? q.min : 0); }, 0), meta = [];
+      var xs = info.steps.filter(function (q) { return q.k === "xfer"; }).length, walk = info.steps.reduce(function (a, q) { return a + (q.k === "walk" && !q.bike ? q.min : 0); }, 0), meta = [];
       if (st !== "ok" && !isBad) meta.push('<span class="' + F_CLS[st] + '">' + esc(fStTxt(st)) + "</span>");
       if (isBad) meta.push('<span class="ce-missed" style="font-weight:800">(!) ' + esc(T("gzm.v3BadHint", null, "przesiadka zagrożona — czas podróży niepewny")) + "</span>");
       meta.push(esc(xs ? T(xs === 1 ? "gzm.v2cX1" : "gzm.v2cXn", { n: xs }, xs === 1 ? "1 przesiadka" : "{n} przesiadki").replace("{n}", xs) : T("gzm.v2Direct", null, "bez przesiadek")));
@@ -2666,6 +2668,43 @@
       }
       return out;
     }
+    // ===== TODO 158 etap C (7.12, profil autora): trasy z rowerem na stację i ze stacji =====
+    function bkModeC(date) { return !!(window.BikesNear && BikesNear.modeOn && BikesNear.ready && BikesNear.modeOn() && date === warsawNow().date); }
+    function bkEnd(net, pl, st2, names) { if (pl) return { lat: pl.lat, lon: pl.lon }; if (st2) return { lat: st2.lat, lon: st2.lon }; var p = names && names.length ? bkPt(names[0], net) : null; return p ? { lat: p[0], lon: p[1] } : null; }
+    // najwyżej jedna dodatkowa stacja startu i jedna końca (= najwyżej 2 zapytania do PLK więcej), i tylko gdy rower wyraźnie (≥ 3 min)
+    // bije stacje już wybrane; miara: czas rowerem + reszta drogi w linii prostej po 1 km/min
+    function bkCombos(net, E, accSt, egrSt) {
+      var A = bkEnd(net, E.fromPlace, E.fromSt, E.fN), B = bkEnd(net, E.toPlace, E.toSt, E.tN), out = [];
+      if (!A || !B || !accSt.length || !egrSt.length || havM(A.lat, A.lon, B.lat, B.lon) < 5000) return out;
+      var best = function (P, Q, used, rev) {
+        var sc = function (x) { var r = rev ? BikesNear.route(x, P) : BikesNear.route(P, x); return r && (!rev || r.n >= 2) ? r.min + havM(x.lat, x.lon, Q.lat, Q.lon) / 1000 : 1e9; };
+        var have = Math.min.apply(null, used.map(function (x) { return Math.min(sc(x), havM(x.lat, x.lon, P.lat, P.lon) * 1.15 / 72 + havM(x.lat, x.lon, Q.lat, Q.lon) / 1000); })), top = null, ts = have - 3;
+        (index.stations || []).forEach(function (x) { if (havM(x.lat, x.lon, P.lat, P.lon) > 6000 || used.some(function (y) { return y.id === x.id; })) return; var s = sc(x); if (s < ts) { ts = s; top = x; } });
+        return top;
+      };
+      var a = E.fromSt ? null : best(A, B, accSt, false), e = E.toSt ? null : best(B, A, egrSt, true);
+      if (a && a.id !== egrSt[0].id) out.push({ a: { st: a }, e: { st: egrSt[0] }, bk: 1 });
+      if (e && e.id !== accSt[0].id) out.push({ a: { st: accSt[0] }, e: { st: e }, bk: 1 });
+      return out;
+    }
+    // rower dla pary stacji p: a = start → stacja, e = stacja → cel (+ 2 min peron ↔ ulica); na drugim końcu co najmniej 2 rowery
+    function bkEnds(S, p) {
+      if (!bkModeC(S.date)) return {};
+      var A = S.fromSt ? null : bkEnd(S.net, S.fromPlace, null, S.fN), B = S.toSt ? null : bkEnd(S.net, S.toPlace, null, S.tN), g = function (x) { return { lat: x.lat, lon: x.lon }; };
+      var a = A && BikesNear.route(A, g(p.cb.a.st)), e = B && BikesNear.route(g(p.cb.e.st), B);
+      return { a: a || null, e: e && e.n >= 2 ? e : null };
+    }
+    // najwyżej 2 warianty z rowerem, tylko gdy żadne zwykłe połączenie nie jest podobnie dobre (wyjście i przyjazd w granicach 5 min)
+    function bkPick(bk, out, now, bad) {
+      var seen = {}, res = [];
+      bk.filter(function (b) { return b.start >= now - 1 && b.start - now <= 90 && !bad(b) && !out.some(function (y) { return y.start >= b.start - 5 && y.final <= b.final + 5; }); })
+        .sort(function (x, y) { return x.final - y.final || y.start - x.start || x.bk - y.bk; })
+        .forEach(function (b) {
+          if (res.length >= 2 || seen[b.it.arrivalTime + b.it.departureTime] || res.some(function (y) { return y.start >= b.start && y.final <= b.final; })) return;
+          seen[b.it.arrivalTime + b.it.departureTime] = 1; res.push(b);
+        });
+      return res;
+    }
     function bkPt(name, net) { bk158(name, false, net); var p = net._bkPt && net._bkPt[name]; return p ? [p[0] / p[2], p[1] / p[2]] : null; }
     // cała trasa rowerem — jedna propozycja nad wynikami, gdy rower dojeżdża najpóźniej 5 min po najszybszym połączeniu
     function bkWhole(S, geo, base, out) {
@@ -2703,6 +2742,10 @@
       var out = [], st = info.steps, prevRide = null, pendW = null, bk158B = bkOffers(info, S, bad);
       var walkTxt = function (w) { return esc(T("gzm.fWalkTo", { n: w.min, s: w.to }, "{n} min do: {s}").replace("{n}", w.min).replace("{s}", w.to || "")) + fMk(w) + (w.mb || "") + (w.pw ? myWalkHtml(w.pw) : ""); };
       st.forEach(function (q, i) {
+        if (q.k === "walk" && q.bike) {
+          out.push('<div class="v3t-b v3t-walk">' + v3tRow(prevRide ? prevRide.arrReal : info.leave, "", "🚲 <b>" + esc(prevRide ? T("bikes.toDest", null, "Rowerem do celu") : T("bikes.toSt", null, "Rowerem na stację")) + "</b> · " + walkTxt(q), esc(BikesNear.partsTxt(q.bike)) + "<br>" + esc(T("bikes.plat", null, "+ 2 min na przejście na peron lub z peronu")), "", "first last") + "</div>");
+          return;
+        }
         if (q.k === "walk") {
           var nx = st[i + 1];
           if (prevRide && nx && nx.k === "xfer") { pendW = pendW ? { min: pendW.min + q.min, from: pendW.from, to: q.to, mk: q.mk, mb: q.mb, pw: q.pw || pendW.pw } : q; return; }
@@ -3019,7 +3062,7 @@
       return '<div class="gz-warn" style="margin:4px 2px">⚠️ ' + esc(T("gzm.pGpsBad", { n: w.acc }, "Telefon podał położenie z dokładnością tylko ±{n} m — czasy dojścia pieszo mogą być błędne. Wpisz przystanek albo wybierz 🏠 Dom / 🏢 Pracę.")) + "</div>";
     }
     function renderMM() {
-      var res = root.querySelector("#gzCRes"), S = cState, now = nowOn(S.date), base = S.live ? Math.max(S.tmin, now) : S.tmin, out = [];
+      var res = root.querySelector("#gzCRes"), S = cState, now = nowOn(S.date), base = S.live ? Math.max(S.tmin, now) : S.tmin, out = [], bkOut = [];
       if ((S.fromPlace || S.toPlace) && !S.fromSt && !S.toSt && !S.netFrom) { S.netFrom = S.fN || []; S.netTo = S.tN || []; }
       // jeden formularz: stacja jako punkt z przystankami pod nią (dojście z peronu) — sama komunikacja też od/do stacji
       if (S.uni && !S.netFrom) {
@@ -3042,18 +3085,25 @@
       S.parts.forEach(function (p) {
         var aP = polesOf(p.cb.a.st), eP = polesOf(p.cb.e.st), walkA = {};
         aP.forEach(function (x) { walkA[x.s] = x.walk; });
-        p.its.slice(0, 5).forEach(function (it) {
+        var bE = bkEnds(S, p);
+        // bm: 0 = jak dotąd, 1 = rower na stację, 2 = rower ze stacji, 3 = oba (TODO 158 C)
+        var mk1 = function (it, bm) {
           var dep = C.hm(it.departureTime), arr = C.hm(it.arrivalTime);
           if (dep < S.tmin - 60) dep += 1440;
           if (arr < dep % 1440 || it.arrivalNextDay) arr += 1440;
           var key = cKey(p, it), tl = delayOf(S, p, it), tD = tl ? tl.d : 0; arr += tD;
           var ck = key + "|" + rtAt + "|" + base + "|" + tD + "|" + ((S.more && S.more[key]) || 0) + "|" + ((S.more && S.more["a|" + key]) || 0);
+          var c0 = S.cache[ck]; if (bm) ck += "|b" + bm;
           var c = S.cache[ck];
           if (!c) {
             c = {};
             var walkFromA = !S.fromSt && !S.fromPlace ? aP.filter(function (x) { return S.fN.indexOf(S.net.name[x.s]) >= 0; }) : [];
             var plWalkA = S.fromPlace && S.fromPlace.walkSt[p.cb.a.st.id];
-            if (plWalkA != null && plWalkA <= 20) {
+            if (bm & 1) {
+              var bA = bE.a.min + 2; if (base + bA > dep) { S.cache[ck] = { skip: true }; return; }
+              c.walkA = { min: bA, bike: bE.a, name: S.fromPlace ? S.fromPlace.label : S.fN[0], leave: dep - bA - C.OK_SLACK };
+            } else if (bm && c0 && !c0.skip) { c.walkA = c0.walkA; c.acc = c0.acc; c.latest = c0.latest; if (S.fromSt && dep < base) return; }
+            else if (plWalkA != null && plWalkA <= 20) {
               if (base + plWalkA > dep) { S.cache[ck] = { skip: true }; return; }
               c.walkA = { min: plWalkA, name: S.fromPlace.label, leave: dep - plWalkA - C.OK_SLACK };
             } else if (walkFromA.length) {
@@ -3074,7 +3124,9 @@
             } else if (dep < base) return;
             var walkToE = !S.toSt && !S.toPlace ? eP.filter(function (x) { return S.tN.indexOf(S.net.name[x.s]) >= 0; }) : [];
             var plWalkE = S.toPlace && S.toPlace.walkSt[p.cb.e.st.id];
-            if (plWalkE != null && plWalkE <= 20) c.walkE = { min: plWalkE, name: S.toPlace.label };
+            if (bm & 2) c.walkE = { min: bE.e.min + 2, bike: bE.e, name: S.toPlace ? S.toPlace.label : S.tN[0] };
+            else if (bm && c0 && !c0.skip) { c.walkE = c0.walkE; c.egr = c0.egr; }
+            else if (plWalkE != null && plWalkE <= 20) c.walkE = { min: plWalkE, name: S.toPlace.label };
             else if (walkToE.length) c.walkE = { min: Math.min.apply(null, walkToE.map(function (x) { return x.walk; })), name: S.net.name[walkToE[0].s] };
             else if (!S.toSt) {
               var eo = { fromStops: eP.map(function (x) { return { s: x.s, t: arr + x.walk }; }), rt: rt, maxTransfers: 1, count: 5 + 5 * ((S.more && S.more[key]) || 0) };
@@ -3086,8 +3138,9 @@
           }
           if (c.skip) return;
           var final = c.walkE ? arr + c.walkE.min : c.egr ? Math.min.apply(null, c.egr.map(function (x) { return x.arr; })) : arr;
-          out.push({ mm: true, p: p, it: it, dep: dep, arr: arr, tDelay: tD, c: c, final: final, start: c.walkA ? c.walkA.leave : c.latest ? (c.latest.jn.leave != null ? c.latest.jn.leave : c.latest.jn.dep) : dep });
-        });
+          (bm ? bkOut : out).push({ mm: true, bk: bm, p: p, it: it, dep: dep, arr: arr, tDelay: tD, c: c, final: final, start: c.walkA ? c.walkA.leave : c.latest ? (c.latest.jn.leave != null ? c.latest.jn.leave : c.latest.jn.dep) : dep });
+        };
+        p.its.slice(0, 5).forEach(function (it) { mk1(it, 0); if (bE.a) mk1(it, 1); if (bE.e) mk1(it, 2); if (bE.a && bE.e) mk1(it, 3); });
       });
       out.sort(function (a, b) { return a.final - b.final || b.start - a.start; });
       var seen = new Set();
@@ -3197,6 +3250,7 @@
         }
         if (geo.dist <= NODE_M && !S.forceTransit) out = [];
       } else out = out.filter(function (x) { return !out.some(function (y) { return y !== x && y.start >= x.start && y.final < x.final; }); }).slice(0, 6);
+      if (bkOut.length && !(geo && geo.dist <= NODE_M)) out = out.concat(bkPick(bkOut, out, now, function (b) { return !!(geo && absurd(b, geo)); }));
       if (!out.length && walkTop) {
         res.innerHTML = walkTop + (geo && geo.dist > NODE_M ? '<div class="gz-sub" style="margin:6px 2px">' + esc(T("gzm.v3NoTransit", null, "Komunikacją nie będzie szybciej albo brak połączeń w najbliższych godzinach — zmień godzinę, żeby zobaczyć późniejsze kursy.")) + "</div>" : "");
         cState.shown = []; return;
