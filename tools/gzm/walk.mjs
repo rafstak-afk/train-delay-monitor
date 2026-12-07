@@ -8,7 +8,7 @@
 // jako daleki albo nieosiągalny — dokładnie o to chodzi.
 
 export const OVERPASS = "https://overpass-api.de/api/interpreter";
-export const UA = (typeof process !== "undefined" && process.env.GZM_UA) || "czy-zdaze-gzm-build/1.0 (rafstak@gmail.com)";
+export const UA = (typeof process !== "undefined" && process.env.GZM_UA) || "czy-zdaze-gzm-build/1.0";
 export const WALK_SPEED = 1.2;          // m/s
 export const STEP_PENALTY_S = 60;       // +1 min za każde schody / przejście podziemne / kładkę
 export const SIGNAL_PENALTY_S = 30;     // średnie czekanie na zielone światło dla pieszych
