@@ -175,9 +175,13 @@
       if (file && file.id === +id) return Promise.resolve(file);
       return fetch(dataUrl("stations/" + id + ".json")).then(function (r) { if (!r.ok) throw new Error("brak danych stacji"); return r.json(); }).then(function (j) { file = j; return j; });
     }
+    var krkLast = {};
     function getRt() {
-      if (krk) return Promise.all(["A", "M", "T"].map(function (f) { return fetch("/api/krk-rt?f=" + f).then(function (r) { return r.json(); }).catch(function () { return null; }); })).then(function (l) {
-        l = l.filter(function (j) { return j && j.ok && j.age != null && j.age < 180; });
+      if (krk) return Promise.all(["A", "M", "T"].map(function (f) { return fetch("/api/krk-rt?f=" + f).then(function (r) { return r.json(); }).catch(function () { return null; }).then(function (j) {
+        if (j && j.ok && j.age != null && j.age < 180) { krkLast[f] = { at: Date.now(), j: j }; return j; }
+        return krkLast[f] && Date.now() - krkLast[f].at < 120000 ? krkLast[f].j : null;   // chwilowa przerwa — ostatnie dane, do 2 min
+      }); })).then(function (l) {
+        l = l.filter(Boolean);
         rtOk = l.length > 0; rt = rtOk ? { ok: true, trips: Object.assign.apply(null, [{}].concat(l.map(function (j) { return j.trips; }))) } : null; rtAt = Date.now();
       });
       return fetch("/api/gzm-rt" + (fc161On() ? "?fc=1" : ""), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
