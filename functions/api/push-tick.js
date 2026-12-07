@@ -950,13 +950,13 @@ async function runGuard(env, origin, token, profile, subs, conns, fetchTrain, su
     // samego miejsca i godziny startu bierzemy z pamięci (stan w KV).
     let altText = null;
     if ((res.status === "broken" || res.status === "cancelled" || res.status === "risk") && kind !== "better") {   // notatka 25.11: plan B już przy 🟡 — dla wszystkich
-      if (startAlt === undefined) startAlt = profile.showVersion === true && await isAuthor(env, token);   // TODO 153: tylko autor
+      if (startAlt === undefined) startAlt = Date.now() >= Date.parse('2026-12-07T17:00:00+01:00') || (profile.showVersion === true && await isAuthor(env, token));   // TODO 153: dla wszystkich od 7.12 17:00
       const o = GuardCore.altOrigin(conn, res, { startAlt });
       if (o && !(o.mixed && !o.plkTo)) {
         const key = o.station + "|" + o.time;
         if (prev && prev.alt && prev.alt.key === key) altText = prev.alt.text || null;
         else {
-          const d = await fetchJson(origin, "/api/planner?" + new URLSearchParams(GuardCore.altQuery(conn, o)).toString());
+          const d = await fetchJson(origin, "/api/planner?" + new URLSearchParams(GuardCore.altQuery(conn, o)).toString() + (Date.now() >= Date.parse('2026-12-07T17:00:00+01:00') ? "&live=0" : ""));
           // TODO 135: bez odwołanych pociągów
           const raw = d && Array.isArray(d.itineraries) ? GuardCore.pickAlternatives(d.itineraries, 5, conn, o) : [];
           const flt = raw.length && GuardCore.filterCancelledAlts ? await GuardCore.filterCancelledAlts(raw, conn.date, fetchTrain, 5) : { ok: raw };
@@ -1129,10 +1129,11 @@ export async function onRequestPost(context) {
       const useStations = watchedStations.length > 0;
       const guardConns = subs.length ? activeGuardConnections(profile, now, nowMinutes) : [];
       if (guardConns.some(c => guardHot(c, now, nowMinutes))) hotTokens.push(token);
-      // TODO 152 (4.12): okno obiegu przed zwykłym pilnowaniem — na razie tylko profil autora
-      if (subs.length && profile.showVersion === true) {
+      // TODO 152 (4.12): okno obiegu przed zwykłym pilnowaniem — dla wszystkich od 7.12 17:00
+      const rel152 = Date.now() >= Date.parse('2026-12-07T17:00:00+01:00');
+      if (subs.length && (rel152 || profile.showVersion === true)) {
         const pre = preRotationConnections(profile, now, nowMinutes, new Set(guardConns.map(c => c.id)));
-        if (pre.length && await isAuthor(env, token)) {
+        if (pre.length && (rel152 || await isAuthor(env, token))) {
           try { await runRotationPre(env, origin, token, profile, subs, pre, fetchGuardTrain, summary, typeof profile.language === "string" ? profile.language : "pl"); }
           catch (e) { summary.errors.push(token + " rot pre: " + e.message); }
         }

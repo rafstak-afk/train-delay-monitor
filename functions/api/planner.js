@@ -108,6 +108,13 @@ export async function onRequestGet(context) {
     return json({ ok: false, code: "too_many_via", params: { max: MAX_VIA_STATIONS }, error: `Maksymalnie ${MAX_VIA_STATIONS} stacje „przez”` }, 400);
   }
 
+  // TODO 155 (7.12): mniej zapytań do PLK. Ruch na żywo służy tylko do zapasu przesiadek w zakładce „Pociąg”, więc:
+  // live=0 (Pociąg + GZM, Pilnowane, asystent, powiadomienia) — bez niego; eco — tylko połączenia z przesiadką, po odmowie 429
+  // krótka przerwa przed ponowieniem, a wynik niepełny przez błąd PLK nie zostaje w pamięci na 30 min.
+  // Dla wszystkich od 7.12 17:00, wcześniej z eco=1.
+  const eco = Date.now() >= Date.parse("2026-12-07T17:00:00+01:00") || url.searchParams.get("eco") === "1";
+  const wantLive = url.searchParams.get("live") !== "0";
+
   const apiKey = env.PLK_API_KEY || env.PDP_API_KEY || "";
   if (!apiKey) {
     return json({ ok: false, code: "no_key", error: "Brak klucza PLK_API_KEY/PDP_API_KEY" }, 500);
@@ -124,6 +131,7 @@ export async function onRequestGet(context) {
     viaIds: viaIds.join(","),
     date,
     time,
+    ...(wantLive ? {} : { live: 0 }),
     transferMinutes,
     maxTransfers: hasVia ? 1 : maxTransfers,
     excludeCarriers: [...excludeCarrierSet].sort().join(","),
@@ -235,6 +243,7 @@ export async function onRequestGet(context) {
         scheduleTtl,
         stationNames,
         maxResults,
+        eco,
         budgetUsedSoFar: requestBudgetUsed
       });
       apiLimitsList.push(...csa.apiLimitsList);
@@ -283,7 +292,7 @@ export async function onRequestGet(context) {
     });
 
     const liveBudget = Math.max(5, 45 - requestBudgetUsed);
-    const liveDelay = await enrichWithLiveDelay(itineraries, date, headers, isToday, liveBudget, transferMinutes);
+    const liveDelay = await enrichWithLiveDelay(eco ? itineraries.filter((it) => (it.transfers || []).length) : itineraries, date, headers, isToday && wantLive, liveBudget, transferMinutes);
 
     const apiLimits = mergeApiLimits(apiLimitsList);
 
@@ -327,7 +336,7 @@ export async function onRequestGet(context) {
     // Niepełny wynik nie może na 30 min zostać "tym" wynikiem dla tych
     // parametrów — krótki cache, kolejne zapytanie policzy go od nowa już na
     // rozgrzanym cache rozkładów.
-    const composedTtl = (noConnectionFound || partial) ? COMPOSED_CACHE_TTL_EMPTY : COMPOSED_CACHE_TTL;
+    const composedTtl = (noConnectionFound || partial || (eco && plkError)) ? COMPOSED_CACHE_TTL_EMPTY : COMPOSED_CACHE_TTL;
     if (!(plkError && noConnectionFound)) context.waitUntil(
       caches.default.put(
         composedKey,
@@ -1049,6 +1058,7 @@ async function searchWithCSA({
   scheduleTtl,
   stationNames,
   maxResults,
+  eco = false,
   budgetUsedSoFar = 9
 }) {
   const apiLimitsList = [];
@@ -1071,15 +1081,17 @@ async function searchWithCSA({
     toFetch.forEach((id) => fetchedIds.add(id));
     fetchedCount += toFetch.length;
     const url = `${PLK_BASE}/schedules/shortened?stations=${toFetch.join(",")}&fullRoute=true&dateFrom=${date}&dateTo=${date}`;
-    let result = null;
+    let result = null, busy = false;
     try {
       result = await getJsonCached(url, headers, scheduleTtl);
     } catch (e) {
       result = null;
+      busy = /HTTP 429/.test(String(e && e.message));
     }
     subrequestsUsed += result ? (result.cache === "HIT" ? 1 : 3) : 3;
     // notatka 25.11: chwilowy błąd PLK dawał po cichu „Nie znaleziono połączenia” — jedna ponowna próba, potem flaga dla użytkownika
     if (!result && CSA_SUBREQUEST_CEILING - subrequestsUsed >= 3) {
+      if (eco && busy) await new Promise((r) => setTimeout(r, 2000));
       try { result = await getJsonCached(url, headers, scheduleTtl); } catch (e) { result = null; }
       subrequestsUsed += 3;
     }

@@ -120,7 +120,7 @@ async function station(request, name) {
   }
   return null;
 }
-const planner = (request, q) => api(request, "/api/planner?" + new URLSearchParams(Object.assign({ transferMinutes: "3", maxResults: "6" }, q)).toString());
+const planner = (request, q) => api(request, "/api/planner?" + new URLSearchParams(Object.assign({ transferMinutes: "3", maxResults: "6" }, q)).toString() + (Date.now() >= Date.parse('2026-12-07T17:00:00+01:00') ? "&live=0" : ""));
 const itsOf = j => (j && Array.isArray(j.itineraries) ? j.itineraries : []);
 const legTxt = l => { const t = l.train || {}; return ((t.category || "") + " " + (t.number || "") + (t.name ? " " + t.name : "")).trim(); };
 const itTxt = it => (it.legs || []).map(l => legTxt(l) + " " + l.board.stationName + " " + l.board.time + " → " + l.alight.stationName + " " + l.alight.time).join("  ›  ");

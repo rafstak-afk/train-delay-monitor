@@ -111,7 +111,8 @@
   // (błąd 1102 → HTTP 503, odpowiedź nie-JSON). Bez ponowienia trasa przepadała po cichu (TODO 64: „cofanie się”).
   function plannerFetch(q, n) {
     n = n || 0;
-    return fetch("/api/planner?" + q, { headers: { Accept: "application/json" } }).then(function (r) {
+    var lite = Date.now() >= Date.parse("2026-12-07T17:00:00+01:00"); try { lite = lite || localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
+    return fetch("/api/planner?" + q + (lite ? "&live=0" : ""), { headers: { Accept: "application/json" } }).then(function (r) {
       return r.json().catch(function () { return null; }).then(function (j) {
         if ((!r.ok || !j) && !(j && j.error) && n < 2) return new Promise(function (ok) { setTimeout(ok, n ? 3000 : 1200); }).then(function () { return plannerFetch(q, n + 1); });
         if (!j) throw new Error("planner " + r.status);

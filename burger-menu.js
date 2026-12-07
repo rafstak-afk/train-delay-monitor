@@ -36,8 +36,8 @@
     { href: "/planer/", ic: "🧭", key: "common.bottomNav.planner", fallback: "Planer", m: function (p) { return p.indexOf("/planer") === 0; } },
     { href: "/dziennik/", ic: "📓", key: "common.bottomNav.journalShort", fallback: "Dziennik", m: function (p) { return p.indexOf("/dziennik") === 0; } }
   ];
-  // TODO 149 (decyzja autora 3.12): w pasku „Pilnowane” zamiast „Dziennik”, Dziennik przechodzi do menu ☰. Tylko profil autora do czasu wydania.
-  function t149On() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  // TODO 149 (decyzja autora 3.12): w pasku „Pilnowane” zamiast „Dziennik”, Dziennik przechodzi do menu ☰. Dla wszystkich od 7.12 17:00.
+  function t149On() { if (Date.now() >= Date.parse('2026-12-07T17:00:00+01:00')) return true; try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
   function navItems() {
     if (!t149On()) return NAV;
     var guardHash = function () { return (location.hash || "") === "#pilnowane"; };
