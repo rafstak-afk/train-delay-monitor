@@ -1,7 +1,8 @@
 // TODO 107 (3.12, decyzja autora: dla wszystkich + dopisek RODO + wyłącznik w Menu): anonimowe, zbiorcze liczniki użycia.
-// Telefon sumuje w localStorage, ile razy dziś otwarto widoki i użyto kluczowych akcji. Raz na dobę (przy pierwszym
-// otwarciu strony następnego dnia) wysyła paczkę samych liczb za poprzedni dzień do /api/usage → Analytics Engine.
-// Bez profilu/tokenu, bez godzin, bez stacji i tras; tylko: dzień, nazwy liczników, język, PWA tak/nie, profil tak/nie,
+// Telefon sumuje w localStorage, ile razy dziś otwarto widoki i użyto kluczowych akcji, i wysyła same liczby do /api/usage
+// → Analytics Engine. Od 7.12 (decyzja autora): tego samego dnia, przy wyjściu ze strony, najwyżej co 10 min — tylko to, czego
+// jeszcze nie wysłał (s = wysłane, dev = telefon policzony tego dnia); reszta przy następnym wejściu. Wcześniej: dopiero następnego
+// dnia, więc jednorazowi goście nie byli liczeni. Godziny nie wysyłamy (serwer zna tylko chwilę odebrania). Bez profilu/tokenu, bez stacji i tras; tylko: dzień, nazwy liczników, język, PWA tak/nie, profil tak/nie,
 // powiadomienia (zgoda tak/nie). Wyłącznik: localStorage usageOff = "1" (Menu ☰ → 📊 Anonimowe statystyki).
 (function () {
   "use strict";
@@ -19,15 +20,27 @@
     return { lang: String(ls("lang") || (document.documentElement.lang || "pl")).slice(0, 5), pwa: pwa ? "tak" : "nie", prof: ls("profileToken") ? "tak" : "nie", notif: n, a: ls("showVersionBadge") === "1" ? "1" : "" };
   }
   function send(o) {
-    var keys = Object.keys(o.c), m = meta();
+    var s = o.s || {}, left = {};
+    Object.keys(o.c).forEach(function (k) { var n = o.c[k] - (s[k] || 0); if (n > 0) left[k] = n; });
+    var keys = Object.keys(left), m = meta();
+    if (!keys.length) return;
     for (var i = 0; i < keys.length; i += 20) {
-      var c = {}; keys.slice(i, i + 20).forEach(function (k) { c[k] = o.c[k]; });
-      var body = JSON.stringify({ d: o.d, m: m, c: c, dev: i === 0 });
+      var c = {}; keys.slice(i, i + 20).forEach(function (k) { c[k] = left[k]; });
+      var body = JSON.stringify({ d: o.d, m: m, c: c, dev: i === 0 && !o.dev });
       try {
         if (navigator.sendBeacon && navigator.sendBeacon("/api/usage", new Blob([body], { type: "application/json" }))) continue;
         fetch("/api/usage", { method: "POST", headers: { "Content-Type": "application/json" }, body: body, keepalive: true }).catch(function () {});
       } catch (e) {}
     }
+  }
+  // wyjście ze strony: wyślij dzisiejsze, najwyżej co 10 min; zapis „wysłane” przed wysyłką — nic nie policzy się dwa razy
+  function leave() {
+    try {
+      var o = load(); if (!o || off() || o.d !== day() || (o.at && Date.now() - o.at < 600000 && Date.now() >= o.at)) return;
+      var n = { d: o.d, c: o.c, s: Object.assign({}, o.c), dev: 1, at: Date.now() };
+      if (!Object.keys(o.c).some(function (k) { return o.c[k] > ((o.s || {})[k] || 0); })) return;
+      store(n); send(o);
+    } catch (e) {}
   }
   function flush() {
     var o = load(), d = day();
@@ -57,4 +70,6 @@
   }
   window.Usage = { hit: hit, isOff: off, setOff: setOff };
   pageView();
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") leave(); });
+  window.addEventListener("pagehide", leave);
 })();

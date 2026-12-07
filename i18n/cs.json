@@ -1014,7 +1014,7 @@
     "kindPlace": "📍 Znám to místo (cesta z nástupiště)",
     "placeTpl": "Stanice: {station}\nZastávka: {stop}\nKolik minut z nástupiště na zastávku (z kterého nástupiště?): \nSchody / výtah / rampa: \nPřechody (se semaforem?): \nDalší poznámky: ",
     "placePublic": "Měření pěších cest jsou veřejně dostupná: odeslaný čas, stanice a popis cesty mohou být zveřejněny v datech aplikace (bez tvých osobních údajů).",
-    "rodo3": "📊 Anonymní statistiky používání: telefon počítá, kolikrát za den byla otevřena jednotlivá zobrazení (např. tabule, plánovač, Hlídané) a použity některé funkce (např. hledání, 📌 Uložit, 🛡️ Hlídat), a jednou denně odešle jen součty za ten den — spolu s jazykem stránky a ano/ne, zda je aplikace nainstalovaná, zda máte profil a zda jste povolili oznámení. Bez tokenu profilu, bez IP adresy, bez časů, stanic a tras — nelze z nich zjistit, kdo jste ani kam jezdíte. Slouží jen k tomu, abychom věděli, které funkce jsou potřeba. Vypnete je v Menu ☰ → „📊 Anonymní statistiky“."
+    "rodo3": "📊 Anonymní statistiky používání: telefon počítá, kolikrát za den byla otevřena jednotlivá zobrazení (např. tabule, plánovač, Hlídané) a použity některé funkce (např. hledání, 📌 Uložit, 🛡️ Hlídat), a po opuštění aplikace (nejvýše jednou za 10 minut) odešle jen součty — spolu s jazykem stránky a ano/ne, zda je aplikace nainstalovaná, zda máte profil a zda jste povolili oznámení. Bez tokenu profilu, bez IP adresy, stanic a tras; server zaznamená jen to, kdy data dorazila — nelze z nich zjistit, kdo jste ani kam jezdíte. Slouží jen k tomu, abychom věděli, které funkce jsou potřeba. Vypnete je v Menu ☰ → „📊 Anonymní statistiky“."
   },
   "profilePrompt": {
     "title": "Mít to na každém zařízení?",

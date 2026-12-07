@@ -1,4 +1,4 @@
-// /api/usage — TODO 107 (3.12): anonimowe, zbiorcze liczniki użycia (paczka raz na dobę z telefonu, usage.js).
+// /api/usage — TODO 107 (3.12): anonimowe, zbiorcze liczniki użycia (paczki z telefonu przy wyjściu ze strony, najwyżej co 10 min, usage.js).
 //   POST {d:"RRRR-MM-DD", m:{lang,pwa,prof,notif,a}, c:{"view.board":3,…}, dev:true} → Analytics Engine (zbiór plk_calls,
 //        blob1 = "use", blob2 = licznik, blob3 = dzień, blob4 = "" — żeby zestawienia zapytań PLK ich nie liczyły)
 //   GET  ?days=7[&autor=1] → zestawienie: telefony na dzień, liczniki razem, język/PWA/profil/powiadomienia (z wierszy "_dev")
@@ -52,5 +52,5 @@ export async function onRequestGet(context) {
     q(`SELECT blob7 AS profil, ${S} FROM plk_calls ${W} AND blob2 = '_dev' GROUP BY profil ORDER BY n DESC`),
     q(`SELECT blob8 AS powiadomienia, ${S} FROM plk_calls ${W} AND blob2 = '_dev' GROUP BY powiadomienia ORDER BY n DESC`)
   ]);
-  return json({ ok: true, dni: days, bezAutora: !!who, uwaga: "telefony = paczki dzienne (1 telefon = 1 na dzień); liczniki = suma z tych dni; dzień = dzień użycia (paczka przychodzi następnego dnia)", telefonyNaDzien: perDay, liczniki: keys, jezyk: lang, pwa, profil: prof, powiadomienia: notif }, 200, 600);
+  return json({ ok: true, dni: days, bezAutora: !!who, uwaga: "telefony = paczki dzienne (1 telefon = 1 na dzień); liczniki = suma z tych dni; dzień = dzień użycia; od 7.12 paczki przychodzą tego samego dnia (telefon liczony raz dziennie)", telefonyNaDzien: perDay, liczniki: keys, jezyk: lang, pwa, profil: prof, powiadomienia: notif }, 200, 600);
 }
