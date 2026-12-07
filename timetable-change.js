@@ -23,7 +23,7 @@
   function writeJson(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   // TODO 155 (7.12, na razie profil autora): podpowiedzi zastępstw pobierały naraz kilkanaście tablic po 15 tras i same wywoływały
   // odmowy PLK (429). Teraz: 6 s odstępu, zapis po każdym pociągu, a ponowne sprawdzenie nie liczy gotowych podpowiedzi od nowa.
-  function eco() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  function eco() { if (Date.now()>=Date.parse('2026-12-07T17:00:00+01:00')) return true; try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
   function sugGap() { return eco() ? 6000 : GAP_MS; }
   function trains() {
     var l = readJson(LIST_KEY, []), seen = {};

@@ -1175,7 +1175,7 @@ document.addEventListener('visibilitychange',function(){if(document.visibilitySt
 // z godziną ostatniej próby. Najwyżej 20 prób, potem prośba o spróbowanie później.
 let plkRetryTimer=null,plkRetryN=0;
 // TODO 155 (7.12, na razie profil autora): po odmowie 429 dłuższe odstępy między próbami i prawdziwa przyczyna w tekście
-function plkEco(){try{return localStorage.getItem('showVersionBadge')==='1'}catch(e){return false}}
+function plkEco(){if(Date.now()>=Date.parse('2026-12-07T17:00:00+01:00'))return true;try{return localStorage.getItem('showVersionBadge')==='1'}catch(e){return false}}
 function clockNow(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0')}
 function isPlkDownErr(e){return !!(e&&(e.plkDown||e.name==='AbortError'||e.name==='TimeoutError'||/Failed to fetch|NetworkError|Load failed/i.test(String(e.message||''))))}
 function showPlkDown(train,opts,err){

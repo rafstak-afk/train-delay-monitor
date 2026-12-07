@@ -1295,8 +1295,8 @@
       }
       step(sel, " ");
     }
-    // 7.12 (TODO 160, 162) — na razie tylko profil autora
-    function testOn() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+    // 7.12 (TODO 160, 162) — profil autora, dla wszystkich od 7.12 17:00 (decyzja autora)
+    function testOn() { if (Date.now()>=Date.parse('2026-12-07T17:00:00+01:00')) return true; try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
     // TODO 160: „Osiedle Wieczorka Szkoła”, „… Plac Wolności”, „… 3 Maja” wyglądają jak adres, a to nazwy przystanków — dokładna nazwa
     // przystanku ma pierwszeństwo przed wyszukiwarką adresów (inaczej celem była najbliższa ulica, np. „Jana Pawła II”).
     function resolvePlace(txt) {

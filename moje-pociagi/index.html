@@ -660,7 +660,7 @@ window.addEventListener('error', ev => diag('error', String(ev.message || '').sl
 window.addEventListener('unhandledrejection', ev => diag('rejection', String((ev.reason && ev.reason.message) || ev.reason || '').slice(0, 120)));
 // TODO 155 (7.12, na razie profil autora): oszczędne zapytania do PLK. Tablice bez dociągania tras (kierunek i „przez” dają
 // szczegóły pociągu), odstępy między szczegółami dalszych pociągów, a po odmowie 429 — przerwa zamiast ponawiania od razu.
-function plkEco() { try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }
+function plkEco() { if (Date.now()>=Date.parse('2026-12-07T17:00:00+01:00')) return true; try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }
 const PLK_PAUSE_MS = 15000, PLK_MAX_PAUSES = 2, PLK_FAST = 6, PLK_GAP_MS = 600, FAR_AHEAD_MIN = 90;
 let plkPauseUntil = 0, plkPauses = 0, plkNextStart = 0, plkStarted = 0;
 // Stuknięta karta: pociąg, który otwierasz, ma pierwszeństwo — lista na chwilę przestaje pytać.
