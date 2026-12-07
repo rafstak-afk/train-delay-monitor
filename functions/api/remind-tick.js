@@ -6,7 +6,7 @@ import { buildPushHTTPRequest } from "../_pushforge/main.js";
 import GuardCoreMod from "../../guard-core.js";
 const G = (GuardCoreMod && GuardCoreMod.remindPlan) ? GuardCoreMod : globalThis.GuardCore;
 
-const ADMIN_CONTACT = "mailto:rafstak@gmail.com";
+const ADMIN_CONTACT = "https://czyzdaze.pl";
 const INDEX_KEY = "remind:index";
 const SENT_PREFIX = "remindsent:";
 const LATE_MAX = 15;   // spóźnione o więcej (np. przerwa w cronie) — już nie wysyłamy

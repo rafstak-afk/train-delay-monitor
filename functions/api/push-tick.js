@@ -49,7 +49,7 @@ async function setPushIndex(env, token, has) {
   await env.USER_PROFILES.put(PUSH_INDEX_KEY, JSON.stringify(next));
 }
 
-const ADMIN_CONTACT = "mailto:rafstak@gmail.com";
+const ADMIN_CONTACT = "https://czyzdaze.pl";
 const PROFILE_TTL_SECONDS = 60 * 60 * 24 * 180;
 const MAX_WATCHED_STATIONS = 5;
 
@@ -415,14 +415,14 @@ function plainText(x, t) {
   return x.cancelled ? `${shortLabel(x)} ${t.cancelled}` : `${shortLabel(x)} +${x.delay} min`;
 }
 
-async function sendPush(env, subscription, payload, contact) {
+async function sendPush(env, subscription, payload) {
   if (payload && typeof payload === "object") payload = Object.assign({}, payload, { sent: Date.now() });   // TODO 140: czas wysłania — telefon oznaczy spóźnione
   const { endpoint, headers, body } = await buildPushHTTPRequest({
     privateJWK: env.VAPID_PRIVATE_KEY,
     subscription,
     message: {
       payload,
-      adminContact: contact || ADMIN_CONTACT,
+      adminContact: ADMIN_CONTACT,
       options: { ttl: 600 }
     }
   });
@@ -1164,17 +1164,6 @@ export async function onRequestPost(context) {
 
       const subs = Array.isArray(profile.pushSubscriptions) ? profile.pushSubscriptions : [];
       if (subs.length) withSubs.push(token);
-      // 7.12: jednorazowa próba kontaktu „https://czyzdaze.pl” zamiast e-maila — tylko urządzenia autora (do usunięcia po próbie)
-      if (subs.length && profile.showVersion === true && await isAuthor(env, token) && !(await env.USER_PROFILES.get("vapidtest:1"))) {
-        await env.USER_PROFILES.put("vapidtest:1", "start", { expirationTtl: 604800 });
-        const res = [];
-        for (const sub of subs) {
-          let st; try { st = await sendPush(env, sub, { title: "✅ Próbne powiadomienie", body: "Nowy kontakt nadawcy: czyzdaze.pl. Nic nie musisz robić.", url: "/", tag: "vapid-test" }, "https://czyzdaze.pl"); } catch (e) { st = String(e.message || e); }
-          let h = ""; try { h = new URL(sub.endpoint).hostname; } catch (e) {}
-          res.push([h, st]);
-        }
-        await env.USER_PROFILES.put("vapidtest:1", JSON.stringify(res), { expirationTtl: 604800 });
-      }
       if (dtChanges && profile.showVersion === true && await isAuthor(env, token)) {
         for (const sub of subs) {
           try { await sendPush(env, sub, disruptionTypesPayload(dtChanges)); summary.pushSent++; }
