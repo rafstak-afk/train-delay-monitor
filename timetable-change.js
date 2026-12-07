@@ -21,6 +21,10 @@
   function idOf(x) { return [x.station, x.trainNum, x.planTime || ""].join("|"); }
   function readJson(k, d) { try { return JSON.parse(localStorage.getItem(k) || "null") || d; } catch (e) { return d; } }
   function writeJson(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  // TODO 155 (7.12, na razie profil autora): podpowiedzi zastępstw pobierały naraz kilkanaście tablic po 15 tras i same wywoływały
+  // odmowy PLK (429). Teraz: 6 s odstępu, zapis po każdym pociągu, a ponowne sprawdzenie nie liczy gotowych podpowiedzi od nowa.
+  function eco() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  function sugGap() { return eco() ? 6000 : GAP_MS; }
   function trains() {
     var l = readJson(LIST_KEY, []), seen = {};
     return (Array.isArray(l) ? l : []).filter(function (x) { var k = x && x.trainNum + "|" + x.station; if (!x || !x.trainNum || !x.station || seen[k]) return false; seen[k] = 1; return true; });
@@ -68,16 +72,20 @@
   function via1(d) { return String(d.via || "").split(",")[0].trim().toLowerCase(); }
   async function deps(station, date, time) {
     var q = new URLSearchParams({ station: station, date: date, time: time, limit: "15" });
-    try { var j = await (await fetch("/api/departures?" + q.toString())).json(); return (j && j.departures) || []; } catch (e) { return []; }
+    try {
+      var j = await (await fetch("/api/departures?" + q.toString())).json();
+      if (eco() && (!j || !j.departures || (j.enrichment && j.enrichment.failed))) throw new Error("plk");   // tablica niepełna — nie wyciągamy z niej wniosków
+      return (j && j.departures) || [];
+    } catch (e) { if (eco()) throw e; return []; }
   }
   async function suggest(x) {
     var t0 = hm(x.t.planTime); if (t0 == null) return null;
     var old = null;
-    for (var i = 0; i < OLD_DAYS.length && !old; i++) { await sleep(GAP_MS); old = (await deps(x.t.station, OLD_DAYS[i], pad(t0 - 5))).find(function (d) { return numOf(d) === String(x.t.trainNum).replace(/\D/g, ""); }) || null; }
+    for (var i = 0; i < OLD_DAYS.length && !old; i++) { await sleep(sugGap()); old = (await deps(x.t.station, OLD_DAYS[i], pad(t0 - 5))).find(function (d) { return numOf(d) === String(x.t.trainNum).replace(/\D/g, ""); }) || null; }
     if (!old) return { none: true };
     var best = null;
     for (var k = 0; k < PROBES.length && !best; k++) {
-      await sleep(GAP_MS);
+      await sleep(sugGap());
       (await deps(x.t.station, PROBES[k], pad(t0 - 40))).forEach(function (d) {
         var tm = hm(d.plannedTime || d.time); if (tm == null || Math.abs(tm - t0) > 40) return;
         var sc = (d.destination === old.destination ? 3 : 0) + (via1(d) && via1(d) === via1(old) ? 3 : 0) + (lineOf(d) && lineOf(d) === lineOf(old) ? 2 : 0) + (d.category === old.category ? 1 : 0) - Math.abs(tm - t0) / 10;
@@ -164,6 +172,13 @@
     async function addSug(rows, save) {
       if (!sugOn()) return;
       var todo = rows.filter(function (x) { return x.r.st === "missing" && !x.sg; }); if (!todo.length) return;
+      if (eco()) {
+        for (var e = 0; e < todo.length; e++) {
+          try { todo[e].sg = await suggest(todo[e]); } catch (err) { break; }   // PLK odmawia — reszta przy następnym otwarciu
+          render(box, rows, msg); writeJson(CACHE_KEY, { ts: save || 0, sig: sig, rows: rows });
+        }
+        return;
+      }
       for (var k = 0; k < todo.length; k++) todo[k].sg = await suggest(todo[k]);
       render(box, rows, msg); if (save) writeJson(CACHE_KEY, { ts: save, sig: sig, rows: rows });
     }
@@ -171,6 +186,10 @@
     box.innerHTML = '<div class="panel" style="margin:10px 0;padding:12px;font-size:14px">🗓️ ' + esc(t("checking")) + "</div>";
     var rows = [];
     for (var i = 0; i < list.length; i++) rows.push({ t: { trainNum: list[i].trainNum, station: list[i].station, planTime: list[i].planTime }, r: await probe(list[i]) });
+    if (eco() && cached && Array.isArray(cached.rows)) {
+      var oldSg = {}; cached.rows.forEach(function (x) { if (x && x.t && x.sg) oldSg[idOf(x.t)] = x.sg; });
+      rows.forEach(function (x) { if (x.r.st === "missing" && oldSg[idOf(x.t)]) x.sg = oldSg[idOf(x.t)]; });
+    }
     render(box, rows, msg);
     var ok = !rows.some(function (x) { return x.r.st === "unknown"; }), ts = Date.now();
     if (ok) writeJson(CACHE_KEY, { ts: ts, sig: sig, rows: rows });

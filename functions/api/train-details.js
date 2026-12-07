@@ -354,7 +354,9 @@ export async function onRequestGet(context) {
     ]);
 
     let route = routeData?.route || routeData || {};
-    if (!operationData && /404/.test(String(opsError || "")) && operatingDate === todayWarsaw()) {
+    // TODO 155 (7.12): eco=1 — tablica zapasowa bez dociągania 20 tras; noalt=1 — pociąg odjeżdża dopiero za > 90 min, brak ruchu jest normalny
+    const eco = url.searchParams.get("eco") === "1";
+    if (!operationData && /404/.test(String(opsError || "")) && operatingDate === todayWarsaw() && url.searchParams.get("noalt") !== "1") {
       const stP = url.searchParams.get("station") || "", stIdP = url.searchParams.get("stationId") || "";
       let boardId = stIdP;
       if (!boardId && stP && stationNames) { const low = stP.toLowerCase(); for (const s of (Array.isArray(route.stations) ? route.stations : [])) { const nm = stationNames.get(String(s.stationId)) || stationNames.get(Number(s.stationId)) || ""; if (String(nm).toLowerCase() === low) { boardId = s.stationId; break; } } }
@@ -364,7 +366,7 @@ export async function onRequestGet(context) {
       // 37100/37101 SPODEK w Tarnowskich Górach 13.11). Dopasowanie po trainOrderId; tablica jest w pamięci podręcznej.
       if (!alt && stP && toOut.size) {
         try {
-          const dq = new URLSearchParams({ station: stP, date: operatingDate, time: "00:00", limit: "300" });
+          const dq = new URLSearchParams({ station: stP, date: operatingDate, time: "00:00", limit: "300", ...(eco ? { lite: "1" } : {}) });
           const dj = await (await fetch(new URL("/api/departures?" + dq.toString(), request.url))).json();
           const row = (Array.isArray(dj.departures) ? dj.departures : []).find(d => d.orderId && String(d.orderId) !== String(orderId) && toOut.has(String(d.trainOrderId)));
           altDbg.push("board " + (row ? row.orderId : "-"));

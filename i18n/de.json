@@ -1118,6 +1118,7 @@
     "hOpsStale": "PLK begrenzt gerade die Anfragen — ich zeige die letzten Daten dieses Zuges von vor {n} Min. Neuer Versuch in einer Minute (letzter Versuch {t}).",
     "hOpsBoard": "PLK begrenzt gerade die Anfragen — ich zeige Daten der Abfahrtstafel von {s} (übrige Bahnhöfe laut Fahrplan). Neuer Versuch in einer Minute (letzter Versuch {t}).",
     "plkLastTry": "Letzter Versuch: {t}. Das Problem liegt beim Server von PKP PLK, nicht bei deinem Handy.",
+    "plkLastTry429": "Letzter Versuch: {t}. Die App hat zu viele Anfragen auf einmal gesendet und PKP PLK begrenzt sie vorübergehend. Es liegt nicht an deinem Handy.",
     "plkSlow": "PLK antwortet langsamer als sonst — ich warte weiter…",
     "plkGiveUp": "PLK antwortet weiterhin nicht. Bitte später erneut versuchen.",
     "plkRetryNow": "🔄 Jetzt versuchen",

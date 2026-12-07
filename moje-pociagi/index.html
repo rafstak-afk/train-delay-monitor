@@ -584,6 +584,7 @@ async function retryCardNow(idx) {
 }
 window.retryCardNow = retryCardNow;
 async function retryStuckCard(idx) {
+  if (plkEco() && Date.now() < plkPauseUntil) return;
   const item = currentTrains[idx];
   if (!item) { clearStuckTimer(idx); return; }
   if (Date.now() - (stuckRetryStartedAt.get(idx) || Date.now()) > STUCK_RETRY_MAX_MS) {
@@ -657,7 +658,39 @@ function diag(e, d) {
 }
 window.addEventListener('error', ev => diag('error', String(ev.message || '').slice(0, 120)));
 window.addEventListener('unhandledrejection', ev => diag('rejection', String((ev.reason && ev.reason.message) || ev.reason || '').slice(0, 120)));
+// TODO 155 (7.12, na razie profil autora): oszczędne zapytania do PLK. Tablice bez dociągania tras (kierunek i „przez” dają
+// szczegóły pociągu), odstępy między szczegółami dalszych pociągów, a po odmowie 429 — przerwa zamiast ponawiania od razu.
+function plkEco() { try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }
+const PLK_PAUSE_MS = 15000, PLK_MAX_PAUSES = 2, PLK_FAST = 6, PLK_GAP_MS = 600, FAR_AHEAD_MIN = 90;
+let plkPauseUntil = 0, plkPauses = 0, plkNextStart = 0, plkStarted = 0;
+// Stuknięta karta: pociąg, który otwierasz, ma pierwszeństwo — lista na chwilę przestaje pytać.
+function plkHold() { if (plkEco()) plkPauseUntil = Math.max(plkPauseUntil, Date.now() + 8000); }
+async function plkWait() { while (Date.now() < plkPauseUntil) await new Promise(r => setTimeout(r, plkPauseUntil - Date.now() + 20)); }
+function minutesAhead(planTime) {
+  const m = String(planTime || '').match(/^(\d{1,2}):(\d{2})$/); if (!m) return 0;
+  const n = new Date(); let d = +m[1] * 60 + +m[2] - (n.getHours() * 60 + n.getMinutes());
+  if (d < -720) d += 1440; else if (d > 720) d -= 1440;
+  return d;
+}
+async function fetchDetailsEco(item) {
+  let row = null;
+  for (let a = 0; a < 2; a++) {
+    if (plkPauses >= PLK_MAX_PAUSES) return row;   // PLK dalej odmawia — reszta kart przy następnym odświeżeniu albo „Ponów”
+    await plkWait();
+    if (plkStarted++ >= PLK_FAST) {
+      const at = Math.max(Date.now(), plkNextStart); plkNextStart = at + PLK_GAP_MS;
+      if (at > Date.now()) await new Promise(r => setTimeout(r, at - Date.now()));
+      await plkWait();
+    }
+    const ctx = { far: minutesAhead(item.planTime) > FAR_AHEAD_MIN };
+    row = await fetchTrainByNumber(item.trainNum, item.station, false, ctx) || row;
+    if (!ctx.busy) return row;
+    if (Date.now() >= plkPauseUntil) { plkPauses++; plkPauseUntil = Date.now() + PLK_PAUSE_MS; diag('plk429', 'przerwa ' + plkPauses); }
+  }
+  return row;
+}
 async function fetchWithTimeout(url, opts = {}, timeoutMs = 15000) {
+  if (plkEco()) opts = { ...opts, headers: { ...(opts.headers || {}), 'X-CZ-Src': 'moje-pociagi' } };
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const t0 = Date.now();
@@ -677,7 +710,7 @@ async function fetchWithTimeout(url, opts = {}, timeoutMs = 15000) {
 
 async function fetchStationDepartures(station) {
   try {
-    const res = await fetchWithTimeout('/api/departures?station=' + encodeURIComponent(station) + '&limit=300', { cache: 'no-store' });
+    const res = await fetchWithTimeout('/api/departures?station=' + encodeURIComponent(station) + '&limit=300' + (plkEco() ? '&routes=0' : ''), { cache: 'no-store' });
     if (!res.ok) return [];
     const data = await res.json();
     return Array.isArray(data.departures) ? data.departures : (Array.isArray(data) ? data : []);
@@ -729,7 +762,8 @@ function emptyMsg(idx, slow) {
   if (it && notToday.has(it.trainNum + "|" + it.station)) return I18n.t('mojePociagi.notToday');
   return I18n.t(slow ? 'mojePociagi.stillWaiting' : 'mojePociagi.unavailable');
 }
-async function fetchTrainByNumber(trainNum, station, _isRetry) {
+async function fetchTrainByNumber(trainNum, station, _isRetry, ctx) {
+  const eco = plkEco(); ctx = ctx || {};
   try {
     let scheduleId = "";
     let orderId = "";
@@ -750,6 +784,7 @@ async function fetchTrainByNumber(trainNum, station, _isRetry) {
           const lData = await lookupRes.json();
           // 28.11 (notatka autora, sobota): PLK nie zna kursu tego dnia → „dziś nie kursuje”, zamiast „dane chwilowo niedostępne”
           if (lData && lData.ok === false && /w podanym dniu/.test(lData.error || "")) notToday.add(trainNum + "|" + station);
+          if (eco && lData && !lData.ok && Number(lData.plk) === 429) { ctx.busy = true; return null; }
           if (lData && lData.ok) {
             scheduleId = lData.scheduleId || "";
             orderId = lData.orderId || "";
@@ -770,27 +805,33 @@ async function fetchTrainByNumber(trainNum, station, _isRetry) {
     if (scheduleId) query.set("scheduleId", scheduleId);
     if (orderId) query.set("orderId", orderId);
     if (trainOrderId) query.set("trainOrderId", trainOrderId);
+    if (eco) { query.set("eco", "1"); if (ctx.far) query.set("noalt", "1"); }
 
     const res = await fetchWithTimeout(`/api/train-details?${query.toString()}`, { cache: "no-store" });
     if (!res.ok) {
+      // TODO 155: odmowa / awaria PLK to nie błędny kurs — nie szukamy go od nowa
+      if (eco) { const eb = await res.json().catch(() => null); if (eb && eb.plkDown) { ctx.busy = /429/.test(eb.error || ""); return null; } }
       // Wynik z cache mógł się zdezaktualizować (np. inny dzień
       // rozkładowy) — wyczyść i spróbuj raz jeszcze ze świeżym lookupem
       // zamiast pokazywać "brak danych" mimo dostępnych informacji.
       if (cached) {
         clearCachedCourse(trainNum, station);
-        return fetchTrainByNumber(trainNum, station, true);
+        return fetchTrainByNumber(trainNum, station, true, ctx);
       }
       return null;
     }
     let data = await res.json();
     if (!data) return null;
     // PLK nie ma danych o ruchu dla wybranego kursu (np. drugie zlecenie o tym samym numerze) — spróbuj kolejnego
-    if (data.diag && data.diag.opsOk === false) {
+    const ops429 = eco && !!data.diag && /429/.test(String(data.diag.opsError || ""));
+    if (ops429) ctx.busy = true;
+    // 404 na długo przed odjazdem jest normalne (PLK nie ma jeszcze ruchu) — bez szukania innego kursu
+    if (data.diag && data.diag.opsOk === false && !ops429 && !(eco && ctx.far)) {
       // kurs wzięty z pamięci (np. zapamiętany zły kurs) — raz na otwarcie strony wyszukaj go od nowa
       if (cached && !_isRetry && !relookedUp.has(trainNum + "|" + station)) {
         relookedUp.add(trainNum + "|" + station);
         clearCachedCourse(trainNum, station);
-        return fetchTrainByNumber(trainNum, station, true);
+        return fetchTrainByNumber(trainNum, station, true, ctx);
       }
       for (const alt of alternatives.slice(0, 2)) {
         const q2 = new URLSearchParams({ train: trainNum, station: station, scheduleId: alt.scheduleId || scheduleId, orderId: alt.orderId });
@@ -1249,7 +1290,7 @@ function renderCard(item, index, row) {
   const detailsUrl = buildDetailsUrl(item, row, destStation);
 
   return `
-    <div id="card-${index}" class="row-clickable${cancelled ? ' train-cancelled' : ''}" onclick="if(!reorderMode)window.location.href='${detailsUrl}'" style="background:#1c2833;border-radius:12px;margin-bottom:8px;padding:10px;border:1px solid var(--border);">
+    <div id="card-${index}" class="row-clickable${cancelled ? ' train-cancelled' : ''}" onclick="if(!reorderMode){plkHold();window.location.href='${detailsUrl}'}" style="background:#1c2833;border-radius:12px;margin-bottom:8px;padding:10px;border:1px solid var(--border);">
       <div class="mobile-layout">
         <div class="mobile-time">${timeCellHtml(d, tc, d.delay, delayText, cancelled)}</div>
         <div class="mobile-dcol">${delayColHtml(d, cancelled)}</div>
@@ -1296,6 +1337,7 @@ async function init() {
   // wszelkie timery przyspieszonego odświeżania sprzed tego cyklu i tak
   // zaraz zostaną ocenione na nowo (maybeStartStuckTimer niżej).
   clearAllStuckTimers();
+  plkPauses = 0; plkStarted = 0; plkNextStart = 0;
 
   container.innerHTML = currentTrains.length ? currentTrains.map((item, idx) => renderCard(item, idx, null)).join('') : emptyListHtml();
   renderReorderBar();
@@ -1362,7 +1404,7 @@ async function init() {
         // faktycznie jest ("Planowany odjazd" zamiast "Ostatnio: ...").
         // Dzięki cache'owi ID kursu w localStorage to zwykle jedno
         // dodatkowe, szybkie zapytanie.
-        const richRow = staggered ? await detailGate(nearNowRank(item), () => fetchTrainByNumber(item.trainNum, item.station)) : await fetchTrainByNumber(item.trainNum, item.station);
+        const richRow = staggered ? await detailGate(nearNowRank(item), () => plkEco() ? fetchDetailsEco(item) : fetchTrainByNumber(item.trainNum, item.station)) : await fetchTrainByNumber(item.trainNum, item.station);
         const finalRow = richRow ? { ...matchedRow, ...richRow } : matchedRow;
 
         paintCard(idx, item, finalRow);

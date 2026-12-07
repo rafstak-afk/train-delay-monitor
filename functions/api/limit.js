@@ -128,7 +128,9 @@ export async function onRequest(context) {
       q(`SELECT blob5 AS kod, SUM(_sample_interval) AS zapytan FROM plk_calls ${W0} AND blob5 != '' GROUP BY kod ORDER BY zapytan DESC`),
       q(`SELECT toStartOfMinute(timestamp) AS minuta, blob5 AS kod, blob1 AS funkcja, blob2 AS nasz_punkt, blob6 AS klient, SUM(_sample_interval) AS zapytan FROM plk_calls ${W0} AND blob5 != '' AND blob5 != '200' AND blob5 != '304' GROUP BY minuta, kod, funkcja, nasz_punkt, klient ORDER BY minuta LIMIT 300`)
     ]);
-    return json({ ok: true, godzin: h, kodyPLK: byStatus, bezStronyWgKlienta: noPage, bledyWgMinut: badByMin, uwaga: "liczone tylko prawdziwe zapytania do PLK (od 2.12); pamiecPodreczna = odwołania obsłużone przez pamięć Cloudflare", wgFunkcji: byFeat, szczegoly: byEp, wgGodzin: byHour, pamiecPodreczna: cacheSplit });
+    // TODO 155 (7.12): najbardziej obciążone minuty — limit PLK jest krótkoterminowy, sumy godzinowe go nie pokazują
+    const topMin = await q(`SELECT toStartOfMinute(timestamp) AS minuta, SUM(_sample_interval) AS zapytan, SUM(IF(blob5 = '429', _sample_interval, 0)) AS odmow FROM plk_calls ${W} GROUP BY minuta ORDER BY zapytan DESC LIMIT 25`);
+    return json({ ok: true, godzin: h, najwiecejWMinucie: topMin, kodyPLK: byStatus, bezStronyWgKlienta: noPage, bledyWgMinut: badByMin, uwaga: "liczone tylko prawdziwe zapytania do PLK (od 2.12); pamiecPodreczna = odwołania obsłużone przez pamięć Cloudflare", wgFunkcji: byFeat, szczegoly: byEp, wgGodzin: byHour, pamiecPodreczna: cacheSplit });
   }
   if (mode0 === 'log') {
     const env = context.env || {};

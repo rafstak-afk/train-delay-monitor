@@ -530,6 +530,7 @@ async function findCourseFromOpenedContext(train,idp){
   const date=idp.get('date')||qs('date')||todayIso();
   if(!station&&!stationId)return null;
   const params=new URLSearchParams({station:station||stationId,date:date,time:'00:00',limit:'300'});
+  if(plkEco())params.set('lite','1');
   setStatus(T('train.searchingCourse',{train:train,date:date}));
   const r=await fetch('/api/departures?'+params.toString(),{headers:{Accept:'application/json'}});
   const data=await r.json();
@@ -1173,12 +1174,14 @@ document.addEventListener('visibilitychange',function(){if(document.visibilitySt
 // PLK nie odpowiada: czytelny komunikat + automatyczne ponawianie co minutę (tylko gdy strona jest widoczna),
 // z godziną ostatniej próby. Najwyżej 20 prób, potem prośba o spróbowanie później.
 let plkRetryTimer=null,plkRetryN=0;
+// TODO 155 (7.12, na razie profil autora): po odmowie 429 dłuższe odstępy między próbami i prawdziwa przyczyna w tekście
+function plkEco(){try{return localStorage.getItem('showVersionBadge')==='1'}catch(e){return false}}
 function clockNow(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0')}
 function isPlkDownErr(e){return !!(e&&(e.plkDown||e.name==='AbortError'||e.name==='TimeoutError'||/Failed to fetch|NetworkError|Load failed/i.test(String(e.message||''))))}
 function showPlkDown(train,opts,err){
   if(plkRetryTimer)clearTimeout(plkRetryTimer);
   const is429=!!(err&&/429/.test(String(err.message||''))),soon=is429&&plkRetryN===0,give=plkRetryN>=20,downKey=soon?'train.plk429Soon':is429?'train.plk429':'train.plkDown';
-  document.getElementById('content').innerHTML='<div class="panel"><div class="loader"><div class="train-loader"><div class="track"></div><div class="train-dot">🚆</div></div><strong>'+esc(T(give?'train.plkGiveUp':downKey))+'</strong></div><div class="copy-note">'+esc(T('train.plkLastTry',{t:clockNow()}))+'</div><div style="margin-top:8px"><button type="button" class="btn-small" id="plkRetryNow">'+esc(T('train.plkRetryNow'))+'</button></div></div>';
+  document.getElementById('content').innerHTML='<div class="panel"><div class="loader"><div class="train-loader"><div class="track"></div><div class="train-dot">🚆</div></div><strong>'+esc(T(give?'train.plkGiveUp':downKey))+'</strong></div><div class="copy-note">'+esc(T(is429&&plkEco()?'train.plkLastTry429':'train.plkLastTry',{t:clockNow()}))+'</div><div style="margin-top:8px"><button type="button" class="btn-small" id="plkRetryNow">'+esc(T('train.plkRetryNow'))+'</button></div></div>';
   setStatus(T(give?'train.plkGiveUp':downKey));
   const again=function(){
     if(plkRetryTimer)clearTimeout(plkRetryTimer);plkRetryTimer=null;plkRetryN++;loading(train);
@@ -1267,12 +1270,14 @@ async function fetchAndRenderTrain(train,opts){
   if(opts.trainOrderId)q.set('trainOrderId',opts.trainOrderId);
   if(opts.station)q.set('station',opts.station);
 
-  const delays=[0,700,1600];
+  const delays=[0,700,1600],eco=plkEco();
+  let was429=false;
+  if(eco)q.set('eco','1');
 
   for(let attempt=0;attempt<delays.length;attempt++){
     if(delays[attempt]){
       setStatus(T('train.retrying'));
-      await new Promise(resolve=>setTimeout(resolve,delays[attempt]));
+      await new Promise(resolve=>setTimeout(resolve,was429?attempt*3000:delays[attempt]));
     }
 
     try{
@@ -1312,6 +1317,7 @@ async function fetchAndRenderTrain(train,opts){
         data?.error ||
         data?.details ||
         ('HTTP '+r.status);
+      was429=eco&&/429/.test(String(message));
 
       if(attempt===delays.length-1){
         const err=new Error(message);

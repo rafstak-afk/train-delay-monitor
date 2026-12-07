@@ -1118,6 +1118,7 @@
     "hOpsStale": "PLK limita temporalmente las consultas: muestro los últimos datos de este tren de hace {n} min. Reintento en un minuto (último intento {t}).",
     "hOpsBoard": "PLK limita temporalmente las consultas: muestro datos del panel de salidas de {s} (las demás estaciones según horario). Reintento en un minuto (último intento {t}).",
     "plkLastTry": "Último intento: {t}. El problema está en el servidor de PKP PLK, no en tu teléfono.",
+    "plkLastTry429": "Último intento: {t}. La aplicación envió demasiadas consultas a la vez y PKP PLK las limita temporalmente. No es culpa de tu teléfono.",
     "plkSlow": "PLK responde más lento de lo habitual — sigo esperando…",
     "plkGiveUp": "PLK sigue sin responder. Inténtalo de nuevo más tarde.",
     "plkRetryNow": "🔄 Intentar ahora",
