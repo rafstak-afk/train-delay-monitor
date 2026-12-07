@@ -57,7 +57,23 @@ function poleKey(feed, s) {
   return (s._k = k);
 }
 
-function network(feeds, i) {   // i = indeks dnia w days (days[0] = dzień przed pierwszym)
+// plan dla /api/krk-rt: kursy wg pliku i godziny startu, z numerami przystanków ZTP (dane na żywo podają godzinę na przystanku)
+function plan(feeds, i, dates, put) {
+  for (const F of feeds) {
+    const by = new Map();
+    for (const [di, shift] of [[i - 1, -1440], [i, 0]]) for (const [tid, t] of F.trips) {
+      const rows = t.rows; if (!t.on[di] || rows.length < 2) continue;
+      const s0 = rows[0][3], t0 = s0 + shift; if (t0 + rows[rows.length - 1][2] - s0 < -120 || t0 >= 1440) continue;
+      const h = Math.max(0, Math.floor(t0 / 60)), o = by.get(h) || by.set(h, { s: [], p: [], t: {}, si: new Map(), pi: new Map() }).get(h);
+      const ss = rows.map(r => { if (!o.si.has(r[1])) { o.si.set(r[1], o.s.length); o.s.push(r[1]); } return o.si.get(r[1]); }), off = rows.map(r => r[3] - s0), k = ss + "|" + off;
+      if (!o.pi.has(k)) { o.pi.set(k, o.p.length); o.p.push([ss, off]); }
+      (o.t[tid] = o.t[tid] || []).push([t0, o.pi.get(k), dates[di].slice(8)]);
+    }
+    for (const [h, o] of by) put("plan/" + dates[i] + "/" + F.f + "-" + h + ".json", { s: o.s, p: o.p, t: o.t });
+  }
+}
+
+function network(feeds, i, dates) {   // i = indeks dnia w days (days[0] = dzień przed pierwszym)
   const out = { names: [], stops: [], lines: [], pats: [], trips: [] }, ni = new Map(), si = new Map(), li = new Map(), pi = new Map();
   const idx = (m, k, list, v) => { if (!m.has(k)) { m.set(k, list.length); list.push(v()); } return m.get(k); };
   for (const F of feeds) for (const [di, shift] of [[i - 1, -1440], [i, 0]]) for (const [tid, t] of F.trips) {
@@ -67,7 +83,7 @@ function network(feeds, i) {   // i = indeks dnia w days (days[0] = dzień przed
     const seq = rows.map(r => { const k = poleKey(F.f, F.stops.get(r[1])); return idx(si, k, out.stops, () => { const p = poles.get(k); return [idx(ni, p.name, out.names, () => p.name), +p.lat.toFixed(5), +p.lon.toFixed(5), k]; }); });
     const off = []; rows.forEach(r => off.push(r[2] - s0, r[3] - s0));
     const fl = rows.map(r => r[4]).join("");
-    out.trips.push([idx(pi, l + "|" + seq + "|" + off + "|" + fl, out.pats, () => [l, seq, off, fl]), t0, F.f + "|" + tid]);   // przedrostek pliku — numery kursów są osobne w każdym
+    out.trips.push([idx(pi, l + "|" + seq + "|" + off + "|" + fl, out.pats, () => [l, seq, off, fl]), t0, "krk" + F.f + ":" + tid + "~" + dates[di].slice(8)]);   // plik + dzień rozkładowy — te same numery kursów wracają każdego dnia
   }
   out.trips.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   return out;
@@ -78,7 +94,7 @@ async function main() {
   const n = Math.max(3, (dow === 0 ? 7 : 7 - dow) + 1), days = Array.from({ length: n + 1 }, (_, i) => G.addDays(today, i - 1)), dates = days.slice(1);
   const z = await zips(), feeds = [];
   for (const f of FEEDS) feeds.push(await readFeed(f, z[f], days));
-  const nets = dates.map((d, i) => network(feeds, i + 1));
+  const nets = dates.map((d, i) => network(feeds, i + 1, days));
   nets.forEach((x, i) => { if (x.trips.length < 3000) throw new Error("za mało kursów " + dates[i] + ": " + x.trips.length); });
 
   const gen = new Date().toISOString(), range = [dates[0], dates[n - 1]];
@@ -136,6 +152,7 @@ async function main() {
   put("egress.json", { v: 1, generated: gen, stops: top(egress) });
   put("stop-names.json", { v: 1, date: dates[0], names: [...new Set(nets[0].names)].sort((x, y) => x.localeCompare(y, "pl")) });
   nets.forEach((x, i) => put("network/" + dates[i] + ".json", { v: 1, date: dates[i], generated: gen, ...x }));
+  dates.slice(0, 3).forEach((d, i) => plan(feeds, i + 1, days, put));
   put("index.json", index);
   console.log("Kraków:", dates[0], "–", dates[n - 1], "kursów:", nets.map(x => x.trips.length).join(" "), "stacje:", index.stations.map(s => s.n + " " + s.s.length).join(", "));
 }

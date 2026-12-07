@@ -140,12 +140,11 @@
   var TYPE_ICON = { bus: "🚌", tram: "🚋", trolley: "🚎" };
 
   // TODO 56 (7.12, profil autora): druga komunikacja miejska w tej samej zakładce — Kraków (dane krk/ w tym samym układzie plików co GZM).
-  // Etap 1: sam rozkład, bez danych na żywo, Pilnuj, Zapisz i Przypomnij. Teksty krakowskie na razie po polsku.
+  // Na żywo z /api/krk-rt (format jak gzm-rt). Kursy Krakowa poznajemy po numerze „krkA:…”. Teksty krakowskie na razie po polsku.
   var T0 = T, KRK_T = {
     "gzm.license": "Źródło danych rozkładowych: ZTP w Krakowie – www.ztp.krakow.pl (CC BY 4.0)",
-    "gzm.liveOff": "Kraków: autobusy i tramwaje wg rozkładu (na żywo — w następnym kroku), pociągi na żywo",
     "gzm.uNoAddr": "Nie znalazłem adresu „{a}” (szukam w Krakowie i okolicy). Dopisz miasto, np. „Długa 5, Kraków”.",
-    "gzm.mmNote": "Jedno wyszukiwanie: pociągi z planera PLK i dalsza podróż autobusem lub tramwajem w Krakowie (do 1 przesiadki). Pilnuj, Zapisz i dane na żywo dojdą w następnym kroku.",
+    "gzm.mmNote": "Jedno wyszukiwanie: pociągi z planera PLK i dalsza podróż autobusem lub tramwajem w Krakowie (do 1 przesiadki). „Pilnuj” — strażnik pilnuje też autobusów i tramwajów.",
     "gzm.walkNote": "Czas dojścia z peronu jest szacowany (linia prosta z zapasem).",
     "gzm.aliasStop": "„{a}” to w rozkładzie ZTP przystanek „{b}”."
   };
@@ -177,7 +176,10 @@
       return fetch(dataUrl("stations/" + id + ".json")).then(function (r) { if (!r.ok) throw new Error("brak danych stacji"); return r.json(); }).then(function (j) { file = j; return j; });
     }
     function getRt() {
-      if (krk) { rtOk = false; rt = null; rtAt = Date.now(); return Promise.resolve(); }   // na żywo w następnym kroku
+      if (krk) return Promise.all(["A", "M", "T"].map(function (f) { return fetch("/api/krk-rt?f=" + f).then(function (r) { return r.json(); }).catch(function () { return null; }); })).then(function (l) {
+        l = l.filter(function (j) { return j && j.ok && j.age != null && j.age < 180; });
+        rtOk = l.length > 0; rt = rtOk ? { ok: true, trips: Object.assign.apply(null, [{}].concat(l.map(function (j) { return j.trips; }))) } : null; rtAt = Date.now();
+      });
       return fetch("/api/gzm-rt" + (fc161On() ? "?fc=1" : ""), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
         rtOk = !!(j && j.ok && j.age != null && j.age < 120); rt = rtOk ? fcMerge(j) : null; rtAt = Date.now();
       }).catch(function () { rtOk = false; rt = null; });
@@ -463,7 +465,7 @@
           pts ? T("gzm.wmapNote", null, "Droga policzona z mapy OpenStreetMap z najbliższego peronu — w terenie może się różnić.") : T("gzm.wmapNone", null, "Dla tego przystanku nie mam przebiegu drogi — pokazuję tylko przystanek."));
       });
     }
-    window.GzmPlatMap = function (stName, stopName, code, toStation) {
+    var platMap = function (stName, stopName, code, toStation) {
       getIndex().then(function (idx) {
         var st = (idx.stations || []).find(function (y) { return y.n === stName; }); if (!st) return;
         var cand = (st.s || []).filter(function (p) { return code ? p[0] === code : p[1] === stopName; }).sort(function (a, b) { return a[2] - b[2]; })[0]; if (!cand) return;
@@ -1044,10 +1046,9 @@
       })();
     }
     function announce(from, to) {
-      if (krk) return;   // „Ostatnie” otwierają GZM — Kraków dojdzie razem z Zapisz / Pilnuj
       try {
         var d = root.querySelector("#gzCDate"), t = root.querySelector("#gzCTime");
-        window.dispatchEvent(new CustomEvent("gzmsearch", { detail: { from: from, to: to || "", date: (d && d.value) || warsawNow().date, time: (t && t.value) || C.fmt(warsawNow().min) } }));
+        window.dispatchEvent(new CustomEvent("gzmsearch", { detail: { city: krk ? "krk" : undefined, from: from, to: to || "", date: (d && d.value) || warsawNow().date, time: (t && t.value) || C.fmt(warsawNow().min) } }));
       } catch (e) {}
     }
     function clearAll() {
@@ -1681,9 +1682,11 @@
       if (window.I18n && I18n.apply) try { I18n.apply(inner); } catch (e) {}
     });
     // dla 🛡️ Pilnowanych i innych widoków: trasa kursu GZM (HTML w opakowaniu .gz)
-    window.GzmTripHtml = function (tid, date, board, alight) {
+    if (!krk) window.GzmPlatMap = platMap;
+    var tripBox = function (tid, date, board, alight) {
       return Promise.all([getNet(date), getRt().catch(function () {})]).then(function (r) { netP[date]._net = r[0]; return '<div class="gz">' + tripHtml(tid, date, board, alight) + "</div>"; });
     };
+    if (!krk) window.GzmTripHtml = tripBox;
     function kmTxt(m) { return m < 950 ? Math.round(m / 10) * 10 + " m" : (Math.round(m / 100) / 10).toString().replace(".", ",") + " km"; }
     function farBadge() { return '<span class="gz-far" title="' + esc(T("gzm.farTitle", null, "Dalej niż zwykle — przystanek ZTM poza typowym dojściem od stacji")) + '">' + esc(T("gzm.farLetter", null, "D")) + "</span>"; }
     // stacja jako punkt startu/celu: słupki w zasięgu albo (gdy brak) najbliższe przystanki „D”
@@ -2086,7 +2089,6 @@
     }
     function v2Btn(html) { return html.replace(/class="gz-btn sec"/g, 'class="btn-sm secondary"'); }
     function v2Foot(i, tKey, open, meta) {
-      if (krk) return meta ? '<div class="c-foot"><span class="c-meta">' + meta + "</span></div>" : "";
       return '<div class="c-foot"><span class="c-meta">' + (meta || "") + '</span><span class="c-actions">' + gSaveBtn() +
         (i != null ? '<button type="button" class="btn-sm secondary" data-guard="' + i + '">🛡️ ' + esc(T("gzm.v2Guard", null, "Pilnuj")) + "</button>" : "") +
         (i != null ? v2Btn(remBtnHtml(v2Cur[i], i)) : "") +
@@ -2122,7 +2124,7 @@
       var conn = null; try { conn = connOf(x); } catch (er) {}
       var f = root.querySelector("#gzCFrom"), t = root.querySelector("#gzCTo"), k = gSaveKey(x);
       window.dispatchEvent(new CustomEvent("gzmsave", { detail: { key: k,
-        query: { gzm: true, from: f ? f.value.trim() : "", to: t ? t.value.trim() : "", date: cState.date, time: C.fmt(Math.max(0, ceLeave(x) - 5)) },   // 5 min wcześniej — sam zapisany kurs ma się zmieścić w wynikach
+        query: { gzm: true, city: krk ? "krk" : undefined, from: f ? f.value.trim() : "", to: t ? t.value.trim() : "", date: cState.date, time: C.fmt(Math.max(0, ceLeave(x) - 5)) },   // 5 min wcześniej — sam zapisany kurs ma się zmieścić w wynikach
         gzm: gSnap(x), conn: conn, rail: x.it && x.it.legs && x.it.legs.length ? x.it : null } }));
       gSavedKeys[k] = 1; b.disabled = true; b.textContent = T("gzm.savedOk", null, "📌 Zapisane ✓");
     }, true);
@@ -3380,7 +3382,7 @@
         '<div class="gz-right"><div class="gz-t">' + tTxt + '</div><div class="gz-in">' + (inMin > 180 || inMin < -1 ? "" : inMin <= 0 ? esc(T("gzm.now", null, "teraz")) : esc(T("gzm.inMin", { n: inMin }, "za {n} min"))) + '</div><div class="gz-in gz-st-' + (r.status || "missed") + '">' + esc(stTxt) + "</div></div></div>";
     }
     function netCard(jn, gi, x) {
-      var gBtns = krk || gi == null ? "" : '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="gz-btn sec" data-guard="' + gi + '">🛡️ ' + esc(T("gzm.cGuardAll", null, "Pilnuj całej podróży")) + "</button>" +
+      var gBtns = gi == null ? "" : '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="gz-btn sec" data-guard="' + gi + '">🛡️ ' + esc(T("gzm.cGuardAll", null, "Pilnuj całej podróży")) + "</button>" +
         (x ? remBtnHtml(x, gi) : "") + "</div>";
       if (tripExpandOn()) {
         var f0 = jn.legs.find(function (l) { return l.type === "ride"; }), k = jKey(jn), lv = jn.leave != null ? jn.leave : jn.legs[0].type === "walk" ? f0.dep - jn.legs[0].min : jn.dep;
@@ -3639,7 +3641,7 @@
           return accList + cancelWrap(x, '<div class="gz-dep ' + worst + '" style="grid-template-columns:minmax(0,1fr) auto">' +
             '<div class="gz-main">' + (L ? '<div class="gz-dir" style="white-space:normal">⏰ ' + esc(T("gzm.cLeave", { t: C.fmt(L.dep), s: L.from }, "wyjdź: {t} z {s}")) + "</div>" : '<div class="gz-dir" style="white-space:normal">🚆 ' + esc(T("gzm.cTrainAt", { t: it.departureTime, s: x.p.cb.a.st.n }, "pociąg {t} z {s}")) + "</div>") +
             steps.map(function (h) { return '<div class="gz-stop" style="white-space:normal;margin-top:4px">' + h + "</div>"; }).join("") +
-            (guardOk && !krk ? '<div style="margin-top:8px"><button type="button" class="gz-btn sec" data-guard="' + i + '">🛡️ ' + esc(T("gzm.cGuard", null, "Pilnuj pociągów tej podróży")) + "</button></div>" : "") +
+            (guardOk ? '<div style="margin-top:8px"><button type="button" class="gz-btn sec" data-guard="' + i + '">🛡️ ' + esc(T("gzm.cGuard", null, "Pilnuj pociągów tej podróży")) + "</button></div>" : "") +
             "</div>" +
             '<div class="gz-right"><div class="gz-t">' + C.fmt(x.final) + '</div><div class="gz-in">' + esc(T("gzm.bArrive", null, "na miejscu")) + "</div></div></div>") + list;   // TODO 134: odwołany pociąg — czerwona ramka (zapasowy widok)
         }).join("") +
@@ -3778,7 +3780,7 @@
       covers: function (name) { return getIndex().then(function (ix) { var st = (ix.stations || []).find(function (x) { return normName(x.n) === normName(name); }); return !!st; }); },
       altJourney: altJourney });
     return {
-      altJourney: altJourney,
+      altJourney: altJourney, platMap: platMap, tripBox: tripBox,
       start: function () { shown = true; ready.then(function () { if (file) getRt().then(function () { render(); }); schedule(); }); },
       stop: function () { shown = false; schedule(); },
       rerun: function (q) {
@@ -3800,7 +3802,7 @@
   }
 
   // Wybór miasta (GZM | Kraków) nad formularzem — na razie profil autora. Widok GZM działa jak dotąd; Kraków powstaje dopiero po
-  // wybraniu, więc nikt nie pobiera zbędnych danych. Otwarcia z innych miejsc (Zapisane, Ostatnie, bieg pociągu, Plan B) zawsze pokazują GZM.
+  // wybraniu, więc nikt nie pobiera zbędnych danych. Otwarcia z Zapisanych, Ostatnich i Planu B pokazują miasto tej podróży (city), z biegu pociągu — GZM.
   var CITY = "gzmCityV1";
   function cityOn() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
   function mountCities(root, opts) {
@@ -3809,8 +3811,12 @@
     var gz = mount(root, Object.assign({ multi: true }, opts)), kr = null, kEl = null, shown = false, cur = "gzm";
     var bar = document.createElement("div"); bar.className = "gz"; bar.innerHTML = '<div class="gz-chips" role="group" aria-label="Komunikacja miejska" style="margin:4px 2px 8px"><button type="button" class="gz-chip" data-city="gzm">GZM</button><button type="button" class="gz-chip" data-city="krk">Kraków</button></div>';
     root.parentNode.insertBefore(bar, root);
+    function krak() { if (!kr) { kEl = document.createElement("div"); kEl.hidden = true; root.after(kEl); kr = mount(kEl, { city: "krk", multi: true }); } return kr; }
+    // Pilnowane: bieg kursu i mapka dojścia także dla odcinków krakowskich
+    window.GzmTripHtml = function (tid, d, a, b) { return (/^krk/.test(tid) ? krak() : gz).tripBox(tid, d, a, b); };
+    window.GzmPlatMap = function (s, n, code, to) { (/^[0-9]{1,4}-/.test(code || "") ? krak() : gz).platMap(s, n, code, to); };
     function show(c) {
-      if (c === "krk" && !kr) { kEl = document.createElement("div"); root.after(kEl); kr = mount(kEl, { city: "krk", multi: true }); }
+      if (c === "krk") krak();
       cur = c; root.hidden = c === "krk"; if (kEl) kEl.hidden = c !== "krk";
       bar.querySelectorAll("[data-city]").forEach(function (b) { var on = b.dataset.city === c; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
       if (shown) { if (c === "krk") { gz.stop(); kr.start(); } else { if (kr) kr.stop(); gz.start(); } }
@@ -3822,7 +3828,7 @@
       altJourney: gz.altJourney,
       start: function () { shown = true; if (!opened) { opened = true; show(first); } else show(cur); },
       stop: function () { shown = false; gz.stop(); if (kr) kr.stop(); },
-      rerun: function (q) { opened = true; show("gzm"); gz.rerun(q); },
+      rerun: function (q) { opened = true; var c = q.city === "krk" ? "krk" : "gzm"; show(c); (c === "krk" ? kr : gz).rerun(q); },
       open: function (o) { opened = true; show("gzm"); gz.open(o); }
     };
   }

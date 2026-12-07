@@ -62,8 +62,11 @@ export async function onRequestPost(context) {
   try { idx = JSON.parse((await env.USER_PROFILES.get(INDEX_KEY)) || "{}") || {}; } catch (e) {}
   const trainCache = new Map();
   let gzmRt = null;
+  const krkRt = {};
   const reading = async (leg, date) => {
     if (leg.mode === "gzm") {
+      const kf = (/^krk([AMT]):/.exec(leg.trip || "") || [])[1];   // TODO 56: Kraków
+      if (kf) { if (!krkRt[kf]) krkRt[kf] = fetchJson(origin, "/api/krk-rt?f=" + kf); const k = await krkRt[kf]; return G.readLeg(leg, { gzm: true, t: k && k.ok && k.trips ? k.trips[leg.trip] || null : null }); }
       if (!gzmRt) gzmRt = fetchJson(origin, "/api/gzm-rt");
       const rt = await gzmRt; return G.readLeg(leg, { gzm: true, t: rt && rt.ok && rt.trips ? rt.trips[leg.trip] || null : null });
     }

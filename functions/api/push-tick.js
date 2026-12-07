@@ -797,8 +797,14 @@ async function trainDetailsForDay(origin, leg, date) {
 function guardTrainFetcher(origin) {
   const cache = new Map();
   let gzmRt = null;   // dane na żywo GZM — raz na przebieg (i tak z pamięci podręcznej 20 s)
+  const krkRt = {};   // TODO 56: Kraków — jw., osobno A / M / T
   return (leg, date) => {
     if (leg.mode === "gzm") {
+      const kf = (/^krk([AMT]):/.exec(leg.trip || "") || [])[1];
+      if (kf) {
+        if (!krkRt[kf]) krkRt[kf] = fetchJson(origin, "/api/krk-rt?f=" + kf);
+        return krkRt[kf].then(rt => ({ gzm: true, ok: !!(rt && rt.ok), t: rt && rt.ok && rt.trips ? rt.trips[leg.trip] || null : null, f: null }));
+      }
       if (!gzmRt) gzmRt = fetchJson(origin, "/api/gzm-rt?fc=1");
       return gzmRt.then(rt => ({ gzm: true, ok: !!(rt && rt.ok), t: rt && rt.ok && rt.trips ? rt.trips[leg.trip] || null : null, f: rt && rt.ok && rt.fc ? rt.fc[leg.trip] || null : null }));
     }
@@ -840,6 +846,7 @@ async function ksNotices(today) {
 async function carrierNotices(origin, conns, today) {
   const nums = new Set(), lines = new Set(), trips = new Set();
   for (const c of conns) for (const l of c.legs || []) {
+    if (/^krk/.test(l.trip || "")) continue;   // komunikaty ZTM nie dotyczą linii krakowskich
     if (l.mode === "gzm") { if (l.trip) trips.add(String(l.trip)); if (l.train && l.train.number) lines.add(String(l.train.number)); }
     else if (l.train && l.train.number) nums.add(String(l.train.number));
   }

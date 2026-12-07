@@ -1633,7 +1633,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
     e.stopPropagation();
     var en=gzmSavedFind(b.getAttribute('data-gzs'));if(!en)return;
     if(b.classList.contains('gzs-remove')){removeSavedResult(en._key);return}
-    if(b.classList.contains('gzs-fresh')){if(!gzmView)return;var q=en.query||{},past=isPastDate(q.date),w=past?freshWhen(q.time):{date:q.date,time:q.time};showTab('gzm');gzmView.rerun({from:q.from,to:q.to,date:w.date,time:w.time});return}
+    if(b.classList.contains('gzs-fresh')){if(!gzmView)return;var q=en.query||{},past=isPastDate(q.date),w=past?freshWhen(q.time):{date:q.date,time:q.time};showTab('gzm');gzmView.rerun({city:q.city,from:q.from,to:q.to,date:w.date,time:w.time});return}
     if(b.classList.contains('gzs-plan')){if(en.rail){b.textContent=planAddedLabel(addItineraryToJournalPlan(en.rail,{from:en.query.from,to:en.query.to,date:en.query.date}));b.disabled=true}return}
     if(b.classList.contains('gzs-guard')&&en.conn&&window.GuardStore){
       b.disabled=true;
@@ -1646,7 +1646,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
     var di=e.target.closest('input[data-gzsd]');if(!di||!di.value||!gzmView)return;
     e.stopPropagation();
     var en=gzmSavedFind(di.getAttribute('data-gzsd'));if(!en)return;
-    showTab('gzm');gzmView.rerun({from:en.query.from,to:en.query.to,date:di.value,time:en.query.time});
+    showTab('gzm');gzmView.rerun({city:en.query.city,from:en.query.from,to:en.query.to,date:di.value,time:en.query.time});
   },true);
   $('savedList').addEventListener('click',function(e){
     var legRow=e.target.closest('.leg-row');
@@ -1702,11 +1702,11 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
     renderHistoryPanel();
   }
   // 26.11: plan B z Pilnowanych dla podróży z autobusem — pełne wyszukanie w Pociąg + GZM od miejsca zagrożonej przesiadki
-  window.addEventListener('gzmplanb',function(ev){var d=ev.detail||{};if(!gzmView||!d.from)return;showTab('gzm');gzmView.rerun({from:d.from,to:d.to||'',date:d.date||null,time:d.time||null});try{window.scrollTo({top:0,behavior:'smooth'})}catch(e){}});
+  window.addEventListener('gzmplanb',function(ev){var d=ev.detail||{};if(!gzmView||!d.from)return;showTab('gzm');gzmView.rerun({city:d.city,from:d.from,to:d.to||'',date:d.date||null,time:d.time||null});try{window.scrollTo({top:0,behavior:'smooth'})}catch(e){}});
   // 🚆🚌 Pociąg + GZM (gzm-view.js wysyła „gzmsearch”) — do tej samej listy Ostatnich
   window.addEventListener('gzmsearch',function(ev){
     var d=ev.detail||{};if(!d.from)return;
-    var q={gzm:true,from:d.from,to:d.to||'',date:d.date,time:d.time};
+    var q={gzm:true,city:d.city,from:d.from,to:d.to||'',date:d.date,time:d.time};
     var sig='gzm|'+[q.from,q.to,q.date,q.time].join('|');
     var list=getSearchHistory().filter(function(e){return e.sig!==sig});
     list.unshift({sig:sig,query:q,searchedAt:new Date().toISOString()});
@@ -1769,7 +1769,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
     if(e.query&&e.query.gzm){
       if(!gzmView)return;
       var w=fresh?freshWhen(e.query.time):null;
-      showTab('gzm');gzmView.rerun({from:e.query.from,to:e.query.to,date:(w&&w.date)||e.query.date,time:(w&&w.time)||e.query.time});
+      showTab('gzm');gzmView.rerun({city:e.query.city,from:e.query.from,to:e.query.to,date:(w&&w.date)||e.query.date,time:(w&&w.time)||e.query.time});
       return;
     }
     rerunQuery(e.query,e.fromId,e.toId,fresh?freshWhen(e.query.time):null);
@@ -1800,7 +1800,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
     var di=e.target.closest('input[data-hidx]');if(!di||!di.value)return;
     var en=getSearchHistory()[Number(di.dataset.hidx)];if(!en||!en.query)return;
     var when={date:di.value,time:en.query.time&&en.query.time!=='00:00'?en.query.time:'06:00'};
-    if(en.query.gzm){if(!gzmView)return;showTab('gzm');gzmView.rerun({from:en.query.from,to:en.query.to,date:when.date,time:when.time});return}
+    if(en.query.gzm){if(!gzmView)return;showTab('gzm');gzmView.rerun({city:en.query.city,from:en.query.from,to:en.query.to,date:when.date,time:when.time});return}
     rerunQuery(en.query,en.fromId,en.toId,when);
   });
   $('historyList').addEventListener('click',function(e){

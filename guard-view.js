@@ -147,8 +147,14 @@
     function waitStatsP() { if (!waitStatsPr) waitStatsPr = fetch('/data/czekanie.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); return waitStatsPr; }
     var rlegOpen = {};   // TODO 101: rozwinięte odcinki pociągów „idPołączenia|nr”
     var gzmRtP = null, gzmRtAt = 0;
+    var krkRt = {};   // TODO 56: odcinki krakowskie („krkA:…”) — /api/krk-rt, osobno autobusy MPK, Mobilis i tramwaje
     function fetchTrain(leg, date) {
       if (leg.mode === "gzm") {
+        var kf = (/^krk([AMT]):/.exec(leg.trip || "") || [])[1];
+        if (kf) {
+          if (!krkRt[kf] || Date.now() - krkRt[kf].at > 20000) krkRt[kf] = { at: Date.now(), p: fetch('/api/krk-rt?f=' + kf).then(function (r) { return r.json(); }).catch(function () { return null; }) };
+          return krkRt[kf].p.then(function (rt) { return { gzm: true, t: rt && rt.ok && rt.trips ? rt.trips[leg.trip] || null : null }; });
+        }
         // TODO 161 (dla wszystkich od 5.12.2026, v8.59): ?fc=1 — prognoza startu, gdy autobus tej brygady jeszcze kończy poprzedni kurs
         if (!gzmRtP || Date.now() - gzmRtAt > 20000) { gzmRtAt = Date.now();
           gzmRtP = fetch('/api/gzm-rt?fc=1', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
@@ -784,7 +790,7 @@
       }
       if (act === 'dismiss' && c) { b.disabled = true; S.dismissTrip(c).then(function () { delete results[id]; render(); }); return; }
       if (act === 'fastSwitch' && c && fast[id]) { b.disabled = true; switchTo(c, Number(b.dataset.k), fast[id]); return; }
-      if (act === 'planbGzm' && c) { var ao = alts[id] && alts[id].origin; if (ao) { var tm = ao.time, nw = new Date().toLocaleTimeString('sv-SE', { timeZone: 'Europe/Warsaw', hour: '2-digit', minute: '2-digit' }), td = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Warsaw' }); if (c.date === td && tm < nw) tm = nw; window.dispatchEvent(new CustomEvent('gzmplanb', { detail: { from: ao.station, to: ao.finalTo || c.to, date: c.date, time: tm } })); } return; }
+      if (act === 'planbGzm' && c) { var ao = alts[id] && alts[id].origin; if (ao) { var tm = ao.time, nw = new Date().toLocaleTimeString('sv-SE', { timeZone: 'Europe/Warsaw', hour: '2-digit', minute: '2-digit' }), td = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Warsaw' }); if (c.date === td && tm < nw) tm = nw; window.dispatchEvent(new CustomEvent('gzmplanb', { detail: { city: c.legs.some(function (l) { return /^krk/.test(l.trip || ''); }) ? 'krk' : undefined, from: ao.station, to: ao.finalTo || c.to, date: c.date, time: tm } })); } return; }
       if (act === 'altRetry' && c) { delete alts[id]; findAlternatives(c, results[id]); render(); }
     });
 
