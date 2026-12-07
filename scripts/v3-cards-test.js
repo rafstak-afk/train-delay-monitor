@@ -177,5 +177,29 @@ t("Pociąg: odwołany → nic (jest czarna plakietka)", D({ cancelled: true, del
 t("Pociąg: dymek mówi, czy to prognoza", /title="prognoza PLK"/.test(pctx.tlDl({ delayDep: 4, depSource: "forecast" }, "dep")));
 t("Pociąg: godzina i opóźnienie w jednej linii (CSS nowrap)", /\.leg-time>span\{white-space:nowrap\}/.test(PL));
 
+// ---------- TODO 158 etap B: rower zamiast autobusu ----------
+const GU = fs.readFileSync(path.join(root, "guard-view.js"), "utf8").split(String.fromCharCode(13)).join("");
+const bx = { ON: true, MIN: 15, OFF: [], netP: {}, Math, Array, isFinite, NOW: 600, warsawNow: () => ({ date: "D" }), nowOn: () => bx.NOW, bk158: () => "", bkPt: () => [50, 19], C: ctx.C, T: ctx.T, nowWarsawMin: () => bx.NOW,
+  G: { hm: (s) => +s.slice(0, 2) * 60 + +s.slice(3), fmt: ctx.C.fmt, trainLabel: (x) => x.number } };
+bx.window = bx; bx.BikesNear = { modeOn: () => bx.ON, route: () => ({ min: bx.MIN, wa: 1, ride: 9, wb: 2, n: 3 }), offerHtml: (o) => o.line + "|" + o.to + "|" + o.at + "|" + o.gain };
+vm.createContext(bx); ["bkOffers", "bkWhole"].forEach((n) => vm.runInContext(cut(GV, n), bx)); vm.runInContext(cut(GU, "bikeGz"), bx);
+const bus = (dep, arr, d) => ({ k: "ride", icon: "B", line: "1", from: "a", to: "b", depPlan: dep, depReal: dep + d, dDep: d, dArr: d, arr: arr + d }), tr = (dep, arr) => ({ k: "ride", train: true, from: "S", to: "Z", depPlan: dep, depReal: dep, arrPlan: arr, arr });
+const off = (steps, bad) => bx.bkOffers({ steps }, { date: "D", net: {} }, bad || []).map((o) => o.html).join();
+t("rower: punktualny autobus, podobny czas → nic", off([bus(605, 620, 0)]) === "");
+t("rower: autobus +12 → propozycja, 12 min wcześniej", off([bus(605, 620, 12)]) === "B 1|b|10:20|12", off([bus(605, 620, 12)]));
+t("rower: zagrożona przesiadka na pociąg, rower zdąży → propozycja", off([bus(605, 620, 5), { k: "xfer" }, tr(624, 650)], [1]) === "B 1|S|10:20|0");
+t("rower: rower też nie zdąży na pociąg → nic", off([bus(605, 620, 5), { k: "xfer" }, tr(621, 650)], [1]) === "");
+t("rower: po pociągu ostatni autobus dużo później → propozycja", off([tr(601, 610), { k: "xfer" }, bus(630, 640, 0)]) === "B 1|b|10:27|13");
+t("rower: odjazd za ponad 90 min → nic", off([bus(700, 720, 12)]) === "");
+bx.ON = false; t("rower odznaczony → nic", off([bus(605, 620, 12)]) === ""); bx.ON = true;
+const wh = (f) => bx.bkWhole({ date: "D" }, { s: {}, e: {} }, 600, [{ final: f }]);
+t("rower: cała trasa tylko, gdy nie dużo wolniej", wh(612) !== "" && wh(605) === "", wh(612));
+const lg = (a, b) => ({ mode: "gzm", train: { number: "1" }, board: { stationName: "a", time: a, lat: 50, lon: 19 }, alight: { stationName: "b", time: b, lat: 50, lon: 19 } });
+const gz = (rr, N, rn, tx) => { const l = lg("10:05", "10:20"); return bx.bikeGz({ date: "D", legs: N ? [l, N] : [l] }, { legs: [rr, rn], transfers: tx || [] }, l, 0); };
+t("rower w Pilnowanych: odwołany autobus → propozycja", gz({ cancelled: true }) === "1|b|10:20|0", gz({ cancelled: true }));
+t("rower w Pilnowanych: +12 → propozycja, punktualny → nic", gz({ delayDep: 12, delayArr: 12 }) === "1|b|10:20|12" && gz({ delayDep: 0 }) === "");
+const N1 = (x) => ({ board: { stationName: "S", time: x }, alight: { stationName: "Z", time: "11:00" } });
+t("rower w Pilnowanych: odwołany, dalej pociąg — tylko gdy zdąży", gz({ cancelled: true }, N1("10:25"), {}) === "1|S|10:20|0" && gz({ cancelled: true }, N1("10:21"), {}) === "");
+
 console.log((fail ? "✘ " : "✔ ") + ok + " ok, " + fail + " błędów");
 process.exit(fail ? 1 : 0);

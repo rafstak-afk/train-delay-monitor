@@ -2649,12 +2649,13 @@
       return out;
     }
     function bkPt(name, net) { bk158(name, false, net); var p = net._bkPt && net._bkPt[name]; return p ? [p[0] / p[2], p[1] / p[2]] : null; }
-    // cała trasa rowerem — jedna propozycja nad wynikami
-    function bkWhole(S, geo, base) {
+    // cała trasa rowerem — jedna propozycja nad wynikami, gdy rower dojeżdża najpóźniej 5 min po najszybszym połączeniu
+    function bkWhole(S, geo, base, out) {
       if (!geo || !window.BikesNear || !BikesNear.modeOn || !BikesNear.modeOn() || S.date !== warsawNow().date) return "";
       var now = nowOn(S.date), t0 = Math.max(now, base), g = function (p) { return Array.isArray(p) ? { lat: p[0], lon: p[1] } : p; };
       var r = t0 - now <= 90 ? BikesNear.route(g(geo.s), g(geo.e)) : null;
-      return r ? BikesNear.offerHtml({ r: r, line: "", to: T("gzm.fThere", null, "Na miejscu"), at: C.fmt(t0 + r.min), gain: 0 }) : "";
+      var fin = Math.min.apply(null, out.map(function (x) { return x.final; }));
+      return r && t0 + r.min <= fin + 5 ? BikesNear.offerHtml({ r: r, line: "", to: T("gzm.fThere", null, "Na miejscu"), at: C.fmt(t0 + r.min), gain: isFinite(fin) ? Math.round(fin - t0 - r.min) : 0 }) : "";
     }
     document.addEventListener("bikemode", function () {
       var box = root.querySelector(".gz-modes"); if (box) box.innerHTML = modesHtml();
@@ -3188,7 +3189,7 @@
       var guardOk = !!(window.GuardStore && window.GuardCore && GuardStore.enabled && GuardStore.enabled());
       cState.shown = out;   // TODO 136: przed rysowaniem — karty widzą sąsiadów („➡️ Zamiast”)
       var goneH = v3On() && S.date === warsawNow().date ? v3Gone(S, out, now).map(function (x) { try { return v3Card(x, S, detKey(x), true); } catch (e) { return ""; } }).join("") : "";
-      res.innerHTML = gpsWarn(S) + walkTop + bkWhole(S, geo, base) + goneH + (S.date !== warsawNow().date ? '<div class="gz-live off" style="margin:4px 2px">📅 ' + esc(T("gzm.uSched", { d: S.date }, "{d} — godziny wg rozkładu")) + "</div>" : '<div class="gz-live ' + (rtOk ? "on" : "off") + '" style="margin:4px 2px">' + (rtOk ? "● " + esc(T("gzm.liveOn", null, "na żywo")) : "○ " + esc(T("gzm.liveOff", null, "dane na żywo niedostępne, pokazuję rozkład"))) + "</div>") +
+      res.innerHTML = gpsWarn(S) + walkTop + bkWhole(S, geo, base, out) + goneH + (S.date !== warsawNow().date ? '<div class="gz-live off" style="margin:4px 2px">📅 ' + esc(T("gzm.uSched", { d: S.date }, "{d} — godziny wg rozkładu")) + "</div>" : '<div class="gz-live ' + (rtOk ? "on" : "off") + '" style="margin:4px 2px">' + (rtOk ? "● " + esc(T("gzm.liveOn", null, "na żywo")) : "○ " + esc(T("gzm.liveOff", null, "dane na żywo niedostępne, pokazuję rozkład"))) + "</div>") +
         out.map(function (x, i) {
           v2Cur[i] = x;
           // TODO 76 (profil autora): lista jak w oficjalnych wyszukiwarkach — 3 linijki, szczegóły po stuknięciu
