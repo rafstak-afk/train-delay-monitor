@@ -1789,6 +1789,15 @@
     "rent": "Ausleihen ↗",
     "lineAt": "Metrorower an der Station {s}: {m} m (ca. {w} Min.), Räder: {n}",
     "emptyAt": "Metrorower an der Station {s}: keine freien Räder",
-    "noneAt": "Keine Metrorower-Station im Umkreis von 800 m um {s}."
+    "noneAt": "Keine Metrorower-Station im Umkreis von 800 m um {s}.",
+    "offer": "Fahrrad statt {l}: ca. {n} Min.",
+    "whole": "Ganze Strecke mit dem Rad: ca. {n} Min.",
+    "there": "{s} ca. {t}",
+    "gain": "{n} Min. früher",
+    "parts": "Fußweg {a} Min., Fahrt {r} Min., Fußweg {b} Min., Ausleihe und Rückgabe 3 Min. · Räder jetzt: {n}",
+    "winter": "❄️ Im Winter kann es glatt sein — die Zeit rechnet mit langsamerer Fahrt.",
+    "off": "Fahrrad ausschalten",
+    "mode": "🚲 Fahrrad (Metrorower)",
+    "modeNote": "Fahrrad abwählen, wenn es kalt ist, regnet oder du im Anzug fährst. Von November bis März ist es aus, bis du es auswählst."
   }
 }

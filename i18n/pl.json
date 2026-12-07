@@ -1789,6 +1789,15 @@
     "rent": "Wypożycz ↗",
     "lineAt": "Metrorower przy stacji {s}: {m} m (ok. {w} min), rowery: {n}",
     "emptyAt": "Metrorower przy stacji {s}: brak wolnych rowerów",
-    "noneAt": "Brak stacji Metroroweru do 800 m od stacji {s}."
+    "noneAt": "Brak stacji Metroroweru do 800 m od stacji {s}.",
+    "offer": "Zamiast {l} rower: ok. {n} min",
+    "whole": "Cała trasa rowerem: ok. {n} min",
+    "there": "{s} ok. {t}",
+    "gain": "{n} min wcześniej",
+    "parts": "dojście {a} min, jazda {r} min, dojście {b} min, wypożyczenie i zwrot 3 min · rowery teraz: {n}",
+    "winter": "❄️ Zimą bywa ślisko — czas liczę z wolniejszą jazdą.",
+    "off": "Wyłącz rower",
+    "mode": "🚲 Rower (Metrorower)",
+    "modeNote": "Odznacz rower, gdy jest zimno, pada albo jedziesz w garniturze. Od listopada do marca jest wyłączony, dopóki go nie zaznaczysz."
   }
 }

@@ -1789,6 +1789,15 @@
     "rent": "Alquilar ↗",
     "lineAt": "Metrorower junto a {s}: {m} m (aprox. {w} min), bicis: {n}",
     "emptyAt": "Metrorower junto a {s}: no hay bicis libres",
-    "noneAt": "No hay estación de Metrorower a menos de 800 m de {s}."
+    "noneAt": "No hay estación de Metrorower a menos de 800 m de {s}.",
+    "offer": "Bici en lugar de {l}: unos {n} min",
+    "whole": "Todo el trayecto en bici: unos {n} min",
+    "there": "{s} hacia las {t}",
+    "gain": "{n} min antes",
+    "parts": "a pie {a} min, en bici {r} min, a pie {b} min, alquiler y devolución 3 min · bicis ahora: {n}",
+    "winter": "❄️ En invierno puede resbalar: el tiempo cuenta con ir más despacio.",
+    "off": "Desactivar bici",
+    "mode": "🚲 Bici (Metrorower)",
+    "modeNote": "Desmarca la bici si hace frío, llueve o vas de traje. De noviembre a marzo está desactivada hasta que la marques."
   }
 }

@@ -405,6 +405,26 @@
         (rr.depSource === 'fcBlock' ? ' · ' + esc(T('guard.liveFcBlock', null, 'autobus kończy poprzedni kurs')) : '');
       return '<div style="flex-basis:100%;font-size:13px;color:#cfe0f5;font-weight:400;margin-top:2px">' + s + '</div>';
     }
+    // TODO 158 etap B (profil autora): pilnowany autobus/tramwaj odwołany, spóźniony ≥ 10 min albo zerwana przesiadka → rower zamiast niego
+    function bikeGz(c, r, l, i) {
+      var B = window.BikesNear, rr = r.legs && r.legs[i]; if (!B || !B.modeOn || !B.modeOn() || !rr || rr.noData) return '';
+      var P = c.legs[i - 1], N = c.legs[i + 1], rp = P && r.legs[i - 1], rn = N && r.legs[i + 1], tx = r.transfers || [], now = nowWarsawMin(c.date);
+      var brk = (P && tx[i - 1] && tx[i - 1].status === 'broken') || (N && tx[i] && tx[i].status === 'broken');
+      if (!rr.cancelled && !(rr.delayDep >= 10) && !brk) return '';
+      var real = function (rx, lx, k) { return G.hm(rx && rx['planned' + k] || (k === 'Dep' ? lx.board : lx.alight).time) + (rx && rx['delay' + k] || 0); };
+      var own = G.hm(l.board.time), dep = real(rr, l, 'Dep');
+      if (!rr.cancelled && !brk && dep < now - 1) return '';
+      var t0 = Math.max(now, P ? real(rp, P, 'Arr') + 2 : own);
+      if (t0 - now > 90 || now > own + 60 || (brk && !rr.cancelled && rr.arrived)) return '';
+      var end = function (x, o) { return o && o.mode !== 'gzm' ? { name: x.stationName } : x.lat != null ? x : null; };
+      var b = B.route(P && P.mode !== 'gzm' ? end(P.alight, P) : end(l.board), N && N.mode !== 'gzm' ? end(N.board, N) : end(l.alight));
+      if (!b) return '';
+      var at = t0 + b.min, gain = rr.cancelled || brk ? 0 : real(rr, l, 'Arr') - at;
+      if (N && !(rn && rn.cancelled) && at + 2 > real(rn, N, 'Dep')) return '';
+      if (!rr.cancelled && !brk && gain <= 0) return '';
+      return B.offerHtml({ r: b, line: G.trainLabel(l.train), to: N ? N.board.stationName : l.alight.stationName, at: G.fmt(at), gain: gain });
+    }
+    document.addEventListener('bikemode', function () { render(); });
     function legAHtml(c, r, l, i) {
       var rr = r.legs ? r.legs[i] : null, d = rr && !rr.noData, nx = r.legs ? r.legs[i + 1] : null, t = i < c.legs.length - 1 && r.transfers ? r.transfers[i] : null;
       var tr = G.trainLabel(l.train) + (l.train && l.train.name ? ' ' + l.train.name : ''), gz = l.mode === 'gzm';
@@ -453,6 +473,7 @@
           det.push('<button type="button" data-gpmap="' + esc(stN + '|' + stopN + '|' + code + '|' + (toSt ? 1 : 0)) + '" style="border:0;background:none;color:#8fb8f5;cursor:pointer;padding:0;font-size:12.5px">🗺️ ' + esc(T('gzm.wmapTitle2', null, 'Droga na mapie')) + '</button>');
         }
       }
+      if (gz) tag += bikeGz(c, r, l, i);
       var label = gz ? esc(tr) : '<a class="gv-trn" href="' + esc(trainUrl(l, c.date)) + '" title="' + esc(T('guard.openTrain', null, 'Pokaż cały bieg pociągu')) + '">' + esc(tr) + '</a>';
       var attrs = gz ? ' data-gtrip="' + esc(l.trip) + '" data-gdate="' + esc(c.date) + '" data-gb="' + esc(l.board.stationName) + '" data-ga="' + esc(l.alight.stationName) + '" role="button" tabindex="0" style="cursor:pointer"'
         : (rlegOn() ? ' data-rleg="' + esc(c.id + '|' + i) + '" role="button" tabindex="0" style="cursor:pointer" title="' + esc(T('guard.legStops', null, 'Stuknij — przystanki tego odcinka')) + '"' : '');

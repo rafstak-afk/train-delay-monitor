@@ -1789,6 +1789,15 @@
     "rent": "Rent ↗",
     "lineAt": "Metrorower near {s}: {m} m (approx. {w} min), bikes: {n}",
     "emptyAt": "Metrorower near {s}: no bikes available",
-    "noneAt": "No Metrorower station within 800 m of {s}."
+    "noneAt": "No Metrorower station within 800 m of {s}.",
+    "offer": "Bike instead of {l}: about {n} min",
+    "whole": "Whole trip by bike: about {n} min",
+    "there": "{s} at about {t}",
+    "gain": "{n} min earlier",
+    "parts": "walk {a} min, ride {r} min, walk {b} min, rental and return 3 min · bikes now: {n}",
+    "winter": "❄️ Roads can be slippery in winter — the time assumes slower riding.",
+    "off": "Turn bike off",
+    "mode": "🚲 Bike (Metrorower)",
+    "modeNote": "Untick the bike when it is cold, raining or you are wearing a suit. From November to March it is off until you tick it."
   }
 }

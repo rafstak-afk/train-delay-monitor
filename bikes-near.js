@@ -76,7 +76,7 @@
   function fill158() { [].forEach.call(document.querySelectorAll(".bkc"), function (e) { var h = inner158(e.getAttribute("data-bk")); if (e.innerHTML !== h) e.innerHTML = h; }); }
   function load158() {
     if (allP || (ALL && Date.now() - allAt < 90000)) return;
-    allP = fetch("/api/bikes?all=1").then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok) ALL = j; }).catch(function () {}).then(function () { allAt = Date.now(); allP = null; if (ALL) fill158(); else allAt = 0; });
+    allP = fetch("/api/bikes?all=1").then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok) ALL = j; }).catch(function () {}).then(function () { allAt = Date.now(); allP = null; if (ALL) { var first = !everAll; everAll = true; fill158(); if (first) fire158(); } else allAt = 0; });
   }
   // q: { name } (stacja PLK) albo { lat, lon } (przystanek GZM)
   function chip(q) {
@@ -94,7 +94,54 @@
     if (e.target.closest(".bkb")) { var k = c.getAttribute("data-bk"); if (openB[k]) delete openB[k]; else openB[k] = 1; load158(); fill158(); }
   }, true);
   setInterval(function () { if (ALL && document.visibilityState === "visible" && document.querySelector(".bkc")) load158(); }, 120000);
-  window.BikesNear = { on: t72On, get: get, lineHtml: lineHtml, linkOf: linkOf, chip: chip };
+  // ===== TODO 158 etap B (7.12, profil autora): rower jako opcjonalny środek transportu („Moje preferencje” → 🚲 Rower).
+  // Wybór w gzmModesV1.bike (true/false, także w profilu). Bez wyboru: od listopada do marca wyłączony, poza tym włączony.
+  // Zimą wolniejsza jazda (12 zamiast 15 km/h). Droga = linia prosta × 1,35; + 3 min na wypożyczenie i zwrot; jazda najwyżej 30 min.
+  var everAll = false;
+  function fire158() { try { document.dispatchEvent(new Event("bikemode")); } catch (e) {} }
+  function winter() { var m = new Date().getMonth() + 1; return m >= 11 || m <= 3; }
+  function modeGet() { try { return JSON.parse(localStorage.getItem("gzmModesV1") || "null"); } catch (e) { return null; } }
+  function modeOn() { if (!chipOn()) return false; var v = modeGet(); return v && typeof v.bike === "boolean" ? v.bike : !winter(); }
+  function setMode(on) {
+    var v = modeGet() || { train: true, bus: true, tram: true, trolley: true }; v.bike = !!on;
+    try { localStorage.setItem("gzmModesV1", JSON.stringify(v)); } catch (e) {}
+    try { if (window.ProfileSync && ProfileSync.getToken && ProfileSync.getToken()) ProfileSync.push({ gzmModes: v }); } catch (e) {}
+    fire158();
+  }
+  function pt(q) { return !q ? null : q.lat != null ? [+q.lat, +q.lon] : ALL.pl[String(q.name || "").trim().toLowerCase()] || null; }
+  function around(p) { return ALL.st.map(function (s) { return { s: s, m: dist(p[0], p[1], s[0], s[1]) }; }).filter(function (x) { return x.m <= 800; }).sort(function (a, b) { return a.m - b.m; }); }
+  // a, b: { lat, lon } albo { name } (stacja PLK) → { min, wa, ride, wb, n, id } albo null
+  function route(a, b) {
+    load158(); if (!ALL) return null;
+    var A = pt(a), B = pt(b), best = null; if (!A || !B || dist(A[0], A[1], B[0], B[1]) < 700) return null;
+    var w = function (m) { return Math.max(1, Math.ceil(m * 1.3 / 80)); }, e = around(B).slice(0, 4);
+    around(A).filter(function (x) { return x.s[2] > 0; }).slice(0, 4).forEach(function (x) {
+      e.forEach(function (y) {
+        var r = Math.ceil(dist(x.s[0], x.s[1], y.s[0], y.s[1]) * 1.35 / (winter() ? 200 : 250)), t = w(x.m) + r + w(y.m) + 3;
+        if (r <= 30 && (!best || t < best.min)) best = { min: t, wa: w(x.m), ride: r, wb: w(y.m), n: x.s[2], id: x.s[3] };
+      });
+    });
+    return best;
+  }
+  // o: { r: wynik route, line: „🚌 671” albo "" (cała trasa), to: nazwa, at: "HH:MM", gain: minuty albo 0 }
+  function offerHtml(o) {
+    var r = o.r, k = { app: r.id ? "https://app.nextbike.net/station?id=" + r.id : null, url: r.id ? "https://nxtb.it/p/" + r.id : null };
+    return '<div class="bko" style="flex-basis:100%;margin:6px 0;padding:7px 10px;border:1px solid #2b6a45;border-radius:10px;background:rgba(22,101,52,.18);color:#dcfce7;font-size:13px;font-weight:400;line-height:1.5">' +
+      "<b>🚲 " + esc(o.line ? T("offer", { l: o.line, n: r.min }, "Zamiast {l} rower: ok. {n} min") : T("whole", { n: r.min }, "Cała trasa rowerem: ok. {n} min")) + "</b> · " + esc(T("there", { s: o.to, t: o.at }, "{s} ok. {t}")) +
+      (o.gain > 0 ? ' · <b style="color:#4ade80">' + esc(T("gain", { n: o.gain }, "{n} min wcześniej")) + "</b>" : "") +
+      '<br><span style="color:#b6cfc0">' + esc(T("parts", { a: r.wa, r: r.ride, b: r.wb, n: r.n }, "dojście {a} min, jazda {r} min, dojście {b} min, wypożyczenie i zwrot 3 min · rowery teraz: {n}")) + "</span>" +
+      (winter() ? '<br><span style="color:#bae6fd">' + esc(T("winter", null, "❄️ Zimą bywa ślisko — czas liczę z wolniejszą jazdą.")) + "</span>" : "") +
+      '<br>' + (linkOf(k) ? '<a href="' + esc(linkOf(k)) + '"' + tgt(k) + ' data-bkrent="1" style="color:#86efac;font-weight:700">' + esc(T("rent", null, "Wypożycz ↗")) + "</a> · " : "") +
+      '<button type="button" data-bkoff="1" style="border:0;background:none;color:#9fb0c2;padding:4px 0;font:inherit;text-decoration:underline;cursor:pointer;width:auto;min-height:0">' + esc(T("off", null, "Wyłącz rower")) + "</button></div>";
+  }
+  document.addEventListener("click", function (e) {
+    var c = e.target.closest && e.target.closest(".bko"); if (!c) return;
+    e.stopPropagation();
+    if (e.target.closest("[data-bkrent]")) { if (window.Usage) Usage.hit("act.bikeRent"); return; }
+    e.preventDefault();
+    if (e.target.closest("[data-bkoff]")) setMode(false);
+  }, true);
+  window.BikesNear = { on: t72On, get: get, lineHtml: lineHtml, linkOf: linkOf, chip: chip, avail: chipOn, modeOn: modeOn, setMode: setMode, route: route, offerHtml: offerHtml };
   function box() {
     var b = document.getElementById("bikesNear");
     if (b) return b;

@@ -1789,6 +1789,15 @@
     "rent": "Půjčit ↗",
     "lineAt": "Metrorower u stanice {s}: {m} m (cca {w} min), kola: {n}",
     "emptyAt": "Metrorower u stanice {s}: žádná volná kola",
-    "noneAt": "Do 800 m od stanice {s} není stanice Metrorower."
+    "noneAt": "Do 800 m od stanice {s} není stanice Metrorower.",
+    "offer": "Místo {l} kolo: asi {n} min",
+    "whole": "Celá trasa na kole: asi {n} min",
+    "there": "{s} asi {t}",
+    "gain": "o {n} min dříve",
+    "parts": "pěšky {a} min, jízda {r} min, pěšky {b} min, půjčení a vrácení 3 min · kola nyní: {n}",
+    "winter": "❄️ V zimě může klouzat — čas počítá s pomalejší jízdou.",
+    "off": "Vypnout kolo",
+    "mode": "🚲 Kolo (Metrorower)",
+    "modeNote": "Kolo odškrtněte, když je zima, prší nebo jedete v obleku. Od listopadu do března je vypnuté, dokud ho nezaškrtnete."
   }
 }
