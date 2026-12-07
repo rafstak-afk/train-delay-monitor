@@ -2696,8 +2696,8 @@
     }
     // najwyżej 2 warianty z rowerem, tylko gdy żadne zwykłe połączenie nie jest podobnie dobre (wyjście i przyjazd w granicach 5 min)
     function bkPick(bk, out, now, bad) {
-      var seen = {}, res = [];
-      bk.filter(function (b) { return b.start >= now - 1 && b.start - now <= 90 && !bad(b) && !out.some(function (y) { return y.start >= b.start - 5 && y.final <= b.final + 5; }); })
+      var seen = {}, res = [], bf = Math.min.apply(null, out.map(function (y) { return y.final; }));   // out = wszystkie zwykłe połączenia, także te spoza listy
+      bk.filter(function (b) { return b.start >= now - 1 && b.start - now <= 90 && !(b.final - bf > 30) && !bad(b) && !out.some(function (y) { return y.start >= b.start - 5 && y.final <= b.final + 5; }); })
         .sort(function (x, y) { return x.final - y.final || y.start - x.start || x.bk - y.bk; })
         .forEach(function (b) {
           if (res.length >= 2 || seen[b.it.arrivalTime + b.it.departureTime] || res.some(function (y) { return y.start >= b.start && y.final <= b.final; })) return;
@@ -3143,7 +3143,7 @@
         p.its.slice(0, 5).forEach(function (it) { mk1(it, 0); if (bE.a) mk1(it, 1); if (bE.e) mk1(it, 2); if (bE.a && bE.e) mk1(it, 3); });
       });
       out.sort(function (a, b) { return a.final - b.final || b.start - a.start; });
-      var seen = new Set();
+      var allReg = out.slice(), seen = new Set();
       // Ten sam pociąg (te same numery, ten sam przyjazd) z kilku stacji startowych — zostaje tylko
       // wsiadanie najpóźniej (lista posortowana: przy równym przyjeździe najpóźniejsze wyjście pierwsze).
       // Inaczej np. z Tarnowskich Gór proponowało autobus WSTECZ na Stroszek do pociągu, który i tak jedzie przez TG.
@@ -3250,7 +3250,7 @@
         }
         if (geo.dist <= NODE_M && !S.forceTransit) out = [];
       } else out = out.filter(function (x) { return !out.some(function (y) { return y !== x && y.start >= x.start && y.final < x.final; }); }).slice(0, 6);
-      if (bkOut.length && !(geo && geo.dist <= NODE_M)) out = out.concat(bkPick(bkOut, out, now, function (b) { return !!(geo && absurd(b, geo)); }));
+      if (bkOut.length && !(geo && geo.dist <= NODE_M)) out = out.concat(bkPick(bkOut, allReg, now, function (b) { return !!(geo && absurd(b, geo)); }));
       if (!out.length && walkTop) {
         res.innerHTML = walkTop + (geo && geo.dist > NODE_M ? '<div class="gz-sub" style="margin:6px 2px">' + esc(T("gzm.v3NoTransit", null, "Komunikacją nie będzie szybciej albo brak połączeń w najbliższych godzinach — zmień godzinę, żeby zobaczyć późniejsze kursy.")) + "</div>" : "");
         cState.shown = []; return;
