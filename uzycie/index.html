@@ -17,9 +17,9 @@ select,label{font:inherit;color:inherit}select{background:#1c2833;border:1px sol
 <script src="/burger-menu.js"></script>
 <div class="w">
 <h1>📊 Raport użycia (anonimowy)</h1>
-<div class="muted">TODO 107. Od 7.12 dane przychodzą tego samego dnia, po wyjściu z aplikacji (najwyżej co 10 minut z jednego telefonu). „Telefony” = telefony, które danego dnia użyły aplikacji (bez rozpoznawania, czy to te same osoby).</div>
+<div class="muted">TODO 107. Od 7.12 dane przychodzą tego samego dnia, po wyjściu z aplikacji (najwyżej co 10 minut z jednego telefonu). „Telefony” = telefony, które danego dnia użyły aplikacji (bez rozpoznawania, czy to te same osoby). „Urządzenia autora” = telefon i komputer z włączonym trybem autora. Dane sprzed 7.12 po południu są orientacyjne — część liczników gubił Cloudflare (próbkowanie).</div>
 <p><label>Okres: <select id="days"><option value="7">7 dni</option><option value="14">14 dni</option><option value="30">30 dni</option></select></label>
- <label><input type="checkbox" id="autor"> z Twoim telefonem</label></p>
+ <label><input type="checkbox" id="autor"> razem z urządzeniami autora</label></p>
 <div id="out" class="muted">Wczytuję…</div>
 </div>
 <script>
