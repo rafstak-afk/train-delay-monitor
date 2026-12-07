@@ -20,6 +20,11 @@
       "authorNote": "📝 Notiz für Claude",
       "todoList": "📋 Meine TO-DO-Liste",
       "language": "Sprache",
+      "secMine": "Mein Bereich",
+      "secTrip": "Reise",
+      "secInfo": "Informationen",
+      "secAuthor": "Autor",
+      "ksDisruptions": "🚧 KŚ-Störungen",
       "guard": "🛡️ Überwachte Verbindungen",
       "usageOn": "📊 Anonyme Statistik: an",
       "usageOff": "📊 Anonyme Statistik: aus"

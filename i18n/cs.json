@@ -20,6 +20,11 @@
       "authorNote": "📝 Poznámka pro Claude",
       "todoList": "📋 Můj seznam úkolů",
       "language": "Jazyk",
+      "secMine": "Moje",
+      "secTrip": "Cesta",
+      "secInfo": "Informace",
+      "secAuthor": "Autor",
+      "ksDisruptions": "🚧 Mimořádnosti KŚ",
       "guard": "🛡️ Hlídaná spojení",
       "usageOn": "📊 Anonymní statistiky: zapnuto",
       "usageOff": "📊 Anonymní statistiky: vypnuto"

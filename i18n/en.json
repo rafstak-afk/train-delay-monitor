@@ -20,6 +20,11 @@
       "authorNote": "📝 Note for Claude",
       "todoList": "📋 My TO DO list",
       "language": "Language",
+      "secMine": "Mine",
+      "secTrip": "Travel",
+      "secInfo": "Information",
+      "secAuthor": "Author",
+      "ksDisruptions": "🚧 KŚ disruptions",
       "guard": "🛡️ Guarded connections",
       "usageOn": "📊 Anonymous statistics: on",
       "usageOff": "📊 Anonymous statistics: off"

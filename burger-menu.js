@@ -25,6 +25,7 @@
     ".burger-menu a{display:block;width:100%;box-sizing:border-box;padding:14px 16px;color:#fff;text-decoration:none;border:0;border-top:1px solid #2e4155;font-size:15px;background:transparent;text-align:left;cursor:pointer;font-family:inherit}" +
     ".burger-menu a:first-child{border-top:0}" +
     ".burger-menu a:hover{background:#253445}" +
+    ".burger-sec{padding:9px 16px 5px;background:#16212c;color:#9fb6cc;font:800 12px/1.2 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;border-top:1px solid #34495e}.burger-sec:first-child{border-top:0}.burger-menu.sec.open{display:grid!important;grid-template-columns:1fr 1fr;max-height:calc(100vh - 92px)!important;max-height:calc(100dvh - 92px)!important;overflow-y:auto!important;overscroll-behavior:contain}.burger-menu.sec .burger-sec,.burger-menu.sec #usageToggle{grid-column:1/-1}.burger-menu.sec a{padding:12px 10px 12px 14px;display:flex;align-items:center;min-height:46px;overflow-wrap:anywhere}" +
     "@media(max-width:700px){.burger-wrap{left:5px!important;right:5px!important;bottom:53px!important}.burger-menu{width:calc(100vw - 10px)!important;max-width:none!important}}";
 
   // N1 (audyt UX 2.12, profil autora): jeden dolny pasek na każdej stronie — Tablica · Moje · Planer · Dziennik · Menu.
@@ -75,6 +76,29 @@
     { href: "/lista/", key: "common.burger.todoList", fallback: "📋 Moja lista TO DO", requiresBeta: true },
     { href: "/uzycie/", key: "common.burger.usageReport", fallback: "📊 Raport użycia", requiresBeta: true }
   ];
+
+  // TODO 120 (decyzja autora 7.12): menu w sekcjach. Profil autora od razu, dla wszystkich od 7.12 17:00.
+  // Pozycja spoza listy (np. dodana później) trafia na koniec — nic nie znika. Sekcja bez widocznych pozycji nie ma nagłówka.
+  function t120On() { if (Date.now() >= Date.parse('2026-12-07T17:00:00+01:00')) return true; try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  var SECTIONS = [
+    { key: "common.burger.secMine", fallback: "Moje", k: ["bottomNav.profile", "bottomNav.journal", "burger.guard"] },
+    { key: "common.burger.secTrip", fallback: "Podróż", k: ["burger.tickets", "burger.qr", "bottomNav.ks", "burger.tgzm"] },
+    { key: "common.burger.secInfo", fallback: "Informacje", k: ["burger.howItWorks", "burger.contact", "burger.rodo", "burger.usageOn", "burger.apiHealth", "burger.apiLimit"] },
+    { key: "common.burger.secAuthor", fallback: "Autor", k: ["burger.authorNote", "burger.todoList", "burger.usageReport"] }
+  ];
+  function menuHtml() {
+    if (!t120On()) return LINKS.map(linkHtml).join("");
+    var used = [];
+    var out = SECTIONS.map(function (s) {
+      var h = s.k.map(function (k) {
+        var l = LINKS.filter(function (x) { return x.key === "common." + k; })[0]; if (!l) return "";
+        used.push(l);
+        return linkHtml(k === "bottomNav.ks" ? Object.assign({}, l, { key: "common.burger.ksDisruptions", fallback: "🚧 Utrudnienia KŚ" }) : l);
+      }).join("");
+      return h ? '<div class="burger-sec" data-i18n="' + s.key + '">' + s.fallback + "</div>" + h : "";
+    }).join("");
+    return out + LINKS.filter(function (l) { return used.indexOf(l) < 0; }).map(linkHtml).join("");
+  }
 
   function escapeAttr(s) {
     return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
@@ -159,8 +183,8 @@
     wrap.className = "burger-wrap";
     wrap.innerHTML =
       '<button class="burger-btn" onclick="toggleBurgerMenu()">☰</button>' +
-      '<div id="burgerMenu" class="burger-menu">' +
-      LINKS.map(linkHtml).join("") +
+      '<div id="burgerMenu" class="burger-menu' + (t120On() ? " sec" : "") + '">' +
+      menuHtml() +
       "</div>";
     document.body.appendChild(wrap);
     if (navOn() && !document.querySelector(".cz-nav")) {
