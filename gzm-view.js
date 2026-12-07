@@ -1847,6 +1847,13 @@
             });
           }
         }
+        // Kraków: Kraków Główny zawsze wśród stacji — tam staje większość pociągów, a do dalszych osiedli bywa szybciej komunikacją
+        // z przesiadką niż pociągiem do stacji najbliższej celu (7.12, Tarnowskie Góry → Tyniec: 9:19 zamiast 9:36 przez Skawinę)
+        if (krk) {
+          var kg = stationByName("Kraków Główny");
+          if (kg && !toSt && (!fromSt || fromSt.id !== kg.id)) egrSt = [kg].concat(egrSt.filter(function (x) { return x.id !== kg.id; }));
+          if (kg && !fromSt && (!toSt || toSt.id !== kg.id)) accSt = [kg].concat(accSt.filter(function (x) { return x.id !== kg.id; }));
+        }
         var combos = [];
         accSt.forEach(function (a) { egrSt.forEach(function (e) { if (a.id !== e.id) combos.push({ a: { st: a }, e: { st: e } }); }); });
         // każda stacja wysiadki choć raz (z najlepszą stacją wsiadania), potem reszta — przy limicie zapytań do PLK
