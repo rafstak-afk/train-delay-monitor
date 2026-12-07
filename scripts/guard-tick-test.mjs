@@ -4,6 +4,9 @@
 // KIEDY idzie powiadomienie (tylko przy zmianie statusu / ≥5 min), stan w KV,
 // liczbę zapisów i że alarm „Moje pociągi” milczy dla pilnowanego pociągu.
 import { webcrypto } from "node:crypto";
+// 7.12: test w stanie „po wydaniu 7.12 17:00” (TODO 152, 153) — przesunięte tylko bramki Date.now(), godziny przebiegu zostają prawdziwe
+const realNow = Date.now.bind(Date), GATE = Date.parse("2026-12-07T17:00:00+01:00");
+Date.now = () => Math.max(realNow(), GATE);
 const mod = await import(new URL("../functions/api/push-tick.js", import.meta.url));
 
 // czas „teraz” w Polsce
@@ -44,7 +47,7 @@ const env = {
   }
 };
 
-let delayA = 0, pushes = [], smartLookups = 0, plannerCalls = [];
+let delayIn = 40, delayA = 0, pushes = [], smartLookups = 0, plannerCalls = [];
 globalThis.fetch = async (url, opts) => {
   const u = String(url);
   if (u.startsWith("https://push.example/")) { pushes.push(u); return new Response("", { status: 201 }); }
@@ -56,6 +59,14 @@ globalThis.fetch = async (url, opts) => {
       { departureTime: hm(B.dep + 10), arrivalTime: hm(B.arr + 15), legs: [{ train: { category: "KŚ", number: "40602" }, board: { time: hm(B.dep + 10) }, alight: { time: hm(B.arr + 15) } }] }] }), { status: 200 });
   }
   if (u.includes("/api/v2/smart-lookup")) { smartLookups++; return new Response(JSON.stringify({ ok: false }), { status: 200 }); }
+  // TODO 152: skład na A dowozi 40499 (kończy w Katowicach o IN), spóźniony o delayIn
+  if (u.includes("/api/departures") && rot152) return new Response(JSON.stringify({ departures: [
+    { train: "40500", carrier: "KS", name: "S8", plannedTime: hm(A2.dep) },
+    { train: "40499", carrier: "KS", name: "S8", terminates: true, plannedArrivalTime: hm(IN), arrivalTime: hm(IN + delayIn), scheduleId: "2026", orderId: "IN" }] }), { status: 200 });
+  if (u.includes("/api/train-details") && q.get("orderId") === "IN") return new Response(JSON.stringify({ delay: delayIn, lastConfirmedStation: "Tychy", route: [
+    { stationName: "Tychy", status: "confirmed", plannedDeparture: hm(IN - 30) }, { stationName: "Katowice", status: "upcoming", plannedArrival: hm(IN), forecastArrivalDelay: delayIn }] }), { status: 200 });
+  if (u.includes("/api/train-details") && q.get("orderId") === "A2") return new Response(JSON.stringify({ name: "S8", delay: 0, lastConfirmedStation: "", route: [
+    { stationName: "Katowice", status: "upcoming", plannedDeparture: hm(A2.dep) }, { stationName: "Chorzów Batory", status: "upcoming", plannedArrival: hm(A2.dep + 20) }] }), { status: 200 });
   if (u.includes("/api/train-details")) {
     const isA = q.get("orderId") === "A1";
     const d = isA ? delayA : 0;
@@ -69,6 +80,8 @@ globalThis.fetch = async (url, opts) => {
   return new Response("{}", { status: 404 });
 };
 
+// odjazd za 40 min, zwykłe pilnowanie dopiero od 30 min → okno obiegu (TODO 152); dowożący ma przyjechać za 12 min
+let rot152 = false; const A2 = { dep: nowMin + 40 }, IN = nowMin + 12;
 async function tick(d) {
   delayA = d; pushes = []; puts = [];
   const res = await mod.onRequestPost({ request: new Request("https://app.test/api/push-tick", { method: "POST", headers: { Authorization: "Bearer s" } }), env });
@@ -80,12 +93,14 @@ async function tick(d) {
 const steps = [
   [0, 0, "ok", "planowo — 🟢, bez powiadomienia"],
   [0, 0, "ok", "znów 🟢 — cisza, bez zapisu"],
-  [4, 1, "risk", "A +4 → zapas 6 → 🟡 — powiadomienie"],
-  [5, 0, "risk", "A +5 — ten sam status, zmiana < 5 min — cisza"],
-  [9, 1, "broken", "A +9 → zapas 1 → 🔴 — powiadomienie"],
-  [11, 0, "broken", "A +11 — 🔴, +2 od ostatniego powiadomienia — cisza"],
-  [13, 0, "broken", "A +13 — 🔴, +4 od ostatniego powiadomienia — cisza"],
-  [14, 1, "broken", "A +14 — 🔴, +5 od ostatniego powiadomienia (narastało po trochu) — powiadomienie"],
+  // zasady od 26.11: ten sam peron — 🟢 od 5 min zapasu, 🟡 0–4, 🔴 poniżej 0
+  [4, 0, "ok", "A +4 → zapas 6 → 🟢 — cisza"],
+  [6, 1, "risk", "A +6 → zapas 4 → 🟡 — powiadomienie"],
+  [7, 0, "risk", "A +7 — ten sam status, zmiana < 5 min — cisza"],
+  [11, 1, "broken", "A +11 → zapas −1 → 🔴 — powiadomienie"],
+  [13, 0, "broken", "A +13 — 🔴, +2 od ostatniego powiadomienia — cisza"],
+  [15, 0, "broken", "A +15 — 🔴, +4 od ostatniego powiadomienia — cisza"],
+  [16, 1, "broken", "A +16 — 🔴, +5 od ostatniego powiadomienia (narastało po trochu) — powiadomienie"],
   [1, 1, "ok", "A +1 → 🟢 — „znów bezpieczna”"]
 ];
 let fail = 0;
@@ -95,9 +110,9 @@ for (const [d, wantPush, wantStatus, label] of steps) {
   if (!ok) fail++;
   console.log((ok ? "  ✔ " : "  ✘ ") + label + `  [push: ${r.pushes}, status: ${r.status}, zapisy stanu: ${r.guardPuts}${r.errors.length ? ", błędy: " + r.errors.join("; ") : ""}]`);
 }
-// etap 3: alternatywy szukane tylko przy ostrzeżeniach 🔴 (2× — inna przewidywana godzina), najlepsza w stanie
+// TODO 153: pociąg A jeszcze nie odjechał → alternatywy od stacji wsiadania (Katowice); jedno wyszukiwanie, dalej z pamięci
 const alt = (JSON.parse(store.get("guardstate:" + TOKEN) || "{}")[conn.id] || {}).alt;
-const altOk = plannerCalls.length === 2 && alt && /KŚ 40602 o /.test(alt.text) && plannerCalls.every(c => c.startsWith("Chorzów Batory "));
+const altOk = plannerCalls.length === 1 && alt && /KŚ 40602 o /.test(alt.text) && plannerCalls[0] === "Katowice " + hm(A.dep);
 console.log((altOk ? "  ✔ " : "  ✘ ") + "alternatywa w powiadomieniu: " + (alt && alt.text) + " (wyszukiwań: " + plannerCalls.length + ": " + plannerCalls.join(", ") + ")");
 if (!altOk) fail++;
 // alarm Moje pociągi dla pilnowanego 40500 nie powinien odpytywać smart-lookup
@@ -117,9 +132,19 @@ if (nowMin >= 200) {
 }
 // strażnik dla wszystkich: profil bez showVersion też jest pilnowany
 const p = JSON.parse(store.get(TOKEN)); p.showVersion = false; p.trains = []; p.guardedConnections = [conn]; store.set(TOKEN, JSON.stringify(p)); store.delete("guardstate:" + TOKEN);
-const r = await tick(9);
+const r = await tick(11);
 const works = r.pushes === 1 && r.status === "broken";
 console.log((works ? "  ✔ " : "  ✘ ") + "profil bez ?wersja=1 — strażnik działa (push: " + r.pushes + ", status: " + r.status + ")");
 if (!works) fail++;
+// TODO 152: wczesne ostrzeżenie o spóźnionym składzie — profil zwykłego użytkownika, raz na poziom
+{
+  rot152 = true; store.delete("guardstate:" + TOKEN);
+  const c2 = { id: today + "|rot", date: today, from: "Katowice", to: "Chorzów Batory", source: "planner", legs: [{ train: { category: "KŚ", number: "40500" }, scheduleId: "2026", orderId: "A2", board: { stationName: "Katowice", time: hm(A2.dep) }, alight: { stationName: "Chorzów Batory", time: hm(A2.dep + 20) } }] };
+  const p2 = JSON.parse(store.get(TOKEN)); p2.guardedConnections = [c2]; p2.guardSettings = { leadMin: 30, minTransfer: 3 }; store.set(TOKEN, JSON.stringify(p2));
+  for (const [late, want, label] of [[0, 0, "skład punktualny — cisza"], [40, 1, "skład +40 — powiadomienie"], [42, 0, "skład +42 — cisza"], [46, 1, "skład +46 (o 6 więcej) — powiadomienie"]]) {
+    delayIn = late; const x = await tick(0), ok = x.pushes === want && !x.errors.length; if (!ok) fail++;
+    console.log((ok ? "  ✔ " : "  ✘ ") + "TODO 152: " + label + "  [push: " + x.pushes + (x.errors.length ? ", błędy: " + x.errors.join("; ") : "") + "]");
+  }
+}
 console.log(fail ? `\n${fail} błędów` : "\nwszystko OK");
 process.exit(fail ? 1 : 0);
