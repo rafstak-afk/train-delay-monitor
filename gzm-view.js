@@ -1185,7 +1185,7 @@
     // cała sieć GZM na dzień (≈ 300 KB po kompresji) — raz na dzień, przygotowana do wyszukiwania
     function getNet(date) {
       if (!window.GzmRaptor) return Promise.reject(new Error("raptor"));
-      if (!netP[date]) netP[date] = fetch(dataUrl("network/" + date + ".json")).then(function (r) { if (!r.ok) throw new Error("net"); return r.json(); }).then(function (j) { return GzmRaptor.prepare(j); });
+      if (!netP[date]) netP[date] = fetch(dataUrl("network/" + date + ".json")).then(function (r) { if (!r.ok) throw new Error("net"); return r.json(); }).then(function (j) { var pn = GzmRaptor.prepare(j); pn._stay = testOn(); /* TODO 164 */ return pn; });
       return netP[date];
     }
     function netNames(net, txt) {
@@ -1295,7 +1295,7 @@
       }
       step(sel, " ");
     }
-    // 7.12 (TODO 160, 162) — profil autora, dla wszystkich od 7.12 17:00 (decyzja autora)
+    // 7.12 (TODO 160, 162, 164) — profil autora, dla wszystkich od 7.12 17:00 (decyzja autora)
     function testOn() { if (Date.now()>=Date.parse('2026-12-07T17:00:00+01:00')) return true; try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
     // TODO 160: „Osiedle Wieczorka Szkoła”, „… Plac Wolności”, „… 3 Maja” wyglądają jak adres, a to nazwy przystanków — dokładna nazwa
     // przystanku ma pierwszeństwo przed wyszukiwarką adresów (inaczej celem była najbliższa ulica, np. „Jana Pawła II”).
@@ -2989,7 +2989,7 @@
               c.walkA = { min: wA, name: S.net.name[walkFromA[0].s], leave: dep - wA - C.OK_SLACK };
             } else if (!S.fromSt) {
               if (base > dep) return;
-              var J = GzmRaptor.search(S.net, Object.assign(fromOpts(S, base), { toStops: aP.map(function (x) { return x.s; }), rt: rt, maxTransfers: 1, count: 6 + 5 * ((S.more && S.more["a|" + key]) || 0), maxDep: dep })).map(function (jn) { return withPlaceWalks(jn, S.fromPlace, null); });
+              var J = GzmRaptor.search(S.net, Object.assign(fromOpts(S, base), { toStops: aP.map(function (x) { return x.s; }), rt: rt, maxTransfers: 1, count: 6 + 5 * ((S.more && S.more["a|" + key]) || 0), maxDep: dep, inTime: function (s, t) { return t + (walkA[s] != null ? walkA[s] : 3) + C.OK_SLACK <= dep; } })).map(function (jn) { return withPlaceWalks(jn, S.fromPlace, null); });
               c.acc = J.map(function (jn) {
                 var last = jn.legs[jn.legs.length - 1], stop = last.to, plat = jn.arr + (walkA[stop] != null ? walkA[stop] : 3), sl = dep - plat;
                 return { jn: jn, plat: plat, slack: sl, status: sl >= C.OK_SLACK ? "ok" : sl >= 0 ? "tight" : "missed" };

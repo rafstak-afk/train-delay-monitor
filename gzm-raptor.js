@@ -68,7 +68,7 @@
 
   // Pojedynczy przebieg RAPTOR od godziny `dep` (minuty). Zwraca podróże Pareto (czas, przesiadki).
   // startAt (opcjonalnie): przystanek → własna godzina startu (np. słupki przy stacji: przyjazd pociągu + dojście z peronu)
-  function raptor(net, origin, destSet, dep, K, rt, startAt, keep) {
+  function raptor(net, origin, destSet, dep, K, rt, startAt, keep, inTime) {
     var j = net.j, n = net.n;
     var tau = [], walkL = [], par = [], star = new Float64Array(n).fill(INF), marked = new Set();
     for (var k = 0; k <= K; k++) { tau.push(new Float64Array(n).fill(INF)); walkL.push(new Uint8Array(n)); par.push(new Array(n)); }
@@ -144,13 +144,15 @@
       var p0 = par[0][s]; if (p0 && p0.walk != null) legs.unshift({ type: "walk", from: p0.walk, to: s, min: p0.w });
       betterBoard(legs, origin, startAt, dep, j);
       bestTransfers(legs, net);
+      var arrK = tau[k][bs];
+      if (net._stay) { var so = stayOn(legs, net, destSet, bt, inTime); if (so) { if (so.total != null) { arrK = so.arr; bt = so.total; } bestTransfers(legs, net); } }
       legs.forEach(function (l) { delete l._p; delete l._t; delete l._b; delete l._a; });
       var rides = legs.filter(function (l) { return l.type === "ride"; });
       if (!rides.length) continue;
       // godzina wyjścia (odjazd − dojście, także z miejsca startowego) — do wyboru między podróżami (TODO 69)
       var o0 = legs[0].from, d0 = startAt && startAt.dep0 != null ? startAt.dep0 : dep, w0 = startAt && startAt[o0] != null ? Math.max(0, startAt[o0] - d0) : 0;
       var wk0 = (legs[0].type === "walk" ? legs[0].min : 0) + w0;
-      out.push({ dep: rides[0].dep, arr: tau[k][bs], arrTotal: bt, transfers: rides.length - 1, legs: legs, _lv: rides[0].dep - wk0, _wk: wk0 });
+      out.push({ dep: rides[0].dep, arr: arrK, arrTotal: bt, transfers: rides.length - 1, legs: legs, _lv: rides[0].dep - wk0, _wk: wk0 });
     }
     return out;
   }
@@ -196,6 +198,55 @@
         if (W) legs[i + 1] = nw; else legs.splice(i + 1, 0, nw);
       } else if (W) legs.splice(i + 1, 1);
     }
+  }
+
+  // TODO 164 (7.12, reguła autora): bez przesiadki na linię współbieżną, gdy pojazd, którym już jedziesz, sam dowozi do celu, a zmiana
+  // daje mniej niż STAY_MIN minut (przy przesiadce „na styk” — mniej niż STAY_TIGHT). Np. 114 → M28 w Piekarach Bazylice: zysk 1 min.
+  // Tak samo, gdy ten sam pojazd dowozi do kolejnej przesiadki (A → B → C, a na C zdążę prosto z A): odcinek B znika, meta bez zmian.
+  // inTime(przystanek, przyjazd): dojazd na pociąg — zostajemy tylko wtedy, gdy na peron nadal jest spokojny zapas.
+  var STAY_MIN = 5, STAY_TIGHT = 10;
+  function stayOn(legs, net, destSet, total, inTime) {
+    var j = net.j, res = null;
+    // zapas przesiadki na przejazd o indeksie y
+    function slackAt(y) { var w = 0, x = y - 1; if (legs[x] && legs[x].type === "walk") { w = legs[x].min; x--; } return legs[y].dep - legs[x].arr - w; }
+    function cutAt(A, pos, arr) { A._a = pos; A.to = j.pats[A._p][1][pos]; A.arr = arr; A.stops = pos - A._b; }
+    for (var i = 0; i < legs.length; i++) {
+      var A = legs[i]; if (A.type !== "ride" || A._p == null) continue;
+      var later = []; for (var y = i + 1; y < legs.length; y++) if (legs[y].type === "ride") later.push(y);
+      if (!later.length) break;
+      var pat = j.pats[A._p], seq = pat[1], off = pat[2], fl = pat[3], t0 = j.trips[A._t][1] + (A.delay || 0);
+      // 1) prosto do celu
+      var best = null;
+      for (var u = A._b + 1; u < seq.length; u++) {
+        if (destSet[seq[u]] == null || (+fl[u] & 2)) continue;
+        var ar = t0 + off[2 * u], tot = ar + destSet[seq[u]];
+        if (inTime && !inTime(seq[u], ar)) continue;
+        if (!best || tot < best.total) best = { u: u, arr: ar, total: tot };
+      }
+      var tight = later.some(function (y) { return slackAt(y) < COMFY; });
+      if (best && best.total - total < (tight ? STAY_TIGHT : STAY_MIN)) {
+        cutAt(A, best.u, best.arr); legs.splice(i + 1);
+        return { arr: best.arr, total: best.total };
+      }
+      // 2) do dalszej przesiadki — od najdalszego przejazdu
+      for (var q = later.length - 1; q >= 1; q--) {
+        var C = legs[later[q]], pC = j.pats[C._p], old = slackAt(later[q]), prevW = legs[later[q] - 1], maxW = Math.max(prevW.type === "walk" ? prevW.min : 0, 2), pick = null;
+        for (u = A._b + 1; u < seq.length; u++) {
+          if (+fl[u] & 2) continue;
+          var w = -1, sv = C.from; if (seq[u] === sv) w = 0; else { var f = net.foot[seq[u]]; for (var z = 0; z < f.length; z += 2) if (f[z] === sv) { w = f[z + 1]; break; } }
+          if (w < 0 || w > maxW) continue;
+          var sl = C.dep - (t0 + off[2 * u]) - w, need = seq[u] === sv || sameNo(j, seq[u], sv) ? 0 : CHANGE;
+          if (sl < need || (sl < COMFY && sl < old)) continue;   // nie gorzej niż dotychczasowa przesiadka na C
+          if (!pick || sl > pick.sl) pick = { u: u, w: w, sl: sl, arr: t0 + off[2 * u] };
+        }
+        if (!pick) continue;
+        cutAt(A, pick.u, pick.arr);
+        var mid = A.to === C.from ? [] : [{ type: "walk", from: A.to, to: C.from, min: pick.w }];
+        legs.splice.apply(legs, [i + 1, later[q] - i - 1].concat(mid));
+        res = res || {}; break;
+      }
+    }
+    return res;
   }
 
   // Pierwszy przejazd: spośród przystanków startowych leżących na trasie tego samego kursu (przed miejscem wysiadki)
@@ -254,7 +305,7 @@
     var K = (o.maxTransfers == null ? 2 : o.maxTransfers) + 1, dep = o.dep != null ? o.dep : Math.min.apply(null, (o.fromStops || []).map(function (x) { return x.t; })), all = [], count = o.count || 5;
     if (startAt) startAt.dep0 = dep;
     for (var r = 0; r < count * 3 && all.length < count * 2; r++) {
-      var res = raptor(net, origin, destSet, dep, K, o.rt, startAt);
+      var res = raptor(net, origin, destSet, dep, K, o.rt, startAt, null, o.inTime);
       if (!res.length) break;
       res.forEach(function (x) { all.push(x); });
       var first = Math.min.apply(null, res.map(function (x) { return x.dep; }));
