@@ -1,0 +1,75 @@
+name: asystent-test
+
+# 💬🧠 Testy asystenta — same, przy każdej zmianie w asystencie wysłanej na GitHuba.
+#  • testy rozmów (chat-assistant.js) i serwera (functions/api/asystent.js) — bez internetu, 0 zł, kilka sekund;
+#    gdy coś się zepsuje, przebieg jest czerwony, a GitHub wysyła e-mail.
+#  • 🎓 egzamin rozumienia (ręcznie: Actions → asystent-test → Run workflow) — ten sam zestaw pytań dla
+#    wybranych silników AI i tabela porównawcza w podsumowaniu przebiegu. Potrzebne sekrety
+#    (Settings → Secrets and variables → Actions): CF_ACCOUNT_ID + CF_AI_TOKEN (Workers AI),
+#    ANTHROPIC_API_KEY (Claude). Silnik bez sekretu jest po prostu pomijany.
+on:
+  push:
+    paths:
+      - "chat-assistant.js"
+      - "functions/api/asystent.js"
+      - "data/stations-pl.json"
+      - "i18n/pl.json"
+      - "scripts/chat-assistant-test.js"
+      - "scripts/asystent-test.mjs"
+      - "scripts/asystent-egzamin.mjs"
+      - ".github/workflows/asystent-test.yml"
+  workflow_dispatch:
+    inputs:
+      silniki:
+        description: "Egzamin dla silników (spacja między nazwami): regex workers claude"
+        type: string
+        default: "regex workers claude"
+      claude_model:
+        description: "Model Claude do egzaminu"
+        type: string
+        default: "claude-haiku-5-5"
+      workers_model:
+        description: "Inny model Workers AI do porównania (puste = ten z asystent.js)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  testy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Testy rozmów (przeglądarka)
+        run: node --no-warnings scripts/chat-assistant-test.js
+      - name: Testy serwera (asystent.js)
+        run: node --no-warnings scripts/asystent-test.mjs
+
+  egzamin:
+    if: github.event_name == 'workflow_dispatch'
+    needs: testy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Egzamin rozumienia
+        env:
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_AI_TOKEN: ${{ secrets.CF_AI_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_MODEL: ${{ inputs.claude_model }}
+          WORKERS_MODEL: ${{ inputs.workers_model }}
+          SILNIKI: ${{ inputs.silniki }}
+        run: node --no-warnings scripts/asystent-egzamin.mjs $SILNIKI

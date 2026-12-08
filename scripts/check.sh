@@ -18,6 +18,10 @@ echo "Testy rozmów asystenta 💬..."
 node scripts/chat-assistant-test.js
 
 echo ""
+echo "Testy asystenta — serwer 🧠 (functions/api/asystent.js)..."
+node --no-warnings scripts/asystent-test.mjs | tail -1
+
+echo ""
 echo "Testy kart Pociąg + GZM i opóźnień w Pociąg (TODO 138)..."
 node scripts/v3-cards-test.js
 

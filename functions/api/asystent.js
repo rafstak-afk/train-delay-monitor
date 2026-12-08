@@ -40,6 +40,9 @@ const hm = t => { const m = /^(\d{1,2}):(\d{2})/.exec(String(t || "")); return m
 const fmt = m => String(Math.floor(((m % 1440) + 1440) % 1440 / 60)).padStart(2, "0") + ":" + String(((m % 60) + 60) % 60).padStart(2, "0");
 const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ł/g, "l").trim();
 
+// „jutro” / „pojutrze” w awaryjnym parserze (9.12: wcześniej data zawsze null)
+const addDays = (iso, n) => { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+
 // ---------- 1. zrozumienie prośby ----------
 const SYSTEM = `Jesteś parserem próśb o połączenia kolejowe w Polsce (głównie województwo śląskie). Zamieniasz prośbę pasażera na JEDEN obiekt JSON w jednej linii — bez komentarzy, bez znaczników kodu, bez dodatkowych pól:
 {"trip":true|false,"from":"stacja startowa albo null","to":"stacja docelowa albo null","date":"RRRR-MM-DD albo null","time":"GG:MM albo null","arrive":"GG:MM albo null","now":true|false,"flexible":true|false,"via":[],"meet":true|false}
@@ -92,7 +95,7 @@ export async function understand(env, text, now) {
   const t = " " + text.replace(/[,.!?]/g, " ") + " ";
   let m = /\bz(?:e)?\s+(.+?)\s+do\s+(.+?)(?=\s+(?:teraz|jutro|dzi[sś]|o\s+\d|mam|mog[eę]|nie|przez|i\s|a\s|$))/i.exec(t) || /(?:po[lł][aą]czeni\w*|jak\s+dojad\w*)\s+(.+?)\s+(?:do|→|-)\s+(.+?)(?=\s+(?:teraz|jutro|mam|mog|nie|przez|$))/i.exec(t);
   const via = [...t.matchAll(/przez\s+([A-ZŁŚŻŹĆ][\wąćęłńóśźż]+(?:\s+[A-ZŁŚŻŹĆ][\wąćęłńóśźż]+)?)/g)].map(x => x[1]);
-  return { trip: !!m, from: m ? m[1].trim() : null, to: m ? m[2].trim() : null, date: /jutro/i.test(t) ? null : null, time: null, now: /teraz|zaraz/i.test(t), flexible: /mam\s+(?:du[zż]o\s+|pe[lł]no\s+)?(?:wolnego\s+)?czas|nie\s+chc[eę]\s+(?:siedzie|czeka)|wozi[cć]|nie\s+ma\s+(?:dla\s+mnie\s+)?problemu/i.test(t), via, meet: /naprzeciw/i.test(t), by: "regex" };
+  return { trip: !!m, from: m ? m[1].trim() : null, to: m ? m[2].trim() : null, date: /pojutrze/i.test(t) ? addDays(now.date, 2) : /jutro/i.test(t) ? addDays(now.date, 1) : /dzi[sś]/i.test(t) ? now.date : null, time: null, now: /teraz|zaraz/i.test(t), flexible: /mam\s+(?:du[zż]o\s+|pe[lł]no\s+)?(?:wolnego\s+)?czas|nie\s+chc[eę]\s+(?:siedzie|czeka)|wozi[cć]|nie\s+ma\s+(?:dla\s+mnie\s+)?problemu/i.test(t), via, meet: /naprzeciw/i.test(t), by: "regex" };
 }
 
 // ---------- 2. narzędzia: nasze API ----------
