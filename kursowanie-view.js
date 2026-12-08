@@ -52,7 +52,8 @@
   function demo() {
     var on = false; try { on = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
     var main = document.getElementById("list");
-    if (!on || !main || !/[?&]podglad163=1/.test(location.search)) return;
+    if (!main || !/[?&]podglad163=1/.test(location.search)) return;
+    if (!on) { main.insertAdjacentHTML("beforebegin", "<p>🧪 Podgląd działa tylko na profilu autora (w tej przeglądarce nie jest wczytany).</p>"); return; }
     var START = "2026-12-14", END = "2027-04-12", HOL = ["2026-12-24", "2026-12-25", "2027-01-01", "2027-01-06", "2027-03-29"];
     var days = function (a, b, f) { var r = []; for (var d = a; d <= b; d = add(d, 1)) if (f(d)) r.push(d); return r; };
     var work = function (d) { return wday(d) <= 5 && HOL.indexOf(d) < 0; };
@@ -79,6 +80,7 @@
     }
     box.addEventListener("click", function (ev) { var b = ev.target.closest("[data-day]"); if (b) { today = b.getAttribute("data-day"); to = "Katowice"; open = false; draw(); box.querySelector('[data-day="' + today + '"]').focus(); } });
     draw();
+    box.style.scrollMarginTop = "70px"; box.scrollIntoView();
   }
   window.TrainCalendarView = { mount: mount };
   window.addEventListener("load", async function () { if (window.I18n) await window.I18n.ready; demo(); });
