@@ -1171,6 +1171,19 @@ export async function onRequestPost(context) {
 
       const subs = Array.isArray(profile.pushSubscriptions) ? profile.pushSubscriptions : [];
       if (subs.length) withSubs.push(token);
+      // TODO 163: jednorazowe powiadomienie testowe 8.12 (prośba autora, tylko profil autora) — usunąć po teście
+      if (now.date === "2026-12-08" && subs.length && profile.showVersion === true && await isAuthor(env, token)) {
+        try {
+          const k163 = "test163:" + token;
+          if (!(await env.USER_PROFILES.get(k163))) {
+            await env.USER_PROFILES.put(k163, "1", { expirationTtl: 172800 });
+            for (const sub of subs) {
+              const st = await sendPush(env, sub, { title: "⚠️ TEST: 40452 (6:09) od pn 18.01 kursuje inaczej", body: "18.01–2.02: kończy bieg na stacji Chorzów Batory. Dalej do Katowic: IC 41108 6:56 → 7:02 (bilet PKP Intercity) albo S1 40118 7:15 → 7:22.", url: "/moje-pociagi/?podglad163=1", tag: "kurs-test" });
+              if (st >= 200 && st < 300) summary.pushSent++;
+            }
+          }
+        } catch (e) { summary.errors.push("test163: " + e.message); }
+      }
       if (dtChanges && profile.showVersion === true && await isAuthor(env, token)) {
         for (const sub of subs) {
           try { await sendPush(env, sub, disruptionTypesPayload(dtChanges)); summary.pushSent++; }

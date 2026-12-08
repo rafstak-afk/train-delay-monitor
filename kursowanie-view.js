@@ -1,4 +1,4 @@
-// TODO 163 krok 3b: ostrzeżenie o zmianie kursowania na karcie pociągu (Moje pociągi). Logika: train-calendar.js.
+// TODO 163 krok 3b: ostrzeżenie o zmianie kursowania na karcie pociągu (Moje pociągi). Logika: kursowanie.js.
 // Na razie PODGLĄD na przykładowych danych 40452, tylko profil autora: /moje-pociagi/?podglad163=1
 // Nic nie zapisuje i nie pyta PLK. Po akceptacji wyglądu: prawdziwe dane z serwera, zapis w profilu, tłumaczenia.
 (function () {

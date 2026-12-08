@@ -10,7 +10,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import * as K from "./core.mjs";
-import TC from "../../train-calendar.js";
+import TC from "../../kursowanie.js";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(DIR, "out"), TMP = path.join(DIR, "out.tmp");

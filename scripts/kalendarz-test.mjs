@@ -1,7 +1,7 @@
 // Testy kalendarza kursowania (TODO 163): node scripts/kalendarz-test.mjs
 // Dane: 40452 S8 Lubliniec → Katowice z PLK (sprawdzone 5.12.2026), 4 zamówienia.
 import * as K from "../tools/kalendarz/core.mjs";
-import TC from "../train-calendar.js";
+import TC from "../kursowanie.js";
 
 let ok = 0, fail = 0;
 function t(name, cond, info) { if (cond) ok++; else { fail++; console.log("  ✘ " + name + (info ? "  → " + info : "")); } }
@@ -57,7 +57,7 @@ const gap = K.deviations(K.variantsOf([{ orderId: 1, carrier: "KS", stations: FU
 t("luka w dni robocze bez zastępstwa → „nie kursuje” 20–21.01", gap.length === 1 && gap[0].kinds[0] === "none" && gap[0].legend === "20–21.01", JSON.stringify(gap));
 t("koniec danych PLK to nie odchylenie", !dev.some(x => x.from > "2027-04-12"));
 
-// ---------- Twój odcinek (train-calendar.js) ----------
+// ---------- Twój odcinek (kursowanie.js) ----------
 const START = "2026-12-14", END = "2027-04-12";
 const mk = orders => ({ range: [START, END], holidays: K.dateRange(START, END).filter(d => K.isHoliday(d) && K.wday(d) <= 5), variants: K.variantsOf(orders).map(v => ({ id: v.id, sid: v.sid || 2027, st: v.stations, dm: TC.packDays(v.days, START) })) });
 const F = mk([A, B, C, D]), seg = (f, from, to, dep, x) => TC.periods(f, Object.assign({ from, to, dep }, x)), txt = l => l.map(TC.textPl).join(" | ");
