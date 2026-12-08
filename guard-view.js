@@ -767,7 +767,7 @@
       if (rl && !e.target.closest('a,button:not([data-legkb]),summary,details')) { var rk = rl.dataset.rleg; if (rlegOpen[rk]) delete rlegOpen[rk]; else rlegOpen[rk] = 1; render(); if (rlegOpen[rk] && window.StopsView) setTimeout(function () { var el = [].slice.call(document.querySelectorAll("[data-rleg]")).filter(function (x) { return x.dataset.rleg === rk; })[0]; StopsView.scrollTo(el && (el.closest(".card") || el)); }, 60); return; }
       // odcinek autobusu/tramwaju: rozwiń trasę kursu (z zakładki 🚆🚌 — gzm-view.js)
       var gl = e.target.closest('[data-gtrip]');
-      if (gl && !e.target.closest('button,a,summary,details')) {
+      if (gl && !e.target.closest('button:not([data-legkb]),a,summary,details')) {
         var nx = gl.nextElementSibling;
         if (nx && nx.classList.contains('gv-gztrip')) { nx.remove(); return; }
         if (!window.GzmTripHtml) return;
