@@ -216,10 +216,14 @@
       "noData": "Brak danych.",
       "loading": "Ładowanie danych...",
       "fetchError": "Błąd pobierania danych: {message}",
+      "emptyAt": "Brak odjazdów: {station}, {day} po {time}.",
+      "goNow": "Pokaż najbliższe odjazdy",
+      "goNext": "Następny dzień rano",
       "noDeparturesForTime": "Brak odjazdów dla wybranej daty i godziny.",
       "trackWithPrefix": "tor {track}"
     },
     "badge": {
+      "bus": "🚌 autobus zastępczy",
       "cancelled": "ODWOŁANY"
     },
     "myTrains": {

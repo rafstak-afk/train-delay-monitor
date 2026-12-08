@@ -227,10 +227,14 @@
       "noData": "Немає даних.",
       "loading": "Завантаження...",
       "fetchError": "Помилка завантаження даних: {message}",
+      "emptyAt": "Немає відправлень: {station}, {day} після {time}.",
+      "goNow": "Показати найближчі відправлення",
+      "goNext": "Наступного ранку",
       "noDeparturesForTime": "Немає відправлень на обрані дату й час.",
       "trackWithPrefix": "колія {track}"
     },
     "badge": {
+      "bus": "🚌 автобус на заміну",
       "cancelled": "СКАСОВАНО"
     },
     "myTrains": {

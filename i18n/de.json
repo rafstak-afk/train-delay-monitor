@@ -227,10 +227,14 @@
       "noData": "Keine Daten.",
       "loading": "Wird geladen...",
       "fetchError": "Fehler beim Laden der Daten: {message}",
+      "emptyAt": "Keine Abfahrten: {station}, {day} nach {time}.",
+      "goNow": "Nächste Abfahrten zeigen",
+      "goNext": "Am nächsten Morgen",
       "noDeparturesForTime": "Keine Abfahrten für das gewählte Datum und die Uhrzeit.",
       "trackWithPrefix": "Gleis {track}"
     },
     "badge": {
+      "bus": "🚌 Ersatzbus",
       "cancelled": "AUSGEFALLEN"
     },
     "myTrains": {

@@ -227,10 +227,14 @@
       "noData": "Sin datos.",
       "loading": "Cargando...",
       "fetchError": "Error al cargar los datos: {message}",
+      "emptyAt": "Sin salidas: {station}, {day} después de las {time}.",
+      "goNow": "Ver próximas salidas",
+      "goNext": "Mañana siguiente",
       "noDeparturesForTime": "No hay salidas para la fecha y hora elegidas.",
       "trackWithPrefix": "vía {track}"
     },
     "badge": {
+      "bus": "🚌 autobús de sustitución",
       "cancelled": "CANCELADO"
     },
     "myTrains": {

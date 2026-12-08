@@ -227,10 +227,14 @@
       "noData": "No data.",
       "loading": "Loading...",
       "fetchError": "Error fetching data: {message}",
+      "emptyAt": "No departures: {station}, {day} after {time}.",
+      "goNow": "Show next departures",
+      "goNext": "Next morning",
       "noDeparturesForTime": "No departures for the chosen date and time.",
       "trackWithPrefix": "track {track}"
     },
     "badge": {
+      "bus": "🚌 replacement bus",
       "cancelled": "CANCELLED"
     },
     "myTrains": {

@@ -227,10 +227,14 @@
       "noData": "Žádná data.",
       "loading": "Načítám...",
       "fetchError": "Chyba při načítání dat: {message}",
+      "emptyAt": "Žádné odjezdy: {station}, {day} po {time}.",
+      "goNow": "Zobrazit nejbližší odjezdy",
+      "goNext": "Další den ráno",
       "noDeparturesForTime": "Pro zvolené datum a čas nejsou žádné odjezdy.",
       "trackWithPrefix": "kolej {track}"
     },
     "badge": {
+      "bus": "🚌 náhradní autobus",
       "cancelled": "ZRUŠEN"
     },
     "myTrains": {

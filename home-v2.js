@@ -141,7 +141,7 @@
       // 27.11 (prośba): bez „od teraz” — sama ikonka 📅 (rozwija datę i godzinę); po zmianie obok mała data i godzina
       var lbl = touched && (d.value || t.value) ? T("index.v2.from", { d: (d.value || "").split("-").reverse().slice(0, 2).join("."), t: t.value || "" }, "od {d} {t}") : "";
       var tip = H.classList.contains("v2-dt") ? T("index.v2.hideDt", null, "▴ schowaj datę i godzinę") : T("index.v2.otherDt", null, "📅 inna data / godzina");
-      w.innerHTML = '<button type="button" class="v2-cal" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">📅</button>' + (lbl ? " <b>" + esc(lbl) + "</b>" : "");
+      w.innerHTML = '<button type="button" class="v2-cal" title="' + esc(tip) + '" aria-label="' + esc(tip) + '"><svg class="cal-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>' + (lbl ? " <b>" + esc(lbl) + "</b>" : "");
     };
     w.addEventListener("click", function (e) { if (e.target.closest("button")) { H.classList.toggle("v2-dt"); paint(); } });
     [d, t].forEach(function (el) { el.addEventListener("change", function () { touched = true; paint(); }); });

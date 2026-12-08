@@ -45,6 +45,11 @@ export async function onRequestGet(context) {
   // Domyślnie bez nich — tablica w aplikacji i alarmy to odjazdy.
   const arrivals = url.searchParams.get("arrivals") === "1";
 
+  // TODO 185 (9.12): ?cal=1 (tablica) — odjazdy wg prawdziwej daty. PLK przypisuje kurs do dnia, w którym WYRUSZYŁ, więc nocny pociąg
+  // o 00:03 jest na liście dnia poprzedniego (z opóźnieniem), a pod bieżącą datą wisi kurs z następnej nocy („o czasie”).
+  // Rano dokładamy kursy z wczoraj, które są tu dziś; wieczorem, gdy zostało mało odjazdów — pierwsze odjazdy po północy.
+  const cal = !lite && !noRoutes && !arrivals && /^d{4}-d{2}-d{2}$/.test(date) && url.searchParams.get("cal") === "1";
+
   if (!stationName) {
     return json({ error: "Brak parametru station" }, 400);
   }
@@ -53,7 +58,7 @@ export async function onRequestGet(context) {
     return json({ error: "Brak zmiennej PLK_API_KEY" }, 500);
   }
 
-  const cacheKey = composedCacheKey(stationName, date, time, limit, arrivals, lite || (noRoutes ? "nr" : ""));
+  const cacheKey = composedCacheKey(stationName, date, time, limit, arrivals, lite || (noRoutes ? "nr" : cal ? "cal" : ""));
   const cachedComposed = await caches.default.match(cacheKey);
 
   if (cachedComposed) {
@@ -173,7 +178,9 @@ export async function onRequestGet(context) {
       includeArrivals: arrivals
     });
 
-    const departures = getDeparturesFromTime(allDepartures, time, limit);
+    const departures = cal
+      ? await calendarDepartures({ allDepartures, stationSchedulesRaw, operationsRaw, station, stationNames, date, time, limit, headers })
+      : getDeparturesFromTime(allDepartures, time, limit);
     departures.forEach(r => { if (r.terminates) r.destination = station.name || stationName; });
 
     // Kierunek/stacje pośrednie wymagają PEŁNEJ trasy pociągu (nie tylko
@@ -181,7 +188,7 @@ export async function onRequestGet(context) {
     // (potrafiło to ważyć ~35 MB i konsekwentnie wywalało limit czasu CPU
     // workera Cloudflare — błąd 1102/503), dociągamy pełną trasę osobno,
     // pojedynczo dla każdego już wybranego do wyświetlenia odjazdu.
-    const enrichment = lite ? { lite: true, failed: 0 } : noRoutes ? { noRoutes: true, failed: 0 } : await enrichWithFullRoutes(departures, headers, stationNames, station.id);
+    const enrichment = cal ? calEnrichment(departures) : lite ? { lite: true, failed: 0 } : noRoutes ? { noRoutes: true, failed: 0 } : await enrichWithFullRoutes(departures, headers, stationNames, station.id);
 
     // Przyczyna opóźnienia/odwołania z PLK (np. "Awaria taboru") — tylko dla
     // odjazdów, które już i tak pokazujemy w alarmie (opóźnienie >=5 min albo
@@ -189,6 +196,8 @@ export async function onRequestGet(context) {
     // stacji tablicy — nie łapie przyczyny powstałej wcześniej na trasie
     // pociągu na INNEJ stacji, tylko tę zarejestrowaną na/dla tej stacji.
     if (!lite) await enrichWithDisruptions(departures, headers, station.id, date);
+
+    departures.forEach(r => { delete r._dayOffset; delete r._opDate; });
 
     const responsePayload = {
       station,
@@ -458,6 +467,7 @@ function buildDepartures({
       platform: stationPlan.departurePlatform || stationPlan.arrivalPlatform || "",
       track: stationPlan.departureTrack || stationPlan.arrivalTrack || "",
       ...(terminates ? { terminates: true } : {}),
+      _opDate: isoDate(opStation?.actualDeparture) || isoDate(opStation?.estimatedDeparture) || isoDate(opStation?.actualArrival) || undefined,
       delay,
       status: operation?.train?.trainStatus || "",
       scheduleId: stationRoute.scheduleId,
@@ -594,6 +604,15 @@ async function enrichWithFullRoutes(departures, headers, stationNames, stationId
 
       row.destination = destination;
       row.via = via;
+      // ile razy do naszej stacji minęła północ (0 = dzień wyruszenia)
+      let last = null, off = 0;
+      for (const s of routeStations.slice(0, currentIndex + 1)) for (const t of [s.arrivalTime, s.departureTime]) {
+        const m = minutesFromTime(t);
+        if (m === null) continue;
+        if (last !== null && m < last - 120) off++;
+        last = m;
+      }
+      row._dayOffset = off;
       // Tymczasowe, do dopasowania utrudnień po całej trasie (patrz
       // enrichWithDisruptions) — usuwane przed wysłaniem odpowiedzi.
       row._routeStationIds = [...new Set(routeStations.map(s => s.stationId).filter(Boolean))];
@@ -747,6 +766,65 @@ function stationName(station, stationNames) {
   );
 }
 
+// ---------- TODO 185: tablica wg prawdziwej daty (cal=1) ----------
+const NIGHT_FROM = 18 * 60, NIGHT_MIN_ROWS = 8, NIGHT_UNTIL = 5 * 60, MORNING_UNTIL = 11 * 60;
+
+function shiftDate(date, days) {
+  const d = new Date(date + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+function isoDate(value) {
+  const m = String(value || "").match(/^(d{4}-d{2}-d{2})T/);
+  return m ? m[1] : "";
+}
+
+function calEnrichment(departures) {
+  const e = departures._enrichment || { requested: 0, failed: 0 };
+  delete departures._enrichment;
+  return e;
+}
+
+async function calendarDepartures({ allDepartures, operationsRaw, station, stationNames, date, time, limit, headers }) {
+  const from = minutesFromTime(time) ?? 0, today = localDateYYYYMMDD();
+  const plan = r => minutesFromTime(r.plannedTime || r.time) ?? 0;
+  const same = (a, b) => String(a.train) === String(b.train) && a.plannedTime === b.plannedTime;
+  const board = async d => buildDepartures({
+    stationSchedulesRaw: (await getJsonCached(`${PLK_BASE}/schedules?dateFrom=${d}&dateTo=${d}&stations=${station.id}`, headers, CACHE_TTL.STATION_SCHEDULES)).data,
+    operationsRaw, stationId: station.id, stationNames, date: d
+  });
+  let rows = allDepartures.map(r => ({ ...r, date, operatingDate: date }));
+
+  // rano: kursy, które wyruszyły wczoraj, a na tej stacji są dziś (data z danych o ruchu)
+  if (date === today && from < MORNING_UNTIL) {
+    const prev = shiftDate(date, -1);
+    try {
+      const old = (await board(prev)).filter(r => r._opDate === date).map(r => ({ ...r, date, operatingDate: prev, _shift: plan(r) > 720 ? -1440 : 0 }));   // _shift: wieczorny pociąg opóźniony za północ
+      rows = rows.filter(r => !old.some(o => same(o, r))).concat(old);
+    } catch (e) { /* bez wczorajszej listy tablica działa jak dotąd */ }
+  }
+  let list = getDeparturesFromTime(rows, time, limit);
+  let failed = (await enrichWithFullRoutes(list, headers, stationNames, station.id)).failed;
+  // kurs z dzisiejszą datą, który tu będzie dopiero jutro (wyrusza wieczorem) — to nie jest dzisiejszy odjazd
+  if (date === today) list = list.filter(r => r.operatingDate !== date || !r._dayOffset);
+
+  if (from >= NIGHT_FROM && list.length < Math.min(NIGHT_MIN_ROWS, limit)) {
+    const next = shiftDate(date, 1), need = Math.min(NIGHT_MIN_ROWS, limit) - list.length;
+    try {
+      const tonight = allDepartures.filter(r => plan(r) < NIGHT_UNTIL).slice(0, 8).map(r => ({ ...r, date: next, operatingDate: date }));
+      const morning = getDeparturesFromTime((await board(next)).map(r => ({ ...r, date: next, operatingDate: next })), "00:00", need + 4);
+      const add = tonight.concat(morning);
+      failed += (await enrichWithFullRoutes(add, headers, stationNames, station.id)).failed;
+      const ok = add.filter(r => r.operatingDate === date ? r._dayOffset === 1 : !r._dayOffset);
+      list = list.concat(ok.sort((a, b) => (effectiveMinutes(a) ?? 0) - (effectiveMinutes(b) ?? 0)).slice(0, need));
+    } catch (e) { /* zostają same dzisiejsze odjazdy */ }
+  }
+  list.forEach(r => { delete r._dayOffset; delete r._opDate; delete r._shift; });
+  list._enrichment = { requested: list.length, failed };
+  return list;
+}
+
 function getDeparturesFromTime(rows, time, limit) {
   const fromMinutes = minutesFromTime(time);
 
@@ -771,10 +849,10 @@ function effectiveMinutes(row) {
   const delay = Number(row.delay || 0);
 
   if (plannedMinutes !== null) {
-    return plannedMinutes + Math.max(delay, 0);
+    return plannedMinutes + Math.max(delay, 0) + (row._shift || 0);
   }
 
-  return displayedMinutes;
+  return displayedMinutes === null ? null : displayedMinutes + (row._shift || 0);
 }
 
 function readApiLimits(headers) {
