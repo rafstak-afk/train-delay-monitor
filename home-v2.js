@@ -23,7 +23,7 @@
     ".v2-c{display:inline-flex;border-radius:10px;overflow:hidden;background:#0b57d0}" +
     ".v2-c button{border:0;color:#fff;font:inherit;font-weight:700;cursor:pointer}" +
     ".v2-c .n{background:#0b57d0;padding:10px 14px;font-size:15px}.v2-c .n:hover{background:#084298}" +
-    ".v2-c .x{background:#09449f;color:#cfe0ff;padding:10px;font-size:13px;border-left:1px solid rgba(255,255,255,.2)}.v2-c .x:hover{background:#073a87}" +
+    ".v2-c .x{min-width:26px;background:#09449f;color:#cfe0ff;padding:10px;font-size:13px;border-left:1px solid rgba(255,255,255,.2)}.v2-c .x:hover{background:#073a87}" +
     ".v2-more,.v2-add{border:1px dashed #4b6584;background:none;color:#9fb0c2;border-radius:10px;padding:9px 12px;font:inherit;font-size:14px;cursor:pointer}" +
     // przyciski przy polu stacji: „Pokaż odjazdy” + mały „PLK ↗”
     "html.home-v2 .search-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px}html.home-v2 .search-actions .btn-api{order:1}html.home-v2 .search-actions .btn-official{order:2}html.home-v2 .search-actions #alertButton{order:3}html.home-v2 .search-actions #alertButton~*{order:4}" +

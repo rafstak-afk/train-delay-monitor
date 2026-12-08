@@ -224,6 +224,7 @@
   let currentIndex = 0;
   let active = false;
   let guided = false;
+  let backTo = null;   // TODO 169 D14: po zamknięciu klawiatura wraca tam, gdzie była
 
   function ensureTourUI() {
     if (highlightEl) return;
@@ -233,9 +234,10 @@
 
     tooltipEl = document.createElement("div");
     tooltipEl.className = "spot-tooltip";
+    tooltipEl.setAttribute("role", "dialog"); tooltipEl.setAttribute("aria-labelledby", "spotTitle"); tooltipEl.setAttribute("aria-describedby", "spotText");
     tooltipEl.innerHTML =
       '<div class="spot-progress" id="spotProgress"></div>' +
-      "<h4 id=\"spotTitle\"></h4>" +
+      "<h4 id=\"spotTitle\" aria-level=\"2\"></h4>" +
       "<p id=\"spotText\"></p>" +
       '<div class="spot-actions">' +
       '<button type="button" class="spot-skip" id="spotSkip"></button>' +
@@ -254,6 +256,11 @@
     document.addEventListener("keydown", function (e) {
       if (!active) return;
       if (e.key === "Escape") endTour();
+      // TODO 169 D14: Tab krąży po przyciskach dymka (w kroku „kliknij podświetlony przycisk” — po całej stronie)
+      else if (e.key === "Tab" && !((currentSteps[currentIndex] || {}).def || {}).waitClick) {
+        const bs = [].filter.call(tooltipEl.querySelectorAll("button"), function (b) { return !b.disabled && b.offsetParent !== null; }), i = bs.indexOf(document.activeElement);
+        if (bs.length) { e.preventDefault(); bs[(i + (e.shiftKey ? (i < 0 ? 0 : bs.length - 1) : 1)) % bs.length].focus({ preventScroll: true }); }
+      }
       else if (e.key === "ArrowRight") {
         const cur = currentSteps[currentIndex];
         if (!(cur && cur.def.waitClick)) tooltipEl.querySelector("#spotNext").click();
@@ -317,6 +324,7 @@
     tooltipEl.querySelector("#spotBack").style.display = guided ? "none" : "";
     tooltipEl.querySelector("#spotNext").style.display = step.def.waitClick ? "none" : "";
     if (step.def.waitClick) armWaitClick(step, index);
+    else if (!tooltipEl.contains(document.activeElement) || document.activeElement.disabled) tooltipEl.querySelector("#spotNext").focus({ preventScroll: true });
 
     // Przybliżona pozycja od razu, dokładna po dojechaniu przewijania na miejsce.
     positionAll();
@@ -362,6 +370,7 @@
 
   function startTour(m) {
     guided = false;
+    backTo = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
     mode = m === "news" ? "news" : "full";
     const steps = getSteps(mode);
     if (!steps.length) return;
@@ -375,6 +384,8 @@
 
   function endTour() {
     active = false;
+    if (backTo && backTo.isConnected) backTo.focus({ preventScroll: true });
+    backTo = null;
     if (guided) {
       guided = false;
       try { localStorage.setItem(GUIDE_KEY, "done"); } catch (e) {}

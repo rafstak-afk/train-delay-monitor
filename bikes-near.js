@@ -9,7 +9,7 @@
   var CSS = "#bikesNear{margin:8px 0 4px;padding:8px 10px;border:1px solid #2b4a3a;border-radius:10px;background:rgba(22,101,52,.12);font-size:13px;line-height:1.45;color:#dcfce7}" +
     "#bikesNear .bh{font-weight:800;margin-bottom:2px}#bikesNear .bh small{font-weight:400;opacity:.7;margin-left:6px}" +
     "#bikesNear .br{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#bikesNear .bn{font-weight:800;color:#4ade80}#bikesNear .bn.zero{color:#fca5a5}" +
-    "#bikesNear a{color:#86efac;font-weight:700;text-decoration:none;margin-left:auto}#bikesNear a:hover{text-decoration:underline}";
+    "#bikesNear a{color:#86efac;font-weight:700;text-decoration:none;margin-left:auto;padding:4px 0}#bikesNear a:hover{text-decoration:underline}";
   var shown = null, seq = 0;
   // TODO 72 etap 2 (notatka 3.12 uw8rsw): rower w innych widokach (Pilnowane, Bieg pociągu) + link do aplikacji na stacji.
   // Tylko profil autora do czasu wydania.

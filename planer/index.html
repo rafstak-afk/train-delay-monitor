@@ -313,6 +313,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
 </div>
 
 <script src="/i18n.js"></script>
+<script src="/dostepnosc.js"></script>
 <script src="/burger-menu.js"></script>
 <script src="/profile-sync.js"></script>
 <script src="/tutorial.js"></script>
@@ -881,6 +882,8 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
       .catch(function(){$('carrierGrid').innerHTML='<div class="muted-note">'+escapeHtml(T('planer.carriersUnavailable'))+'</div>'});
   }
 
+  // TODO 169 D7: wiersz pociągu także z klawiatury (Enter)
+  document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('leg-row')){e.preventDefault();e.target.click()}});
   // === Render wyników ===
   function shortDur(min){
     if(min==null)return'';
@@ -894,7 +897,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
   // karcie (ten sam URL co na tablicy), bez gubienia wyników wyszukiwania.
   function legHtml(leg,rr){
     var tr=[leg.train.category,leg.train.number].filter(Boolean).join(' ');
-    return '<div class="leg-row" data-train-url="'+escapeHtml(leg.trainUrl)+'" title="'+escapeHtml(T('planer.legTitle'))+'">'+
+    return '<div class="leg-row" role="link" tabindex="0" data-train-url="'+escapeHtml(leg.trainUrl)+'" title="'+escapeHtml(T('planer.legTitle'))+'">'+
       '<div class="leg-time"><span>'+escapeHtml(leg.board.time)+tlDl(rr,'dep')+'</span><span class="leg-arr">'+escapeHtml(leg.alight.time)+(leg.alight.nextDay?' +1':'')+tlDl(rr,'arr')+'</span></div>'+
       '<div class="leg-main">'+
         '<div class="leg-train-row"><span class="leg-train-num">'+escapeHtml(tr)+'</span>'+(leg.train.name?'<span class="leg-train-name">'+escapeHtml(leg.train.name)+'</span>':'')+'</div>'+

@@ -91,6 +91,7 @@
     "refreshBtn2": "↻ Refresh"
   },
   "index": {
+    "pageTitle": "Czy zdążę? – live train delays and departure board in Poland",
     "v2": {
       "metaLoading": "Loading departures: {station}…",
       "fetchFailed": "Couldn't load departures from PLK.",

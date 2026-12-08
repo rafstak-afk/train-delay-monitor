@@ -270,7 +270,7 @@ h1{ margin:0; font-size:20px; }
 <main id="list" class="list"></main>
 
 <section class="add-form">
-  <h3 data-i18n="mojePociagi.addFormTitle">➕ Dodaj pociąg do listy</h3>
+  <h3 aria-level="2" data-i18n="mojePociagi.addFormTitle">➕ Dodaj pociąg do listy</h3>
   <form id="addTrainForm" class="form-grid">
     <input type="text" id="addStation" placeholder="Stacja (np. Katowice)" data-i18n-attr="placeholder:mojePociagi.addStationPlaceholder" required>
     <input type="text" id="addTrainNum" placeholder="Nr pociągu (np. 3815)" data-i18n-attr="placeholder:mojePociagi.addTrainNumPlaceholder" required>
@@ -282,6 +282,7 @@ h1{ margin:0; font-size:20px; }
 </div>
 
 <script src="/i18n.js"></script>
+<script src="/dostepnosc.js"></script>
 <script src="/burger-menu.js"></script>
 <script src="/profile-sync.js"></script>
 <script src="/alarm-sound.js"></script>

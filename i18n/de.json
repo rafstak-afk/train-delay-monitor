@@ -91,6 +91,7 @@
     "refreshBtn2": "↻ Aktualisieren"
   },
   "index": {
+    "pageTitle": "Czy zdążę? – Zugverspätungen live und Abfahrtstafel in Polen",
     "v2": {
       "metaLoading": "Abfahrten werden geladen: {station}…",
       "fetchFailed": "Abfahrten von PLK konnten nicht geladen werden.",

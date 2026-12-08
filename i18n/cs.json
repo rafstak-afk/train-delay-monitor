@@ -91,6 +91,7 @@
     "refreshBtn2": "↻ Obnovit"
   },
   "index": {
+    "pageTitle": "Czy zdążę? – zpoždění vlaků živě a tabule odjezdů v Polsku",
     "v2": {
       "metaLoading": "Načítám odjezdy: {station}…",
       "fetchFailed": "Nepodařilo se načíst odjezdy z PLK.",

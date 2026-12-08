@@ -91,6 +91,7 @@
     "refreshBtn2": "↻ Odśwież"
   },
   "index": {
+    "pageTitle": "Czy zdążę? – opóźnienia pociągów na żywo i tablica odjazdów PKP | Claude Code i RafStaK",
     "v2": {
       "metaLoading": "Ładowanie odjazdów: {station}…",
       "fetchFailed": "Nie udało się pobrać odjazdów z PLK.",

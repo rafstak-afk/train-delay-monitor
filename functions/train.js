@@ -304,6 +304,7 @@ button.mt-star{background:transparent;border:0;color:#8fa6bf;cursor:pointer;padd
   </div>
 </div>
 <script src="/i18n.js"></script>
+<script src="/dostepnosc.js"></script>
 <script src="/burger-menu.js"></script>
 <script src="/profile-sync.js"></script>
 <script src="/tutorial.js"></script>
@@ -1399,7 +1400,7 @@ function renderTrain(train,data){
   const mtTrainNum=String(data.trainNumber||train||'').trim();
   const mtFilled=isInMyTrains(mtStation,mtTrainNum);
   mtCtx={station:mtStation,trainNum:mtTrainNum};
-  let html='<div class="panel"><div class="card"><div class="label">'+esc(T('train.trainLabel'))+'</div><div class="big">'+esc(title||T('train.trainN',{train:train}))+' <button type="button" id="mtStarBtn" class="mt-star'+(mtFilled?' star-filled':'')+'" title="'+esc(mtFilled?T('index.myTrains.removeTitle'):T('index.myTrains.addTitle'))+'" onclick="addToMyTrains(this)">'+(mtFilled?'★':'☆')+'</button></div><div class="hint'+(isCancelledTrain?' hint-cancelled':'')+'">'+esc(T('train.statusLabel'))+': '+esc(st[0])+(st[1]?' <span class="station-meta">('+esc(st[1])+')</span>':'')+'</div><div class="last-station"><div class="label">'+esc(T('train.lastConfirmed'))+'</div><div class="last-line"><span class="big">'+esc(lastStationText)+'</span><span class="hint">'+esc(lastTimeText)+'</span></div></div></div>';
+  let html='<div class="panel"><div class="card"><div class="label">'+esc(T('train.trainLabel'))+'</div><div class="big"><span role="heading" aria-level="1">'+esc(title||T('train.trainN',{train:train}))+'</span> <button type="button" id="mtStarBtn" class="mt-star'+(mtFilled?' star-filled':'')+'" title="'+esc(mtFilled?T('index.myTrains.removeTitle'):T('index.myTrains.addTitle'))+'" onclick="addToMyTrains(this)">'+(mtFilled?'★':'☆')+'</button></div><div class="hint'+(isCancelledTrain?' hint-cancelled':'')+'">'+esc(T('train.statusLabel'))+': '+esc(st[0])+(st[1]?' <span class="station-meta">('+esc(st[1])+')</span>':'')+'</div><div class="last-station"><div class="label">'+esc(T('train.lastConfirmed'))+'</div><div class="last-line"><span class="big">'+esc(lastStationText)+'</span><span class="hint">'+esc(lastTimeText)+'</span></div></div></div>';
   if(Array.isArray(data.disruptions)&&data.disruptions.length){
     html+='<div class="panel disruption-note"><div class="disruption-title">'+esc(T('train.disruptionTitle'))+'</div>'+data.disruptions.map(function(d){
       const stTxt=(d.stations&&d.stations.length)?d.stations.join(', '):'';
@@ -1439,7 +1440,7 @@ function renderTrain(train,data){
     html+='<div id="station-'+i+'" class="rrow '+state+(folded?' folded':'')+'">'
       +'<div class="time-cell">'+renderTime(s,state==='future'||state==='next'?'future':state)+'</div>'
       +'<div class="delay-cell">'+renderDelayCol(s)+'</div>'
-      +'<div class="station-cell"><span class="badge '+badge+'">'+esc(txt)+'</span><div class="station-name">'+esc(s.stationName)+'</div><div class="mark-btns"><button type="button" class="mark-btn board" data-idx="'+i+'" title="'+esc(T('train.boardHere'))+'" onclick="markBoard('+i+')">🚏</button><button type="button" class="mark-btn alight" data-idx="'+i+'" title="'+esc(T('train.alightHere'))+'" onclick="markAlight('+i+')">🏁</button></div></div>'
+      +'<div class="station-cell"><span class="badge '+badge+'">'+esc(txt)+'</span><div class="station-name">'+esc(s.stationName)+'</div><div class="mark-btns"><button type="button" class="mark-btn board" data-idx="'+i+'" aria-label="'+esc(T('train.boardHere')+': '+s.stationName)+'" title="'+esc(T('train.boardHere'))+'" onclick="markBoard('+i+')">🚏</button><button type="button" class="mark-btn alight" data-idx="'+i+'" aria-label="'+esc(T('train.alightHere')+': '+s.stationName)+'" title="'+esc(T('train.alightHere'))+'" onclick="markAlight('+i+')">🏁</button></div></div>'
       +'<div class="platform-cell"><div class="plat-num">'+(hasPlatform?esc(s.platform):'—')+'</div>'+(hasTrack?'<div class="plat-track">'+esc(T('train.track',{track:s.track}))+'</div>':'')+'</div>'
     +'</div>';
   });
