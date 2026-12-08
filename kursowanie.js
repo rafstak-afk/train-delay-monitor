@@ -57,10 +57,17 @@
     var rel = V.filter(function (v) { return v.sid === usual.sid && (v.i >= 0 || v.j >= 0) && (v.i < 0 || Math.abs(delta(hm(usual.dep), hm(v.dep))) <= OTHER_TRAIN) && (v.i >= 0 || Math.abs(delta(hm(usual.arr), hm(v.arr))) <= OTHER_TRAIN); });
     var known = [].concat.apply([], rel.map(function (v) { return v.days; })).sort(), last = known[known.length - 1];
 
+    // autobus zastępczy na odcinku (PLK: peron „BUS”): od której do której stacji
+    function busOf(v, i, j) {
+      var a = -1, z = -1; for (var k = i; k < j; k++) if ((v.st[k][3] & 2) || (v.st[k + 1][3] & 1)) { if (a < 0) a = k; z = k + 1; }
+      return a < 0 ? null : { from: nm(v.st[a][0]), arr: v.st[a][1], dep: v.st[a][2], to: nm(v.st[z][0]), end: v.st[z][1] || v.st[z][2] };
+    }
+    var usualBus = busOf(usual, usual.i, usual.j);
     function look(v) {
       if (v.i >= 0 && v.j > v.i) {
         var dd = delta(hm(usual.dep), hm(v.dep)), da = delta(hm(usual.arr), hm(v.arr));
-        return dd > -EARLIER && dd < LATER && da < LATER ? { rank: 0 } : { rank: 1, kind: "time", dep: v.dep, arr: v.arr, was: usual.dep, wasArr: usual.arr, dd: dd, da: da };
+        var bus = usualBus ? null : busOf(v, v.i, v.j), same = dd > -EARLIER && dd < LATER && da < LATER;
+        return same && !bus ? { rank: 0 } : { rank: bus ? 1.5 : 1, kind: bus ? "bus" : "time", bus: bus, dep: v.dep, arr: v.arr, was: usual.dep, wasArr: usual.arr, dd: dd, da: da };
       }
       var first = v.st[0][0], end = v.st[v.st.length - 1][0];
       if (v.i >= 0) return seg.indexOf(end) > 0 ? { rank: 2, kind: "short", at: nm(end), dep: v.dep } : { rank: 3, kind: "skipTo", at: nm(seg[seg.length - 1]), dep: v.dep };
@@ -71,7 +78,7 @@
       rel.forEach(function (v) {
         if (!v.set[d]) return;
         var x = look(v), a = v.st[0], z = v.st[v.st.length - 1];
-        if (x.rank < best.rank || (x.rank === 1 && best.rank === 1 && Math.abs(x.dd) < Math.abs(best.dd))) best = Object.assign(x, { here: v.dep, run: { from: nm(a[0]), dep: a[2] || a[1], to: nm(z[0]), arr: z[1] || z[2] } });
+        if (x.rank < best.rank || (x.rank === best.rank && x.rank < 2 && Math.abs(x.dd) < Math.abs(best.dd))) best = Object.assign(x, { here: v.dep, run: { from: nm(a[0]), dep: a[2] || a[1], to: nm(z[0]), arr: z[1] || z[2], bus: busOf(v, 0, v.st.length - 1) } });
       });
       return best;
     }
@@ -112,6 +119,7 @@
   function textPl(p) {
     var w = when(p) + ": ";
     if (p.kind === "none") return w + "nie kursuje";
+    if (p.kind === "bus") return w + "autobus zastępczy " + p.bus.from + " – " + p.bus.to + (p.dd <= -EARLIER || p.dd >= LATER ? ", odjazd " + p.dep + " zamiast " + p.was : "");
     if (p.kind === "short") return w + "kończy bieg na stacji " + p.at;
     if (p.kind === "start") return w + "zaczyna bieg dopiero na stacji " + p.at + " (" + p.dep + ")";
     if (p.kind === "skipTo" || p.kind === "skipFrom") return w + "nie zatrzymuje się na stacji " + p.at;
@@ -125,6 +133,7 @@
     var work = p.dates.every(function (d) { return wday(d) <= 5; }) && diffDays(p.from, p.to) >= 7;
     var w = (p.open ? "Od " + dm(p.from) : p.from === p.to ? ON[wday(p.from) - 1] + " " + dm(p.from) : "Od " + dm(p.from) + " do " + dm(p.to) + (work ? " (pn–pt)" : "")) + " ten pociąg ";
     if (p.kind === "none") return w + "nie kursuje.";
+    if (p.kind === "bus") return w + (p.dd <= -EARLIER || p.dd >= LATER ? "odjedzie o " + h(p.dep) + ", nie o " + h(p.was) + ". " : "jedzie inaczej. ") + "Uwaga: na odcinku " + p.bus.from + " – " + p.bus.to + " autobus zastępczy.";
     if (p.kind === "short") return w + "dojedzie tylko do stacji " + p.at + ".";
     if (p.kind === "start") return w + "pojedzie dopiero od stacji " + p.at + ".";
     if (p.kind === "skipTo" || p.kind === "skipFrom") return w + "nie zatrzyma się na stacji " + p.at + ".";

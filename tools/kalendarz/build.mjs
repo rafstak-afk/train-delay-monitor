@@ -60,7 +60,7 @@ async function main() {
       const no = String(r.nationalNumber || "").trim(); if (!no) continue;
       let o = orders.get(r.orderId);
       if (!o) {
-        const st = (r.stations || []).slice().sort((x, y) => x.orderNumber - y.orderNumber).map(s => [s.stationId, hm(s.arrivalTime), hm(s.departureTime)]);
+        const st = (r.stations || []).slice().sort((x, y) => x.orderNumber - y.orderNumber).map(s => { const x = [s.stationId, hm(s.arrivalTime), hm(s.departureTime)], bus = (/BUS/i.test(s.arrivalPlatform || "") ? 1 : 0) + (/BUS/i.test(s.departurePlatform || "") ? 2 : 0); if (bus) x.push(bus); return x; });   // 4. pole: autobus zastępczy, 1 = przyjazd, 2 = odjazd
         orders.set(r.orderId, o = { orderId: r.orderId, no, sid: r.scheduleId, carrier: r.carrierCode || "", cat: r.commercialCategorySymbol || "", name: r.name || "", stations: st, dates: new Set() });
       }
       for (const d of r.operatingDates || []) o.dates.add(String(d).slice(0, 10));

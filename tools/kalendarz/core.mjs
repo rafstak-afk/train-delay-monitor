@@ -27,7 +27,7 @@ export const isHoliday = d => holidays(+d.slice(0, 4)).has(d);
 export const dayType = d => (wday(d) <= 5 && !isHoliday(d) ? "W" : "H");   // W = dzień roboczy, H = sobota, niedziela, święto
 
 // ---------- warianty ----------
-const routeKey = st => st.map(s => s[0] + "@" + (s[1] || "") + "-" + (s[2] || "")).join(",");
+const routeKey = st => st.map(s => s[0] + "@" + (s[1] || "") + "-" + (s[2] || "") + (s[3] ? "b" + s[3] : "")).join(",");
 export function variantsOf(orders) {
   const by = new Map();
   for (const o of orders) {
@@ -76,6 +76,7 @@ export function compare(base, v) {
     if (Math.abs(dlt) > Math.abs(maxShift)) maxShift = dlt;
   }
   if (maxShift !== 0) { kinds.push("time"); info.shift = maxShift; info.firstShift = firstShift; }
+  if (v.stations.some(s => s[3]) && !base.stations.some(s => s[3])) kinds.push("bus");   // część trasy autobusem zastępczym
   return { kinds, info };
 }
 

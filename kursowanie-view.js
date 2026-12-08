@@ -12,7 +12,11 @@
   function h(t) { return String(t || "").replace(/^0/, ""); }
   var DAYS = ["poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota", "niedziela"], MONTHS = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"];
   function dayName(d) { return DAYS[wday(d) - 1] + " " + dm(d); }
-  function runTxt(r) { return r ? esc(r.from) + " <b>" + h(r.dep) + "</b> → " + esc(r.to) + " <b>" + h(r.arr) + "</b>" : ""; }
+  function runTxt(r) {
+    var b = r && r.bus, e = function (n, t) { return esc(n) + " <b>" + h(t) + "</b>"; };
+    if (b) return (b.from === r.from ? "" : "🚆 " + e(r.from, r.dep) + " → " + e(b.from, b.arr || b.dep) + "<br>") + "🚌 autobus zastępczy: " + e(b.from, b.dep || b.arr) + " → " + e(b.to, b.end) + (b.to === r.to ? "" : "<br>🚆 dalej do: " + e(r.to, r.arr));
+    return r ? esc(r.from) + " <b>" + h(r.dep) + "</b> → " + esc(r.to) + " <b>" + h(r.arr) + "</b>" : "";
+  }
 
   var CSS = ".tcv{grid-column:1/-1;margin-top:8px;color:#fff;font-size:15px;line-height:1.4;cursor:default}.tcv-warn{border:1px solid #f59e0b;border-radius:10px;background:#2b2310;padding:10px;margin-bottom:8px}" +
     ".tcv-say{font-weight:700}.tcv-run{margin-top:4px}.tcv-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.tcv-bell{color:#86efac;margin:0 0 8px}" +
@@ -85,7 +89,7 @@
     var file = { range: [START, END], holidays: HOL, variants: [
       variant(FULL, days(START, "2027-01-15", work).concat(days("2027-02-03", "2027-03-12", work))),
       variant(FULL.slice(0, 3).concat([["Chorzów Batory", "06:40", null]]), days("2027-01-18", "2027-02-02", work)),
-      variant(mv(15), days(START, "2027-03-13", function (d) { return !work(d); })), variant(mv(16), days("2027-03-14", END, function () { return true; }))] };
+      variant(mv(15), days(START, "2027-03-13", function (d) { return !work(d); })), variant(mv(16).slice(0, 3).concat([["Chorzów Batory", "06:55", "07:00", 2], ["Katowice", "07:09", null, 1]]), days("2027-03-14", END, function () { return true; }))] };
     var item = { station: "Tarnowskie Góry", trainNum: "40452", planTime: "06:09" };
     var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
     var box = document.createElement("section"); box.className = "tcv-demo"; box.setAttribute("aria-label", "Podgląd ostrzeżenia"); main.parentNode.insertBefore(box, main);

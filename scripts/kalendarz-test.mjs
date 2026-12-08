@@ -92,5 +92,12 @@ t("okres ma całą trasę z godzinami", fer.run.from === "Lubliniec" && fer.run.
 t("kalendarz: zwykły dzień, ferie, sobota, poza danymi", dd("2027-01-11") === "ok|06:09|Lubliniec 05:38 → Katowice 06:48|true" && dd("2027-01-18") === "short|06:09|Lubliniec 05:38 → Chorzów Batory 06:40|true" && dd("2027-01-23") === "time|06:24|Lubliniec 05:53 → Katowice 07:03|false" && TC.day(F, me, "2027-06-01").kind === "nodata", dd("2027-01-18") + dd("2027-01-23"));
 t("kalendarz: dzień bez kursu", TC.day(two(null), { from: "Bytom", dep: "06:28" }, "2027-01-20").kind === "none");
 
+const BUS = FULL.map(s => s.slice()); BUS[3][3] = 2; BUS[4][3] = 3; BUS[5][3] = 1;   // PLK 15.03.2027: od Chorzowa Batorego peron „BUS”
+t("autobus zastępczy na odcinku = ostrzeżenie, choć godziny te same", one(BUS) === "20–21.01: autobus zastępczy Chorzów Batory – Katowice", one(BUS));
+t("autobus za Twoją stacją docelową nie dotyczy", txt(seg(two(BUS), "Bytom", "Chorzów Batory", "06:28")) === "");
+t("warianty z autobusem i bez to nie to samo", K.variantsOf([A, Object.assign({}, A, { orderId: 5, stations: BUS })]).length === 2);
+const late = BUS.map(s => [s[0], s[1] && shift(s[1], 16), s[2] && shift(s[2], 16), s[3]]), pb = seg(mk([A, Object.assign({}, D, { stations: late })]), "Tarnowskie Góry", "Katowice", "06:09").pop();
+t("od 15.03: inna godzina i autobus w jednym zdaniu", TC.sentencePl(pb) === "Od 15.03 ten pociąg odjedzie o 6:25, nie o 6:09. Uwaga: na odcinku Chorzów Batory – Katowice autobus zastępczy." && pb.run.bus.from === "Chorzów Batory", TC.sentencePl(pb));
+
 console.log(fail ? `\n${fail} błędów, ${ok} OK` : `\n${ok}/${ok} testów OK`);
 process.exit(fail ? 1 : 0);
