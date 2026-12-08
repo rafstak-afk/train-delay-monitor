@@ -889,25 +889,23 @@ function restoreMarksFromStorage(data,stations){
     markMode=saved.mode||null;
   }catch(e){}
 }
-// TODO 176 (8.12, PODGLĄD — profil autora, adres z podglad176=1, pamiętany do zamknięcia karty): stacje bez przycisków, stuknięcie w stację
+// TODO 176 (8.12, dla wszystkich od v9.07, decyzja autora): stacje bez przycisków, stuknięcie w stację
 // pokazuje 🚏 🏁 🚌 🚲; jeden przycisk „Zapisz przejazd” z podpowiedzianymi stacjami. Zapis tą samą drogą co dotąd (zaznaczenia + dzienniczek/plan).
 const s176={open:false,row:-1,b:null,a:null};
-function on176(){try{if(localStorage.getItem('showVersionBadge')!=='1')return false;if(qs('podglad176')==='1')sessionStorage.setItem('podglad176','1');if(qs('podglad176')==='0')sessionStorage.removeItem('podglad176');return sessionStorage.getItem('podglad176')==='1'}catch(e){return false}}
 function apply176(){
-  if(!on176())return;
   const root=document.getElementById('content'),bar=document.getElementById('journalBar');if(!root||!bar)return;
   root.classList.add('slim176');
   const el=document.createElement('div');el.id='save176';bar.parentNode.insertBefore(el,bar);
-  root.querySelectorAll('.rrow').forEach(function(r){const i=Number((r.id||'').replace('station-',''));r.classList.toggle('open176',i===s176.row);r.tabIndex=0;
-    const go=function(e){if(e.target.closest('button,a'))return;s176.row=s176.row===i?-1:i;root.querySelectorAll('.rrow').forEach(function(x){x.classList.toggle('open176',x.id==='station-'+s176.row)})};
-    r.onclick=go;r.onkeydown=function(e){if(e.key==='Enter'&&e.target===r)go(e)}});
+  root.querySelectorAll('.rrow').forEach(function(r){const i=Number((r.id||'').replace('station-',''));const nm=r.querySelector('.station-name');r.classList.toggle('open176',i===s176.row);if(nm){nm.tabIndex=0;nm.setAttribute('role','button');nm.setAttribute('aria-expanded',i===s176.row)}
+    const go=function(e){if(e.target.closest('button,a'))return;s176.row=s176.row===i?-1:i;root.querySelectorAll('.rrow').forEach(function(x){const o=x.id==='station-'+s176.row,n=x.querySelector('.station-name');x.classList.toggle('open176',o);if(n)n.setAttribute('aria-expanded',o)})};
+    r.onclick=go;r.onkeydown=function(e){if((e.key==='Enter'||e.key===' ')&&e.target===nm){e.preventDefault();go(e)}}});
   draw176();
 }
 function draw176(){
   const el=document.getElementById('save176'),st=currentStations;if(!el||!st||st.length<2)return;
-  if(!s176.open){el.innerHTML='<button type="button" class="btn" onclick="open176()">📓 Zapisz przejazd</button><div class="hint" style="margin-top:6px">Stuknij w stację, żeby zobaczyć 🚏 🏁 🚌 🚲</div>';return}
+  if(!s176.open){el.innerHTML='<button type="button" class="btn" onclick="open176()">'+esc(T('train.saveTrip'))+'</button><div class="hint" style="margin-top:6px">'+esc(T('train.tapStation'))+'</div>';return}
   const opt=function(sel,from,to){let h='';for(let i=from;i<=to;i++)h+='<option value="'+i+'"'+(i===sel?' selected':'')+'>'+esc(st[i].stationName)+' '+esc(shortTime((i===to&&to===st.length-1?st[i].plannedArrival:st[i].plannedDeparture)||st[i].plannedTime||''))+'</option>';return h};
-  el.innerHTML='<div class="panel"><label for="b176">Wsiadam</label><select id="b176" onchange="pick176()">'+opt(s176.b,0,st.length-2)+'</select><label for="a176">Wysiadam</label><select id="a176" onchange="pick176()">'+opt(s176.a,s176.b+1,st.length-1)+'</select><div style="margin-top:10px;display:flex;gap:8px"><button type="button" class="btn" onclick="save176()">'+(canSaveJourney(st,s176.a)?'Zapisz w dzienniczku':'Dodaj do planu')+'</button><button type="button" class="link-btn" onclick="s176.open=false;draw176()">Anuluj</button></div></div>';
+  el.innerHTML='<div class="panel"><label for="b176">'+esc(T('train.boardHere'))+'</label><select id="b176" onchange="pick176()">'+opt(s176.b,0,st.length-2)+'</select><label for="a176">'+esc(T('train.alightHere'))+'</label><select id="a176" onchange="pick176()">'+opt(s176.a,s176.b+1,st.length-1)+'</select><div style="margin-top:10px;display:flex;gap:8px"><button type="button" class="btn" onclick="save176()">'+esc(T(canSaveJourney(st,s176.a)?'train.saveToJournal':'train.addToPlan'))+'</button><button type="button" class="link-btn" onclick="s176.open=false;draw176()">'+esc(T('train.cancel'))+'</button></div></div>';
 }
 function open176(){const st=currentStations,f=foldRange(st);s176.b=Math.min(f.b,st.length-2);s176.a=f.a>s176.b?f.a:st.length-1;s176.open=true;draw176()}
 function pick176(){s176.b=Number(document.getElementById('b176').value);s176.a=Math.max(s176.b+1,Number(document.getElementById('a176').value));draw176()}

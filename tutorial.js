@@ -74,8 +74,8 @@
       steps: [
         { sel: "#mtStarBtn", title: "Dodaj do Moich pociągów", text: "Kliknij gwiazdkę, żeby mieć ten kurs zawsze pod ręką na liście Moich pociągów — z aktualnym statusem, bez ponownego wyszukiwania. Drugie kliknięcie usuwa go z listy." },
         { sel: "#status", title: "Cały bieg pociągu", text: "Cała trasa pociągu stacja po stacji: godziny planowe i rzeczywiste, opóźnienie, peron i tor. Jeśli PLK poda przyczynę opóźnienia (np. „Awaria taboru”), zobaczysz ją w czerwonej notce pod nagłówkiem." },
-        { id: "gzm", sel: ".mark-btn.gzm", title: "🚌 Autobusy i tramwaje spod stacji", text: "Przycisk 🚌 przy stacji pokazuje autobusy, tramwaje i trolejbusy ZTM, na które zdążysz po przyjeździe pociągu (z dojściem z peronu). Fioletowe „D” znaczy, że najbliższy przystanek jest dalej niż zwykle — odległość zobaczysz po najechaniu." },
-        { sel: ".mark-btns", title: "Dzienniczek podróży", text: "Jedziesz tym pociągiem? Zaznacz 🚏 gdzie wsiadasz i 🏁 gdzie wysiadasz — resztę policzymy. Pływający przycisk zapisu pojawi się u dołu ekranu, gdziekolwiek przewiniesz stronę. Dla kursu, który jeszcze nie dotarł do stacji wysiadania, zamiast zapisu zobaczysz „📋 Dodaj do planu” — to wpis do planu podróży w dzienniczku, nie od razu realny przejazd." }
+        { id: "gzm", sel: ".rrow:not(.folded) .station-name", title: "🚌 Autobusy i tramwaje spod stacji", text: "Stuknij w stację, żeby zobaczyć przyciski. Przycisk 🚌 przy stacji pokazuje autobusy, tramwaje i trolejbusy ZTM, na które zdążysz po przyjeździe pociągu (z dojściem z peronu). Fioletowe „D” znaczy, że najbliższy przystanek jest dalej niż zwykle — odległość zobaczysz po najechaniu." },
+        { sel: "#save176", title: "Dzienniczek podróży", text: "Jedziesz tym pociągiem? Naciśnij „📓 Zapisz przejazd” i sprawdź podpowiedziane stacje. Gdy pociąg jeszcze nie dojechał, przejazd trafi do planu podróży w dzienniczku." }
       ]
     },
     {
