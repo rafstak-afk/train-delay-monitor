@@ -82,7 +82,7 @@ function claudeEngine() {
     const system = input.messages.filter(m => m.role === "system").map(m => m.content).join("\n");
     const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST",
       headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model, max_tokens: input.max_tokens || 300, temperature: input.temperature ?? 0, system, messages: input.messages.filter(m => m.role !== "system") }) });
+      body: JSON.stringify({ model, max_tokens: input.max_tokens || 300, thinking: { type: "disabled" }, /* bez temperature: modele 5.x ją odrzucają */ system, messages: input.messages.filter(m => m.role !== "system") }) });
     const j = await r.json(); if (!r.ok) throw new Error("Claude: " + JSON.stringify(j.error || j).slice(0, 200));
     return { response: (j.content || []).map(c => c.text || "").join("") };
   } } };
