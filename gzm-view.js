@@ -1931,7 +1931,7 @@
             return { cb: cb, its: (pl && pl.itineraries) || [], query: pl && pl.query };
           }).catch(function () { return null; });
         })).then(function (parts) {
-          cState = { mm: true, cross: cross, platAt: platAt, net: net, code: code, fN: fN, tN: tN, fromSt: fromSt, toSt: toSt, fromPlace: fromPlace, toPlace: toPlace, uni: uniOn(), parts: parts.filter(Boolean), tmin: tmin, date: date, more: {}, tDelay: {}, cache: {},
+          cState = { mm: true, cross: cross, net: net, code: code, fN: fN, tN: tN, fromSt: fromSt, toSt: toSt, fromPlace: fromPlace, toPlace: toPlace, uni: uniOn(), parts: parts.filter(Boolean), tmin: tmin, date: date, more: {}, tDelay: {}, cache: {},
             live: date === warsawNow().date && tmin >= Math.floor(warsawNow().min) - 5, netFrom: (!fromSt && !toSt) ? fN : null, netTo: (!fromSt && !toSt) ? tN : null };
           renderC(); trainLiveC();
         });
@@ -2974,6 +2974,7 @@
       return foldRoute(rows, ib, ia, "f|" + leg.orderId, "station");
     }
     // 25.11: „▼ Trasa” = przystanki każdego pojazdu w karcie (pod jego wierszem); rozwinięcie karty samo — bez przystanków.
+    function lateAccOn() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }   // 8.12: dojazd tuż przed pociągiem w zwykłym GZM — na razie profil autora
     function rel27() { if (Date.now() >= Date.parse("2026-11-27T16:00:00+01:00")) return true; try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }   // wydanie zmian z 26–27.11 (TODO 109)
     function xAuthor() { if (Date.now() >= Date.parse("2026-11-26T16:00:00+01:00")) return true; try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }   // TODO 113: nowy wygląd przesiadki — najpierw profil autora
     function fInline() { if (ceOn() && Date.now() >= Date.parse("2026-11-25T17:00:00+01:00")) return true; try { return ceOn() && localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }   // dla wszystkich od 25.11 17:00 (zaplanowane), wcześniej profil autora
@@ -3202,10 +3203,12 @@
               c.walkA = { min: wA, name: S.net.name[walkFromA[0].s], leave: dep - wA - C.OK_SLACK };
             } else if (!S.fromSt) {
               if (base > dep) return;
-              var mA = (S.more && S.more["a|" + key]) || 0, accJ = function (t0, cnt) { return GzmRaptor.search(S.net, Object.assign(fromOpts(S, t0), { toStops: aP.map(function (x) { return x.s; }), rt: rt, maxTransfers: 1, count: cnt, maxDep: dep, inTime: function (s, t) { return t + (walkA[s] != null ? walkA[s] : 3) + C.OK_SLACK <= dep; } })).map(function (jn) { return withPlaceWalks(jn, S.fromPlace, null); }); };
-              // między miastami pociągi jadą rzadziej: dojazdy tuż przed odjazdem pociągu, nie pierwsze od chwili wyjścia (AWF → Katowice: co 2 min)
-              var tA = S.cross ? Math.floor(dep - (S.platAt[p.cb.a.st.id] - S.tmin) - 20 * (1 + mA)) : base, J = tA > base ? accJ(tA, 15 * (1 + mA)).slice(-(6 + 5 * mA)) : [];
-              if (!J.length) J = accJ(base, 6 + 5 * mA);
+              var nA = 6 + 5 * ((S.more && S.more["a|" + key]) || 0), platW = function (s) { return walkA[s] != null ? walkA[s] : 3; };
+              var accO = { dep: base, rt: rt, maxTransfers: 1, count: nA, inTime: function (s, t) { return t + platW(s) + C.OK_SLACK <= dep; } };
+              // 8.12 (TODO 56, decyzja autora): dojazdy tuż przed odjazdem pociągu, z dojściem przystanek → peron (nie 6 pierwszych od chwili wyjścia)
+              var J = (S.cross || lateAccOn()
+                ? GzmRaptor.searchBy(S.net, Object.assign(accO, { toStops: aP.map(function (x) { return { s: x.s, walk: x.walk }; }) }), function (t) { return fromOpts(S, t); }, dep, C.OK_SLACK)
+                : GzmRaptor.search(S.net, Object.assign(accO, fromOpts(S, base), { toStops: aP.map(function (x) { return x.s; }), maxDep: dep }))).map(function (jn) { return withPlaceWalks(jn, S.fromPlace, null); });
               c.acc = J.map(function (jn) {
                 var last = jn.legs[jn.legs.length - 1], stop = last.to, plat = jn.arr + (walkA[stop] != null ? walkA[stop] : 3), sl = dep - plat;
                 return { jn: jn, plat: plat, slack: sl, status: sl >= C.OK_SLACK ? "ok" : sl >= 0 ? "tight" : "missed" };

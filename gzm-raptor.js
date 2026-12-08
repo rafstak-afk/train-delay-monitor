@@ -294,6 +294,24 @@
     return net._code;
   }
 
+  // Dojazd NA godzinę (pociąg): ostatnie podróże, którymi zdążę być na peronie do `by` — nie pierwsze od chwili wyjścia.
+  // o.toStops = [{ s, walk }] z dojściem przystanek → peron; o.dep = najwcześniejsze wyjście; mk(t) = opcje startu od godziny t.
+  // Okno: najkrótszy czas dojazdu + 20 min przed `by`; gdy w nim brak spokojnego dojazdu (zapas ≥ ok) — szersze, na końcu od o.dep.
+  function searchBy(net, o, mk, by, ok) {
+    var base = o.dep, run = function (t, one) { return search(net, Object.assign({}, o, mk(t), { arriveBy: by, maxRuns: one ? 1 : 240 })); };
+    var f = run(base, true); if (!f.length) return [];
+    var fs = mk(base).fromStops || [], ride = Math.min.apply(null, f.map(function (x) {
+      var l0 = x.legs[0], st = fs.filter(function (q) { return q.s === l0.from; })[0];
+      return x.arrTotal - x.dep + (l0.type === "walk" ? l0.min : 0) + (st ? st.t - base : 0);
+    })), wins = [20, 60, Infinity], res = [];
+    for (var i = 0; i < wins.length; i++) {
+      var t = Math.max(base, Math.floor(by - ride - wins[i]));
+      res = run(t);
+      if (t === base || res.some(function (x) { return by - x.arrTotal >= ok; })) break;
+    }
+    return res;
+  }
+
   function search(net, o) {
     var origin = [], destSet = {}, startAt = null;
     if (o.fromStops) { startAt = {}; o.fromStops.forEach(function (x) { origin.push(x.s); startAt[x.s] = x.t; }); }
@@ -304,10 +322,14 @@
     if (!origin.length || !Object.keys(destSet).length) return [];
     var K = (o.maxTransfers == null ? 2 : o.maxTransfers) + 1, dep = o.dep != null ? o.dep : Math.min.apply(null, (o.fromStops || []).map(function (x) { return x.t; })), all = [], count = o.count || 5;
     if (startAt) startAt.dep0 = dep;
-    for (var r = 0; r < count * 3 && all.length < count * 2; r++) {
+    for (var r = 0; o.arriveBy != null ? r < o.maxRuns : r < count * 3 && all.length < count * 2; r++) {
       var res = raptor(net, origin, destSet, dep, K, o.rt, startAt, null, o.inTime);
       if (!res.length) break;
-      res.forEach(function (x) { all.push(x); });
+      if (o.arriveBy != null) {   // późniejsze wyjście nie dowiezie wcześniej — koniec, gdy nawet najszybszy dojazd za późno
+        var inT = res.filter(function (x) { return x.arrTotal <= o.arriveBy; });
+        if (!inT.length) break;
+        inT.forEach(function (x) { all.push(x); });
+      } else res.forEach(function (x) { all.push(x); });
       var first = Math.min.apply(null, res.map(function (x) { return x.dep; }));
       dep = Math.max(dep, first) + 1;
       if (o.maxDep && dep > o.maxDep) break;
@@ -320,7 +342,7 @@
     var sv = function (x) { return x._lv - WALK_W * x._wk; };
     all = all.filter(function (x) { return !all.some(function (y) { return y !== x && sv(y) >= sv(x) && y.arrTotal <= x.arrTotal && y.transfers <= x.transfers && (sv(y) > sv(x) || y.arrTotal < x.arrTotal || y.transfers < x.transfers); }); });
     all.sort(function (a, b) { return a.dep - b.dep || a.arrTotal - b.arrTotal; });
-    all = all.slice(0, count);
+    all = o.arriveBy != null ? all.slice(-count) : all.slice(0, count);
     // TODO 109 (26.11): bezpośrednie kursy (bez przesiadki) między tymi samymi przystankami, które ruszają w oknie wyników,
     // ale dowiozą później niż inne (np. 48 o 6:21 → 6:30, gdy 297 o 6:23 → 6:29) — pokazujemy je z oznaczeniem „później na miejscu”
     if (o.withSlower && all.length) {
@@ -360,5 +382,5 @@
     });
   }
 
-  return { prepare: prepare, search: search, reachAll: reachAll, byCode: byCode };
+  return { prepare: prepare, search: search, searchBy: searchBy, reachAll: reachAll, byCode: byCode };
 });
