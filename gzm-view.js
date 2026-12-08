@@ -106,7 +106,7 @@
   var LS = "gzmViewV1", FAV = "gzmFavLinesV1", DEST = "gzmDestV1";
   function normName(x) { return String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").trim(); }
   // TODO 171 (8.12): autobus zastępczy z rozkładu PLK (peron „BUS”)
-  function platBus(p) { return window.GuardCore && GuardCore.isBus(p) ? "🚌 BUS" : ""; }
+  function platBus(p) { return window.GuardCore && GuardCore.isBus(p) ? "BUS" : ""; }
   function legBus(leg) { return leg && leg.bus && window.GuardCore ? GuardCore.busText(leg.bus, window.I18n && I18n.getLang ? I18n.getLang() : "pl") : ""; }
   function T(k, p, fb) { if (window.I18n) { var v = I18n.t(k, p); if (v !== k) return v; } return fb != null ? fb.replace(/\{(\w+)\}/g, function (_, n) { return p && p[n] != null ? p[n] : ""; }) : k; }
   function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }

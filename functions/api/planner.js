@@ -24,7 +24,7 @@
 // Wzbogacenie o czas rzeczywisty (operations/train/...) dla dzisiejszej
 // daty, tylko dla wyników faktycznie zwracanych — bez zmian.
 
-import { busSection, joinBus } from "../_bus.js";
+import { busSection, joinBus, busFlag } from "../_bus.js";
 
 const PLK_BASE = "https://pdp-api.plk-sa.pl/api/v1";
 
@@ -127,7 +127,7 @@ export async function onRequestGet(context) {
   const hasVia = viaNames.length > 0;
 
   const composedKey = composedCacheKey({
-    fmt: "bus", // TODO 171: nowe pole leg.bus — nie mieszać ze starą pamięcią
+    fmt: "bus2", // TODO 171: nowe pole leg.bus — nie mieszać ze starą pamięcią
     from: fromIdParam || normalize(fromName),
     to: toIdParam || normalize(toName),
     via: viaNames.map(normalize).join(">"),
@@ -300,8 +300,9 @@ export async function onRequestGet(context) {
     const apiLimits = mergeApiLimits(apiLimitsList);
 
     const counts = {
-      direct: itineraries.filter((it) => it.type === "direct").length,
-      transfer: itineraries.filter((it) => it.type === "transfer").length,
+      // pociąg + autobus zastępczy to jedna przesiadka, nie „bezpośrednio” (TODO 171)
+      direct: itineraries.filter((it) => it.type === "direct" && !it.legs[0].bus).length,
+      transfer: itineraries.filter((it) => it.type === "transfer" || (it.type === "direct" && it.legs[0].bus)).length,
       multiTransfer: itineraries.filter((it) => it.type === "multi-transfer").length,
       via: itineraries.filter((it) => it.type === "via").length
     };
@@ -824,7 +825,8 @@ function combineViaChain(chosen, waypoints) {
 // k=1 to bezpośrednio, k=2 to 1 przesiadka, itd. — więc "do N przesiadek"
 // odpowiada k=1..N+1). Ten sam fizyczny kurs, raz "wsiadany", jedzie dalej
 // za darmo (bez buforu) aż do wysiadki — klasyczna właściwość CSA.
-function flattenConnections(routes, excludeCarrierSet) {
+// railDate (TODO 171): „tylko bezpośrednie” — odcinki autobusu zastępczego w tym dniu pomijamy, zostają prawdziwe pociągi
+function flattenConnections(routes, excludeCarrierSet, railDate) {
   const conns = [];
   for (const r of routes) {
     if (excludeCarrierSet && excludeCarrierSet.has(carrierCodeOf(r.cc))) continue;
@@ -861,7 +863,8 @@ function flattenConnections(routes, excludeCarrierSet) {
         if (arrTime) {
           const depMin = minutesFromTime(shortTime(stops[depIdx].dtm));
           const arrMin = minutesFromTime(arrTime);
-          if (arrMin >= depMin) { // przejście przez północ na JEDNYM skoku — pomijamy, jak dotąd
+          const byBus = railDate && ((busFlag(stops[depIdx], railDate) & 2) || (busFlag(stops[i], railDate) & 1));
+          if (arrMin >= depMin && !byBus) { // przejście przez północ na JEDNYM skoku — pomijamy, jak dotąd
             conns.push({ depStop: String(stops[depIdx].id), depMin, arrStop: String(stops[i].id), arrMin, tripId, route: r });
           }
         }
@@ -1125,7 +1128,7 @@ async function searchWithCSA({
       return true;
     });
     totalRoutesVolume += routes.length;
-    allConnections = mergeByDep(allConnections, flattenConnections(routes, excludeCarrierSet).sort((a, b) => a.depMin - b.depMin));
+    allConnections = mergeByDep(allConnections, flattenConnections(routes, excludeCarrierSet, maxTransfers === 0 ? date : "").sort((a, b) => a.depMin - b.depMin));
     return toFetch.length;
   }
 

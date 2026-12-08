@@ -1146,7 +1146,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
   function det77DlHtml(d){if(d==null)return '';var c=d>=10?'#f87171':d>=3?'#fbbf24':'#4ade80';return ' <b style="color:'+c+'">'+(d>0?'+'+d:'0')+'</b>'}
   function det77StopRow(st,isEnd,kind){
     var t=kind==='arr'?(st.plannedArrival||st.plannedTime):(st.plannedDeparture||st.plannedTime);
-    var p=st.platform&&st.platform!=='-'?(/^BUS/i.test(st.platform)?'🚌 BUS':T('planer.det.platform',{p:st.platform})):'';
+    var p=st.platform&&st.platform!=='-'?(/^BUS/i.test(st.platform)?'BUS':T('planer.det.platform',{p:st.platform})):'';
     return '<div style="display:grid;grid-template-columns:52px 1fr auto;gap:8px;padding:3px 0;'+(isEnd?'font-weight:800':'opacity:.9')+'"><span>'+escapeHtml(String(t||'').slice(0,5))+'</span><span>'+escapeHtml(st.stationName)+det77DlHtml(det77Delay(st,kind))+'</span><span style="opacity:.75;font-size:13px">'+escapeHtml(p)+'</span></div>';
   }
   function det77Leg(leg,d,stops,date){

@@ -1416,7 +1416,7 @@ function renderTrain(train,data){
       +'<div class="time-cell">'+renderTime(s,state==='future'||state==='next'?'future':state)+'</div>'
       +'<div class="delay-cell">'+renderDelayCol(s)+'</div>'
       +'<div class="station-cell"><span class="badge '+badge+'">'+esc(txt)+'</span><div class="station-name">'+esc(s.stationName)+'</div><div class="mark-btns"><button type="button" class="mark-btn board" data-idx="'+i+'" title="'+esc(T('train.boardHere'))+'" onclick="markBoard('+i+')">🚏</button><button type="button" class="mark-btn alight" data-idx="'+i+'" title="'+esc(T('train.alightHere'))+'" onclick="markAlight('+i+')">🏁</button></div></div>'
-      +'<div class="platform-cell"><div class="plat-num">'+(hasPlatform?(String(s.platform).toUpperCase().indexOf('BUS')===0?'🚌 ':'')+esc(s.platform):'—')+'</div>'+(hasTrack?'<div class="plat-track">'+esc(T('train.track',{track:s.track}))+'</div>':'')+'</div>'
+      +'<div class="platform-cell"><div class="plat-num">'+(hasPlatform?esc(s.platform):'—')+'</div>'+(hasTrack?'<div class="plat-track">'+esc(T('train.track',{track:s.track}))+'</div>':'')+'</div>'
     +'</div>';
   });
 
