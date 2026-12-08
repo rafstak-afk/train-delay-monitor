@@ -125,7 +125,7 @@ t("opóźnienie: autobus +2 w łańcuchu", /06:19<sup class="v3-d v3-late"[^>]*>
 ctx.LIVE = { "40450": { dep: 0, arr: 0 } };
 h = card(trip({ xfer: "missed", busDelay: 0 }));
 t("zagrożona przesiadka: „(!)” w łańcuchu", /v3-x v3-bad[^>]*>\(!\)/.test(h), h);
-t("zagrożona przesiadka: „---” zamiast czasu podróży", /v3-dur v3-bad[^>]*>---/.test(h), h);
+t("zagrożona przesiadka: czas podróży z dopiskiem „jeśli zdążysz” (TODO 173)", /v3-dur v3-bad[^>]*>\d+ min<small[^>]*>jeśli zdążysz/.test(h), h);
 t("zagrożona przesiadka: opis tekstem", /\(!\) przesiadka zagrożona — czas podróży niepewny/.test(strip(h)));
 t("zagrożona przesiadka: bez podwójnego „›” przy „(!)”", !/›<\/span><span class="v3-x v3-bad"/.test(h) && !/\(!\)<\/span><span class="v3-x">›/.test(h), h);
 t("zagrożona przesiadka: połączenie dalej na liście (karta jest)", /class="card v2c v3/.test(h));

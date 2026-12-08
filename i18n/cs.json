@@ -1658,6 +1658,7 @@
     "v3OnTime": "včas (živě)",
     "v3TagOk": "včas",
     "v3XferBad": "přestup ohrožen: {s}",
+    "v3IfMake": "pokud to stihneš",
     "v3BadHint": "přestup ohrožen — doba cesty nejistá",
     "v3SchedAll": "podle jízdního řádu",
     "v3Sched": "podle jízdního řádu (živě od 3 h před odjezdem)",

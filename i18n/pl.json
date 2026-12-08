@@ -1658,6 +1658,7 @@
     "v3OnTime": "punktualnie (na żywo)",
     "v3TagOk": "punktualnie",
     "v3XferBad": "przesiadka zagrożona: {s}",
+    "v3IfMake": "jeśli zdążysz",
     "v3BadHint": "przesiadka zagrożona — czas podróży niepewny",
     "v3SchedAll": "wg rozkładu",
     "v3Sched": "wg rozkładu (na żywo od 3 h przed odjazdem)",

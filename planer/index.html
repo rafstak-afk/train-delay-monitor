@@ -57,6 +57,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
 .trips-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease}
 .trips-panel.open>.trips-body{grid-template-rows:1fr}
 .trips-body-inner{overflow:hidden;min-height:0}
+.trips-panel:has(.station-dropdown.open),.trips-panel:has(.station-dropdown.open)>.trips-body>.trips-body-inner{overflow:visible}
 .trips-content{padding:2px 14px 14px;border-top:1px solid var(--line)}
 .sub-panel{border-radius:9px;margin:12px 0 0}
 .sub-panel .trips-toggle{padding:9px 11px}
@@ -95,8 +96,8 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
 .itin-nextday{font-size:11px;color:var(--yellow);font-weight:800}
 .itin-badge{margin-left:auto;border-radius:999px;padding:3px 11px;font-size:11.5px;font-weight:800;white-space:nowrap}
 .itin-badge.direct{background:rgba(93,211,158,.18);color:var(--green)}
-.itin-badge.transfer{background:rgba(192,132,252,.18);color:var(--violet)}
-.itin-badge.multi-transfer{background:rgba(192,132,252,.28);color:var(--violet)}
+.itin-badge.transfer{background:rgba(192,132,252,.18);color:#e0c2ff}
+.itin-badge.multi-transfer{background:rgba(192,132,252,.28);color:#ecdcff}
 .itin-badge.via{background:rgba(34,211,238,.18);color:var(--cyan)}
 .leg-row{display:grid;grid-template-columns:56px 1fr;gap:3px 10px;align-items:center;margin-top:8px;padding:10px 11px;background:rgba(255,255,255,.04);border-radius:9px;cursor:pointer}
 .leg-row:hover,.leg-row:active{background:rgba(255,255,255,.1)}
@@ -464,7 +465,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
   if(splitTabs){
     var tabsEl=$('planTabs');
     tabsEl.classList.add('lbl-active');
-    var setTips=function(){tabsEl.querySelectorAll('.ptab').forEach(function(b){var l=b.querySelector('[data-i18n]');if(l)b.setAttribute('data-tip',l.textContent.trim())})};
+    var setTips=function(){tabsEl.querySelectorAll('.ptab').forEach(function(b){var l=b.querySelector('[data-i18n]');if(l){b.setAttribute('data-tip',l.textContent.trim());var n=b.querySelector('.ptab-n');if(!l.id)l.id='ptl-'+b.getAttribute('data-tab');b.setAttribute('aria-labelledby',l.id+(n&&n.id?' '+n.id:''))}})};
     setTips();
     (window.I18n?I18n.ready:Promise.resolve()).then(setTips);
     window.addEventListener('langchange',function(){setTimeout(setTips,0)});

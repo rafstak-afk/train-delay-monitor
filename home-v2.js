@@ -46,7 +46,7 @@
     "html.home-v2:not(.show-version) .api-limits-toggle,html.home-v2:not(.show-version) #apiLimits{display:none!important}" +
     "html.home-v2:not(.show-version) #healthBox .btn-small{display:none!important}" +
     // stopka z podpisem
-    ".v2-foot{color:#6b7c8f;font-size:12px;text-align:center;margin:18px 0 6px}.v2-foot .version-badge{margin:0;font-size:12px;color:inherit;font-weight:400}" +
+    ".v2-foot{color:#93a4b7;font-size:12px;text-align:center;margin:18px 0 6px}.v2-foot .version-badge{margin:0;font-size:12px;color:inherit;font-weight:400}" +
     ".v2-when .v2-cal{background:none!important;border:0!important;text-decoration:none!important;font-size:20px!important;padding:2px 6px!important;cursor:pointer;line-height:1}" +
     // telefon: czat jako sama ikonka
     // telefon (notatka 27.11 11:28): stacje w jednym pasku przewijanym w bok, z wygaszeniem przy prawej krawędzi

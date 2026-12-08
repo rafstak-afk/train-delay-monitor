@@ -227,7 +227,7 @@ const HTML = String.raw`<!DOCTYPE html>
 .badge.info{background:#5b4b1f;color:#ffe8a3}
 .delay-cell{text-align:center}
 .platform-cell{text-align:center}
-.mark-btns{display:flex;gap:4px;margin-top:4px}
+a.btn-small{color:#8fb8f5;font-weight:700}#save176{margin:10px 0}#save176 select{width:100%;padding:10px;border-radius:9px;font-size:16px;margin:4px 0 8px}.slim176 .rrow{cursor:pointer}.slim176 .mark-btns{display:none}.slim176 .rrow.open176 .mark-btns,.slim176 .mark-btns:has(.board.active),.slim176 .mark-btns:has(.alight.active){display:flex}.slim176 #journalBar .journal-note.hint{display:none}.mark-btns{display:flex;gap:4px;margin-top:4px}
 .mark-btn.gzm{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;background:#7a1f2b;border-color:#a33}
 .toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-20px);background:#1c2833;color:#fff;border:1px solid #0b57d0;border-radius:999px;padding:13px 22px;font-size:17px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.45);z-index:10000;opacity:0;pointer-events:none;transition:opacity .2s ease;max-width:calc(100vw - 24px);text-align:center}
 .toast.show{opacity:1}
@@ -889,6 +889,32 @@ function restoreMarksFromStorage(data,stations){
     markMode=saved.mode||null;
   }catch(e){}
 }
+// TODO 176 (8.12, PODGLĄD — profil autora, adres z podglad176=1, pamiętany do zamknięcia karty): stacje bez przycisków, stuknięcie w stację
+// pokazuje 🚏 🏁 🚌 🚲; jeden przycisk „Zapisz przejazd” z podpowiedzianymi stacjami. Zapis tą samą drogą co dotąd (zaznaczenia + dzienniczek/plan).
+const s176={open:false,row:-1,b:null,a:null};
+function on176(){try{if(localStorage.getItem('showVersionBadge')!=='1')return false;if(qs('podglad176')==='1')sessionStorage.setItem('podglad176','1');if(qs('podglad176')==='0')sessionStorage.removeItem('podglad176');return sessionStorage.getItem('podglad176')==='1'}catch(e){return false}}
+function apply176(){
+  if(!on176())return;
+  const root=document.getElementById('content'),bar=document.getElementById('journalBar');if(!root||!bar)return;
+  root.classList.add('slim176');
+  const el=document.createElement('div');el.id='save176';bar.parentNode.insertBefore(el,bar);
+  root.querySelectorAll('.rrow').forEach(function(r){const i=Number((r.id||'').replace('station-',''));r.classList.toggle('open176',i===s176.row);r.tabIndex=0;
+    const go=function(e){if(e.target.closest('button,a'))return;s176.row=s176.row===i?-1:i;root.querySelectorAll('.rrow').forEach(function(x){x.classList.toggle('open176',x.id==='station-'+s176.row)})};
+    r.onclick=go;r.onkeydown=function(e){if(e.key==='Enter'&&e.target===r)go(e)}});
+  draw176();
+}
+function draw176(){
+  const el=document.getElementById('save176'),st=currentStations;if(!el||!st||st.length<2)return;
+  if(!s176.open){el.innerHTML='<button type="button" class="btn" onclick="open176()">📓 Zapisz przejazd</button><div class="hint" style="margin-top:6px">Stuknij w stację, żeby zobaczyć 🚏 🏁 🚌 🚲</div>';return}
+  const opt=function(sel,from,to){let h='';for(let i=from;i<=to;i++)h+='<option value="'+i+'"'+(i===sel?' selected':'')+'>'+esc(st[i].stationName)+' '+esc(shortTime((i===to&&to===st.length-1?st[i].plannedArrival:st[i].plannedDeparture)||st[i].plannedTime||''))+'</option>';return h};
+  el.innerHTML='<div class="panel"><label for="b176">Wsiadam</label><select id="b176" onchange="pick176()">'+opt(s176.b,0,st.length-2)+'</select><label for="a176">Wysiadam</label><select id="a176" onchange="pick176()">'+opt(s176.a,s176.b+1,st.length-1)+'</select><div style="margin-top:10px;display:flex;gap:8px"><button type="button" class="btn" onclick="save176()">'+(canSaveJourney(st,s176.a)?'Zapisz w dzienniczku':'Dodaj do planu')+'</button><button type="button" class="link-btn" onclick="s176.open=false;draw176()">Anuluj</button></div></div>';
+}
+function open176(){const st=currentStations,f=foldRange(st);s176.b=Math.min(f.b,st.length-2);s176.a=f.a>s176.b?f.a:st.length-1;s176.open=true;draw176()}
+function pick176(){s176.b=Number(document.getElementById('b176').value);s176.a=Math.max(s176.b+1,Number(document.getElementById('a176').value));draw176()}
+function save176(){markBoardIdx=s176.b;markAlightIdx=s176.a;markMode=null;saveMarksToStorage();updateMarkButtons();s176.open=false;draw176();
+  const st=currentStations,d=currentTrainData,x=st[s176.b].stationName,y=st[s176.a].stationName;
+  if(!findExistingEntry(d.operatingDate,d.scheduleId,d.orderId,x,y)){if(canSaveJourney(st,s176.a))saveManualJourney();else if(!findExistingPlan(d.operatingDate,d.scheduleId,d.orderId,x,y))savePlannedTrip()}
+  renderJournalBar()}
 function markBoard(i){markBoardIdx=(markBoardIdx===i?null:i);if(markBoardIdx==null)markMode=null;saveMarksToStorage();updateMarkButtons();renderJournalBar()}
 function markAlight(i){markAlightIdx=(markAlightIdx===i?null:i);if(markAlightIdx==null)markMode=null;saveMarksToStorage();updateMarkButtons();renderJournalBar()}
 // Trasa typowa a godzina: godzina odjazdu ze stacji wsiadania mieści się
@@ -1421,7 +1447,7 @@ function renderTrain(train,data){
   });
 
   if(fr.a>=0&&fr.a<stations.length-1&&foldOpen.a)html+=foldBtn('a',stations.length-1-fr.a);
-  html+='</div></div>';document.getElementById('content').innerHTML=html;updateMarkButtons();waitCause(data,stations);recoveryNote(data,stations);addGzmButtons();renderJournalBar();setTimeout(()=>{let el=document.getElementById('station-'+focusIdx);if(el&&el.classList.contains('folded'))el=document.getElementById('station-'+fr.b);if(el)el.scrollIntoView({behavior:'smooth',block:'center'})},150);
+  html+='</div></div>';document.getElementById('content').innerHTML=html;updateMarkButtons();waitCause(data,stations);recoveryNote(data,stations);addGzmButtons();renderJournalBar();apply176();setTimeout(()=>{let el=document.getElementById('station-'+focusIdx);if(el&&el.classList.contains('folded'))el=document.getElementById('station-'+fr.b);if(el)el.scrollIntoView({behavior:'smooth',block:'center'})},150);
 }
 // "Moje pociągi" trzyma prostą listę {station,trainNum,planTime} pod tym
 // samym kluczem co moje-pociagi/index.html. Stacją jest ta, z której ktoś

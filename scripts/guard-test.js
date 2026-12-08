@@ -439,6 +439,11 @@ test("171: komunikacja zastępcza zapisana w rozkładzie to nie odwołanie; bez 
   eq(G.partialCancel({ route: BR.map(x => ({ stationName: x.stationName })), disruptions: ds(Z) }, 0, 3).zka, true);
   eq(!!G.partialCancel({ route: BR, disruptions: ds("pociąg został odwołany. " + Z) }, 0, 3), true);
 });
+test("174: „zwykle czeka” dopiero od 5 przypadków, wcześniej „mało danych”", () => {
+  const t = k => ({ station: CB, mayWait: k, wait: { n: 2, w: 2, max: 6 }, trainA: { category: "Os", number: "40921" }, trainB: { category: "Os", number: "40423" }, lineB: "S8" });
+  eq(G.phaseText(t("few"), "pl"), "🟡 Os 40423 czekał na Os 40921 na stacji Chorzów Batory 2 z 2 razy (najdłużej 6 min) — mało danych, to nie jest pewne.");
+  eq(G.phaseBadge(t("few"), "pl"), "🟡 S8 czekał, mało danych"); for (const l of ["en", "de", "cs", "es", "uk"]) eq(/2/.test(G.phaseText(t("few"), l)), true);
+});
 test("171: serwer — oba formaty PLK i peron zależny od dnia", async () => {
   const B = await import("../functions/_bus.js"), nm = s => s.n;
   const st = [{ n: "TG", dpl: "2" }, { n: "CB", apl: "1", pv: [{ od: ["2027-03-15"], dpl: "BUS" }] }, { n: "K", arrivalPlatform: "BUS" }];

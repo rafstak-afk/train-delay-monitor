@@ -2566,7 +2566,7 @@
         top = '<div class="v3-cd"><b>' + esc(info.dep0 <= now ? T("gzm.v3Gone", { n: ago }, "odjechał {n} min temu").replace("{n}", ago) : T("gzm.v3Missed", { t: C.fmt(info.leave) }, "nie zdążysz — wyjście było o {t}").replace("{t}", C.fmt(info.leave))) + "</b></div>";
       } else top = today ? v3Cd(mins, label, mins > V3_LIVE_MIN, info.dep0) : '<div class="v3-cd">📅 ' + esc(S.date) + "<b class=\"v3-far\">" + C.fmt(info.dep0) + "</b></div>";
       var depTxt = r0 ? v3Time(r0.depPlan, r0.dDep) : C.fmt(info.leave);
-      var dur = isBad ? '<div class="v3-dur v3-bad" title="' + esc(T("gzm.v3BadHint", null, "przesiadka zagrożona — czas podróży niepewny")) + '">---</div>' : '<div class="v3-dur">' + esc(v2Total(x.final - info.leave)) + "</div>";
+      var dur = isBad ? '<div class="v3-dur v3-bad" title="' + esc(T("gzm.v3BadHint", null, "przesiadka zagrożona — czas podróży niepewny")) + '">' + esc(v2Total(x.final - info.leave)) + "<small style=\"display:block;font-size:11.5px;font-weight:700\">" + esc(T("gzm.v3IfMake", null, "jeśli zdążysz")) + "</small></div>" : '<div class="v3-dur">' + esc(v2Total(x.final - info.leave)) + "</div>";
       var tt = '<div class="v3-tt"><b>' + depTxt + "</b> → <b>" + v3Time(finPlan, lastD) + "</b>" + dur + "</div>";
       var s0 = info.steps[0], sl = info.steps[info.steps.length - 1];
       var fromN = s0 ? (s0.k === "walk" ? s0.from : s0.from) : "", toN = sl ? sl.to : "";

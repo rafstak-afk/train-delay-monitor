@@ -709,7 +709,7 @@
       ".ca-fab.cta .ca-fab-ico{font-size:22px;line-height:1}" +
       ".ca-fab .ca-fab-txt{display:none}.ca-fab.cta .ca-fab-txt{display:inline}" +
       // BETA (świeża funkcja) — jak plakietka przy „Planer podróży”: w chmurce obok napisu, na zwiniętej ikonie w rogu.
-      ".ca-beta{background:#ff4d4d;color:#fff;font-size:10px;font-weight:900;letter-spacing:.03em;padding:2px 6px;border-radius:999px;line-height:1.4}" +
+      ".ca-beta{background:#d02828;color:#fff;font-size:10px;font-weight:900;letter-spacing:.03em;padding:2px 6px;border-radius:999px;line-height:1.4}" +
       ".ca-fab{overflow:visible}.ca-fab:not(.cta) .ca-beta{position:absolute;top:-6px;right:-8px;font-size:9px;padding:1px 5px;box-shadow:0 2px 6px rgba(0,0,0,.4)}" +
       ".ca-head .ca-beta{margin-left:2px;flex:none}" +
       ".ca-head>span:first-of-type{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.ca-head .ca-clear{white-space:nowrap;flex:none}" +

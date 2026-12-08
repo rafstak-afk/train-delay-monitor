@@ -1658,6 +1658,7 @@
     "v3OnTime": "pünktlich (live)",
     "v3TagOk": "pünktlich",
     "v3XferBad": "Umstieg gefährdet: {s}",
+    "v3IfMake": "wenn du es schaffst",
     "v3BadHint": "Umstieg gefährdet — Reisezeit unsicher",
     "v3SchedAll": "laut Fahrplan",
     "v3Sched": "laut Fahrplan (live ab 3 Std. vor Abfahrt)",

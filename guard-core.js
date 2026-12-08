@@ -521,7 +521,7 @@
       if (t.wait) t.needWait = Math.max(0, (t.need || 0) - (typeof t.slack === "number" ? t.slack : 0));
       // TODO 129 (2): pociąg zwykle/bywa, że czeka, a brakuje nie więcej niż jego najdłuższe czekanie → zamiast 🔴 „zagrożona”
       if (x2 && t.wait && t.status === "broken" && !t.phase && !(ra && ra.arrived) && t.wait.w > 0 && t.needWait > 0 && t.needWait <= t.wait.max) {
-        t.status = "risk"; t.mayWait = t.wait.w / t.wait.n >= 0.5 ? "likely" : "maybe";
+        t.status = "risk"; t.mayWait = t.wait.w / t.wait.n >= 0.5 ? (t.wait.n >= 5 ? "likely" : "few") : "maybe";   // TODO 174: „zwykle” dopiero od 5 przypadków
       }
     });
     var status = "ok";
@@ -664,31 +664,37 @@
     pl: { held: "✅ Przesiadka na stacji {st} dochowana — {b} odjechał {n} min po przyjeździe {a}.", heldTight: "✅ Przesiadka na stacji {st} dochowana na styk — {b} odjechał {n} min po przyjeździe {a}.",
       gone: "❌ {b} odjechał z {st} przed przyjazdem {a} — przesiadka zerwana.", still: "🟢 {a} jest już na stacji {st} — {b} wg PLK jeszcze nie odjechał{p}{l}.", stillRisk: "🟡 {a} jest już na stacji {st} — {b} wg PLK jeszcze nie odjechał{p}{l}. Idź od razu.", last: " (ostatnio: {x})", unconf: "⏳ {b} miał odjechać ze stacji {st} o {t} — PLK jeszcze nie potwierdziło odjazdu{l}. Jeśli stoi na peronie, zdążysz.", bUnconf: "⏳ brak potwierdzenia PLK",
       bWaits: "🟡 {b} wg prognozy PLK odjedzie z {st} o {t}, po przyjeździe {a} — zdążysz, jeśli prognoza się utrzyma.", maybe: "🟠 Przesiadka na stacji {st} zagrożona, ale możliwa: bywa, że {b} czeka na {a} ({w} z {c} razy, najdłużej {m} min).",
+      few: "🟡 {b} czekał na {a} na stacji {st} {w} z {c} razy (najdłużej {m} min) — mało danych, to nie jest pewne.", bFew: "🟡 czekał, mało danych",
       likely: "🟡 {b} zwykle czeka na {a} na stacji {st} ({w} z {c} razy, najdłużej {m} min) — przesiadka prawdopodobna.", plat: ", peron {p}",
       bHeld: "✅ dochowana", bHeldTight: "✅ dochowana (na styk)", bGone: "❌ odjechał", bStill: "🟢 jeszcze nie odjechał", bStillRisk: "🟡 nie odjechał — idź", bWaitsB: "🟡 prognoza: zdążysz", bMaybe: "🟠 bywa, że czeka", bLikely: "🟡 zwykle czeka" },
     en: { held: "✅ Connection at {st} made — {b} left {n} min after {a} arrived.", heldTight: "✅ Connection at {st} made, just — {b} left {n} min after {a} arrived.",
       gone: "❌ {b} left {st} before {a} arrived — connection missed.", still: "🟢 {a} is already at {st} — according to PLK {b} hasn't left yet{p}{l}.", stillRisk: "🟡 {a} is already at {st} — according to PLK {b} hasn't left yet{p}{l}. Go now.", last: " (last seen: {x})", unconf: "⏳ {b} was due to leave {st} at {t} — PLK hasn't confirmed the departure yet{l}. If it's still at the platform, you'll make it.", bUnconf: "⏳ not confirmed by PLK",
       bWaits: "🟡 PLK forecasts {b} to leave {st} at {t}, after {a} arrives — you'll make it if the forecast holds.", maybe: "🟠 Connection at {st} at risk but possible: {b} sometimes waits for {a} ({w} of {c} times, up to {m} min).",
+      few: "🟡 {b} waited for {a} at {st} {w} of {c} times (up to {m} min) — little data, not certain.", bFew: "🟡 has waited, little data",
       likely: "🟡 {b} usually waits for {a} at {st} ({w} of {c} times, up to {m} min) — connection likely.", plat: ", platform {p}",
       bHeld: "✅ made", bHeldTight: "✅ made (just)", bGone: "❌ left", bStill: "🟢 not left yet", bStillRisk: "🟡 not left — go", bWaitsB: "🟡 forecast: you'll make it", bMaybe: "🟠 sometimes waits", bLikely: "🟡 usually waits" },
     de: { held: "✅ Anschluss in {st} geklappt — {b} fuhr {n} Min. nach Ankunft von {a} ab.", heldTight: "✅ Anschluss in {st} knapp geklappt — {b} fuhr {n} Min. nach Ankunft von {a} ab.",
       gone: "❌ {b} fuhr in {st} vor Ankunft von {a} ab — Anschluss verpasst.", still: "🟢 {a} ist schon in {st} — {b} ist laut PLK noch nicht abgefahren{p}{l}.", stillRisk: "🟡 {a} ist schon in {st} — {b} ist laut PLK noch nicht abgefahren{p}{l}. Geh sofort.", last: " (zuletzt: {x})", unconf: "⏳ {b} sollte um {t} in {st} abfahren — PLK hat die Abfahrt noch nicht bestätigt{l}. Steht er noch am Bahnsteig, schaffst du es.", bUnconf: "⏳ von PLK unbestätigt",
       bWaits: "🟡 Laut PLK-Prognose fährt {b} um {t} in {st} ab, nach Ankunft von {a} — klappt, wenn die Prognose hält.", maybe: "🟠 Anschluss in {st} gefährdet, aber möglich: {b} wartet manchmal auf {a} ({w} von {c} Mal, bis {m} Min.).",
+      few: "🟡 {b} wartete in {st} {w} von {c} Mal auf {a} (bis {m} Min.) — wenig Daten, nicht sicher.", bFew: "🟡 hat gewartet, wenig Daten",
       likely: "🟡 {b} wartet in {st} meist auf {a} ({w} von {c} Mal, bis {m} Min.) — Anschluss wahrscheinlich.", plat: ", Gleis {p}",
       bHeld: "✅ geklappt", bHeldTight: "✅ knapp geklappt", bGone: "❌ abgefahren", bStill: "🟢 noch nicht abgefahren", bStillRisk: "🟡 nicht abgefahren — los", bWaitsB: "🟡 Prognose: klappt", bMaybe: "🟠 wartet manchmal", bLikely: "🟡 wartet meist" },
     cs: { held: "✅ Přestup ve stanici {st} se povedl — {b} odjel {n} min po příjezdu {a}.", heldTight: "✅ Přestup ve stanici {st} se těsně povedl — {b} odjel {n} min po příjezdu {a}.",
       gone: "❌ {b} odjel ze stanice {st} před příjezdem {a} — přestup ujel.", still: "🟢 {a} už je ve stanici {st} — {b} podle PLK ještě neodjel{p}{l}.", stillRisk: "🟡 {a} už je ve stanici {st} — {b} podle PLK ještě neodjel{p}{l}. Jdi hned.", last: " (naposledy: {x})", unconf: "⏳ {b} měl odjet ze stanice {st} v {t} — PLK odjezd ještě nepotvrdilo{l}. Pokud stojí u nástupiště, stihneš to.", bUnconf: "⏳ PLK nepotvrdilo",
       bWaits: "🟡 {b} podle předpovědi PLK odjede ze stanice {st} v {t}, po příjezdu {a} — stihneš, pokud předpověď vydrží.", maybe: "🟠 Přestup ve stanici {st} ohrožen, ale možný: {b} někdy čeká na {a} ({w} z {c}, nejdéle {m} min).",
+      few: "🟡 {b} ve stanici {st} čekal na {a} {w} z {c} (nejdéle {m} min) — málo dat, není to jisté.", bFew: "🟡 čekal, málo dat",
       likely: "🟡 {b} ve stanici {st} obvykle čeká na {a} ({w} z {c}, nejdéle {m} min) — přestup pravděpodobný.", plat: ", nástupiště {p}",
       bHeld: "✅ povedl se", bHeldTight: "✅ těsně", bGone: "❌ odjel", bStill: "🟢 ještě neodjel", bStillRisk: "🟡 neodjel — jdi", bWaitsB: "🟡 předpověď: stihneš", bMaybe: "🟠 někdy čeká", bLikely: "🟡 obvykle čeká" },
     es: { held: "✅ Transbordo en {st} hecho: {b} salió {n} min después de llegar {a}.", heldTight: "✅ Transbordo en {st} hecho por poco: {b} salió {n} min después de llegar {a}.",
       gone: "❌ {b} salió de {st} antes de llegar {a}: transbordo perdido.", still: "🟢 {a} ya está en {st}; según PLK {b} aún no ha salido{p}{l}.", stillRisk: "🟡 {a} ya está en {st}; según PLK {b} aún no ha salido{p}{l}. Ve ya.", last: " (último paso: {x})", unconf: "⏳ {b} debía salir de {st} a las {t}; PLK aún no ha confirmado la salida{l}. Si sigue en el andén, llegarás.", bUnconf: "⏳ sin confirmar por PLK",
       bWaits: "🟡 Según la previsión de PLK, {b} saldrá de {st} a las {t}, tras llegar {a}: llegarás si la previsión se mantiene.", maybe: "🟠 Transbordo en {st} en riesgo pero posible: {b} a veces espera a {a} ({w} de {c} veces, hasta {m} min).",
+      few: "🟡 {b} esperó a {a} en {st} {w} de {c} veces (hasta {m} min): pocos datos, no es seguro.", bFew: "🟡 ha esperado, pocos datos",
       likely: "🟡 {b} suele esperar a {a} en {st} ({w} de {c} veces, hasta {m} min): transbordo probable.", plat: ", andén {p}",
       bHeld: "✅ hecho", bHeldTight: "✅ por poco", bGone: "❌ salió", bStill: "🟢 aún no ha salido", bStillRisk: "🟡 no ha salido: ve", bWaitsB: "🟡 previsión: llegas", bMaybe: "🟠 a veces espera", bLikely: "🟡 suele esperar" },
     uk: { held: "✅ Пересадка на станції {st} відбулася — {b} відправився через {n} хв після прибуття {a}.", heldTight: "✅ Пересадка на станції {st} ледь відбулася — {b} відправився через {n} хв після прибуття {a}.",
       gone: "❌ {b} відправився зі станції {st} до прибуття {a} — пересадку втрачено.", still: "🟢 {a} вже на станції {st} — {b} за даними PLK ще не відправився{p}{l}.", stillRisk: "🟡 {a} вже на станції {st} — {b} за даними PLK ще не відправився{p}{l}. Іди одразу.", last: " (востаннє: {x})", unconf: "⏳ {b} мав відправитися зі станції {st} о {t} — PLK ще не підтвердило відправлення{l}. Якщо він ще на платформі, встигнеш.", bUnconf: "⏳ PLK не підтвердило",
       bWaits: "🟡 За прогнозом PLK {b} відправиться зі станції {st} о {t}, після прибуття {a} — встигнеш, якщо прогноз справдиться.", maybe: "🟠 Пересадка на станції {st} під загрозою, але можлива: {b} іноді чекає на {a} ({w} з {c} разів, до {m} хв).",
+      few: "🟡 {b} чекав на {a} на станції {st} {w} з {c} разів (до {m} хв) — мало даних, це не точно.", bFew: "🟡 чекав, мало даних",
       likely: "🟡 {b} зазвичай чекає на {a} на станції {st} ({w} з {c} разів, до {m} хв) — пересадка ймовірна.", plat: ", платформа {p}",
       bHeld: "✅ відбулася", bHeldTight: "✅ ледь", bGone: "❌ відправився", bStill: "🟢 ще не відправився", bStillRisk: "🟡 не відправився — іди", bWaitsB: "🟡 прогноз: встигнеш", bMaybe: "🟠 іноді чекає", bLikely: "🟡 зазвичай чекає" }
   };
@@ -704,7 +710,7 @@
     return fill(P[k], { st: t.station, a: trainLabel(t.trainA), b: trainLabel(t.trainB), n: t.realSlack, t: t.etaB, w: h.w, c: h.n, m: h.max,
       p: isBus(t.platformDep) ? ", " + busName(lang) : t.platformDep ? fill(P.plat, { p: t.platformDep }) : "", l: t.bLast ? fill(P.last, { x: t.bLast }) : "" });
   }
-  var PXB = { unconf: "bUnconf", held: "bHeld", heldTight: "bHeldTight", gone: "bGone", still: "bStill", stillRisk: "bStillRisk", bWaits: "bWaitsB", maybe: "bMaybe", likely: "bLikely" };
+  var PXB = { unconf: "bUnconf", held: "bHeld", heldTight: "bHeldTight", gone: "bGone", still: "bStill", stillRisk: "bStillRisk", bWaits: "bWaitsB", maybe: "bMaybe", likely: "bLikely", few: "bFew" };
   function phaseBadge(t, lang) {
     var k = phaseKey(t); if (!k) return "";
     var b = (PX[lang] || PX.pl)[PXB[k]] || "";

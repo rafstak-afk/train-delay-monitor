@@ -13,7 +13,10 @@
   var shown = null, seq = 0;
   // TODO 72 etap 2 (notatka 3.12 uw8rsw): rower w innych widokach (Pilnowane, Bieg pociągu) + link do aplikacji na stacji.
   // Tylko profil autora do czasu wydania.
-  function t72On() { return true; }   // TODO 72 etap 2: dla wszystkich od 3.12 ok. 22:15 (decyzja autora)
+  // TODO 175 (8.12): rower SAM odznaczony w „Moich preferencjach” → znika wszędzie (tablica, przystanki, bieg pociągu, Pilnowane, połączenia).
+  // Domyślne zimowe wyłączenie (bez wyboru) ukrywa tylko połączenia z rowerem, liczby rowerów zostają.
+  function hid() { var v = modeGet(); return !!(v && v.bike === false); }
+  function t72On() { return !hid(); }   // TODO 72 etap 2: dla wszystkich od 3.12 ok. 22:15 (decyzja autora)
   // 3.12 (autor): Metrorower ma własną aplikację (Android: com.nextbike.gzm — potwierdzone 4.12 na metrorower.transportgzm.pl).
   // TODO 151 (notatki 0p10al, hm2eki): ta aplikacja NIE obsługuje adresów app.nextbike.net/station (GBFS przypisuje je ogólnej
   // aplikacji de.nextbike), więc intent z adresem stacji zawsze spadał na stronę nextbike. Teraz intent uruchamia samą aplikację
@@ -21,7 +24,7 @@
   // przeglądarki (PWA) nowe okno przechwytywało intent i pokazywało stronę zapasową.
   var ANDROID = /Android/i.test(navigator.userAgent || "");
   function linkOf(s) {
-    if (!t72On() || !s.app) return s.url;
+    if (!s.app) return s.url;
     // 4.12 (notatka 2do036): uruchamianie przez MAIN/LAUNCHER Chrome blokuje (z przeglądarki wolno otworzyć tylko ekrany „BROWSABLE”).
     // Aplikacja Metrorower jest zweryfikowaną aplikacją domeny metrorower.transportgzm.pl (assetlinks.json; iOS: wszystkie ścieżki),
     // więc celujemy w tę domenę w tej aplikacji; bez aplikacji — strona stacji nextbike jak dotąd.
@@ -80,7 +83,7 @@
   }
   // q: { name } (stacja PLK) albo { lat, lon } (przystanek GZM)
   function chip(q) {
-    if (!chipOn() || !q || (q.lat == null && !q.name)) return "";
+    if (!chipOn() || hid() || !q || (q.lat == null && !q.name)) return "";
     load158();
     var key = (q.lat != null ? (+q.lat).toFixed(5) + "|" + (+q.lon).toFixed(5) : "|") + "|" + (q.lat != null ? "" : q.name);
     return '<span class="bkc" data-bk="' + esc(key) + '">' + (ALL ? inner158(key) : "") + "</span>";
@@ -153,6 +156,7 @@
     return b;
   }
   function show(station) {
+    if (hid()) { var bh = document.getElementById("bikesNear"); if (bh) bh.style.display = "none"; return; }
     var b = box(); if (!b) return;
     if (!station) { b.style.display = "none"; return; }
     var my = ++seq;
