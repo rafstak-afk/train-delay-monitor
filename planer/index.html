@@ -1345,6 +1345,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
     var statusEl=$('resultsStatus'),listEl=$('resultsList');
     statusEl.className='status';
     lastItineraries=data.itineraries||[];
+    if(data.query&&data.query.arrive)lastItineraries=lastItineraries.slice().reverse(); // przyjazd: najpóźniejszy odjazd na górze
     lastQuery=data.query;
     // TODO 144 etap 2: stacje przesiadek z 3 pierwszych wyników (anonimowo) — gdzie zbierać tablice „czy poczeka”
     try{if(window.GuardStore&&GuardStore.xferBeacon)GuardStore.xferBeacon(lastItineraries.slice(0,3).map(function(it){return it.legs||[]}),'search')}catch(e){}

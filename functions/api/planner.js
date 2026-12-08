@@ -241,7 +241,7 @@ export async function onRequestGet(context) {
         viaFailedAt = stitched.failedAt;
       }
     } else {
-      const runCsa = (time) => searchWithCSA({
+      const csa = await searchWithCSA({
         from: resolvedWaypoints[0],
         to: resolvedWaypoints[1],
         date,
@@ -252,18 +252,11 @@ export async function onRequestGet(context) {
         headers,
         scheduleTtl,
         stationNames,
-        maxResults: arrive ? 50 : maxResults,
+        maxResults,
+        arriveMin: arrive ? minutesFromTime(arrive) : null,
         eco,
         budgetUsedSoFar: requestBudgetUsed
       });
-      // arrive: najpierw ostatnie 2,5 h przed godziną przyjazdu (CSA robi najwyżej 40 kroków), a gdy mało wyników — całe okno 8 h
-      const near = arrive ? Math.max(minutesFromTime(time), minutesFromTime(arrive) - 150) : 0;
-      let csa = await runCsa(arrive ? hhmmFromMinutes(near) : time);
-      if (arrive && near > minutesFromTime(time) && inTime(csa.itineraries).length < 3) {
-        apiLimitsList.push(...csa.apiLimitsList);
-        requestBudgetUsed += csa.fetchedCount;
-        csa = await runCsa(time);
-      }
       apiLimitsList.push(...csa.apiLimitsList);
       requestBudgetUsed += csa.fetchedCount * 3;
       partial = !!csa.budgetExhausted;
@@ -1098,6 +1091,7 @@ async function searchWithCSA({
   scheduleTtl,
   stationNames,
   maxResults,
+  arriveMin = null,
   eco = false,
   budgetUsedSoFar = 9
 }) {
@@ -1202,15 +1196,19 @@ async function searchWithCSA({
   }
 
   const sortedFinal = allConnections;   // już posortowane (mergeByDep)
-  const rawLegs = findMultipleItineraries(
+  const findFrom = (floor) => findMultipleItineraries(
     sortedFinal,
     String(from.id),
     String(to.id),
-    floorMin,
+    floor,
     maxTransfers,
     transferMinutes,
     maxResults
   );
+  // arrive (TODO 184): najpierw ostatnie 2,5 h przed godziną przyjazdu, a gdy mało wyników — całe okno; te same pobrane rozkłady
+  const near = arriveMin == null ? floorMin : Math.max(floorMin, arriveMin - 150);
+  let rawLegs = findFrom(near);
+  if (near > floorMin && rawLegs.filter((l) => l[l.length - 1].alightMin <= arriveMin).length < 3) rawLegs = findFrom(floorMin).concat(rawLegs);
   // CSA zwraca dla każdego progu godzinowego tylko NAJWCZEŚNIEJSZY przyjazd,
   // więc wolniejszy pociąg bezpośredni, który wyprzedza szybszy (albo
   // wariant z przesiadką), w ogóle nie trafiał do wyników — zgłoszone na

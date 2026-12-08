@@ -3448,6 +3448,7 @@
       if (!out.length) { res.innerHTML = '<div class="gz-empty">' + esc(S.by != null && Date.now() - plFailAt >= 60000 ? T("gzm.byNone", { t: C.fmt(S.by) }, "Nie znalazłem podróży, która dowiezie Cię najpóźniej o {t}.") : noTripTxt()) + "</div>" + noResModes(); return; }
       // TODO 76 (lista, profil autora): kolejność jak w oficjalnych wyszukiwarkach — wg godziny wyjścia, przy remisie wcześniej na miejscu
       out.sort(function (a, b) { return a.start - b.start || a.final - b.final || walkSum(a) - walkSum(b); });
+      if (S.by != null) out.reverse();   // „Przyjazd do”: najpóźniejsze wyjście na górze
       var guardOk = !!(window.GuardStore && window.GuardCore && GuardStore.enabled && GuardStore.enabled());
       cState.shown = out;   // TODO 136: przed rysowaniem — karty widzą sąsiadów („➡️ Zamiast”)
       var goneH = v3On() && S.date === warsawNow().date ? v3Gone(S, out, now).map(function (x) { try { return v3Card(x, S, detKey(x), true); } catch (e) { return ""; } }).join("") : "";
