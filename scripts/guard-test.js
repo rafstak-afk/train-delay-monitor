@@ -425,6 +425,20 @@ test("168: ponowne szukanie tylko po zmianie stacji, opóźnienia o ≥ 10 albo 
   eq(G.fasterAgain(p, o(55), 105, 15), false); eq(G.fasterAgain(p, o(60), 105, 15), true); eq(G.fasterAgain(p, o(50), 115, 15), true); eq(G.fasterAgain(null, o(50), 1, 15), true);
 });
 
+// ===== TODO 171: autobus zastępczy z rozkładu (peron „BUS”) =====
+const BR = [["Tarnowskie Góry", 0], ["Chorzów Batory", 2], ["Katowice Załęże", 3], ["Katowice", 1]].map(x => ({ stationName: x[0], bus: x[1] || undefined }));
+test("171: odcinek autobusu na trasie pasażera, cały autobusem i bez autobusu", () => {
+  const b = G.busOf(BR, 0, 3); eq(b.from + "|" + b.to + "|" + b.all, "Chorzów Batory|Katowice|false");
+  eq(G.busText(b, "pl"), "🚌 autobus zastępczy Chorzów Batory – Katowice"); eq(G.busBadge(b, "pl"), "🚌 POCIĄG + AUTOBUS");
+  eq(G.busOf(BR, 1, 3).all, true); eq(G.busBadge(G.busOf(BR, 2, 3), "pl"), "🚌 AUTOBUS ZASTĘPCZY"); eq(G.busOf(BR, 0, 1), null);
+});
+test("171: serwer — oba formaty PLK i peron zależny od dnia", async () => {
+  const B = await import("../functions/_bus.js"), nm = s => s.n;
+  const st = [{ n: "TG", dpl: "2" }, { n: "CB", apl: "1", pv: [{ od: ["2027-03-15"], dpl: "BUS" }] }, { n: "K", arrivalPlatform: "BUS" }];
+  eq(JSON.stringify(B.busSection(st, 0, 2, "2027-03-15", nm)), '{"from":"CB","to":"K","all":false}');
+  eq(B.busSection(st, 0, 1, "2027-03-15", nm), null); eq(B.busFlag(st[1], "2027-03-16"), 0); eq(B.platformOn(st[0], true, ""), "2");
+});
+
 (async () => {
 let fail = 0;
 for (const t of T) { try { await t.fn(); console.log("  ✔ " + t.name); } catch (e) { fail++; console.log("  ✘ " + t.name + "\n      " + e.message); } }

@@ -99,7 +99,7 @@
         (ma ? '<a class="mark-btn" href="' + esc(ma) + '" title="' + esc(T("train.alightHere", null, "Tu wysiadam")) + '">🏁</a>' : "") + gzm + "</div>";
       return '<div class="rrow ' + state + (i >= bi && i <= ai ? " mine" : "") + '"><div class="time-cell">' + timeCell(s, state === "future" || state === "next" ? "future" : state) + '</div><div class="delay-cell">' + delayCell(s) + "</div>" +
         '<div class="station-cell"><span class="badge ' + badge + '">' + esc(txt) + '</span><div class="station-name">' + esc(s.stationName) + "</div>" + btns + "</div>" +
-        '<div class="platform-cell"><div class="plat-num">' + (hasP ? esc(s.platform) : "—") + "</div>" + (hasT ? '<div class="plat-track">' + esc(T("train.track", { track: s.track }, "tor " + s.track)) + "</div>" : "") + "</div></div>";
+        '<div class="platform-cell"><div class="plat-num">' + (hasP ? (/^BUS/i.test(s.platform) ? "🚌 " : "") + esc(s.platform) : "—") + "</div>" + (hasT ? '<div class="plat-track">' + esc(T("train.track", { track: s.track }, "tor " + s.track)) + "</div>" : "") + "</div></div>";
     };
     var rows = route.map(row);
     if (bi < 0 || ai < 0 || ai <= bi) return '<div class="sv">' + rows.join("") + "</div>";
@@ -202,6 +202,7 @@
     var pcell = function (p, next) {
       var a = p.plat ? String(p.plat) : "", b = next ? String(next) : "";
       if (a && b && a !== b) return T("xfer.plat", { a: a, b: b }, "Peron {a} → {b}").replace("{a}", a).replace("{b}", b).toLowerCase();
+      if (/^BUS\b/i.test(a || b)) return "🚌 BUS";   // TODO 171
       return a ? (/^\D/.test(a) ? a : T("gzm.c99Plat", { p: a }, "peron {p}").replace("{p}", a)) : (b ? T("gzm.c99Plat", { p: b }, "peron {p}").replace("{p}", b) : "");
     };
     var row = function (p, next, badge) { if (!p) return ""; var pc = pcell(p, next); return '<div class="jl-r"><div class="jl-t">' + tcell(p) + '</div><div class="jl-s">' + esc(p.station || "") + (window.BikesNear && BikesNear.chip ? BikesNear.chip({ name: p.station }) : "") + (pc ? "<small>" + esc(pc) + "</small>" : "") + "</div><div>" + (badge || "") + "</div></div>"; };

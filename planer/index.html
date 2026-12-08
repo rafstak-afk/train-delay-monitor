@@ -898,11 +898,15 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
       '<div class="leg-main">'+
         '<div class="leg-train-row"><span class="leg-train-num">'+escapeHtml(tr)+'</span>'+(leg.train.name?'<span class="leg-train-name">'+escapeHtml(leg.train.name)+'</span>':'')+'</div>'+
         '<div class="leg-direction">'+escapeHtml(leg.board.stationName)+' → '+escapeHtml(leg.alight.stationName)+'</div>'+
+        (leg.bus&&window.GuardCore?'<div class="leg-bus" style="color:#fbbf24;font-weight:700;font-size:13.5px;margin-top:2px">'+escapeHtml(GuardCore.busText(leg.bus,busLang()))+'</div>':'')+
       '</div>'+
       '</div>';
   }
 
+  // TODO 171: autobus zastępczy z rozkładu PLK (leg.bus) — takie połączenie nie jest „bezpośrednim pociągiem”
+  function busLang(){return window.I18n&&I18n.getLang?I18n.getLang():'pl'}
   function badgeHtml(it){
+    if(it.type==='direct'&&it.legs[0].bus&&window.GuardCore)return '<span class="itin-badge" style="background:rgba(251,191,36,.18);color:#fbbf24">'+escapeHtml(GuardCore.busBadge(it.legs[0].bus,busLang()))+'</span>';
     if(it.type==='direct')return '<span class="itin-badge direct">'+escapeHtml(T('planer.badgeDirect'))+'</span>';
     if(it.type==='transfer')return '<span class="itin-badge transfer">'+escapeHtml(T('planer.badgeTransfer'))+'</span>';
     if(it.type==='multi-transfer')return '<span class="itin-badge multi-transfer">'+escapeHtml(TP('planer.badgeMulti',(it.transfers||[]).length))+'</span>';
@@ -1142,7 +1146,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
   function det77DlHtml(d){if(d==null)return '';var c=d>=10?'#f87171':d>=3?'#fbbf24':'#4ade80';return ' <b style="color:'+c+'">'+(d>0?'+'+d:'0')+'</b>'}
   function det77StopRow(st,isEnd,kind){
     var t=kind==='arr'?(st.plannedArrival||st.plannedTime):(st.plannedDeparture||st.plannedTime);
-    var p=st.platform&&st.platform!=='-'?T('planer.det.platform',{p:st.platform}):'';
+    var p=st.platform&&st.platform!=='-'?(/^BUS/i.test(st.platform)?'🚌 BUS':T('planer.det.platform',{p:st.platform})):'';
     return '<div style="display:grid;grid-template-columns:52px 1fr auto;gap:8px;padding:3px 0;'+(isEnd?'font-weight:800':'opacity:.9')+'"><span>'+escapeHtml(String(t||'').slice(0,5))+'</span><span>'+escapeHtml(st.stationName)+det77DlHtml(det77Delay(st,kind))+'</span><span style="opacity:.75;font-size:13px">'+escapeHtml(p)+'</span></div>';
   }
   function det77Leg(leg,d,stops,date){
@@ -1178,7 +1182,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
     // 26.11 15:00: wspólna zasada — zapas po przejściu (zmiana peronu +2 min)
     var pa2=a&&a.platform&&a.platform!=='-'?a.platform:'',pb2=b&&b.platform&&b.platform!=='-'?b.platform:'',mvp=window.GuardCore&&GuardCore.unifyOn&&GuardCore.unifyOn()&&pa2&&pb2&&pa2!==pb2?2:0;
     if(window.GuardCore&&GuardCore.unifyOn&&GuardCore.unifyOn()){
-      if(!mvp&&pa2&&pa2===pb2)det.unshift(escapeHtml(T('xfer.mvSame',{p:pa2}).replace('{p}',pa2)));
+      if(!mvp&&pa2&&pa2===pb2&&!GuardCore.isBus(pa2))det.unshift(escapeHtml(T('xfer.mvSame',{p:pa2}).replace('{p}',pa2)));
       if(mvp)det.unshift(escapeHtml(T('xfer.dMove',{s:''}).replace('{s}',T('xfer.mvPlat',{a:pa2,b:pb2}).replace('{a}',pa2).replace('{b}',pb2))));
       var R=sl==null?null:sl-mvp;return {status:GuardCore.xferClass(R),slack:R,details:det,warn:warn||(R!=null&&R<5),platNext:pb2};
     }
@@ -1194,7 +1198,8 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
     if(dd||ad)det.push(escapeHtml(T('xfer.dDelay',{a:dd||0,b:ad||0}).replace('{a}',dd||0).replace('{b}',ad||0)));
     var tr=[leg.train.category,leg.train.number,leg.train.name].filter(Boolean).join(' ');
     var label=leg.trainUrl||window.StopsView.trainUrl?'<a href="'+escapeHtml(window.StopsView.trainUrl(leg,date))+'">'+escapeHtml(tr)+'</a>':escapeHtml(tr);
-    return StopsView.legA({icon:'🚆',label:label,dir:route.length?route[route.length-1].stationName:'',
+    var bx=window.GuardCore?GuardCore.busOf(route,bi,ai)||leg.bus:null;
+    return StopsView.legA({icon:'🚆',label:label,dir:route.length?route[route.length-1].stationName:'',tag:bx?'<div style="flex-basis:100%;font-size:13.5px;color:#fbbf24;font-weight:700">'+escapeHtml(GuardCore.busText(bx,busLang()))+'</div>':'',
       dep:{time:dd?det77Fm(det77Hm(dP)+dd):dP,plan:dP,station:leg.board.stationName,plat:pl(B)},
       arr:{time:ad?det77Fm(det77Hm(aP)+ad):aP,plan:aP,station:leg.alight.stationName,plat:pl(A),platNext:x?x.platNext:''},
       xfer:x?{status:x.status,slack:x.slack}:null,details:det.join('<br>'),warn:x&&x.warn,key:key,

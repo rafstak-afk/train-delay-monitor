@@ -1380,6 +1380,9 @@ function renderTrain(train,data){
       return '<div class="disruption-row">'+esc(window.I18n?I18n.translateDisruption(d.message,d.code||null):d.message)+(stTxt?' <span class="disruption-station">('+esc(stTxt)+')</span>':'')+'</div>';
     }).join('')+'</div>';
   }
+  // TODO 171: odcinek autobusu zastępczego z rozkładu PLK (pole bus: 1 = przyjazd, 2 = odjazd autobusem)
+  {let a=-1,b=-1;for(let k=0;k<stations.length-1;k++)if((stations[k].bus&2)||(stations[k+1].bus&1)){if(a<0)a=k;b=k+1}
+  if(a>=0)html+='<div class="panel" id="busNote" style="border-color:#b7791f;color:#fbbf24;font-weight:800">'+esc(T('train.busSec',{a:stations[a].stationName,b:stations[b].stationName}))+'</div>'}
   html+='<details class="legend"><summary>'+esc(T('train.legendSummary'))+'</summary><div class="hint">'+esc(T('train.legendText'))+'</div></details><div id="journalBar" class="journal-bar"></div><div id="journalSaveError" class="journal-note warn" style="display:none"></div><div class="route-table"><div class="rrow-head"><div>'+esc(T('train.colTime'))+'</div><div>'+esc(T('train.colDelay'))+'</div><div>'+esc(T('train.colStation'))+'</div><div>'+esc(T('train.colPlatform'))+'</div></div>';
 
   // TODO 74: tylko odcinek od wsiadania do wysiadki; reszta trasy pod „▸ wcześniejsze / dalsze stacje” (zaznaczenia 🚏/🏁 albo stacja z linku)
@@ -1411,7 +1414,7 @@ function renderTrain(train,data){
       +'<div class="time-cell">'+renderTime(s,state==='future'||state==='next'?'future':state)+'</div>'
       +'<div class="delay-cell">'+renderDelayCol(s)+'</div>'
       +'<div class="station-cell"><span class="badge '+badge+'">'+esc(txt)+'</span><div class="station-name">'+esc(s.stationName)+'</div><div class="mark-btns"><button type="button" class="mark-btn board" data-idx="'+i+'" title="'+esc(T('train.boardHere'))+'" onclick="markBoard('+i+')">🚏</button><button type="button" class="mark-btn alight" data-idx="'+i+'" title="'+esc(T('train.alightHere'))+'" onclick="markAlight('+i+')">🏁</button></div></div>'
-      +'<div class="platform-cell"><div class="plat-num">'+(hasPlatform?esc(s.platform):'—')+'</div>'+(hasTrack?'<div class="plat-track">'+esc(T('train.track',{track:s.track}))+'</div>':'')+'</div>'
+      +'<div class="platform-cell"><div class="plat-num">'+(hasPlatform?(String(s.platform).toUpperCase().indexOf('BUS')===0?'🚌 ':'')+esc(s.platform):'—')+'</div>'+(hasTrack?'<div class="plat-track">'+esc(T('train.track',{track:s.track}))+'</div>':'')+'</div>'
     +'</div>';
   });
 

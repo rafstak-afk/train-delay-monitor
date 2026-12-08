@@ -1030,6 +1030,7 @@
     "bodyChat": "Dein Gespräch mit dem Assistenten und deine letzte Strecke sind gerade nur in diesem Browser gespeichert."
   },
   "train": {
+    "busSec": "🚌 Ersatzbus {a} – {b}",
     "pageTitle": "Zuglauf",
     "statusIdle": "Klicke auf eine Zugnummer auf der Tafel oder in Meine Züge.",
     "saveTitle": "Fahrt speichern",

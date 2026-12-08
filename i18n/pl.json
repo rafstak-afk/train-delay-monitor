@@ -1030,6 +1030,7 @@
     "bodyChat": "Twoja rozmowa z asystentem i ostatnia trasa są teraz tylko w tej przeglądarce."
   },
   "train": {
+    "busSec": "🚌 autobus zastępczy {a} – {b}",
     "pageTitle": "Bieg pociągu",
     "statusIdle": "Kliknij numer pociągu na tablicy albo na liście Moje pociągi.",
     "saveTitle": "Zapisz przejazd",

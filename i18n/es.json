@@ -1030,6 +1030,7 @@
     "bodyChat": "Tu conversación con el asistente y tu última ruta solo están ahora en este navegador."
   },
   "train": {
+    "busSec": "🚌 autobús de sustitución {a} – {b}",
     "pageTitle": "Recorrido del tren",
     "statusIdle": "Pulsa el número de un tren en el panel o en Mis trenes.",
     "saveTitle": "Guardar el viaje",

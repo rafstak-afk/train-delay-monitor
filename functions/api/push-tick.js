@@ -876,7 +876,7 @@ function briefText(conn, res, readings, lang) {
       const rd = readings && readings[i], o = rd && Array.isArray(rd.route) ? rd.route[0] : null;
       const state = x.started ? (rd && rd.lastConfirmedStation ? g("bRunLast", { w: rd.lastConfirmedStation }) : g("bRun"))
         : (o ? g("bNotYet", { st: o.stationName, t: o.plannedDeparture || o.plannedTime || "" }) : "");
-      parts.push(lab + (x.delayDep > 0 ? " +" + x.delayDep + " min" : g("bOnTime")) + (state ? ", " + state : "") + (x.platformDep ? g("bPlat", { p: x.platformDep }) : ""));
+      parts.push(lab + (x.delayDep > 0 ? " +" + x.delayDep + " min" : g("bOnTime")) + (state ? ", " + state : "") + (x.platformDep && !GuardCore.isBus(x.platformDep) ? g("bPlat", { p: x.platformDep }) : "") + (x.bus ? ", " + GuardCore.busText(x.bus, lang) : ""));
     }
     // decyzja 26.11: obieg składu w briefie tylko, gdy zagraża pociągowi (opóźniony / odwołany skład)
     if (x.rotation && !x.started && GuardCore.rotationRisk(x)) parts.push("🔁 " + GuardCore.rotationLine(x.rotation, x.originName, lang));

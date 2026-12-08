@@ -24,6 +24,8 @@
 // Wzbogacenie o czas rzeczywisty (operations/train/...) dla dzisiejszej
 // daty, tylko dla wyników faktycznie zwracanych — bez zmian.
 
+import { busSection, joinBus } from "../_bus.js";
+
 const PLK_BASE = "https://pdp-api.plk-sa.pl/api/v1";
 
 const CACHE_TTL = {
@@ -125,6 +127,7 @@ export async function onRequestGet(context) {
   const hasVia = viaNames.length > 0;
 
   const composedKey = composedCacheKey({
+    fmt: "bus", // TODO 171: nowe pole leg.bus — nie mieszać ze starą pamięcią
     from: fromIdParam || normalize(fromName),
     to: toIdParam || normalize(toName),
     via: viaNames.map(normalize).join(">"),
@@ -372,7 +375,7 @@ async function searchSegment({ from, to, date, transferMinutes, excludeCarrierSe
   ]);
 
   const directRoutes = directResult.data?.routes || [];
-  const directItins = buildDirectItineraries(directRoutes, from, to, date, excludeCarrierSet);
+  const directItins = buildDirectItineraries(directRoutes, from, to, date, excludeCarrierSet, stationNames);
 
   const fromRoutes = fromFullResult.data?.rt || [];
   const toRoutes = toFullResult.data?.rt || [];
@@ -383,7 +386,8 @@ async function searchSegment({ from, to, date, transferMinutes, excludeCarrierSe
     to,
     transferMinutes,
     stationNames,
-    excludeCarrierSet
+    excludeCarrierSet,
+    date
   );
 
   const itineraries = [...directItins, ...transferItins].sort((a, b) =>
@@ -442,7 +446,7 @@ function carrierCodeOf(value) {
 // PLK już filtruje `from`/`to` po swojej stronie — każda zwrócona trasa ma
 // stację A przed stacją B. Wystarczy znaleźć oba indeksy i przeczytać
 // godziny na nich.
-function buildDirectItineraries(routes, from, to, date, excludeCarrierSet) {
+function buildDirectItineraries(routes, from, to, date, excludeCarrierSet, stationNames) {
   const results = [];
 
   for (const r of routes) {
@@ -489,6 +493,8 @@ function buildDirectItineraries(routes, from, to, date, excludeCarrierSet) {
       },
       alight: { stationId: String(to.id), stationName: to.name, time: arrTime, nextDay }
     };
+    const bus = busSection(stations, fi, ti, date, (s) => stationNames.get(Number(s.stationId)) || "");
+    if (bus) leg.bus = bus;
     leg.trainUrl = buildTrainUrl(leg, to.name, date);
 
     results.push({
@@ -513,6 +519,14 @@ function buildDirectItineraries(routes, from, to, date, excludeCarrierSet) {
 // bezpiecznie rozstrzygnąć, czy jej odjazd przypada przed czy po takim
 // przejściu przez północ. To samo ograniczenie dotyczy automatycznych 2
 // przesiadek i łańcucha "przez" — żadne z rozszerzeń tego nie naprawia.
+
+// TODO 171: odcinek autobusu zastępczego w nodze (peron „BUS” w rozkładzie PLK) — leg.bus = { from, to, all } albo brak pola
+function busOfShort(route, boardId, alightId, date, stationNames) {
+  const st = route.st || [];
+  const i = st.findIndex((s) => String(s.id) === String(boardId));
+  const j = st.findIndex((s, k) => k > i && String(s.id) === String(alightId));
+  return i < 0 || j < 0 ? null : busSection(st, i, j, date, (s) => stationNames.get(Number(s.id)) || "");
+}
 
 function routeKeyOf(r) {
   return `${r.sid}|${r.oid}`;
@@ -591,7 +605,7 @@ function buildReachableBefore(routes, stationId, excludeCarrierSet) {
   return map;
 }
 
-function buildTransferItineraries(fromRoutes, toRoutes, from, to, transferMinutes, stationNames, excludeCarrierSet) {
+function buildTransferItineraries(fromRoutes, toRoutes, from, to, transferMinutes, stationNames, excludeCarrierSet, date) {
   const reachableAfterA = buildReachableAfter(fromRoutes, from.id, excludeCarrierSet);
   const reachableBeforeB = buildReachableBefore(toRoutes, to.id, excludeCarrierSet);
   const results = [];
@@ -633,6 +647,8 @@ function buildTransferItineraries(fromRoutes, toRoutes, from, to, transferMinute
             nextDay: false
           }
         };
+        const bus1 = busOfShort(leg1.route, from.id, transferStationId, date, stationNames);
+        if (bus1) leg1Info.bus = bus1;
         leg1Info.trainUrl = buildTrainUrl(leg1Info, transferStationName, null);
 
         const leg2Info = {
@@ -643,6 +659,8 @@ function buildTransferItineraries(fromRoutes, toRoutes, from, to, transferMinute
           board: { stationId: transferStationId, stationName: transferStationName, time: leg2.boardTime },
           alight: { stationId: String(to.id), stationName: to.name, time: leg2.arrTime, nextDay }
         };
+        const bus2 = busOfShort(leg2.route, transferStationId, to.id, date, stationNames);
+        if (bus2) leg2Info.bus = bus2;
         leg2Info.trainUrl = buildTrainUrl(leg2Info, to.name, null);
 
         results.push({
@@ -771,7 +789,8 @@ function combineViaChain(chosen, waypoints) {
   let k = 0;
   while (k < legs.length - 1) {
     if (legs[k].scheduleId === legs[k + 1].scheduleId && legs[k].orderId === legs[k + 1].orderId) {
-      legs[k] = { ...legs[k], alight: legs[k + 1].alight };
+      const bus = joinBus(legs[k].bus, legs[k + 1].bus);
+      legs[k] = { ...legs[k], alight: legs[k + 1].alight, ...(bus ? { bus } : {}) };
       legs.splice(k + 1, 1);
       gaps.splice(k, 1);
     } else {
@@ -983,6 +1002,8 @@ function csaLegsToItinerary(legs, from, to, stationNames, date) {
       board: { stationId: String(boardId), stationName: boardName, time: hhmmFromMinutes(l.boardMin), nextDay: false },
       alight: { stationId: String(alightId), stationName: alightName, time: hhmmFromMinutes(l.alightMin), nextDay: false }
     };
+    const bus = busOfShort(l.route, boardId, alightId, date, stationNames);
+    if (bus) info.bus = bus;
     info.trainUrl = buildTrainUrl(info, alightName, null);
     return info;
   });

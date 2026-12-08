@@ -1235,7 +1235,7 @@
           else lines.push("📍 Ostatnio: " + d.lastConfirmedStation + " " + (d.lastConfirmedTime || "") + (d.delay ? " · opóźnienie +" + d.delay + " min" : " · punktualnie"));
           if (me) {
             var pdp = me.plannedDeparture || me.plannedTime || "", dl = me.status === "confirmed" ? (me.departureDelay || 0) : (me.forecastDepartureDelay != null ? me.forecastDepartureDelay : (d.delay || 0));
-            lines.push((me.status === "confirmed" ? "✔️ Odjechał ze stacji " : "🕒 Odjazd ze stacji ") + station + ": " + pdp + (dl ? " → ok. +" + dl + " min" : "") + (me.platform && me.platform !== "-" ? ", peron " + me.platform : ""));
+            lines.push((me.status === "confirmed" ? "✔️ Odjechał ze stacji " : "🕒 Odjazd ze stacji ") + station + ": " + pdp + (dl ? " → ok. +" + dl + " min" : "") + (me.platform && me.platform !== "-" ? (/^BUS/i.test(me.platform) ? ", 🚌 autobus zastępczy" : ", peron " + me.platform) : ""));
           }
           (d && d.disruptions || []).slice(0, 2).forEach(function (x) { lines.push("⚠️ " + x.message); });
           if (n.at && q.time && n.at !== q.time) lines.splice(1, 0, "ℹ️ Nie ma " + q.line + " dokładnie o " + q.time + " — najbliższy odjeżdża o " + n.at + ".");

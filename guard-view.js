@@ -281,7 +281,7 @@
       var f = fast[c.id], old = G.trainLabel(c.legs[f.o.late].train);
       return '<div class="alts"><h4>⚡ ' + esc(T('guard.fastTitle', { st: f.o.station }, 'Szybciej dojedziesz ze stacji {st}').replace('{st}', f.o.station)) + '</h4>' + l.map(function (x) {
         var n = f.o.eta - x.arrMin, det = [];
-        if (x.platform) det.push(T('guard.fastPlat', { p: x.platform }, 'peron {p}').replace('{p}', x.platform));
+        if (x.platform) det.push(G.isBus(x.platform) ? G.busName(curLang()) : T('guard.fastPlat', { p: x.platform }, 'peron {p}').replace('{p}', x.platform));
         if (x.delay > 0) det.push(T('guard.fastPlan', { t: x.planned, n: x.delay }, 'plan {t}, +{n} min').replace('{t}', x.planned).replace('{n}', x.delay));
         if (!x.started) det.push(T('guard.liveNotYet', null, 'jeszcze nie wyjechał'));
         det.push(x.it.legs.length > 1 ? T('guard.altChanges', { n: x.it.legs.length - 1 }, 'przesiadki: ' + (x.it.legs.length - 1)) : T('guard.altDirect', null, 'bezpośrednio'));
@@ -360,7 +360,7 @@
       var row = function (x, k) {
         var t = String((k === ai ? x.plannedArrival : x.plannedDeparture) || x.plannedTime || '').slice(0, 5);
         var dl = x.status === 'confirmed' ? (k === ai ? x.arrivalDelay : x.departureDelay) : (k === ai ? x.forecastArrivalDelay : x.forecastDepartureDelay);
-        var pl = x.platform && x.platform !== '-' ? ' · ' + T('guard.platN', { p: x.platform }, 'peron ' + x.platform) : '';
+        var pl = x.platform && x.platform !== '-' ? ' · ' + (G.isBus(x.platform) ? G.busName(curLang()) : T('guard.platN', { p: x.platform }, 'peron ' + x.platform)) : '';
         return '<div class="r' + (k >= bi && k <= ai ? ' me' : '') + '"><span>' + (dl > 0 ? '<span class="plan-strike">' + esc(t) + '</span> ' + esc(G.fmt(G.hm(t) + (+dl))) : esc(t)) + '</span><span>' + (x.status === 'confirmed' ? '✓ ' : '') + esc(x.stationName + pl) + '</span></div>';
       };
       // TODO 103: wygląd „Biegu pociągu” (🚏/🏁 → dzienniczek, 🚌 → przesiadki GZM)
@@ -501,6 +501,7 @@
       }
       if (d && rr.setReason && !rr.cancelled && rotOpt().hedge && G.gx) det.push('<span style="color:#9fb0c2">' + esc(G.gx(curLang(), rr.rotation ? "rotWhy" : "rotWhyNo", { r: rr.setReason })) + '</span>');   // notatka 0uu1zy (2.12, profil autora)
       if (d && !rr.rotation && rr.rotTried && !rr.started && !rotWait && G.gx) det.push('<span style="color:#9fb0c2">' + esc(G.gx(curLang(), "rotNone", { st: rr.originName || "" })) + '</span>');   // 2.12 (notatka wrio24): brak obiegu — wprost, nie cisza
+      if (!gz && (d ? rr.bus : l.bus)) tag += '<div class="gv-busx" style="flex-basis:100%;font-size:13.5px;color:#fbbf24;font-weight:700;margin-top:2px">' + esc(G.busText(d ? rr.bus : l.bus, curLang())) + '</div>';   // TODO 171
       if (d && !gz && !rr.cancelled) tag += liveLine(c, rr, l);
       // TODO 161 (dla wszystkich od v8.59): kurs GZM, którego autobus jeszcze kończy poprzedni kurs — stan na wierzchu karty
       if (d && gz && !rr.cancelled && rr.depSource === 'fcBlock') tag += '<div style="flex-basis:100%;font-size:13px;color:#cfe0f5;font-weight:400;margin-top:2px">⏳ ' + esc(T('guard.liveNotYet', null, 'jeszcze nie wyjechał')) + ' · ' + esc(T('guard.liveFcBlock', null, 'autobus kończy poprzedni kurs')) + ' · ' + esc(T('guard.liveFc', null, 'prognoza')) + ' <b style="color:' + (rr.delayDep >= 10 ? '#ff6b6b' : '#ffcc00') + '">+' + rr.delayDep + ' min</b></div>';   // TODO 139 (30.11, profil autora): stan pociągu na wierzchu karty
@@ -520,7 +521,7 @@
           if (t.stationChange) mv.push(T('xfer.mvStation', null, 'przejście między stacjami +5 min'));
           if (!t.platformChange && !t.stationChange && t.need) mv.push(T('xfer.mvWalk', { n: t.need }, 'dojście pieszo {n} min').replace('{n}', t.need));
           if (mv.length) det.push(esc(T('xfer.dMove', { s: mv.join(', ') }, 'Liczymy przejście: {s}').replace('{s}', mv.join(', '))));
-          else if (t.platformArr && t.platformArr === t.platformDep) det.push(esc(T('xfer.mvSame', { p: t.platformArr }, 'Ten sam peron {p} — bez przechodzenia').replace('{p}', t.platformArr)));
+          else if (t.platformArr && t.platformArr === t.platformDep && !G.isBus(t.platformArr)) det.push(esc(T('xfer.mvSame', { p: t.platformArr }, 'Ten sam peron {p} — bez przechodzenia').replace('{p}', t.platformArr)));
           if (typeof t.plannedSlack === 'number') det.push(esc(T('xfer.dPlanOnly', { n: t.plannedSlack }, 'Wg rozkładu {n} min na przesiadkę').replace('{n}', t.plannedSlack)));
         } else {
         if (typeof t.plannedSlack === 'number') det.push(esc(T('xfer.dPlan', { n: t.plannedSlack, m: t.need }, 'Wg rozkładu {n} min na przesiadkę, potrzeba {m} min').replace('{n}', t.plannedSlack).replace('{m}', t.need)));

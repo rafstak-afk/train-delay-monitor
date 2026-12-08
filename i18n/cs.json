@@ -1030,6 +1030,7 @@
     "bodyChat": "Vaše konverzace s asistentem a poslední trasa jsou teď jen v tomto prohlížeči."
   },
   "train": {
+    "busSec": "🚌 náhradní autobus {a} – {b}",
     "pageTitle": "Jízda vlaku",
     "statusIdle": "Klikněte na číslo vlaku na tabuli nebo v seznamu Moje vlaky.",
     "saveTitle": "Uložit jízdu",

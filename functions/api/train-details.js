@@ -1,3 +1,5 @@
+import { platformOn, busFlag } from "../_bus.js";
+
 const PLK_BASE = "https://pdp-api.plk-sa.pl/api/v1";
 
 function json(data, status = 200) {
@@ -114,7 +116,7 @@ function minutesFromTime(time) {
   return Number(match[1]) * 60 + Number(match[2]);
 }
 
-function buildStops(routeStations, opStations, stationNames) {
+function buildStops(routeStations, opStations, stationNames, date) {
   const opByStation = new Map();
   for (const op of opStations) {
     const key = stationKey(op);
@@ -208,7 +210,8 @@ function buildStops(routeStations, opStations, stationNames) {
       forecastArrivalDelay: fArr.delay,
       forecastDeparture: fDep.time,
       forecastDepartureDelay: fDep.delay,
-      platform: station.departurePlatform || station.arrivalPlatform || "-",
+      platform: platformOn(station, true, date) || platformOn(station, false, date) || "-",
+      ...(busFlag(station, date) ? { bus: busFlag(station, date) } : {}),   // TODO 171: 1 = przyjazd, 2 = odjazd autobusem zastępczym
       track: station.departureTrack || station.arrivalTrack || "-"
     };
   });
@@ -423,7 +426,7 @@ export async function onRequestGet(context) {
     const routeStations = Array.isArray(route.stations) ? route.stations : [];
     const opStations = Array.isArray(operation.stations) ? operation.stations : [];
 
-    const stops = buildStops(routeStations, opStations, stationNames);
+    const stops = buildStops(routeStations, opStations, stationNames, operatingDate);
     try { absorbDwell(stops); } catch (e) {}   // TODO 141
     // (2) tablica stacji: potwierdzenie albo prognoza tylko dla stacji, z której otwarto stronę
     let boardDelay = null;

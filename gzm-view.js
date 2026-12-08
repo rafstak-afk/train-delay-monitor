@@ -105,6 +105,9 @@
 
   var LS = "gzmViewV1", FAV = "gzmFavLinesV1", DEST = "gzmDestV1";
   function normName(x) { return String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").trim(); }
+  // TODO 171 (8.12): autobus zastępczy z rozkładu PLK (peron „BUS”)
+  function platBus(p) { return window.GuardCore && GuardCore.isBus(p) ? "🚌 BUS" : ""; }
+  function legBus(leg) { return leg && leg.bus && window.GuardCore ? GuardCore.busText(leg.bus, window.I18n && I18n.getLang ? I18n.getLang() : "pl") : ""; }
   function T(k, p, fb) { if (window.I18n) { var v = I18n.t(k, p); if (v !== k) return v; } return fb != null ? fb.replace(/\{(\w+)\}/g, function (_, n) { return p && p[n] != null ? p[n] : ""; }) : k; }
   function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   // /api/planner z ponowieniem: pierwsze zapytanie na „zimnym” serwerze potrafi przekroczyć limit procesora Cloudflare
@@ -233,7 +236,7 @@
         // ta sama logika co strażnik przesiadek: potwierdzone → prognoza PLK → bieżące opóźnienie
         var r = GuardCore.readLeg({ board: { stationName: t.from || file.name, time: "" }, alight: { stationName: file.name, time: cfg.arr || "" } }, d);
         if (r.noData) return;
-        trainInfo = { plan: C.hm(r.plannedArr), delay: Number(r.delayArr) || 0, platform: r.platformArr || null, arrived: r.arrived, source: r.arrSource };
+        trainInfo = { plan: C.hm(r.plannedArr), delay: Number(r.delayArr) || 0, platform: r.platformArr && !GuardCore.isBus(r.platformArr) ? r.platformArr : null, arrived: r.arrived, source: r.arrSource };
       }).catch(function () {});
     }
 
@@ -2070,7 +2073,7 @@
           var plan = useArr ? r.plannedArrival : (r.plannedDeparture || r.plannedArrival || r.plannedTime || "");
           var real = r.status === "confirmed" ? (useArr ? r.actualArrival : (r.actualDeparture || r.actualArrival || r.actualTime)) : (useArr ? r.forecastArrival : (r.forecastDeparture || r.forecastArrival || ""));
           var t = real && real !== plan ? '<span class="plan-strike">' + esc(plan) + "</span> " + esc(real) : esc(plan);
-          return '<div class="gz-tr' + (j <= lastC ? " past" : "") + (me ? " me" : "") + (j === lastC ? " here" : "") + '"><div>' + t + "</div><div>" + (j === lastC ? "📍 " : "") + esc(r.stationName) + (r.platform && r.platform !== "-" ? ' <span style="color:var(--muted);font-weight:400">· ' + esc(T("gzm.tPlat", { p: r.platform }, "peron {p}")) + "</span>" : "") + "</div></div>";
+          return '<div class="gz-tr' + (j <= lastC ? " past" : "") + (me ? " me" : "") + (j === lastC ? " here" : "") + '"><div>' + t + "</div><div>" + (j === lastC ? "📍 " : "") + esc(r.stationName) + (r.platform && r.platform !== "-" ? ' <span style="color:var(--muted);font-weight:400">· ' + esc(platBus(r.platform) || T("gzm.tPlat", { p: r.platform }, "peron {p}")) + "</span>" : "") + "</div></div>";
         });
         // TODO 60 (dla wszystkich od v6.32): stacje przed wsiadaniem i po wysiadce schowane — rozwinięcie jednym stuknięciem
         var ib = -1, ia = -1;
@@ -2576,7 +2579,9 @@
       var xs = info.steps.filter(function (q) { return q.k === "xfer"; }).length, walk = info.steps.reduce(function (a, q) { return a + (q.k === "walk" && !q.bike ? q.min : 0); }, 0), meta = [];
       if (st !== "ok" && !isBad) meta.push('<span class="' + F_CLS[st] + '">' + esc(fStTxt(st)) + "</span>");
       if (isBad) meta.push('<span class="ce-missed" style="font-weight:800">(!) ' + esc(T("gzm.v3BadHint", null, "przesiadka zagrożona — czas podróży niepewny")) + "</span>");
-      meta.push(esc(xs ? T(xs === 1 ? "gzm.v2cX1" : "gzm.v2cXn", { n: xs }, xs === 1 ? "1 przesiadka" : "{n} przesiadki").replace("{n}", xs) : T("gzm.v2Direct", null, "bez przesiadek")));
+      var bx = info.rides.filter(function (q) { return q.train && legBus(q.leg); });
+      bx.forEach(function (q) { meta.push('<span style="color:#fbbf24;font-weight:700">' + esc(legBus(q.leg)) + "</span>"); });
+      if (xs || !bx.length) meta.push(esc(xs ? T(xs === 1 ? "gzm.v2cX1" : "gzm.v2cXn", { n: xs }, xs === 1 ? "1 przesiadka" : "{n} przesiadki").replace("{n}", xs) : T("gzm.v2Direct", null, "bez przesiadek")));
       if (walk) meta.push(esc(T("gzm.fWalk", { n: walk }, "pieszo {n} min").replace("{n}", walk)));
       var slw = x.net && x.net.slower;
       if (slw) meta.unshift('<span style="color:var(--muted)">⏬ ' + esc(T("gzm.slowerBadge", null, "później na miejscu")) + " · " + esc(T("gzm.slowerHint", { l: slw.line, d: C.fmt(slw.dep), a: C.fmt(slw.arr) }, "szybciej: {l} o {d} → {a}").replace("{l}", slw.line).replace("{d}", C.fmt(slw.dep)).replace("{a}", C.fmt(slw.arr))) + "</span>");
@@ -2678,7 +2683,7 @@
         var arrOnly = j === ia || !x.plannedDeparture, pt = String((arrOnly ? x.plannedArrival : x.plannedDeparture) || x.plannedTime || x.plannedArrival || "").slice(0, 5);
         var dl = x.status === "confirmed" ? num(arrOnly ? x.arrivalDelay : x.departureDelay) : num(arrOnly ? x.forecastArrivalDelay : x.forecastDepartureDelay);
         var pl = x.platform && x.platform !== "-" ? x.platform : "", tk = x.track && x.track !== "-" ? x.track : "";
-        return { t: C.hm(pt), n: x.stationName, dl: dl, past: x.status === "confirmed", plat: pl ? (tk ? T("gzm.c99PlatTr", { p: pl, t: tk }, "peron {p}, tor {t}").replace("{p}", pl).replace("{t}", tk) : T("gzm.c99Plat", { p: pl }, "peron {p}").replace("{p}", pl)) : "" };
+        return { t: C.hm(pt), n: x.stationName, dl: dl, past: x.status === "confirmed", plat: platBus(pl) ? platBus(pl) : pl ? (tk ? T("gzm.c99PlatTr", { p: pl, t: tk }, "peron {p}, tor {t}").replace("{p}", pl).replace("{t}", tk) : T("gzm.c99Plat", { p: pl }, "peron {p}").replace("{p}", pl)) : "" };
       });
       return { rows: rows, ib: ib, ia: ia, route: route, tpos: tpos, ms: c.ms || 0 };
     }
@@ -2863,7 +2868,7 @@
         q.arrReal = arrPlan + (q.dArr || 0);
         var rideMin = Math.round(arrPlan - q.depPlan);
         var dir = q.head || ""; if (q.train && q.leg) { var tc = fTrainCache[q.leg.scheduleId + "|" + q.leg.orderId + "|" + date], trt = tc && tc.d && Array.isArray(tc.d.route) ? tc.d.route : null; if (trt && trt.length) dir = trt[trt.length - 1].stationName; }
-        var h = '<div class="v3t-h">' + q.icon + " " + esc(nm) + (dir ? ' <span class="dir">→ ' + esc(dir) + "</span>" : "") + ' <span class="rt">· ' + esc(T("gzm.v3tRide", { n: rideMin }, "jazda {n} min").replace("{n}", rideMin)) + "</span>" + (q.dDep != null ? v3Tag(q.dDep) : "") + "</div>";
+        var h = '<div class="v3t-h">' + q.icon + " " + esc(nm) + (dir ? ' <span class="dir">→ ' + esc(dir) + "</span>" : "") + ' <span class="rt">· ' + esc(T("gzm.v3tRide", { n: rideMin }, "jazda {n} min").replace("{n}", rideMin)) + "</span>" + (q.dDep != null ? v3Tag(q.dDep) : "") + "</div>" + (q.train && legBus(q.leg) ? '<div style="color:#fbbf24;font-weight:700;font-size:13.5px;margin:0 0 4px">' + esc(legBus(q.leg)) + "</div>" : "");
         var rows = [], data = q.train ? v3TrStops(q.leg, date) : v3GzStops(q, date);
         h += v3PosLine(q, data);
         var stand = function (n) { return n ? T("gzm.stand", { n: n }, "stan. {n}").replace("{n}", n) : ""; };
@@ -2934,7 +2939,7 @@
       for (var i = Math.max(0, ib + 1); i < route.length; i++) if (nn(route[i].stationName) === nn(leg.alight.stationName)) { ia = i; break; }
       var pt = function (x) {
         if (!x) return ""; var p = x.platform && x.platform !== "-" ? x.platform : "", t = x.track && x.track !== "-" ? x.track : "";
-        return p ? (t ? T("gzm.c99PlatTr", { p: p, t: t }, "peron {p}, tor {t}").replace("{p}", p).replace("{t}", t) : T("gzm.c99Plat", { p: p }, "peron {p}").replace("{p}", p)) : "";
+        return platBus(p) ? platBus(p) : p ? (t ? T("gzm.c99PlatTr", { p: p, t: t }, "peron {p}, tor {t}").replace("{p}", p).replace("{t}", t) : T("gzm.c99Plat", { p: p }, "peron {p}").replace("{p}", p)) : "";
       };
       return { b: pt(ib >= 0 ? route[ib] : null), a: pt(ia >= 0 ? route[ia] : null) };
     }
@@ -2971,7 +2976,7 @@
         var t = String((i === ia ? x.plannedArrival : x.plannedDeparture) || x.plannedTime || "").slice(0, 5);
         var dl = x.status === "confirmed" ? (i === ia ? x.arrivalDelay : x.departureDelay) : (i === ia ? x.forecastArrivalDelay : x.forecastDepartureDelay);
         var tt = dl > 0 ? '<span class="plan-strike">' + esc(t) + "</span> " + C.fmt(C.hm(t) + (+dl)) : esc(t);
-        var pl = x.platform && x.platform !== "-" ? ' <span style="opacity:.7">· ' + esc(T("gzm.platN", { p: x.platform }, "peron {p}")) + "</span>" : "";
+        var pl = x.platform && x.platform !== "-" ? ' <span style="opacity:.7">· ' + esc(platBus(x.platform) || T("gzm.platN", { p: x.platform }, "peron {p}")) + "</span>" : "";
         return '<div class="gz-tr' + (x.status === "confirmed" ? " past" : "") + (i === ib || i === ia ? " me" : "") + '"><div>' + tt + "</div><div>" + esc(x.stationName) + pl + "</div></div>";
       });
       return foldRoute(rows, ib, ia, "f|" + leg.orderId, "station");

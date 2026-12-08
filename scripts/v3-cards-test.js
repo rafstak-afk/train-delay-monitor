@@ -49,7 +49,7 @@ const ctx = {
 };
 ctx.RT = false; ctx.realTimes = () => ctx.RT;   // TODO 142: tryb „godzina z opóźnieniem”
 vm.createContext(ctx);
-["v3Sup", "v3Tag", "v3Time", "v3Mid", "v3Info", "v3BadXfers", "v3Chain", "v3Cd", "v3Card", "v3Gone", "v3Pl", "v3Left"].forEach((n) => vm.runInContext(cut(GV, n), ctx));
+["platBus", "legBus", "v3Sup", "v3Tag", "v3Time", "v3Mid", "v3Info", "v3BadXfers", "v3Chain", "v3Cd", "v3Card", "v3Gone", "v3Pl", "v3Left"].forEach((n) => vm.runInContext(cut(GV, n), ctx));
 
 // ---------- TODO 142: przełącznik wyglądu godzin ----------
 t("tryb domyślny: 09:59 z indeksem +3", strip(ctx.v3Time(599, 3)) === "09:59+3");

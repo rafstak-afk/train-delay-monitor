@@ -1030,6 +1030,7 @@
     "bodyChat": "Your conversation with the assistant and your last route are only in this browser right now."
   },
   "train": {
+    "busSec": "🚌 replacement bus {a} – {b}",
     "pageTitle": "Train run",
     "statusIdle": "Click a train number on the board or in My trains.",
     "saveTitle": "Save trip",
