@@ -26,6 +26,10 @@ echo "Testy Pilnowanych (strażnik przesiadek)..."
 node scripts/guard-test.js | tail -1
 
 echo ""
+echo "Testy GZM (sieć, dojazdy na pociąg, dane na żywo)..."
+node scripts/gzm-test.mjs | tail -1
+
+echo ""
 echo "Sprawdzam status Git..."
 
 git status --short

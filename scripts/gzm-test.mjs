@@ -141,21 +141,27 @@ const Rp = require("../gzm-raptor.js");
 const NJ = { names: ["A", "B", "B2", "C", "D"], stops: [[0, 50, 19, "a"], [1, 50.01, 19, "b"], [2, 50.0107, 19, "b2"], [3, 50.02, 19, "c"], [4, 50.03, 19, "d"]],
   lines: [["L1", 3, "B"], ["L2", 0, "C"], ["L3", 3, "C"], ["L4", 3, "D"]],
   pats: [[0, [0, 1], [0, 0, 10, 10], "00"], [1, [2, 3], [0, 0, 10, 10], "00"], [2, [0, 3], [0, 0, 40, 40], "00"], [3, [3, 4], [0, 0, 5, 5], "00"]],
-  trips: [[0, 600, "x1"], [0, 630, "x2"], [1, 612, "y1"], [1, 615, "y0"], [1, 640, "y2"], [2, 601, "z1"], [3, 625, "w1"]] };
+  trips: [[0, 600, "x1"], [0, 630, "x2"], [1, 612, "y1"], [1, 613, "y0"], [1, 618, "y3"], [1, 640, "y2"], [2, 601, "z1"], [3, 625, "w1"]] };
 NJ.trips.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
 const NN = Rp.prepare(NJ);
-t("sieć: przejście B→B2 (80 m) = 1 min", NN.foot[1].includes(2));
+t("sieć: przejście B→B2 (80 m) = 2 min (1,2 m/s, w górę)", NN.foot[1][NN.foot[1].indexOf(2) + 1] === 2, JSON.stringify(NN.foot[1]));
 let rr = Rp.search(NN, { from: ["A"], to: ["C"], dep: 595, count: 3 });
 const fast = rr.find(x => x.transfers === 1);
-t("sieć: L1 → pieszo → L2 szybciej (meta 10:22) niż bezpośrednia L3 (10:41)", fast && fast.arr === 622 && fast.legs.some(l => l.type === "walk"), JSON.stringify(rr.map(x => [x.dep, x.arr, x.transfers])));
+t("sieć: L1 → pieszo → L2 szybciej (meta 10:23) niż bezpośrednia L3 (10:41)", fast && fast.arr === 623 && fast.legs.some(l => l.type === "walk"), JSON.stringify(rr.map(x => [x.dep, x.arr, x.transfers])));
 t("sieć: bezpośrednia L3 też jest (mniej przesiadek)", rr.some(x => x.transfers === 0 && x.arr === 641));
-t("sieć: przesiadka łapie y1 o 10:12 (10:10 + 1 min pieszo + 1 min)", fast && fast.legs[2].dep === 612);
+t("sieć: przesiadka łapie y0 o 10:13 (10:10 + 2 min pieszo + 1 min zapasu), nie y1 o 10:12", fast && fast.legs[2].dep === 613);
 rr = Rp.search(NN, { from: ["A"], to: ["D"], dep: 595, count: 3 });
 t("sieć: 2 przesiadki A→B→C→D (L1, L2, L4)", rr.some(x => x.transfers === 2 && x.arr === 630));
 rr = Rp.search(NN, { from: ["A"], to: ["C"], dep: 595, count: 3, rt: { trips: { x1: [1, 300] } } });
-t("sieć: opóźnienie L1 +5 → przesiadka łapie y0 10:15 albo później", rr.filter(x => x.transfers === 1).every(x => x.legs[0].delay === 5 ? x.legs[2].dep >= 617 : true));
+t("sieć: opóźnienie L1 +5 → przesiadka łapie dopiero y3 o 10:18", rr.some(x => x.transfers === 1 && x.legs[0].delay === 5 && x.legs[2].dep === 618));
 rr = Rp.search(NN, { from: ["A"], to: ["C"], dep: 595, count: 3, rt: { trips: { z1: [0, "X"] } } });
 t("sieć: odwołana L3 → nie ma jej w wynikach", !rr.some(x => x.legs.some(l => l.trip === "z1")));
+
+// v8.92: dojazd na pociąg — ostatni kurs, którym zdążę na peron (przystanek B + dojście)
+const by = (dep, walk) => Rp.searchBy(NN, { dep: 595, count: 6, maxTransfers: 1, toStops: [{ s: 1, walk }] }, t => ({ from: ["A"], dep: t }), dep, 3).map(x => x.legs[0].trip);
+t("dojazd na pociąg 10:50, dojście 5 min → ostatni x2 (na peronie 10:45), nie x1", by(650, 5).pop() === "x2", JSON.stringify(by(650, 5)));
+t("dojazd na pociąg 10:50, dojście 11 min → x2 za późno, zostaje x1", by(650, 11).join() === "x1", JSON.stringify(by(650, 11)));
+t("dojazd na pociąg 10:12, dojście 5 min → nie zdążę, brak dojazdu", by(612, 5).length === 0);
 
 // ---------- dekoder GTFS-RT ----------
 // FeedMessage{ header{version "2.0", timestamp 100}, entity{ id "e1", trip_update{ trip{trip_id "1_5"}, stop_time_update{ seq 7, arrival{ delay -120 } } } } }
