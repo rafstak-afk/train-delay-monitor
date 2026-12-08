@@ -1700,7 +1700,22 @@
     "v3pGzFc": "ještě nevyjel z: {s} — autobus dokončuje předchozí spoj (plán {t}, odhad +{n} min)",
     "tFc": "autobus dokončuje předchozí spoj — odjezd cca {t} (odhad +{n} min)",
     "fcPrev": "odhad — autobus dokončuje předchozí spoj",
-    "fcShort": "odhad — autobus dokončuje předchozí spoj"
+    "fcShort": "odhad — autobus dokončuje předchozí spoj",
+    "krk": {
+      "license": "Zdroj jízdních řádů: ZTP w Krakowie – www.ztp.krakow.pl (CC BY 4.0)",
+      "uNoAddr": "Adresu „{a}“ jsem nenašel (hledám v Krakově a okolí). Doplň město, např. „Długa 5, Kraków“.",
+      "mmNote": "Jedno hledání: vlaky z plánovače PLK a další cesta autobusem nebo tramvají v Krakově (max. 1 přestup). Hlídání sleduje i autobusy a tramvaje.",
+      "walkNote": "Doba chůze z nástupiště je počítána po cestách z mapy OpenStreetMap (© OpenStreetMap contributors); na stanici Kraków Główny s rezervou 2 minuty.",
+      "aliasStop": "„{a}“ je v jízdním řádu ZTP zastávka „{b}“."
+    },
+    "mix": {
+      "license": "Zdroj jízdních řádů: ZTM GZM (CC BY 4.0) a ZTP w Krakowie – www.ztp.krakow.pl (CC BY 4.0)",
+      "uNoAddr": "Adresu „{a}“ jsem nenašel (hledám ve Slezsku a v okolí Krakova). Doplň město, např. „Długa 5, Kraków“.",
+      "mmNote": "Jedno hledání: autobus nebo tramvaj v GZM, vlak z plánovače PLK a autobus nebo tramvaj v Krakově (v každém městě max. 1 přestup).",
+      "walkNote": "Doba chůze z nástupiště je počítána po cestách z mapy OpenStreetMap (© OpenStreetMap contributors).",
+      "uDateRange": "Jízdní řády GZM a Krakova mám na dny {a} – {b}.",
+      "aliasStop": "„{a}“ je v jízdním řádu zastávka „{b}“."
+    }
   },
   "tt": {
     "swapLater": "Nahradit od 13.12",

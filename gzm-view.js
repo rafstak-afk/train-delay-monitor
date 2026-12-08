@@ -140,16 +140,16 @@
   var TYPE_ICON = { bus: "🚌", tram: "🚋", trolley: "🚎" };
 
   // TODO 56 (7.12, profil autora): druga komunikacja miejska w tej samej zakładce — Kraków (dane krk/ w tym samym układzie plików co GZM).
-  // Na żywo z /api/krk-rt (format jak gzm-rt). Kursy Krakowa poznajemy po numerze „krkA:…”. Teksty krakowskie na razie po polsku.
+  // Na żywo z /api/krk-rt (format jak gzm-rt). Kursy Krakowa poznajemy po numerze „krkA:…”. Teksty krakowskie: i18n gzm.krk.* i gzm.mix.*.
   var T0 = T, KRK_T = {
     "gzm.license": "Źródło danych rozkładowych: ZTP w Krakowie – www.ztp.krakow.pl (CC BY 4.0)",
     "gzm.uNoAddr": "Nie znalazłem adresu „{a}” (szukam w Krakowie i okolicy). Dopisz miasto, np. „Długa 5, Kraków”.",
     "gzm.mmNote": "Jedno wyszukiwanie: pociągi z planera PLK i dalsza podróż autobusem lub tramwajem w Krakowie (do 1 przesiadki). „Pilnuj” — strażnik pilnuje też autobusów i tramwajów.",
-    "gzm.walkNote": "Czas dojścia z peronu jest szacowany (linia prosta z zapasem).",
+    "gzm.walkNote": "Czas dojścia z peronu liczony po drogach z mapy OpenStreetMap (© OpenStreetMap contributors); na Krakowie Głównym z 2-minutowym zapasem.",
     "gzm.aliasStop": "„{a}” to w rozkładzie ZTP przystanek „{b}”."
   };
   function krkT(k, p, fb) {
-    if (KRK_T[k]) return KRK_T[k].replace(/\{(\w+)\}/g, function (_, n) { return p && p[n] != null ? p[n] : ""; });
+    if (KRK_T[k]) return T0(k.replace("gzm.", "gzm.krk."), p, KRK_T[k]);
     return String(T0(k, p, fb)).replace(/ZTM GZM|ZTM/g, "ZTP").replace(/przystank(i|ów|u) GZM/g, "przystank$1 w Krakowie").replace(/GZM/g, "Kraków");
   }
   // Etap 3: „GZM + Kraków” (city „mix”) — obie sieci złożone w jedną w przeglądarce, łączy je pociąg. Kody słupków, stacje i numery
@@ -158,14 +158,16 @@
     "gzm.license": "Źródło danych rozkładowych: ZTM GZM (CC BY 4.0) i ZTP w Krakowie – www.ztp.krakow.pl (CC BY 4.0)",
     "gzm.uNoAddr": "Nie znalazłem adresu „{a}” (szukam na Śląsku i w okolicy Krakowa). Dopisz miasto, np. „Długa 5, Kraków”.",
     "gzm.mmNote": "Jedno wyszukiwanie: autobus lub tramwaj w GZM, pociąg z planera PLK i autobus lub tramwaj w Krakowie (w każdym mieście do 1 przesiadki).",
-    "gzm.walkNote": "Czas dojścia z peronu: w GZM wg mapy OpenStreetMap (© OpenStreetMap contributors), w Krakowie szacowany (linia prosta z zapasem).",
+    "gzm.walkNote": "Czas dojścia z peronu liczony po drogach z mapy OpenStreetMap (© OpenStreetMap contributors).",
     "gzm.uDateRange": "Rozkłady GZM i Krakowa mam na dni {a} – {b}.",
     "gzm.aliasStop": "„{a}” to w rozkładzie przystanek „{b}”."
   };
-  function mixT(k, p, fb) { return MIX_T[k] ? MIX_T[k].replace(/\{(\w+)\}/g, function (_, n) { return p && p[n] != null ? p[n] : ""; }) : T0(k, p, fb); }
+  function mixT(k, p, fb) { return MIX_T[k] ? T0(k.replace("gzm.", "gzm.mix."), p, MIX_T[k]) : T0(k, p, fb); }
   function mixNet(a, b) {   // sieć Krakowa dopisana za siecią GZM; powtórzona nazwa przystanku dostaje dopisek „(Kraków)”
     var has = {}, N = a.names.length, S = a.stops.length, L = a.lines.length, P = a.pats.length; a.names.forEach(function (n) { has[n] = 1; });
+    var sh = function (x) { return x + S; };
     return Object.assign({}, a, {
+      fw: (a.fw || []).concat((b.fw || []).map(function (x, i) { return i % 3 < 2 ? x + S : x; })), fwr: (a.fwr || []).concat((b.fwr || []).map(sh)),   // czasy przejść między przystankami
       names: a.names.concat(b.names.map(function (n) { return has[n] ? n + " (Kraków)" : n; })),
       stops: a.stops.concat(b.stops.map(function (s) { return [s[0] + N].concat(s.slice(1)); })),
       lines: a.lines.concat(b.lines.map(function (l) { return [l[0], l[1], l[2], 1]; })),   // 1 = Kraków: ukryte linie GZM jej nie dotyczą
@@ -188,7 +190,8 @@
     var shown = false, tRt = null, tTick = null, tTrain = null, showMore = 0, lastOrder = "";
 
     var krkIds = {};   // „GZM + Kraków”: numery stacji krakowskich
-    function dataUrl(p) { var m = mix && /^stations[/](\d+)/.exec(p); return "/api/gzm-data/" + (krk || (m && krkIds[m[1]]) ? "krk/" : "") + p; }
+    function dataUrl(p) { var m = mix && /^stations[/](\d+)/.exec(p); return "/api/gzm-data/" + (krk || (m && krkIds[m[1]]) || p === "stopwalk/krk.json" ? "krk/" : "") + p; }
+    function swGroup(key) { return /^[0-9]{1,4}-/.test(key) ? "krk" : key.slice(0, 7); }   // plik przebiegów przejść: Kraków — jeden, GZM — wg gminy
     function getJson(p, err, join) {
       var one = function (u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(err + " " + r.status); return r.json(); }); };
       return mix ? Promise.all([one("/api/gzm-data/" + p), one("/api/gzm-data/krk/" + p)]).then(function (r) { return join(r[0], r[1]); }) : one(dataUrl(p));
@@ -463,7 +466,7 @@
     var swFiles = {};
     function openStopMap(ia, ib) {
       var net = cState && cState.net; if (!net) return;
-      var ca = String(net.j.stops[ia][3] || ""), cb = String(net.j.stops[ib][3] || ""), key = ca < cb ? ca + "|" + cb : cb + "|" + ca, g = key.slice(0, 7);
+      var ca = String(net.j.stops[ia][3] || ""), cb = String(net.j.stops[ib][3] || ""), key = ca < cb ? ca + "|" + cb : cb + "|" + ca, g = swGroup(key);
       var get = swFiles[g] || (swFiles[g] = fetch(dataUrl("stopwalk/" + g + ".json")).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }));
       get.then(function (wj) {
         var p = wj && wj.w && wj.w[key], pts = p ? (ca < cb ? p : p.slice().reverse()) : [[net.lat[ia], net.lon[ia]], [net.lat[ib], net.lon[ib]]];
@@ -474,7 +477,7 @@
     // … i z peronu na przystanek (oraz z przystanku na peron) przy pociągu
     // droga między dwoma przystankami (z mapy albo linia prosta) — do sklejania z dojściem z peronu
     function stopPath(ia, ib) {
-      var net = cState.net, ca = String(net.j.stops[ia][3] || ""), cb = String(net.j.stops[ib][3] || ""), key = ca < cb ? ca + "|" + cb : cb + "|" + ca, g = key.slice(0, 7);
+      var net = cState.net, ca = String(net.j.stops[ia][3] || ""), cb = String(net.j.stops[ib][3] || ""), key = ca < cb ? ca + "|" + cb : cb + "|" + ca, g = swGroup(key);
       var get = swFiles[g] || (swFiles[g] = fetch(dataUrl("stopwalk/" + g + ".json")).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }));
       return get.then(function (wj) { var p = wj && wj.w && wj.w[key]; return p ? (ca < cb ? p : p.slice().reverse()) : [[net.lat[ia], net.lon[ia]], [net.lat[ib], net.lon[ib]]]; });
     }

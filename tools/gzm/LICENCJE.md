@@ -21,4 +21,4 @@ Czasy w `station-overrides.json` to pomiary w terenie autora aplikacji i zgłosz
 
 ## Rozkłady jazdy w Krakowie — CC BY 4.0
 
-Pliki w katalogu `krk/` na gałęzi `gzm-data`. Źródło: ZTP w Krakowie – www.ztp.krakow.pl. Licencja: CC BY 4.0. Dane przetworzone (złączone trzy pliki GTFS, szacowane dojścia ze stacji).
+Pliki w katalogu `krk/` na gałęzi `gzm-data`. Źródło: ZTP w Krakowie – www.ztp.krakow.pl. Licencja: CC BY 4.0. Dane przetworzone (złączone trzy pliki GTFS). Przejścia piesze w `krk/` i w `krk-walk-cache.json` są wyliczone z OpenStreetMap — ODbL 1.0, jak wyżej.

@@ -1700,7 +1700,22 @@
     "v3pGzFc": "not departed yet from {s} — the bus is finishing its previous trip (scheduled {t}, forecast +{n} min)",
     "tFc": "the bus is finishing its previous trip — start approx. {t} (forecast +{n} min)",
     "fcPrev": "forecast — the bus is finishing its previous trip",
-    "fcShort": "forecast — the bus is finishing its previous trip"
+    "fcShort": "forecast — the bus is finishing its previous trip",
+    "krk": {
+      "license": "Timetable data source: ZTP w Krakowie – www.ztp.krakow.pl (CC BY 4.0)",
+      "uNoAddr": "I couldn't find the address “{a}” (searching in and around Kraków). Add the town, e.g. “Długa 5, Kraków”.",
+      "mmNote": "One search: trains from the PLK planner and your onward trip by bus or tram in Kraków (up to 1 change). “Guard” also watches buses and trams.",
+      "walkNote": "Walking time from the platform follows streets on the OpenStreetMap map (© OpenStreetMap contributors); at Kraków Główny with 2 extra minutes.",
+      "aliasStop": "“{a}” is the stop “{b}” in the ZTP timetable."
+    },
+    "mix": {
+      "license": "Timetable data source: ZTM GZM (CC BY 4.0) and ZTP w Krakowie – www.ztp.krakow.pl (CC BY 4.0)",
+      "uNoAddr": "I couldn't find the address “{a}” (searching in Silesia and around Kraków). Add the town, e.g. “Długa 5, Kraków”.",
+      "mmNote": "One search: bus or tram in GZM, a train from the PLK planner and bus or tram in Kraków (up to 1 change in each city).",
+      "walkNote": "Walking time from the platform follows streets on the OpenStreetMap map (© OpenStreetMap contributors).",
+      "uDateRange": "I have GZM and Kraków timetables for {a} – {b}.",
+      "aliasStop": "“{a}” is the stop “{b}” in the timetable."
+    }
   },
   "tt": {
     "swapLater": "Replace from 13.12",

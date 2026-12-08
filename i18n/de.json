@@ -1700,7 +1700,22 @@
     "v3pGzFc": "noch nicht abgefahren ab {s} — der Bus beendet noch seine vorige Fahrt (Plan {t}, Prognose +{n} Min.)",
     "tFc": "der Bus beendet noch seine vorige Fahrt — Start ca. {t} (Prognose +{n} Min.)",
     "fcPrev": "Prognose — der Bus beendet noch seine vorige Fahrt",
-    "fcShort": "Prognose — der Bus beendet noch seine vorige Fahrt"
+    "fcShort": "Prognose — der Bus beendet noch seine vorige Fahrt",
+    "krk": {
+      "license": "Quelle der Fahrplandaten: ZTP w Krakowie – www.ztp.krakow.pl (CC BY 4.0)",
+      "uNoAddr": "Adresse „{a}“ nicht gefunden (Suche in Kraków und Umgebung). Ergänze den Ort, z. B. „Długa 5, Kraków“.",
+      "mmNote": "Eine Suche: Züge aus dem PLK-Planer und die Weiterfahrt mit Bus oder Straßenbahn in Kraków (bis zu 1 Umstieg). Die Überwachung gilt auch für Busse und Straßenbahnen.",
+      "walkNote": "Gehzeit vom Bahnsteig entlang der Wege der OpenStreetMap-Karte berechnet (© OpenStreetMap contributors); in Kraków Główny mit 2 Minuten Reserve.",
+      "aliasStop": "„{a}“ heißt im ZTP-Fahrplan „{b}“."
+    },
+    "mix": {
+      "license": "Quelle der Fahrplandaten: ZTM GZM (CC BY 4.0) und ZTP w Krakowie – www.ztp.krakow.pl (CC BY 4.0)",
+      "uNoAddr": "Adresse „{a}“ nicht gefunden (Suche in Schlesien und rund um Kraków). Ergänze den Ort, z. B. „Długa 5, Kraków“.",
+      "mmNote": "Eine Suche: Bus oder Straßenbahn in der GZM, Zug aus dem PLK-Planer und Bus oder Straßenbahn in Kraków (in jeder Stadt bis zu 1 Umstieg).",
+      "walkNote": "Gehzeit vom Bahnsteig entlang der Wege der OpenStreetMap-Karte berechnet (© OpenStreetMap contributors).",
+      "uDateRange": "Fahrpläne für GZM und Kraków habe ich für {a} – {b}.",
+      "aliasStop": "„{a}“ heißt im Fahrplan „{b}“."
+    }
   },
   "tt": {
     "swapLater": "Ab 13.12 ersetzen",

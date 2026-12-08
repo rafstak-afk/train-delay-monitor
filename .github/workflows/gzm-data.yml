@@ -124,12 +124,25 @@ jobs:
         timeout-minutes: 100
         run: node tools/gzm/stop-walk-run.mjs
 
+      # TODO 56: Kraków — nowe przystanki (albo 1. dnia miesiąca wszystko od nowa) z pliku mapy Małopolski; wyniki trafią do danych przy następnym budowaniu
+      - name: Przejścia piesze w Krakowie (plik mapy OSM)
+        continue-on-error: true
+        timeout-minutes: 30
+        run: |
+          [ -f tools/gzm/out/krk/index.json ] || exit 0
+          export ALL=$( { [ "$(date -u +%d)" = "01" ] || [ "${{ inputs.all_stop_walks }}" = "true" ]; } && echo 1 || echo 0)
+          node tools/gzm/krk-walk.mjs --need || exit 0
+          T=$(mktemp -d)
+          curl -sSfL --retry 3 --retry-connrefused --retry-delay 10 -o "$T/mal.osm.pbf" https://download.geofabrik.de/europe/poland/malopolskie-latest.osm.pbf ||
+            curl -sSfL --retry 3 --retry-connrefused --retry-delay 10 -o "$T/mal.osm.pbf" https://download.openstreetmap.fr/extracts/europe/poland/malopolskie-latest.osm.pbf
+          NODE_OPTIONS=--max-old-space-size=6000 node tools/gzm/krk-walk.mjs "$T/mal.osm.pbf"
+
       - name: Zapis pamięci przejść na main
         if: always()
         run: |
           git config user.name "gzm-data bot"
           git config user.email "actions@users.noreply.github.com"
-          git add tools/gzm/stop-walk-cache.json
+          git add tools/gzm/stop-walk-cache.json tools/gzm/krk-walk-cache.json
           git diff --cached --quiet && exit 0
           git commit -q -m "gzm: przejścia między przystankami ($(date -u +%F))"
           for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 5; done

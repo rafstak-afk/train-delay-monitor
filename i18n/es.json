@@ -1700,7 +1700,22 @@
     "v3pGzFc": "aún no ha salido de {s} — el autobús está terminando su viaje anterior (horario {t}, previsión +{n} min)",
     "tFc": "el autobús está terminando su viaje anterior — salida aprox. {t} (previsión +{n} min)",
     "fcPrev": "previsión — el autobús está terminando su viaje anterior",
-    "fcShort": "previsión — el autobús está terminando su viaje anterior"
+    "fcShort": "previsión — el autobús está terminando su viaje anterior",
+    "krk": {
+      "license": "Fuente de los horarios: ZTP w Krakowie – www.ztp.krakow.pl (CC BY 4.0)",
+      "uNoAddr": "No he encontrado la dirección «{a}» (busco en Cracovia y alrededores). Añade la ciudad, p. ej. «Długa 5, Kraków».",
+      "mmNote": "Una sola búsqueda: trenes del planificador PLK y el resto del viaje en autobús o tranvía en Cracovia (hasta 1 transbordo). La vigilancia incluye autobuses y tranvías.",
+      "walkNote": "El tiempo a pie desde el andén se calcula por las calles del mapa OpenStreetMap (© OpenStreetMap contributors); en Kraków Główny, con 2 minutos de margen.",
+      "aliasStop": "«{a}» es la parada «{b}» en el horario de ZTP."
+    },
+    "mix": {
+      "license": "Fuente de los horarios: ZTM GZM (CC BY 4.0) y ZTP w Krakowie – www.ztp.krakow.pl (CC BY 4.0)",
+      "uNoAddr": "No he encontrado la dirección «{a}» (busco en Silesia y alrededores de Cracovia). Añade la ciudad, p. ej. «Długa 5, Kraków».",
+      "mmNote": "Una sola búsqueda: autobús o tranvía en GZM, tren del planificador PLK y autobús o tranvía en Cracovia (hasta 1 transbordo en cada ciudad).",
+      "walkNote": "El tiempo a pie desde el andén se calcula por las calles del mapa OpenStreetMap (© OpenStreetMap contributors).",
+      "uDateRange": "Tengo los horarios de GZM y Cracovia para los días {a} – {b}.",
+      "aliasStop": "«{a}» es la parada «{b}» en el horario."
+    }
   },
   "tt": {
     "swapLater": "Sustituir desde el 13.12",

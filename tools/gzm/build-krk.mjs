@@ -3,19 +3,31 @@
 //   node tools/gzm/build-krk.mjs --out=tools/gzm/out/krk [--prev=KATALOG] [--zips=KATALOG] [--date=RRRR-MM-DD]
 // Warunki ZTP (pismo TZ.49.23.2026): CC BY 4.0, podpis „ZTP w Krakowie – www.ztp.krakow.pl”, pobieranie najwyżej raz na dobę —
 // gdy poprzednie dane (--prev) powstały dziś, używamy ich ponownie, a gdy pobranie się nie uda, też zostają poprzednie.
-// Dojścia peron ↔ przystanek: na razie szacunek (linia prosta × 1,4 przy 1,2 m/s + 2 min na wyjście z peronu), oznaczone „do sprawdzenia”.
+// Przejścia piesze (peron ↔ przystanek, między przystankami): po drogach z OSM — krk-walk-cache.json (krk-walk.mjs). Przystanek, którego tam
+// jeszcze nie ma: szacunek (linia prosta × 1,4 przy 1,2 m/s + 2 min na wyjście z peronu), oznaczony „do sprawdzenia”.
 import fs from "fs";
 import os from "os";
 import path from "path";
 import { fileURLToPath } from "url";
 import * as G from "./gtfs.mjs";
 import { addFar } from "./far.mjs";
+import { simplify } from "./stop-walk.mjs";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const args = Object.fromEntries(process.argv.slice(2).map(a => { const m = /^--([^=]+)(?:=(.*))?$/.exec(a); return m ? [m[1], m[2] == null ? true : m[2]] : [a, true]; }));
 const OUT = path.resolve(args.out || path.join(DIR, "out/krk"));
 const FEEDS = ["A", "M", "T"], BASE = "https://gtfs.ztp.krakow.pl/GTFS_KRK_";
-const RADIUS = 700, MAX_WALK = 10, DOWN_MAX = 120, UP_MAX = 90;
+const RADIUS = 800, MAX_WALK = 10, DOWN_MAX = 120, UP_MAX = 90;
+const WF = path.join(DIR, "krk-walk-cache.json"), WALK = fs.existsSync(WF) ? JSON.parse(fs.readFileSync(WF, "utf8")) : { at: null, entries: {}, pairs: {} };
+// Kraków Główny: +2 min do drogi z mapy (długie perony, tłok); przystanek tramwajowy w tunelu leży pod peronami, a mapa jest płaska — czas ostrożny
+const FIX = { "Kraków Główny": { plus: 2, walk: { "901-01": [5, 6], "901-02": [5, 6] } } };
+function walkOf(id, name, c, d) {
+  const e = WALK.entries[id + "|" + c], fx = FIX[name] || {}, f = (fx.walk || {})[c], plus = fx.plus || 0;
+  if (f) return { near: f[0], w: f, chk: 1, src: "override" };
+  if (!e || e.src === "fallback") { const m = Math.ceil(d * 1.4 / 1.2 / 60) + 2 + plus; return { near: m - plus, w: [m, m], chk: 1, src: "fallback" }; }
+  return { near: e.min, w: [e.min + plus, e.max + plus], p: plus ? Object.fromEntries(Object.entries(e.byPlat).map(([k, v]) => [k, v + plus])) : e.byPlat, ns: e.ns && e.ns.map(x => x + plus), nsPart: e.nsPart,
+    stairs: e.obst.includes("schody") || undefined, cx: e.cx || undefined, sig: e.sig || undefined, rx: e.rx || undefined, chk: e.src !== "osm" || e.apx || e.check ? 1 : 0, src: e.src, pts: e.pts };
+}
 const pl = d => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Warsaw" }).format(d);
 const hav = (a, b, c, d) => { const t = Math.PI / 180, x = Math.sin((c - a) * t / 2) ** 2 + Math.cos(a * t) * Math.cos(c * t) * Math.sin((d - b) * t / 2) ** 2; return 12742000 * Math.asin(Math.sqrt(x)); };
 const put = (f, o) => { const p = path.join(OUT, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, JSON.stringify(o)); };
@@ -89,26 +101,37 @@ function network(feeds, i, dates) {   // i = indeks dnia w days (days[0] = dzie�
   return out;
 }
 
-async function main() {
+async function fresh() {
   const today = args.date || pl(new Date()), dow = new Date(today + "T12:00:00Z").getUTCDay();
   const n = Math.max(3, (dow === 0 ? 7 : 7 - dow) + 1), days = Array.from({ length: n + 1 }, (_, i) => G.addDays(today, i - 1)), dates = days.slice(1);
   const z = await zips(), feeds = [];
   for (const f of FEEDS) feeds.push(await readFeed(f, z[f], days));
   const nets = dates.map((d, i) => network(feeds, i + 1, days));
   nets.forEach((x, i) => { if (x.trips.length < 3000) throw new Error("za mało kursów " + dates[i] + ": " + x.trips.length); });
+  build(nets, dates, new Date().toISOString());
+  dates.slice(0, 3).forEach((d, i) => plan(feeds, i + 1, days, put));
+}
+// te same rozkłady (bez ponownego pobierania z ZTP), nowe przejścia piesze
+function rebuild(dir, gen) {
+  const files = fs.readdirSync(path.join(dir, "network")).sort(), nets = files.map(f => JSON.parse(fs.readFileSync(path.join(dir, "network", f), "utf8")));
+  nets.forEach(n => n.stops.forEach(s => poles.set(s[3], { name: n.names[s[0]], lat: s[1], lon: s[2] })));
+  build(nets, files.map(f => f.slice(0, 10)), gen);
+  if (fs.existsSync(path.join(dir, "plan"))) fs.cpSync(path.join(dir, "plan"), path.join(OUT, "plan"), { recursive: true });
+}
 
-  const gen = new Date().toISOString(), range = [dates[0], dates[n - 1]];
+function build(nets, dates, gen) {
+  const n = dates.length;
+  const range = [dates[0], dates[n - 1]];
   const geo = JSON.parse(fs.readFileSync(path.join(DIR, "../../data/stations-geo.json"), "utf8")).stations;
   const pass = new Set(JSON.parse(fs.readFileSync(path.join(DIR, "../../data/stations-pl.json"), "utf8")).stations.map(s => s[0]));
-  const index = { v: 1, city: "krk", generated: gen, range, missingDays: [], sources: FEEDS, license: "ZTP w Krakowie – www.ztp.krakow.pl (CC BY 4.0)", dataset: "https://www.ztp.krakow.pl", maxWalkMin: MAX_WALK, stations: [] };
+  const index = { v: 1, city: "krk", generated: gen, range, missingDays: [], sources: FEEDS, license: "ZTP w Krakowie – www.ztp.krakow.pl (CC BY 4.0)", dataset: "https://www.ztp.krakow.pl", maxWalkMin: MAX_WALK, walks: WALK.at, stations: [] };
   const feeders = new Map(), egress = new Map();
   const note = (m, nm, id, off) => { const e = m.get(nm) || m.set(nm, new Map()).get(nm); if (!(e.get(id) <= off)) e.set(id, off); };
   const used = new Map(); nets.forEach(x => x.stops.forEach(s => used.set(s[3], s)));
   for (const [id, name, lat, lon] of geo) {
     if (!pass.has(id) || lat < 49.8 || lat > 50.35 || lon < 19.5 || lon > 20.5) continue;
-    const big = name === "Kraków Główny" ? 4 : 2;   // długie perony i tłok w przejściach
-    const near = [...used.keys()].map(c => { const p = poles.get(c), d = hav(lat, lon, p.lat, p.lon), w = Math.ceil(d * 1.4 / 1.2 / 60) + big; return { c, p, d, w }; }).filter(x => x.d <= RADIUS && x.w <= MAX_WALK + big - 2).sort((a, b) => a.d - b.d);
-    index.stations.push({ id, n: name, lat, lon, s: near.map(x => [x.c, x.p.name, x.w, x.w, -2, 0, 1]) });
+    const near = [...used.keys()].map(c => { const p = poles.get(c), d = hav(lat, lon, p.lat, p.lon); return { c, p, d }; }).filter(x => x.d <= RADIUS).map(x => Object.assign(x, { w: walkOf(id, name, x.c, x.d) })).filter(x => x.w.near <= MAX_WALK).sort((a, b) => a.w.w[0] - b.w.w[0] || a.d - b.d);
+    index.stations.push({ id, n: name, lat, lon, s: near.map(x => [x.c, x.p.name, ...x.w.w, x.w.ns === undefined ? -2 : x.w.ns === null ? -1 : x.w.ns[1], x.w.nsPart ? 1 : 0, x.w.chk]) });
     if (!near.length) continue;
     const at = new Map(near.map((x, i) => [x.c, i]));
     const D = { lines: [], li: new Map(), ds: [], di: new Map(), pt: [], pi: new Map(), days: {} }, A = { lines: [], li: new Map(), ds: [], di: new Map(), pt: [], pi: new Map(), days: {} };
@@ -140,24 +163,37 @@ async function main() {
       }
       D.days[date].sort((a, b) => a[0] - b[0]); A.days[date].sort((a, b) => a[0] - b[0]);
     });
+    const pts = near.filter(x => x.w.pts && x.w.pts.length > 1).map(x => [x.c, simplify(x.w.pts, 3).map(q => [+q[0].toFixed(5), +q[1].toFixed(5)])]);
+    if (pts.length) put("stations/" + id + "-walk.json", { v: 1, id, src: "© OpenStreetMap contributors (ODbL)", stops: Object.fromEntries(pts) });
     const head = { v: 1, id, name, generated: gen, range };
-    put("stations/" + id + ".json", { ...head, stops: near.map(x => ({ c: x.c, n: x.p.name, lat: x.p.lat, lon: x.p.lon, w: [x.w, x.w], src: "fallback" })), lines: D.lines, days: D.days, ds: D.ds, pt: D.pt });
-    put("stations/" + id + "-arr.json", { ...head, stops: near.map(x => ({ c: x.c, n: x.p.name, w: [x.w, x.w] })), lines: A.lines, us: A.ds, up: A.pt, days: A.days });
+    put("stations/" + id + ".json", { ...head, stops: near.map(x => ({ c: x.c, n: x.p.name, lat: x.p.lat, lon: x.p.lon, w: x.w.w, p: x.w.p, stairs: x.w.stairs, ns: x.w.ns, nsPart: x.w.nsPart, cx: x.w.cx, sig: x.w.sig, rx: x.w.rx, src: x.w.src })), lines: D.lines, days: D.days, ds: D.ds, pt: D.pt });
+    put("stations/" + id + "-arr.json", { ...head, stops: near.map(x => ({ c: x.c, n: x.p.name, w: x.w.w, p: x.w.p, ns: x.w.ns, nsPart: x.w.nsPart })), lines: A.lines, us: A.ds, up: A.pt, days: A.days });
   }
   addFar(index, nets[0]);
+  // czasy przejść między przystankami (fw; fwr = wzdłuż jezdni, przybliżone) i ich przebiegi do mapki
+  const OSM = "© OpenStreetMap contributors (ODbL)", way = Object.entries(WALK.pairs).filter(e => e[1][2] >= 0);
+  for (const net of nets) {
+    const ix = new Map(net.stops.map((s, i) => [s[3], i])); net.fw = []; net.fwr = [];
+    for (const [k, v] of way) { const [a, b] = k.split("|").map(c => ix.get(c)); if (a != null && b != null) { net.fw.push(a, b, v[0]); if (v[6] === "r") net.fwr.push(a, b); } }
+  }
+  put("stopwalk/krk.json", { v: 1, src: OSM, w: Object.fromEntries(way.map(([k, v]) => [k, v[5]])) });
   index.stations = index.stations.filter(s => s.s.length || s.far).sort((a, b) => a.n.localeCompare(b.n, "pl"));
   if (index.stations.filter(s => s.s.length).length < 10) throw new Error("za mało stacji");
   const top = m => Object.fromEntries([...m].map(([k, v]) => [k, [...v].sort((a, b) => a[1] - b[1]).slice(0, 6)]));
   put("feeders.json", { v: 1, generated: gen, stops: top(feeders) });
   put("egress.json", { v: 1, generated: gen, stops: top(egress) });
   put("stop-names.json", { v: 1, date: dates[0], names: [...new Set(nets[0].names)].sort((x, y) => x.localeCompare(y, "pl")) });
-  nets.forEach((x, i) => put("network/" + dates[i] + ".json", { v: 1, date: dates[i], generated: gen, ...x }));
-  dates.slice(0, 3).forEach((d, i) => plan(feeds, i + 1, days, put));
+  nets.forEach((x, i) => put("network/" + dates[i] + ".json", { ...x, v: 1, date: dates[i], generated: gen }));
   put("index.json", index);
   console.log("Kraków:", dates[0], "–", dates[n - 1], "kursów:", nets.map(x => x.trips.length).join(" "), "stacje:", index.stations.map(s => s.n + " " + s.s.length).join(", "));
 }
 
 const prev = args.prev && fs.existsSync(path.join(args.prev, "index.json")) ? args.prev : null;
-const usePrev = why => { fs.rmSync(OUT, { recursive: true, force: true }); fs.cpSync(prev, OUT, { recursive: true }); console.log("Kraków: poprzednie dane (" + why + ")"); };
+const usePrev = why => {
+  const ix = JSON.parse(fs.readFileSync(path.join(prev, "index.json"), "utf8")), newer = WALK.at && ix.walks !== WALK.at;
+  fs.rmSync(OUT, { recursive: true, force: true });
+  if (newer) try { rebuild(prev, ix.generated); return console.log("Kraków: poprzednie rozkłady, nowe przejścia piesze (" + why + ")"); } catch (e) { console.log("Kraków: przejścia —", e.message || e); fs.rmSync(OUT, { recursive: true, force: true }); }
+  fs.cpSync(prev, OUT, { recursive: true }); console.log("Kraków: poprzednie dane (" + why + ")");
+};
 if (prev && pl(new Date(JSON.parse(fs.readFileSync(path.join(prev, "index.json"), "utf8")).generated)) === pl(new Date())) usePrev("pobrane już dziś");
-else try { await main(); } catch (e) { if (!prev) { fs.rmSync(OUT, { recursive: true, force: true }); throw e; } usePrev(e.message || e); }
+else try { await fresh(); } catch (e) { if (!prev) { fs.rmSync(OUT, { recursive: true, force: true }); throw e; } usePrev(e.message || e); }
