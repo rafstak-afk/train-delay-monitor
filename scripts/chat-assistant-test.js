@@ -670,6 +670,24 @@ test("125 (d) „gdzie jest 40658?” — pociąg z Moich pociągów: stacja z l
   expect(/Odjazd ze stacji Chorzów Batory: 06:07 → ok\. \+4 min, peron 1/.test(all), "brak odjazdu: " + all.slice(-300));
   expect(c.options().some(o => /Cały bieg pociągu/.test(o)), "brak przycisku biegu");
 });
+const stopFetch = u => u.startsWith("/api/gzm-data/stop-names") ? jsonRes({ names: ["Tarnowskie Góry Powstańców Śląskich", "Katowice Plac Wolności"] })
+  : u.startsWith("/api/gzm-data/mlp/stop-names") ? jsonRes({ names: ["Nowy Wiśnicz Zamek", "Rondo Mogilskie"] })
+  : u.startsWith("/api/asystent") ? jsonRes({ ok: true, text: "MODEL" }) : null;
+test("184 przystanek GZM → przystanek MLD, „przyjazd na 12:00” — bez modelu, oba miasta, godzina przyjazdu", async () => {
+  const c = await session({ author: true, fetch: stopFetch });
+  await c.say("z Tarnowskie Góry Powstańców Śląskich do Nowy Wiśnicz Zamek jutro, przyjazd do celu na 12:00"); await flush(); await flush();
+  expect(/na miejscu najpóźniej o 12:00/.test(c.log.all().map(n => n.textContent).join(" ")), "brak godziny przyjazdu: " + c.last);
+  await c.click("Szukaj");
+  const u = c.env.location.href;
+  expect(/city=mix/.test(u) && /by=1/.test(u) && /time=12%3A00/.test(u), "zły adres: " + u);
+});
+test("184 „z Katowic do Kraków Rondo Mogilskie o 8” — stacja → przystanek krakowski, odjazd", async () => {
+  const c = await session({ author: true, fetch: stopFetch });
+  await c.say("z Katowic do Kraków Rondo Mogilskie o 8"); await flush(); await flush();
+  await c.click("Szukaj");
+  const u = c.env.location.href;
+  expect(/city=krk/.test(u) && !/by=1/.test(u) && /Rondo[+]Mogilskie/.test(u), "zły adres: " + u);
+});
 test("125 (d) numer bez znanej stacji → pytanie o stację, potem odpowiedź", async () => {
   const c = await session({ author: true, fetch: trainFetch });
   await c.say("czy 40658 jedzie?");

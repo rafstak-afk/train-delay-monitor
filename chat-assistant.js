@@ -75,13 +75,34 @@
   // TEST: „w Tarnowskich Górach” po adresie — tylko profil autora, dla wszystkich od 3.11.2026 14:30
   function cityFixOn() { return true; }   // dla wszystkich od v5.56 (3.11.2026)
 
-  var gzStops = null, gzStopsP = null;
+  var gzStops = null, gzStopsP = null, krkNames = {};
+  function by184() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  // widok miasta dla wyszukiwania: przystanek krakowski/MLD z obu stron albo ze stacją → Kraków; z przystankiem GZM, adresem, domem → oba miasta
+  function cityOf184(a, b) {
+    var k = function (x) { return !!(x && x.gzm && !x.addr && !x.place && krkNames[x.name]); };
+    if (!k(a) && !k(b)) return null;
+    var o = k(a) ? b : a; return k(o) || !o.gzm ? "krk" : "mix";
+  }
+  // „z przystanku do przystanku” — model AI zna tylko stacje, więc takie zdanie od razu do reguł
+  function stops184(text) {
+    var p = parse(text); if (!p.from || !p.to) return false;
+    var kind = function (x) { var m = matchStation(x); if (m.exact) return 1; var s = matchStop(x); return s.exact ? 2 : m.options ? 1 : s.options ? 2 : 0; };
+    var a = kind(p.from), b = kind(p.to); return !!(a && b && (a === 2 || b === 2));
+  }
   function loadStops() {
     if (!gzChatOn()) return Promise.resolve(null);
     var j1 = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
     if (!gzStopsP) gzStopsP = j1("/api/gzm-data/stop-names.json").then(function (d) {
       if (d && d.names) return d;
       return j1("/api/gzm-data/network/" + iso(today()) + ".json").then(function (n) { return n && n.names ? { names: n.names.filter(function (x, i, a) { return a.indexOf(x) === i; }) } : null; });
+    }).then(function (d) {
+      // TODO 184 (9.12, profil autora): także przystanki Krakowa i MLD (city: "krk"); nazwa znana z GZM zostaje przy GZM
+      if (!by184()) return d;
+      return j1("/api/gzm-data/mlp/stop-names.json").then(function (m) { return m && m.names ? m : j1("/api/gzm-data/krk/stop-names.json"); }).then(function (m) {
+        var g = (d && d.names) || [], has = {}; g.forEach(function (n) { has[n] = 1; });
+        krkNames = {}; var add = ((m && m.names) || []).filter(function (n) { return !has[n]; }); add.forEach(function (n) { krkNames[n] = 1; });
+        return { names: g.concat(add) };
+      });
     }).then(function (d) {
       gzStops = ((d && d.names) || []).map(function (n) {
         var words = fold(n).split(" ").filter(Boolean);
@@ -96,8 +117,9 @@
     if (!gzStops || !gzStops.length) return { none: true };
     var q = fold(phrase).split(" ").filter(Boolean).map(queryForms);
     if (!q.length) return { none: true };
-    var hits = [];
+    var hits = [], kq = /^krak[a-z]+ ./.test(fold(phrase)) ? q.slice(1) : null, q0 = q;   // „Kraków Rondo Mogilskie” → przystanek „Rondo Mogilskie” w Krakowie
     gzStops.forEach(function (s) {
+      q = kq && krkNames[s.name] && !/^krak/i.test(s.name) ? kq : q0;
       if (!q.every(function (qs) { return s.forms.some(function (fs) { return fs.some(function (x) { return qs.some(function (a) { return stemsMatch(a, x); }); }); }); })) return;
       var eq = s.forms.filter(function (fs) { return q.some(function (qs) { return fs.some(function (x) { return qs.indexOf(x) >= 0; }); }); }).length;
       hits.push({ s: s, full: eq === s.forms.length && q.length === s.forms.length, eq: eq, extra: s.forms.length - q.length });
@@ -545,6 +567,13 @@
     // godzina: „o 7”, „o 7:30”, „od 16”, „po 16”, „7:30”
     var t1 = f.match(/ (?:o|od|po|okolo|ok) (?:godz\w* )?(\d{1,2})(?: (\d{2}))? /) || raw.match(/\b(\d{1,2}):(\d{2})\b/);
     var tw = wordTime(f);
+    // TODO 184 (profil autora): „na 12:00”, „przyjazd na 12”, „muszę być o 8” — godzina przyjazdu
+    if (by184()) {
+      var END = "(?! ?(?:min|stycz|lut|marc|kwie|maj|czerw|lip|sierp|wrzes|pazdz|listop|grud))";
+      var ta = f.match(new RegExp(" (?:przyjazd[a-z]*|byc|dotrzec|dojechac|zdazyc)(?: [a-z]+){0,5}? (?:na|o|do|przed)(?: godz[a-z]*)? ([0-9]{1,2})(?: ([0-9]{2}))?(?= )" + END)) ||
+        f.match(new RegExp(" (?:na|przed) godz[a-z]* ([0-9]{1,2})(?: ([0-9]{2}))?(?= )")) || f.match(/ (?:na|przed) ([0-9]{1,2}) ([0-9]{2})(?= )/);
+      if (ta && +ta[1] <= 23 && (!ta[2] || +ta[2] <= 59)) { t1 = ta; r.by = true; }
+    }
     if (t1 && +t1[1] <= 23 && (!t1[2] || +t1[2] <= 59)) r.time = pad(+t1[1]) + ":" + pad(t1[2] ? +t1[2] : 0);
     else if (tw) r.time = tw;
     else if (/ (pierwsz\w*|najwczesniej\w*) /.test(f)) r.time = "00:00";
@@ -1013,6 +1042,7 @@
     addMsg(text, "user"); lastUserText = text;
     var rules = function () { Promise.all([loadStations(), loadStops()]).then(function () { handle(text); }).catch(function () { addMsg("Nie udało się wczytać listy stacji. Spróbuj ponownie za chwilę.", "bot"); }); };
     if (trainQ(text) || (st && st.pending && st.pending.kind === "trainStation")) { rules(); return; }   // TODO 125 (d): bez modelu AI
+    if (aiOn() && by184()) { Promise.all([loadStations(), loadStops()]).then(function () { if (stops184(text)) handle(text); else askAi(text, rules); }).catch(function () { askAi(text, rules); }); return; }
     if (aiOn()) { askAi(text, rules); return; }
     rules();
   }
@@ -1040,7 +1070,7 @@
     var a = st.from; st.from = st.to; st.to = a;
     var p = text ? parse(text) : { exclude: [], vague: [] };
     if (p.date) st.date = p.date;
-    st.time = p.time || null;
+    st.time = p.time || null; st.by = !!p.by;
     addMsg("Podróż powrotna: " + st.from.name + " → " + st.to.name + ".", "bot");
     if (!st.time) { askTime("Kiedy wracasz? Kliknij albo napisz np. „dziś o 16”, „jutro o 8”.", true); return; }
     next();
@@ -1349,7 +1379,7 @@
         if (one.exact || one.options) return askDirection(p, p.bare);
         // nie wiemy, co to jest — nie zmieniamy niczego po cichu
         startNewRoute();
-        st.date = p.date || null; st.time = p.time || null;
+        st.date = p.date || null; st.time = p.time || null; st.by = !!p.by;
         addMsg("Nie rozpoznałem stacji w „" + p.bare + "”.", "bot");
         askStation("from", "Skąd jedziesz? Kliknij albo wpisz nazwę stacji, np. „z Bytomia do Gliwic”.");
         return;
@@ -1364,7 +1394,7 @@
     }
     if (p.from || p.to) startNewRoute();
     if (p.date) st.date = p.date;
-    if (p.time) st.time = p.time;
+    if (p.time) { st.time = p.time; st.by = !!p.by; }
     if (p.direct) st.direct = true;
     p.exclude.forEach(addExclude);
     // Wszystko, co padło w wiadomości, idzie do KOLEJKI rozpatrywanej po
@@ -1402,7 +1432,7 @@
   // do kliknięcia, gdy trzeba o nią zapytać.
   function startNewRoute() {
     st.prevFrom = st.from || st.prevFrom || null;
-    st.from = null; st.to = null; st.via = null; st.date = null; st.time = null;
+    st.from = null; st.to = null; st.via = null; st.date = null; st.time = null; st.by = false;
     st.direct = false; st.exclude = []; st.transfer = null;
     st.wizard = false; st.wdone = {};
     st.queue = []; st.askCarrierText = null; st.badTransfer = false; st.needTime = false;
@@ -1410,7 +1440,7 @@
   // Jedna stacja bez „z/do” — nie zgadujemy kierunku.
   function askDirection(p, phrase) {
     startNewRoute();
-    st.direct = !!p.direct; st.date = p.date || null; st.time = p.time || null;
+    st.direct = !!p.direct; st.date = p.date || null; st.time = p.time || null; st.by = !!p.by;
     p.exclude.forEach(addExclude);
     if (p.transfer != null && TRANSFER_OPTIONS.indexOf(p.transfer) >= 0) st.transfer = p.transfer;
     // Od samej stacji prowadzimy krok po kroku (kreator) — o to, co już
@@ -1678,7 +1708,7 @@
   function summaryGzm() {
     st.pending = null;
     var date = st.date || iso(today());
-    var when = (st.date ? plDate(date) : "dziś") + ", " + (st.time ? "od " + st.time : "od teraz");
+    var when = (st.date ? plDate(date) : "dziś") + ", " + (st.time ? (st.by ? "na miejscu najpóźniej o " : "od ") + st.time : "od teraz");
     var lines = ["🚆🚌 " + st.from.name + " → " + st.to.name, "📅 " + when, "Pociąg + autobus, tramwaj, trolejbus i dojście pieszo — od drzwi do drzwi."];
     if (st.via || st.exclude.length || st.transfer != null || st.direct) lines.push("ℹ️ „przez”, przewoźnicy i czas przesiadki działają tylko dla samych stacji — tutaj ich nie użyję.");
     addMsg(lines.join("\n") + "\n\nSzukać?", "bot");
@@ -1691,8 +1721,9 @@
   function goGzm() {
     var q = new URLSearchParams();
     q.set("gzFrom", st.from.name); q.set("gzTo", st.to.name);
+    var c184 = cityOf184(st.from, st.to); if (c184) q.set("city", c184);
     if (st.date) q.set("date", st.date);
-    if (st.time) q.set("time", st.time);
+    if (st.time) { q.set("time", st.time); if (st.by) q.set("by", "1"); }
     var opening = addMsg("Otwieram planer 🚆🚌 Pociąg + miasto…", "bot");
     setTimeout(function () { if (opening && opening.classList) opening.classList.add("ca-wait"); }, 1500);
     if (!(window.ProfileSync && ProfileSync.getToken())) { try { sessionStorage.setItem(ASK_FLAG, "1"); } catch (e) {} }
@@ -1705,7 +1736,7 @@
     if (gzMode()) { summaryGzm(); return; }
     st.pending = null;
     var date = st.date || iso(today());
-    var when = (st.date ? plDate(date) : "dziś") + ", " + (st.time ? "od " + st.time : "od teraz");
+    var when = (st.date ? plDate(date) : "dziś") + ", " + (st.time ? (st.by ? "na miejscu najpóźniej o " : "od ") + st.time : "od teraz");
     var lines = ["🚆 " + st.from.name + " → " + st.to.name, "📅 " + when];
     if (st.via) lines.push("🔀 przez " + st.via.name);
     if (st.direct) lines.push("🚫 tylko bezpośrednie");
@@ -1727,7 +1758,7 @@
     q.set("from", st.from.name); q.set("fromId", st.from.id);
     q.set("to", st.to.name); q.set("toId", st.to.id);
     if (st.date) q.set("date", st.date);
-    if (st.time) q.set("time", st.time);
+    if (st.time) { q.set("time", st.time); if (st.by) q.set("by", "1"); }
     if (st.via) { q.set("via", st.via.name); q.set("viaId", st.via.id); }
     if (st.exclude.length) q.set("exclude", st.exclude.map(function (c) { return c.code; }).join(","));
     if (st.transfer != null) q.set("transfer", String(st.transfer));

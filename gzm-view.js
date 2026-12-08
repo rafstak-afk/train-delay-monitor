@@ -901,6 +901,12 @@
       dWrap.innerHTML = '<input id="gzCDate" type="date" autocomplete="off" aria-label="' + esc(T("gzm.uDate", null, "Data")) + '" title="' + esc(T("gzm.uDate", null, "Data")) + '">';
       tIn.setAttribute("aria-label", T("gzm.uWhen", null, "Kiedy")); tIn.title = T("gzm.uWhen", null, "Kiedy");
       dWrap.appendChild(tIn);
+      if (mldOn()) {   // TODO 184 (9.12, profil autora): „Odjazd od” / „Przyjazd do”
+        var bySel = document.createElement("select"); bySel.id = "gzCBy"; bySel.setAttribute("aria-label", T("gzm.uWhen", null, "Kiedy"));
+        bySel.style.cssText = "width:100%;margin:0 0 8px;padding:11px 12px;border-radius:10px;border:0;font-size:16px;background:#fff;color:#102027";
+        bySel.innerHTML = '<option value="">' + esc(T("gzm.byDep", null, "Odjazd od")) + '</option><option value="1">' + esc(T("gzm.byArr", null, "Przyjazd najpóźniej o")) + "</option>";
+        tDiv.parentNode.insertBefore(bySel, tDiv);
+      }
       tDiv.parentNode.insertBefore(dWrap, tDiv); tDiv.remove();
       if (modesOn()) {
         var pBox = document.createElement("details"); pBox.className = "gz-prefs gz-sub"; pBox.style.margin = "0 2px 8px";
@@ -1122,7 +1128,7 @@
     function announce(from, to) {
       try {
         var d = root.querySelector("#gzCDate"), t = root.querySelector("#gzCTime");
-        window.dispatchEvent(new CustomEvent("gzmsearch", { detail: { city: opts.city, from: from, to: to || "", date: (d && d.value) || warsawNow().date, time: (t && t.value) || C.fmt(warsawNow().min) } }));
+        window.dispatchEvent(new CustomEvent("gzmsearch", { detail: { by: !!(to && (root.querySelector("#gzCBy") || {}).value), city: opts.city, from: from, to: to || "", date: (d && d.value) || warsawNow().date, time: (t && t.value) || C.fmt(warsawNow().min) } }));
       } catch (e) {}
     }
     function clearAll() {
@@ -1856,6 +1862,7 @@
         root.querySelector("#gzCRes").innerHTML = '<div class="gz-warn">' + esc(T("near.samePlace", null, "Skąd i Dokąd to to samo miejsce — wybierz inny cel.")) + "</div>"; return;
       }
       var tmin = C.hm(root.querySelector("#gzCTime").value) || Math.floor(warsawNow().min);
+      var bySel = root.querySelector("#gzCBy"), arrBy = bySel && bySel.value && toTxt ? tmin : null;
       st.cFrom = fromTxt; st.cTo = toTxt; save(LS, st);
       if (uniOn()) {
         clearAll();
@@ -1915,6 +1922,12 @@
         if (toPlace && !toPlace.stops.length && !Object.keys(toPlace.walkSt).length) { farPlace(res, net, toPlace, "#gzCTo"); return; }
         if (!fromSt && !fromPlace && !fN.length) { res.innerHTML = '<div class="gz-warn">' + esc(T("gzm.cNoTo", { d: fromTxt }, "Nie znam przystanku „{d}”.")) + "</div>"; return; }
         if (!toSt && !toPlace && !tN.length) { res.innerHTML = '<div class="gz-warn">' + esc(T("gzm.cNoTo", { d: toTxt }, "Nie znam przystanku „{d}”.")) + "</div>"; return; }
+        if (arrBy != null) {   // „Przyjazd do”: zaczynamy szukać odpowiednio wcześniej (zależnie od odległości)
+          var endPt = function (pl, s2, nn) { if (pl || s2) return pl || s2; var i0 = net.byName[nn[0]][0]; return { lat: net.lat[i0], lon: net.lon[i0] }; };
+          var e1 = endPt(fromPlace, fromSt, fN), e2 = endPt(toPlace, toSt, tN), km = havM(e1.lat, e1.lon, e2.lat, e2.lon) / 1000;
+          tmin = Math.max(0, arrBy - Math.round(Math.min(600, 100 + 1.7 * (isFinite(km) ? km : 250))));
+          if (date === warsawNow().date) tmin = Math.max(tmin, Math.floor(warsawNow().min));
+        }
         var withStops = (index.stations || []).filter(function (x) { return x.s && x.s.length; });
         // stacje przy starcie: gdzie najwcześniej będę na peronie (cała sieć, do 1 przesiadki)
         var accSt, platAt = {};
@@ -1977,11 +1990,12 @@
         var date2 = date;
         return Promise.all(combos.map(function (cb) {
           var q = new URLSearchParams({ from: cb.a.st.n, to: cb.e.st.n, date: date2, time: C.fmt(cross && platAt[cb.a.st.id] < 1430 ? Math.max(tmin, Math.floor(platAt[cb.a.st.id]) - 10) : tmin), transferMinutes: "3" });
+          if (arrBy != null) q.set("arrive", C.fmt(arrBy));
           return plannerFetch(q).then(function (pl) {
             return { cb: cb, its: (pl && pl.itineraries) || [], query: pl && pl.query };
           }).catch(function () { return null; });
         })).then(function (parts) {
-          cState = { mm: true, cross: cross, net: net, code: code, fN: fN, tN: tN, fromSt: fromSt, toSt: toSt, fromPlace: fromPlace, toPlace: toPlace, uni: uniOn(), parts: parts.filter(Boolean), tmin: tmin, date: date, more: {}, tDelay: {}, cache: {},
+          cState = { mm: true, by: arrBy, cross: cross, net: net, code: code, fN: fN, tN: tN, fromSt: fromSt, toSt: toSt, fromPlace: fromPlace, toPlace: toPlace, uni: uniOn(), parts: parts.filter(Boolean), tmin: tmin, date: date, more: {}, tDelay: {}, cache: {},
             live: date === warsawNow().date && tmin >= Math.floor(warsawNow().min) - 5, netFrom: (!fromSt && !toSt) ? fN : null, netTo: (!fromSt && !toSt) ? tN : null };
           renderC(); trainLiveC();
         });
@@ -3243,8 +3257,9 @@
           var fP = S.fromNet || S.fromPlace, tP = S.toNet || S.toPlace;
           var o = Object.assign(fP ? { fromStops: fP.stops.map(function (x) { return { s: x.s, t: base + x.walk }; }), dep: base } : { from: S.fN, dep: base }, { rt: rt, maxTransfers: 2, count: 5, maxDep: base + 180 });
           if (tP) o.toStops = tP.stops.map(function (x) { return { s: x.s, walk: x.walk }; }); else o.to = S.netTo;
-          if (rel27()) o.withSlower = true;   // TODO 109: także wolniejsze bezpośrednie (z oznaczeniem) — dla wszystkich od 27.11 16:00
-          S.netRes = GzmRaptor.search(S.net, o).map(function (jn) { return withPlaceWalks(jn, fP, tP); });
+          if (rel27() && S.by == null) o.withSlower = true;   // TODO 109: także wolniejsze bezpośrednie (z oznaczeniem) — dla wszystkich od 27.11 16:00
+          if (S.by != null) delete o.maxDep;
+          S.netRes = (S.by != null ? GzmRaptor.searchBy(S.net, o, function (t) { return fP ? { fromStops: fP.stops.map(function (x) { return { s: x.s, t: t + x.walk }; }), dep: t } : { from: S.fN, dep: t }; }, S.by, 0) : GzmRaptor.search(S.net, o)).map(function (jn) { return withPlaceWalks(jn, fP, tP); });
         }
         S.netRes.forEach(function (jn) { out.push({ net: jn, final: jn.arr, start: jn.leave != null ? jn.leave : jn.dep }); });
       }
@@ -3281,7 +3296,7 @@
               var nA = 6 + 5 * ((S.more && S.more["a|" + key]) || 0), platW = function (s) { return walkA[s] != null ? walkA[s] : 3; };
               var accO = { dep: base, rt: rt, maxTransfers: 1, count: nA, inTime: function (s, t) { return t + platW(s) + C.OK_SLACK <= dep; } };
               // 8.12 (TODO 56, decyzja autora): dojazdy tuż przed odjazdem pociągu, z dojściem przystanek → peron (nie 6 pierwszych od chwili wyjścia)
-              var J = (S.cross || lateAccOn()
+              var J = (S.cross || S.by != null || lateAccOn()
                 ? GzmRaptor.searchBy(S.net, Object.assign(accO, { toStops: aP.map(function (x) { return { s: x.s, walk: x.walk }; }) }), function (t) { return fromOpts(S, t); }, dep, C.OK_SLACK)
                 : GzmRaptor.search(S.net, Object.assign(accO, fromOpts(S, base), { toStops: aP.map(function (x) { return x.s; }), maxDep: dep }))).map(function (jn) { return withPlaceWalks(jn, S.fromPlace, null); });
               c.acc = J.map(function (jn) {
@@ -3312,8 +3327,9 @@
           var final = c.walkE ? arr + c.walkE.min : c.egr ? Math.min.apply(null, c.egr.map(function (x) { return x.arr; })) : arr;
           (bm ? bkOut : out).push({ mm: true, bk: bm, p: p, it: it, dep: dep, arr: arr, tDelay: tD, c: c, final: final, start: c.walkA ? c.walkA.leave : c.latest ? (c.latest.jn.leave != null ? c.latest.jn.leave : c.latest.jn.dep) : dep });
         };
-        p.its.slice(0, 5).forEach(function (it) { mk1(it, 0); if (bE.a) mk1(it, 1); if (bE.e) mk1(it, 2); if (bE.a && bE.e) mk1(it, 3); });
+        (S.by != null ? p.its.slice(-10) : p.its.slice(0, 5)).forEach(function (it) { mk1(it, 0); if (bE.a) mk1(it, 1); if (bE.e) mk1(it, 2); if (bE.a && bE.e) mk1(it, 3); });
       });
+      if (S.by != null) { var onT = function (x) { return x.final <= S.by; }; out = out.filter(onT); bkOut = bkOut.filter(onT); }
       out.sort(function (a, b) { return a.final - b.final || b.start - a.start; });
       var allReg = out.slice(), seen = new Set();
       // Ten sam pociąg (te same numery, ten sam przyjazd) z kilku stacji startowych — zostaje tylko
@@ -3349,11 +3365,12 @@
         out = (railFirst ? rails.concat(buses) : buses.concat(rails));
         // dociera dużo później niż najlepsza (ponad 30 min albo ponad połowę czasu podróży) — nie pokazujemy
         var bestF = Math.min.apply(null, out.map(function (x) { return x.final; }).concat([Infinity]));
-        if (bestF < Infinity) out = out.filter(function (x) { return x.final - bestF <= Math.max(30, 0.5 * (bestF - base)); });
+        if (S.by != null) out.sort(function (a, b) { return b.start - a.start; });   // „Przyjazd do”: 6 najpóźniejszych
+        else if (bestF < Infinity) out = out.filter(function (x) { return x.final - bestF <= Math.max(30, 0.5 * (bestF - base)); });
         var slowX = out.filter(function (x) { return x.net && x.net.slower; });
         out = out.filter(function (x) { return !(x.net && x.net.slower); }).slice(0, 6).concat(slowX.slice(0, 3));
         // 🚶 najmniej chodzenia (tylko gdy celem jest adres / moje miejsce)
-        if (!S.cross && S.toPlace && S.toPlace.stops && S.toPlace.stops.length && out.length) {
+        if (!S.cross && S.by == null && S.toPlace && S.toPlace.stops && S.toPlace.stops.length && out.length) {
           // łączne chodzenie w trasie (wszystkie odcinki pieszo)
           var jWalk = function (jn) { return jn.legs.reduce(function (a, l) { return a + (l.type === "walk" ? l.min : 0); }, 0); };
           var totalWalk = function (x) {
@@ -3414,20 +3431,21 @@
         var firstStart = out.length ? Math.min.apply(null, out.map(function (x) { return x.start; })) : Infinity;
         // TEST (autor; wszyscy od 3.11 14:30): marsz najwyżej 60 min — bez tego brak wyników (bestFinal = ∞) dawał „Idź pieszo” 4 h
         var walkCap = true;   // dla wszystkich od v5.56
-        if ((geo.dist <= NODE_M || geo.walk <= 25 || base + geo.walk <= bestFinal || firstStart > base + 60) && (!walkCap || geo.dist <= NODE_M || geo.walk <= 60)) {
+        if (S.by != null) { if (geo.dist <= NODE_M || geo.walk <= 25) walkTop = v2WalkCard(geo, S.by - geo.walk); }
+        else if ((geo.dist <= NODE_M || geo.walk <= 25 || base + geo.walk <= bestFinal || firstStart > base + 60) && (!walkCap || geo.dist <= NODE_M || geo.walk <= 60)) {
           walkTop = v2WalkCard(geo, base);
           if (!S.forceTransit) walkTop += '<div style="margin:0 2px 10px"><button type="button" class="gz-btn sec" data-forcetransit="1">🚌 Szukaj mimo to komunikacją</button></div>';
           // noc / długa przerwa: najbliższe połączenie dopiero za ponad godzinę
           if (firstStart > base + 60 && firstStart < Infinity) walkTop += '<div class="gz-sub" style="margin:4px 2px 10px">' + esc(T("gzm.v3FirstLater", { t: C.fmt(firstStart) }, "Najbliższe połączenie komunikacją: wyjście dopiero o {t} (poniżej).")) + "</div>";
         }
         if (geo.dist <= NODE_M && !S.forceTransit) out = [];
-      } else out = out.filter(function (x) { return !out.some(function (y) { return y !== x && y.start >= x.start && y.final < x.final; }); }).slice(0, 6);
+      } else out = out.filter(function (x) { return !out.some(function (y) { return y !== x && y.start >= x.start && y.final < x.final; }); }).slice(S.by != null ? -6 : 0).slice(0, 6);
       if (bkOut.length && !(geo && geo.dist <= NODE_M)) out = out.concat(bkPick(bkOut, allReg, now, function (b) { return !!(geo && absurd(b, geo)); }));
       if (!out.length && walkTop) {
         res.innerHTML = walkTop + (geo && geo.dist > NODE_M ? '<div class="gz-sub" style="margin:6px 2px">' + esc(T("gzm.v3NoTransit", null, "Komunikacją nie będzie szybciej albo brak połączeń w najbliższych godzinach — zmień godzinę, żeby zobaczyć późniejsze kursy.")) + "</div>" : "");
         cState.shown = []; return;
       }
-      if (!out.length) { res.innerHTML = '<div class="gz-empty">' + esc(noTripTxt()) + "</div>" + noResModes(); return; }
+      if (!out.length) { res.innerHTML = '<div class="gz-empty">' + esc(S.by != null && Date.now() - plFailAt >= 60000 ? T("gzm.byNone", { t: C.fmt(S.by) }, "Nie znalazłem podróży, która dowiezie Cię najpóźniej o {t}.") : noTripTxt()) + "</div>" + noResModes(); return; }
       // TODO 76 (lista, profil autora): kolejność jak w oficjalnych wyszukiwarkach — wg godziny wyjścia, przy remisie wcześniej na miejscu
       out.sort(function (a, b) { return a.start - b.start || a.final - b.final || walkSum(a) - walkSum(b); });
       var guardOk = !!(window.GuardStore && window.GuardCore && GuardStore.enabled && GuardStore.enabled());
@@ -3444,8 +3462,8 @@
           return cancelWrap(x, '<div class="v2c-open" data-detk="' + esc(detKey(x)) + '"><button type="button" class="v2c-hide" data-det="' + esc(detKey(x)) + '">▴ ' + esc(T("gzm.v2cHide", null, "zwiń do listy")) + "</button>" + full + "</div>");
         }).join("") +
         ('<div style="display:flex;gap:8px;justify-content:space-between;margin:10px 2px">' +
-          '<button type="button" class="btn-sm secondary" data-shift="' + (base - 60) + '">⏮ ' + esc(T("gzm.v3Earlier", null, "Wcześniejsze")) + "</button>" +
-          '<button type="button" class="btn-sm secondary" data-shift="' + (Math.max.apply(null, out.map(function (x) { return x.start; })) + 1) + '">' + esc(T("gzm.v3Later", null, "Późniejsze połączenia")) + " ⏭</button></div>") +
+          '<button type="button" class="btn-sm secondary" data-shift="' + (S.by != null ? Math.min.apply(null, out.map(function (x) { return x.final; })) - 1 : base - 60) + '">⏮ ' + esc(T("gzm.v3Earlier", null, "Wcześniejsze")) + "</button>" +
+          '<button type="button" class="btn-sm secondary" data-shift="' + (S.by != null ? S.by + 60 : Math.max.apply(null, out.map(function (x) { return x.start; })) + 1) + '">' + esc(T("gzm.v3Later", null, "Późniejsze połączenia")) + " ⏭</button></div>") +
         '<div class="gz-sub" style="margin:6px 2px">' + esc(T("gzm.mmNote", null, "Jedno wyszukiwanie: dojazd i dalsza podróż w całej sieci GZM (do 1 przesiadki), pociągi z planera PLK.")) + "</div>";
       cState.shown = out;
     }
@@ -3932,6 +3950,7 @@
           f.value = q.from || ""; t.value = q.to || "";
           if (d) { var v = q.date && q.date >= (d.min || "") && (!d.max || q.date <= d.max) ? q.date : warsawNow().date; d.value = v; }
           if (tm && q.time) tm.value = q.time;
+          var by = root.querySelector("#gzCBy"); if (by) by.value = q.by ? "1" : "";
           searchC();
         });
       },

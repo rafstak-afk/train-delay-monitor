@@ -90,7 +90,12 @@ export async function onRequestGet(context) {
   });
   const date = url.searchParams.get("date") || localDateYYYYMMDD();
   const isToday = date === localDateYYYYMMDD();
-  const time = url.searchParams.get("time") || (isToday ? currentTimeHHMM() : "00:00");
+  // TODO 184: arrive=GG:MM — ostatnie połączenia, które dowiozą na tę godzinę (tego samego dnia); szukamy od „time”, najwyżej 8 h wstecz
+  const arrive = /^[0-9]{2}:[0-9]{2}$/.test(url.searchParams.get("arrive") || "") ? url.searchParams.get("arrive") : "";
+  let time = url.searchParams.get("time") || (isToday ? currentTimeHHMM() : "00:00");
+  if (arrive) time = hhmmFromMinutes(Math.max(minutesFromTime(time) || 0, minutesFromTime(arrive) - 480));
+  const inTime = (list) => (arrive ? list.filter((it) => !it.arrivalNextDay && it.arrivalTime <= arrive && it.departureTime <= it.arrivalTime) : list);
+  const cut = (list) => (arrive ? list.slice(-maxResults) : list.slice(0, maxResults));
   const transferMinutes = clamp(
     Number(url.searchParams.get("transferMinutes") ?? DEFAULT_TRANSFER_MINUTES),
     TRANSFER_MINUTES_MIN,
@@ -135,6 +140,8 @@ export async function onRequestGet(context) {
     date,
     time,
     ...(wantLive ? {} : { live: 0 }),
+    ...(arrive ? { arrive } : {}),
+    ...(maxResults === DEFAULT_MAX_RESULTS ? {} : { maxResults }),
     transferMinutes,
     maxTransfers: hasVia ? 1 : maxTransfers,
     excludeCarriers: [...excludeCarrierSet].sort().join(","),
@@ -228,13 +235,13 @@ export async function onRequestGet(context) {
       const transferMinutesByGap = viaOverrides.map((v) => v.transferMinutes);
       const stitched = stitchViaChain(segmentResults, resolvedWaypoints, transferMinutes, timeFloor, transferMinutesByGap);
       const prunedCombos = pruneDominated(stitched.combos);
-      itineraries = prunedCombos.sort((a, b) => a.departureTime.localeCompare(b.departureTime)).slice(0, maxResults);
+      itineraries = cut(inTime(prunedCombos).sort((a, b) => a.departureTime.localeCompare(b.departureTime)));
       if (!itineraries.length) {
         noConnectionFound = true;
         viaFailedAt = stitched.failedAt;
       }
     } else {
-      const csa = await searchWithCSA({
+      const runCsa = (time) => searchWithCSA({
         from: resolvedWaypoints[0],
         to: resolvedWaypoints[1],
         date,
@@ -245,17 +252,25 @@ export async function onRequestGet(context) {
         headers,
         scheduleTtl,
         stationNames,
-        maxResults,
+        maxResults: arrive ? 50 : maxResults,
         eco,
         budgetUsedSoFar: requestBudgetUsed
       });
+      // arrive: najpierw ostatnie 2,5 h przed godziną przyjazdu (CSA robi najwyżej 40 kroków), a gdy mało wyników — całe okno 8 h
+      const near = arrive ? Math.max(minutesFromTime(time), minutesFromTime(arrive) - 150) : 0;
+      let csa = await runCsa(arrive ? hhmmFromMinutes(near) : time);
+      if (arrive && near > minutesFromTime(time) && inTime(csa.itineraries).length < 3) {
+        apiLimitsList.push(...csa.apiLimitsList);
+        requestBudgetUsed += csa.fetchedCount;
+        csa = await runCsa(time);
+      }
       apiLimitsList.push(...csa.apiLimitsList);
       requestBudgetUsed += csa.fetchedCount * 3;
       partial = !!csa.budgetExhausted;
       plkError = csa.failedFetches > 0;
 
       const combined = pruneDominated(dedupItineraries(csa.itineraries));
-      itineraries = combined.sort((a, b) => a.departureTime.localeCompare(b.departureTime)).slice(0, maxResults);
+      itineraries = cut(inTime(combined).sort((a, b) => a.departureTime.localeCompare(b.departureTime)));
       noConnectionFound = itineraries.length === 0;
 
       // Rozróżnienie "dziś w ogóle nic nie ma" od "było, ale już odjechało" —
@@ -263,7 +278,7 @@ export async function onRequestGet(context) {
       // informacją "ostatni kurs dziś już minął". Sprawdzane osobnym
       // przebiegiem od początku dnia TYLKO gdy pierwszy (z progiem godziny)
       // nic nie znalazł — nie płacimy za to w normalnym przypadku.
-      if (noConnectionFound && !plkError && minutesFromTime(time) > 0) {
+      if (noConnectionFound && !arrive && !plkError && minutesFromTime(time) > 0) {
         const fullDay = await searchWithCSA({
           from: resolvedWaypoints[0],
           to: resolvedWaypoints[1],
@@ -315,6 +330,7 @@ export async function onRequestGet(context) {
         via: viaNames,
         date,
         time,
+        ...(arrive ? { arrive } : {}),
         transferMinutes,
         maxTransfers,
         excludeCarriers: [...excludeCarrierSet],

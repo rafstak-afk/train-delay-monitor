@@ -142,14 +142,17 @@ const TX = {
     wait: w => `Until the fastest connection leaves: ${w} min.`, today: "today", from: "from", src: "Timetable and delays: PKP PLK.",
     cxl: t => `⚫ I skipped connections with a cancelled train: ${t} (per PLK).`, cxlAll: (A, B, t) => `⚫ All connections found ${A} → ${B} have a cancelled train (${t}, per PLK). Try a later time or 🚆🚌 Train + GZM.` }
 };
-export async function solve(request, p, now, lang) {
+export async function solve(request, p, now, lang, author) {
   const X = TX[lang === "en" ? "en" : "pl"];
   const [A, B] = await Promise.all([station(request, p.from), station(request, p.to)]);
   if (!A || !B) return { ok: false, text: X.noSt(!A ? "„" + (p.from || "?") + "”" : "", !B ? "„" + (p.to || "?") + "”" : "") };
   const date = p.date && /^\d{4}-\d{2}-\d{2}$/.test(p.date) ? p.date : now.date;
   const time = p.time && /^\d{1,2}:\d{2}$/.test(p.time) ? p.time.padStart(5, "0") : now.time;
   const out = [], notes = [];
-  const base = await planner(request, { from: A.name, to: B.name, date, time });
+  // TODO 184 (9.12, profil autora): „na 12:00” — planer sam szuka ostatnich połączeń, które zdążą
+  let by = !!(author && p.arrive && hm(p.arrive) != null), base = by ? await planner(request, { from: A.name, to: B.name, date, time: date === now.date ? now.time : "00:00", arrive: p.arrive }) : null;
+  if (by && !itsOf(base).length) by = false;
+  if (!by) base = await planner(request, { from: A.name, to: B.name, date, time });
   // TODO 134 (27.11): odwołane pociągi — sprawdzamy kursy pierwszych 6 połączeń (raz każdy) i pomijamy połączenia z odwołanym pociągiem
   const cand = itsOf(base).slice(0, 6), seenO = new Map();
   for (const it of cand) for (const l of (it.legs || [])) if (l.orderId && !seenO.has(l.orderId)) seenO.set(l.orderId, l);
@@ -164,7 +167,7 @@ export async function solve(request, p, now, lang) {
   if (base && Array.isArray(base.itineraries)) base.itineraries = base.itineraries.filter(x => !isCx(x));
   const its = itsOf(base).sort((a, b) => hm(a.arrivalTime) - hm(b.arrivalTime) || hm(b.departureTime) - hm(a.departureTime));
   if (!its.length) return { ok: true, text: X.none(A.name, B.name, time, date) };
-  const best = its[0];
+  let best = its[0];
   let arrPick = null;
   // 24.11: „muszę być na 8:00” — najpierw ostatnie połączenie, które zdąży (najdłużej w domu), potem najszybsze
   if (p.arrive && hm(p.arrive) != null) {
@@ -173,7 +176,8 @@ export async function solve(request, p, now, lang) {
     if (ok.length) out.push(X.arrOk(p.arrive, ok[0].departureTime, ok[0].arrivalTime, hm(p.arrive) - hm(ok[0].arrivalTime)) + `\n   ${itTxt(ok[0])}`);
     else out.push(X.arrNo(p.arrive, time));
   }
-  out.push(X.best(best.departureTime, best.arrivalTime, durMin(best)) + `\n   ${itTxt(best)}`);
+  if (by && arrPick) best = arrPick;
+  else out.push(X.best(best.departureTime, best.arrivalTime, durMin(best)) + `\n   ${itTxt(best)}`);
   const others = itsOf(base).filter(x => x !== best && x !== arrPick).slice(0, 3);
   if (others.length) out.push(X.other + "\n" + others.map(x => `   ${x.departureTime} → ${x.arrivalTime} · ${itTxt(x)}`).join("\n"));
   // objazdy przez wskazane stacje
@@ -235,7 +239,7 @@ export async function onRequestPost({ request, env }) {
   }
   const p = await understand(env, text, now);
   if (!p || !p.trip || !p.from || !p.to) return json({ ok: false, reason: "not_trip", parsed: p, ai: !!env.AI });
-  const r = await solve(request, p, now, b.lang === "en" ? "en" : "pl");   // TODO 125 (b): angielski — dla wszystkich od 2.12
+  const r = await solve(request, p, now, b.lang === "en" ? "en" : "pl", author);   // TODO 125 (b): angielski — dla wszystkich od 2.12
   return json(Object.assign({ parsed: p, ai: !!env.AI }, r));
 }
 

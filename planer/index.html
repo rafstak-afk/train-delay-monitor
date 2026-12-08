@@ -504,7 +504,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
   // Z czatu „Zapytaj, jak dojechać”: /planer/?gzFrom=…&gzTo=…[&date=&time=] → zakładka 🚆🚌 i od razu szukaj.
   (function(){var q=new URLSearchParams(location.search),gf=q.get('gzFrom'),gt=q.get('gzTo');if(!gzmView||!(gf||gt))return;
     try{history.replaceState(null,'',location.pathname+'#gzm')}catch(e){}
-    showTab('gzm');gzmView.rerun({from:gf||'',to:gt||'',date:q.get('date')||null,time:q.get('time')||null,city:q.get('city')||undefined});})();
+    showTab('gzm');gzmView.rerun({from:gf||'',to:gt||'',date:q.get('date')||null,time:q.get('time')||null,by:q.get('by')==='1',city:q.get('city')||undefined});})();
   // „🛡️ Pilnowane” przy wyniku → zakładka z podświetlonym połączeniem (bez przeładowania).
   document.addEventListener('click',function(e){
     var a=e.target.closest('a.itin-guarded');if(!a||!guardView)return;
@@ -1369,6 +1369,8 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
       }
       if(data.viaFailedAt){
         msg=escapeHtml(T('planer.noConnVia',{station:data.viaFailedAt}));
+      }else if(data.query.arrive){
+        msg=escapeHtml(T('gzm.byNone',{t:data.query.arrive}));
       }else if(data.lastDepartureToday){
         // Rozroznienie "nic nie ma" od "bylo, ale juz odjechalo" — bez tego
         // uczciwa informacja "ostatni kurs dzis juz minal" wygladala jak awaria.
@@ -1693,8 +1695,20 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
     if(window.ProfileSync){if(ProfileSync.pushBeacon)ProfileSync.pushBeacon({plannerSearchHistory:list});else ProfileSync.push({plannerSearchHistory:list})}
     return true;
   }
+  // TODO 184 (9.12, profil autora): „Odjazd od” / „Przyjazd najpóźniej o” zamiast etykiety „Od godziny”
+  function byArr(){var s=$('byInput');return !!(s&&s.value&&$('timeInput').value)}
+  function setBy(on){var s=$('byInput');if(s)s.value=on?'1':''}
+  (window.I18n?I18n.ready:Promise.resolve()).then(function(){
+    try{if(localStorage.getItem('showVersionBadge')!=='1')return}catch(e){return}
+    if($('byInput'))return;
+    var l=document.querySelector('label[for=timeInput]'),s=document.createElement('select');s.id='byInput';s.setAttribute('aria-label',T('gzm.uWhen'));
+    s.style.cssText='display:block;width:100%;margin:0 0 4px;padding:2px 0;border:0;background:transparent;color:inherit;font-size:13px';
+    s.innerHTML='<option value="" style="color:#102027">'+escapeHtml(T('gzm.byDep'))+'</option><option value="1" style="color:#102027">'+escapeHtml(T('gzm.byArr'))+'</option>';
+    if(window.__by184)s.value='1';
+    l.parentNode.insertBefore(s,l);l.style.display='none';$('timeInput').setAttribute('aria-label',T('gzm.uWhen'));
+  });
   function historySignature(q){
-    return[q.from,q.to,(q.via||[]).join('>'),q.date,q.time,q.transferMinutes,q.maxTransfers,(q.excludeCarriers||[]).slice().sort().join(',')].join('|');
+    return[q.from,q.to,(q.via||[]).join('>'),q.date,q.time,q.transferMinutes,q.maxTransfers,(q.excludeCarriers||[]).slice().sort().join(',')].join('|')+(q.arrive?'|do'+q.arrive:'');
   }
   function recordSearchHistory(query,resolvedFrom,resolvedTo){
     var sig=historySignature(query);
@@ -1715,8 +1729,8 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
   // 🚆🚌 Pociąg + GZM (gzm-view.js wysyła „gzmsearch”) — do tej samej listy Ostatnich
   window.addEventListener('gzmsearch',function(ev){
     var d=ev.detail||{};if(!d.from)return;
-    var q={gzm:true,city:d.city,from:d.from,to:d.to||'',date:d.date,time:d.time};
-    var sig='gzm|'+[q.from,q.to,q.date,q.time].join('|');
+    var q={gzm:true,city:d.city,from:d.from,to:d.to||'',date:d.date,time:d.time};if(d.by)q.by=1;
+    var sig='gzm|'+[q.from,q.to,q.date,q.time].join('|')+(d.by?'|do':'');
     var list=getSearchHistory().filter(function(e){return e.sig!==sig});
     list.unshift({sig:sig,query:q,searchedAt:new Date().toISOString()});
     if(list.length>HISTORY_MAX)list=list.slice(0,HISTORY_MAX);
@@ -1778,7 +1792,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
     if(e.query&&e.query.gzm){
       if(!gzmView)return;
       var w=fresh?freshWhen(e.query.time):null;
-      showTab('gzm');gzmView.rerun({city:e.query.city,from:e.query.from,to:e.query.to,date:(w&&w.date)||e.query.date,time:(w&&w.time)||e.query.time});
+      showTab('gzm');gzmView.rerun({by:!(w&&w.time)&&e.query.by,city:e.query.city,from:e.query.from,to:e.query.to,date:(w&&w.date)||e.query.date,time:(w&&w.time)||e.query.time});
       return;
     }
     rerunQuery(e.query,e.fromId,e.toId,fresh?freshWhen(e.query.time):null);
@@ -1791,7 +1805,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
     $('fromInput').value=q.from||'';
     $('toInput').value=q.to||'';
     $('dateInput').value=(when&&when.date)||q.date||'';
-    $('timeInput').value=(when&&when.time)||q.time||'';
+    $('timeInput').value=(when&&when.time)||q.arrive||q.time||'';setBy(!(when&&when.time)&&q.arrive);
     viaRows=(q.via||[]).map(function(name,i){
       var tm=(q.viaTransferMinutes||[])[i];
       return{key:'via'+(viaCounter++),id:'',name:name,transferMinutes:(tm==null?null:Number(tm)),excludeCarriers:((q.viaExcludeCarriers||[])[i]||[]).slice()};
@@ -1906,6 +1920,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
     }
     if(excludedCarriers.size)params.set('excludeCarriers',[...excludedCarriers].join(','));
     if($('directOnlyCheckbox').checked)params.set('maxTransfers','0');
+    if(byArr()){var nowT=new Date().toLocaleTimeString('sv-SE',{timeZone:'Europe/Warsaw',hour:'2-digit',minute:'2-digit'});params.set('arrive',$('timeInput').value);params.set('time',$('dateInput').value===todayYYYYMMDD()?nowT:'00:00')}
 
     // Błąd bez komunikatu z naszego API (np. przekroczony limit czasu
     // Cloudflare przy pierwszym, nieskeszowanym wyszukiwaniu długiej trasy)
@@ -1997,6 +2012,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
     ['from','to'].forEach(function(side){updateClearVisibility(document.querySelector('.field-clear[data-side="'+side+'"]'),$(side+'Input'))});
     if(q.get('date'))$('dateInput').value=q.get('date');
     if(q.get('time'))$('timeInput').value=q.get('time');
+    if(q.get('by')==='1'){window.__by184=1;setBy(true)}
     else if(q.get('date')&&q.get('date')!==todayYYYYMMDD())$('timeInput').value='00:00';
     if(q.get('transfer')&&TRANSFER_MINUTE_OPTIONS.indexOf(Number(q.get('transfer')))>=0)$('transferMinutesSelect').value=q.get('transfer');
     $('directOnlyCheckbox').checked=q.get('direct')==='1';
