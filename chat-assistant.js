@@ -1757,7 +1757,7 @@
 
     // Zawartość budujemy raz, a wygaszenie to tylko zmiana klasy — podmiana
     // innerHTML w trakcie kliknięcia gubiła cel i czat się nie otwierał.
-    b.innerHTML = '<span class="ca-fab-ico">💬</span><span class="ca-fab-txt"></span><span class="ca-beta">BETA</span>';
+    b.innerHTML = '<span class="ca-fab-ico">💬</span><span class="ca-fab-txt"></span><span class="ca-beta" aria-hidden="true">BETA</span>';
     function render() {
       b.className = quiet ? "ca-fab" : "ca-fab cta";
       b.querySelector(".ca-fab-txt").textContent = T("chat.cta");

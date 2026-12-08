@@ -42,8 +42,9 @@
       clearTimeout(timer[k]);
       timer[k] = setTimeout(function () {
         var t = el.offsetParent === null && !toast ? "" : String(el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 200), key = toast ? t : t.replace(/\d{1,2}:\d{2}(:\d{2})?/g, "");
-        if (!t || (!toast && saidKey[k] === key)) return;
-        saidKey[k] = key; say(t);
+        // ten sam komunikat (poza godzinami) najwyżej raz na 10 min — odświeżanie w tle nie gada
+        if (!t || (!toast && Date.now() - (saidKey[k + key] || 0) < 600000)) return;
+        saidKey[k + key] = Date.now(); say(t);
       }, toast ? 50 : 500);
     };
     new MutationObserver(f).observe(el, { childList: true, characterData: true, subtree: true });
