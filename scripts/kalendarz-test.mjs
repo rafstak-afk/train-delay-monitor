@@ -85,5 +85,12 @@ t("w aplikacji od 14 dni wcześniej do końca okresu", !TC.visible([fer], "2027-
 t("powiadomienia: 7 dni i 1 dzień wcześniej, bez powtórek", TC.pushStage(fer, "2027-01-10") === null && TC.pushStage(fer, "2027-01-11") === "week" && TC.pushStage(fer, "2027-01-12", "week") === null && TC.pushStage(fer, "2027-01-17", "week") === "day" && TC.pushStage(fer, "2027-01-18", "day") === null);
 t("późna korekta PLK: od razu; już trwająca: tylko w aplikacji", TC.pushStage(fer, "2027-01-15") === "week" && TC.pushStage(fer, "2027-01-18") === "day" && TC.pushStage(fer, "2027-01-19") === null);
 
+const me = { from: "Tarnowskie Góry", dep: "06:09" }, dd = d => { const x = TC.day(F, me, d); return [x.kind, x.here, x.run && x.run.from + " " + x.run.dep + " → " + x.run.to + " " + x.run.arr, x.mine].join("|"); };
+t("bez celu = do stacji końcowej, te same zmiany", txt(TC.periods(F, me)) === txt(kat), txt(TC.periods(F, me)));
+t("zdania na karcie", TC.sentencePl(fer) === "Od 18.01 do 2.02 (pn–pt) ten pociąg dojedzie tylko do stacji Chorzów Batory." && TC.sentencePl(kat[2]) === "W środę 6.01 ten pociąg odjedzie o 6:24, nie o 6:09." && TC.sentencePl(kat[0]) === "Od 24.12 do 25.12 ten pociąg odjedzie o 6:24, nie o 6:09.", TC.sentencePl(fer) + TC.sentencePl(kat[2]));
+t("okres ma całą trasę z godzinami", fer.run.from === "Lubliniec" && fer.run.dep === "05:38" && fer.run.to === "Chorzów Batory" && fer.run.arr === "06:40");
+t("kalendarz: zwykły dzień, ferie, sobota, poza danymi", dd("2027-01-11") === "ok|06:09|Lubliniec 05:38 → Katowice 06:48|true" && dd("2027-01-18") === "short|06:09|Lubliniec 05:38 → Chorzów Batory 06:40|true" && dd("2027-01-23") === "time|06:24|Lubliniec 05:53 → Katowice 07:03|false" && TC.day(F, me, "2027-06-01").kind === "nodata", dd("2027-01-18") + dd("2027-01-23"));
+t("kalendarz: dzień bez kursu", TC.day(two(null), { from: "Bytom", dep: "06:28" }, "2027-01-20").kind === "none");
+
 console.log(fail ? `\n${fail} błędów, ${ok} OK` : `\n${ok}/${ok} testów OK`);
 process.exit(fail ? 1 : 0);

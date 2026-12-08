@@ -7,44 +7,66 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function add(d, n) { return new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10); }
   function wday(d) { return new Date(d + "T12:00:00Z").getUTCDay() || 7; }
-  function pl(d) { return ["pn", "wt", "śr", "cz", "pt", "sb", "nd"][wday(d) - 1] + " " + +d.slice(8) + "." + d.slice(5, 7); }
   function remindDay(p) { var d = add(p.from, -1); while (wday(d) > 5) d = add(d, -1); return d; }   // ostatni dzień roboczy przed zmianą
+  function dm(d) { return +d.slice(8) + "." + d.slice(5, 7); }
+  function h(t) { return String(t || "").replace(/^0/, ""); }
+  var DAYS = ["poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota", "niedziela"], MONTHS = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"];
+  function dayName(d) { return DAYS[wday(d) - 1] + " " + dm(d); }
+  function runTxt(r) { return r ? esc(r.from) + " <b>" + h(r.dep) + "</b> → " + esc(r.to) + " <b>" + h(r.arr) + "</b>" : ""; }
 
-  var CSS = ".tcv{grid-column:1/-1;margin-top:8px;border:1px solid #f59e0b;border-radius:10px;background:#2b2310;color:#fff;font-size:14px;line-height:1.4;cursor:default}" +
-    ".tcv-none{border-color:#2e7d55;background:#10261c}.tcv button,.tcv select,.tcv input{font:inherit;min-height:44px;border-radius:8px;border:1px solid #8a6d2f;background:#111a2b;color:#fff;padding:6px 10px;max-width:100%}" +
-    ".tcv button{cursor:pointer;font-weight:700}.tcv .tcv-head{display:flex;gap:8px;align-items:center;width:100%;text-align:left;border:0;background:transparent;padding:8px 10px}" +
-    ".tcv-head span{flex:1}.tcv-body{padding:0 10px 10px}.tcv-p{border-top:1px solid #5c4a20;padding:8px 0}.tcv-alt{color:#d6deea;margin-top:2px}.tcv-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}" +
-    ".tcv-ok{color:#86efac;margin-top:6px}.tcv-demo{border:1px dashed #5dade2;border-radius:12px;padding:10px;margin-bottom:12px;font-size:14px;line-height:1.4}.tcv-demo>.tcv-row{margin:8px 0}" +
-    ".tcv-demo>.tcv-row button{font:inherit;min-height:44px;padding:6px 12px;border-radius:8px;border:1px solid #34495e;background:#1c2833;color:#fff;cursor:pointer}.tcv-demo>.tcv-row button[aria-pressed=true]{border-color:#5dade2;background:#1a3a5c;font-weight:700}";
+  var CSS = ".tcv{grid-column:1/-1;margin-top:8px;color:#fff;font-size:15px;line-height:1.4;cursor:default}.tcv-warn{border:1px solid #f59e0b;border-radius:10px;background:#2b2310;padding:10px;margin-bottom:8px}" +
+    ".tcv-say{font-weight:700}.tcv-run{margin-top:4px}.tcv-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.tcv-bell{color:#86efac;margin:0 0 8px}" +
+    ".tcv button,.tcv input{font:inherit;min-height:44px;border-radius:8px;border:1px solid #53657d;background:#111a2b;color:#fff;padding:6px 12px;max-width:100%}.tcv button{cursor:pointer;font-weight:700}" +
+    ".tcv-cal{border:1px solid #53657d;border-radius:10px;padding:10px;margin-top:8px}.tcv-nav{display:flex;justify-content:space-between;align-items:center}.tcv-nav button:disabled{opacity:.35}" +
+    ".tcv-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:8px 0;text-align:center}.tcv-grid small{color:#b8c4d6}.tcv .tcv-grid button{padding:0;min-width:0;border-color:transparent;font-weight:400;line-height:1.1}" +
+    ".tcv .tcv-grid button.ch{background:#4a3710;border-color:#f59e0b;font-weight:700}.tcv .tcv-grid button.no{background:#4a1d24;border-color:#fb7185}.tcv .tcv-grid button[aria-pressed=true]{outline:3px solid #5dade2}.tcv-grid button:disabled{opacity:.35}" +
+    ".tcv-grid i{display:block;font-style:normal;font-size:11px}.tcv-out{background:#111a2b;border-radius:8px;padding:10px}.tcv-demo{border:1px dashed #5dade2;border-radius:12px;padding:10px;margin-bottom:12px;font-size:14px;line-height:1.4}";
 
-  // o: { file, item, dests, to, today, alt(p, to), onDest(to) }
+  // o: { file, item: { station, planTime }, today, demo }
+  // Jedna najbliższa zmiana, jedno przypomnienie naraz (po jego terminie można ustawić następne), kalendarz kursowania.
   function mount(el, o) {
-    var list = TC.visible(TC.periods(o.file, { from: o.item.station, to: o.to, dep: o.item.planTime }), o.today), open = !!o.open, form = -1, saved = {};
-    function draw() {
-      var first = list[0];
-      el.className = first ? "tcv" : "tcv tcv-none"; el.hidden = !first && !open;
-      var head = first ? "⚠️ <b>" + esc(TC.textPl(first)) + "</b>" + (list.length > 1 ? " <small>+ jeszcze " + (list.length - 1) + "</small>" : "") : "✅ Na odcinku do stacji " + esc(o.to) + " bez zmian w najbliższych 14 dniach";
-      var body = list.map(function (p, i) {
-        var alt = o.alt && o.alt(p, o.to), d = remindDay(p);
-        return '<div class="tcv-p">' + (i ? "⚠️ <b>" + esc(TC.textPl(p)) + "</b>" : "") + (alt ? '<div class="tcv-alt">➡️ ' + esc(alt) + "</div>" : "") +
-          (saved[i] ? '<div class="tcv-ok" role="status">🔔 Przypomnę: ' + esc(saved[i]) + "</div>" : p.from <= o.today ? "" : form === i ?
-            '<div class="tcv-row"><label>Kiedy przypomnieć? <input type="datetime-local" data-when value="' + d + 'T20:00" min="' + o.today + 'T00:00" max="' + p.from + 'T23:59"></label><button type="button" data-save="' + i + '">Zapisz</button></div>' :
-            '<div class="tcv-row"><button type="button" data-form="' + i + '">🔔 Przypomnij ponownie…</button></div>') + "</div>";
-      }).join("");
-      el.innerHTML = '<button type="button" class="tcv-head" data-open aria-expanded="' + open + '"><span>' + head + '</span><b aria-hidden="true">' + (open ? "▴" : "▾") + "</b></button>" +
-        (open ? '<div class="tcv-body">' + body + '<div class="tcv-row"><label>Dokąd jeździsz tym pociągiem? <select data-dest>' +
-          o.dests.map(function (s) { return "<option" + (s === o.to ? " selected" : "") + ">" + esc(s) + "</option>"; }).join("") + "</select></label></div></div>" : "");
+    var q = { from: o.item.station, dep: o.item.planTime }, p = TC.visible(TC.periods(o.file, q), o.today)[0];
+    var known = false, form = false, remind = null, fired = false, cal = false, sel = p ? p.from : o.today, month = sel.slice(0, 7);
+    function remindHtml() {
+      if (form) return '<div class="tcv-row"><label>Kiedy przypomnieć?<br><input type="datetime-local" data-when value="' + (remind || remindDay(p) + "T20:00") + '" min="' + o.today + 'T00:00"></label><button type="button" data-a="save">Zapisz</button></div>';
+      return "";
+    }
+    function calHtml() {
+      var first = month + "-01", cells = "", x = TC.day(o.file, q, sel);
+      ["pn", "wt", "śr", "cz", "pt", "sb", "nd"].forEach(function (n) { cells += "<small>" + n + "</small>"; });
+      for (var i = 1; i < wday(first); i++) cells += "<span></span>";
+      for (var d = first; d.slice(0, 7) === month; d = add(d, 1)) {
+        var c = TC.day(o.file, q, d), no = c.kind === "none", ch = !no && c.kind !== "nodata" && c.kind !== "ok" && c.mine;
+        cells += '<button type="button" data-d="' + d + '" aria-pressed="' + (d === sel) + '" aria-label="' + dayName(d) + (no ? ", nie kursuje" : ch ? ", kursuje inaczej" : "") + '" class="' + (no ? "no" : ch ? "ch" : "") + '"' + (c.kind === "nodata" ? " disabled" : "") + ">" + +d.slice(8) + (no ? "<i>✕</i>" : ch ? "<i>⚠</i>" : "") + "</button>";
+      }
+      var what = x.kind === "ok" ? "✅ kursuje jak zwykle" : x.kind === "none" ? "❌ nie kursuje" : x.kind === "nodata" ? "brak danych" : x.mine ? "⚠️ kursuje inaczej niż zwykle" : "kursuje";
+      return '<div class="tcv-cal"><div class="tcv-nav"><button type="button" data-a="prev" aria-label="Poprzedni miesiąc"' + (month <= o.file.range[0].slice(0, 7) ? " disabled" : "") + ">‹</button><b>" + MONTHS[+month.slice(5) - 1] + " " + month.slice(0, 4) +
+        '</b><button type="button" data-a="next" aria-label="Następny miesiąc"' + (month >= o.file.range[1].slice(0, 7) ? " disabled" : "") + '>›</button></div><div class="tcv-grid">' + cells + '</div><div class="tcv-out" role="status"><b>' + dayName(sel) + ":</b> " + what +
+        (x.run ? '<div class="tcv-run">' + runTxt(x.run) + "</div>" + (x.here && x.run.from !== o.item.station ? "<div>" + esc(o.item.station) + ": odjazd <b>" + h(x.here) + "</b></div>" : "") : "") + '</div><div style="margin-top:6px"><small>⚠ kursuje inaczej · ✕ nie kursuje</small></div></div>';
+    }
+    function draw(focus) {
+      var btnR = form || remind ? "" : '<button type="button" data-a="form">🔔 Przypomnij ponownie</button>';
+      el.className = "tcv";
+      el.innerHTML = (p && !known ? '<div class="tcv-warn"><div class="tcv-say">⚠️ ' + esc(TC.sentencePl(p)) + '</div><div class="tcv-run">' + runTxt(p.run) + '</div><div class="tcv-row"><button type="button" data-a="ok">OK, wiem</button>' + btnR + "</div>" + remindHtml() + "</div>" : "") +
+        (remind && !form ? '<div class="tcv-bell" role="status">🔔 Przypomnę: ' + dayName(remind.slice(0, 10)) + ", godz. " + h(remind.slice(11, 16)) + '<div class="tcv-row">' + (known ? "" : '<button type="button" data-a="form">Zmień</button>') + '<button type="button" data-a="del">Usuń</button>' + (o.demo ? '<button type="button" data-a="fire">🧪 Pokaż, co potem</button>' : "") + "</div></div>" : "") +
+        (fired ? '<div class="tcv-bell" role="status">🧪 O tej godzinie przyszłoby powiadomienie: „' + esc(TC.sentencePl(p)) + "” Teraz możesz ustawić następne.</div>" : "") +
+        '<button type="button" data-a="cal" aria-expanded="' + cal + '">📅 Kalendarz kursowania ' + (cal ? "▴" : "▾") + "</button>" + (cal ? calHtml() : "");
+      var f = focus && el.querySelector(focus); if (f) f.focus({ preventScroll: true });
     }
     el.onclick = function (ev) {
       ev.stopPropagation();   // karta pod spodem otwiera bieg pociągu
       var b = ev.target.closest("button"); if (!b) return;
-      var sel = "[data-open]";
-      if (b.hasAttribute("data-open")) open = !open;
-      else if (b.hasAttribute("data-form")) { form = +b.getAttribute("data-form"); sel = "[data-when]"; }
-      else if (b.hasAttribute("data-save")) { var v = el.querySelector("[data-when]").value; if (!v) return; saved[b.getAttribute("data-save")] = pl(v.slice(0, 10)) + ", " + v.slice(11, 16); form = -1; }
-      draw(); var f = el.querySelector(sel); if (f) f.focus();
+      var a = b.getAttribute("data-a"), d = b.getAttribute("data-d"), focus = '[data-a="' + a + '"]';
+      if (d) { sel = d; focus = '[data-d="' + d + '"]'; }
+      else if (a === "ok") { known = true; form = false; focus = '[data-a="cal"]'; }
+      else if (a === "form") { form = true; fired = false; focus = "[data-when]"; }
+      else if (a === "save") { var v = el.querySelector("[data-when]").value; if (!v) return; remind = v; form = false; focus = '[data-a="del"]'; }
+      else if (a === "del") { remind = null; focus = '[data-a="form"]'; }
+      else if (a === "fire") { remind = null; fired = true; known = false; focus = '[data-a="form"]'; }
+      else if (a === "cal") cal = !cal;
+      else if (a === "prev" || a === "next") month = add(month + "-15", a === "prev" ? -30 : 30).slice(0, 7);
+      draw(focus);
     };
-    el.onchange = function (ev) { if (ev.target.hasAttribute("data-dest")) o.onDest(ev.target.value); };
     draw();
   }
 
@@ -64,22 +86,15 @@
       variant(FULL, days(START, "2027-01-15", work).concat(days("2027-02-03", "2027-03-12", work))),
       variant(FULL.slice(0, 3).concat([["Chorzów Batory", "06:40", null]]), days("2027-01-18", "2027-02-02", work)),
       variant(mv(15), days(START, "2027-03-13", function (d) { return !work(d); })), variant(mv(16), days("2027-03-14", END, function () { return true; }))] };
-    var item = { station: "Tarnowskie Góry", trainNum: "40452", planTime: "06:09" }, to = "Katowice", today = "2027-01-04", open = false;
+    var item = { station: "Tarnowskie Góry", trainNum: "40452", planTime: "06:09" };
     var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
     var box = document.createElement("section"); box.className = "tcv-demo"; box.setAttribute("aria-label", "Podgląd ostrzeżenia"); main.parentNode.insertBefore(box, main);
-    function draw() {
-      box.innerHTML = "<b>🧪 Podgląd (TODO 163)</b>: przykładowe dane 40452, nic się nie zapisuje. Tak karta wyglądałaby w dniu:" +
-        '<div class="tcv-row">' + ["2026-12-18", "2027-01-04", "2027-01-18", "2027-03-08"].map(function (d) { return '<button type="button" data-day="' + d + '" aria-pressed="' + (d === today) + '">' + pl(d) + "</button>"; }).join("") + "</div>" +
-        window.renderCard(item, "demo163", { category: "Os", name: "S8", destination: "Katowice", platform: "2", plannedArrivalTime: "06:07", arrivalTime: "06:07", arrivalDelay: 0 });
-      var card = box.querySelector("#card-demo163"), star = card.querySelector(".mt-star"), el = document.createElement("div");
-      card.removeAttribute("onclick"); if (star) star.remove();
-      card.querySelector(".mobile-layout").appendChild(el);
-      mount(el, { file: file, item: item, dests: ["Bytom", "Chorzów Batory", "Katowice"], to: to, today: today, open: open,
-        alt: function (p, dest) { return p.kind === "short" && dest === "Katowice" ? "Dalej do Katowic: IC 41108 6:56 → 7:02 (bilet PKP Intercity) albo S1 40118 7:15 → 7:22" : ""; },
-        onDest: function (v) { to = v; open = true; draw(); var s = box.querySelector("[data-dest]"); if (s) s.focus(); } });
-    }
-    box.addEventListener("click", function (ev) { var b = ev.target.closest("[data-day]"); if (b) { today = b.getAttribute("data-day"); to = "Katowice"; open = false; draw(); box.querySelector('[data-day="' + today + '"]').focus(); } });
-    draw();
+    box.innerHTML = "<b>🧪 Podgląd</b>: tak karta wyglądałaby w poniedziałek 11.01. Dane przykładowe, nic się nie zapisuje.<div style='height:8px'></div>" +
+      window.renderCard(item, "demo163", { category: "Os", name: "S8", destination: "Katowice", platform: "2", plannedArrivalTime: "06:07", arrivalTime: "06:07", arrivalDelay: 0 });
+    var card = box.querySelector("#card-demo163"), star = card.querySelector(".mt-star"), el = document.createElement("div");
+    card.removeAttribute("onclick"); if (star) star.remove();
+    card.querySelector(".mobile-layout").appendChild(el);
+    mount(el, { file: file, item: item, today: "2027-01-11", demo: true });
     box.style.scrollMarginTop = "70px"; box.scrollIntoView();
   }
   window.TrainCalendarView = { mount: mount };
