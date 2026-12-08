@@ -92,6 +92,7 @@
   },
   "index": {
     "pageTitle": "Czy zdążę? – retrasos de trenes en directo y salidas en Polonia",
+    "v3": {"more":"Más opciones","refresh":"Actualizar","fav":"Favorita","watch":"Vigilar","arr":"lleg.","dep":"sal."},
     "v2": {
       "metaLoading": "Cargando salidas: {station}…",
       "fetchFailed": "No se pudieron cargar las salidas de PLK.",
