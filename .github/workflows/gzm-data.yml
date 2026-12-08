@@ -51,13 +51,27 @@ jobs:
           fi
 
       - name: Budowanie danych
+        id: gzm
+        continue-on-error: true   # 8.12: awaria portalu ZTM nie blokuje Krakowa — patrz następny krok; na końcu akcja i tak jest czerwona, więc Worker ponowi
         run: |
           # 2.12: codziennie po kawałku (do 25 min na stacje liczone ponad 28 dni temu) — pełne przeliczenie nie mieściło się w 5 h
           FLAG="--walk-refresh=25"
           if [ "${{ github.event.schedule }}" = "0 1 1 * *" ] || [ "${{ inputs.full_walk }}" = "true" ]; then FLAG="--full-walk --walk-budget=230"; fi
           node tools/gzm/build.mjs $FLAG --no-stop-walk   # przejścia między przystankami — osobny krok po publikacji
 
+      - name: GZM nieudane — poprzednie dane z gałęzi gzm-data
+        if: steps.gzm.outcome != 'success'
+        run: |
+          set -eo pipefail
+          mv tools/gzm/out "$(mktemp -d)/out"
+          mkdir -p tools/gzm/out
+          git fetch --depth 1 origin gzm-data
+          git archive FETCH_HEAD | tar -x -C tools/gzm/out
+          [ -s tools/gzm/out/index.json ] && [ -s tools/gzm/out/raport.json ]
+          git checkout -- tools/gzm
+
       - name: Zapis pamięci dojść na main (tylko gdy się zmieniła)
+        if: steps.gzm.outcome == 'success'
         run: |
           git config user.name "gzm-data bot"
           git config user.email "actions@users.noreply.github.com"
@@ -76,6 +90,7 @@ jobs:
 
       # 1.12 (prośba autora): obserwowane kursy (tools/gzm/watch.json) — numer kursu na każdy dzień dla /api/gzm-watch
       - name: Obserwowane kursy
+        if: steps.gzm.outcome == 'success'
         continue-on-error: true
         run: node tools/gzm/watch.mjs
 
@@ -112,6 +127,7 @@ jobs:
       # 18.11: najpierw z pliku mapy województwa (Geofabrik, ODbL) przez osmium — cała sieć w kilka minut;
       # plik pobierany tylko, gdy są pary do policzenia (nowe przystanki) albo 1. dnia miesiąca (odświeżenie wszystkich)
       - name: Przejścia między przystankami z pliku mapy OSM (osmium)
+        if: steps.gzm.outcome == 'success'
         continue-on-error: true
         timeout-minutes: 60
         run: |
@@ -129,6 +145,7 @@ jobs:
           NODE_OPTIONS=--max-old-space-size=6000 node tools/gzm/stop-walk-pbf.mjs "$T/gzm-hw.opl"
 
       - name: Przejścia między przystankami (OSM, po kawałku)
+        if: steps.gzm.outcome == 'success'
         continue-on-error: true
         timeout-minutes: 100
         run: node tools/gzm/stop-walk-run.mjs
@@ -156,3 +173,9 @@ jobs:
           git commit -q -m "gzm: przejścia między przystankami ($(date -u +%F))"
           for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 5; done
           echo "::warning::nie udało się zapisać stop-walk-cache — przeliczy się następnym razem"
+
+      - name: Wynik GZM
+        if: always() && steps.gzm.outcome == 'failure'
+        run: |
+          echo "::error::Dane GZM bez zmian (portal ZTM albo walidacja); Kraków zaktualizowany osobno"
+          exit 1
