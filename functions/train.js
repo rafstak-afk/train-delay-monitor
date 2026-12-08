@@ -349,6 +349,8 @@ function partialCancelSection(data,route){
     if(!d||!re.test(String(d.message||''))||!Array.isArray(d.stations)||!d.stations.length)continue;
     const set=new Set(d.stations.map(normStation));let lo=-1,hi=-1;
     route.forEach((s,k)=>{if(set.has(normStation(s.stationName))){if(lo<0)lo=k;hi=k;}});
+    // TODO 171: autobus zastępczy zapisany w rozkładzie na całym odcinku — to nie odwołanie
+    if(lo>=0&&hi>lo&&!/odwoł|nie kursuje/i.test(d.message)){let all=true;for(let k=lo;k<hi;k++)if(!((route[k].bus&2)||(route[k+1].bus&1)))all=false;if(all)continue}
     if(lo>=0&&hi>lo)return {from:route[lo].stationName,to:route[hi].stationName,zka:/zastępcz/i.test(d.message)};
   }
   return null;

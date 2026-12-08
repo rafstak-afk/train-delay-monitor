@@ -432,6 +432,13 @@ test("171: odcinek autobusu na trasie pasażera, cały autobusem i bez autobusu"
   eq(G.busText(b, "pl"), "🚌 autobus zastępczy Chorzów Batory – Katowice"); eq(G.busBadge(b, "pl"), "🚌 POCIĄG + AUTOBUS");
   eq(G.busOf(BR, 1, 3).all, true); eq(G.busBadge(G.busOf(BR, 2, 3), "pl"), "🚌 AUTOBUS ZASTĘPCZY"); eq(G.busOf(BR, 0, 1), null);
 });
+test("171: komunikacja zastępcza zapisana w rozkładzie to nie odwołanie; bez BUS albo „odwołany” — nadal tak", () => {
+  const ds = m => [{ message: m, stations: ["Chorzów Batory", "Katowice Załęże", "Katowice"] }], Z = "Na odcinku od stacji Chorzów Batory do stacji Katowice obowiązuje komunikacja zastępcza.";
+  eq(G.partialCancel({ route: BR, disruptions: ds(Z) }, 0, 3), null);
+  eq(G.partialCancel({ route: BR, disruptions: ds(Z) }, 0, 3, true).zka, true);
+  eq(G.partialCancel({ route: BR.map(x => ({ stationName: x.stationName })), disruptions: ds(Z) }, 0, 3).zka, true);
+  eq(!!G.partialCancel({ route: BR, disruptions: ds("pociąg został odwołany. " + Z) }, 0, 3), true);
+});
 test("171: serwer — oba formaty PLK i peron zależny od dnia", async () => {
   const B = await import("../functions/_bus.js"), nm = s => s.n;
   const st = [{ n: "TG", dpl: "2" }, { n: "CB", apl: "1", pv: [{ od: ["2027-03-15"], dpl: "BUS" }] }, { n: "K", arrivalPlatform: "BUS" }];

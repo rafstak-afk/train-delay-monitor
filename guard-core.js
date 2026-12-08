@@ -43,7 +43,14 @@
   // Jeśli ten odcinek zachodzi na naszą nogę (wsiadamy przed jego końcem i wysiadamy po
   // jego początku) — noga odwołana. Zwraca { from, to, zka, msg } albo null.
   var CANCEL_RE = /odwoła|odwoł|nie kursuje|komunikacj\S* zastępcz/i;
-  function partialCancel(data, bi, ai) {
+  // TODO 171 (8.12): „obowiązuje komunikacja zastępcza”, a autobus jest już w rozkładzie (peron BUS) na całym odcinku — kurs NIE jest
+  // odwołany, jedzie pociąg + autobus. railOnly = true (obiegi składów): liczy się tylko tor, więc odcinek autobusu to nadal brak pociągu.
+  function plannedBus(route, lo, hi, msg) {
+    if (/odwoł|nie kursuje/i.test(msg)) return false;
+    for (var k = lo; k < hi; k++) if (!((route[k].bus & 2) || (route[k + 1].bus & 1))) return false;
+    return true;
+  }
+  function partialCancel(data, bi, ai, railOnly) {
     var ds = data && Array.isArray(data.disruptions) ? data.disruptions : [], route = data.route;
     for (var i = 0; i < ds.length; i++) {
       var d = ds[i];
@@ -52,6 +59,7 @@
       var lo = -1, hi = -1;
       for (var k = 0; k < route.length; k++) if (set[norm(route[k].stationName)]) { if (lo < 0) lo = k; hi = k; }
       if (lo < 0 || hi <= lo) continue;
+      if (!railOnly && plannedBus(route, lo, hi, String(d.message))) continue;
       if (bi < hi && ai > lo) return { from: route[lo].stationName, to: route[hi].stationName, zka: /zastępcz/i.test(d.message), msg: String(d.message) };
     }
     return null;
@@ -208,7 +216,7 @@
     var o0 = d.route[0];
     rot.live = { started: !!d.lastConfirmedStation, where: d.lastConfirmedStation || "", whereTime: d.lastConfirmedTime || "", arrived: st.status === "confirmed",
       src: ad.source, from: o0.stationName || "", fromDep: o0.plannedDeparture || o0.plannedTime || "" };
-    if (isCancelled(d) || partialCancel(d, Math.max(0, i - 1), i) || likelyCancelled(d, o0)) rot.cancelled = true;
+    if (isCancelled(d) || partialCancel(d, Math.max(0, i - 1), i, true) || likelyCancelled(d, o0)) rot.cancelled = true;
     if (ad.delay != null && pa != null) {
       rot.delay = Math.max(0, ad.delay); rot.arr = fmt(pa + rot.delay);
       rot.expDelay = rot.cancelled ? 0 : Math.max(0, pa + rot.delay + Math.min(5, rot.turn) - dep);
