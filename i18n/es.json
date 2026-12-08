@@ -1118,6 +1118,8 @@
     "foldHereT": "tren ahora: {s} ({t})",
     "foldDone": "el tren terminó su recorrido: {s} ({t})",
     "bPassedNoConf": "pasada sin confirmar",
+    "box180Journal": "En el diario",
+    "box180Plan": "En el plan de viaje",
     "saveTrip": "📓 Guardar viaje",
     "tapStation": "Toca una estación para ver 🚏 🏁 🚌 🚲",
     "boardHere": "Subo aquí",

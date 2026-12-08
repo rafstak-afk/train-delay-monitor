@@ -1005,13 +1005,13 @@
         var q = inp.value.trim();
         if (q.length < 2) { if (nearOpt() && document.activeElement === inp) { dd.innerHTML = nearOpt(); dd.classList.add("open"); } else close(); return; }
         ddList().then(function () {
-          if (inp.value.trim() !== q || picked) return;   // notatka 24.11: w międzyczasie wybór z listy — lista ma zostać zwinięta
+          if (inp.value.trim() !== q || picked || document.activeElement !== inp) return;   // TODO 181: spóźniona lista nie otwiera się poza polem; notatka 24.11: w międzyczasie wybór z listy — lista ma zostać zwinięta
           var m = ddMatch(q);
           if (!m.length || (m.length === 1 && m[0].n === q)) {
             close();
             // TODO 81: brak w GZM — może to stacja PLK spoza GZM (np. Lubliniec)
             if (!(m.length === 1 && m[0].n === q)) plkStations(q).then(function () {
-              if (inp.value.trim() !== q || picked) return;
+              if (inp.value.trim() !== q || picked || document.activeElement !== inp) return;
               var ext = Object.keys(extSt).map(function (k) { return extSt[k]; }).filter(function (x) { return normName(x.n).indexOf(normName(q)) === 0; }).slice(0, 8);
               if (!ext.length || (ext.length === 1 && ext[0].n === q)) return;
               dd.innerHTML = nearOpt() + ext.map(function (x) { return '<button type="button" class="gz-dd-item" data-n="' + esc(x.n) + '"><span class="gz-dd-name">' + esc(x.n) + '</span><span class="gz-dd-kind">' + esc(KIND.st) + "</span></button>"; }).join("");
@@ -1020,7 +1020,7 @@
             return;
           }
           if (!m.some(function (x) { return x.k === "st" && normName(x.n) === normName(q); })) plkStations(q).then(function () {
-            if (inp.value.trim() !== q || picked) return;
+            if (inp.value.trim() !== q || picked || document.activeElement !== inp) return;
             var ext = Object.keys(extSt).map(function (k) { return extSt[k]; }).filter(function (x) { return normName(x.n).indexOf(normName(q)) === 0 && !m.some(function (y) { return y.n === x.n; }); }).slice(0, 6);
             if (!ext.length) return;
             var m2 = m.concat(ext.map(function (x) { return { n: x.n, k: "st", r: 1 }; }));

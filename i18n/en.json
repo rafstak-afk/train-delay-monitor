@@ -1118,6 +1118,8 @@
     "foldHereT": "train now: {s} ({t})",
     "foldDone": "train has finished its run: {s} ({t})",
     "bPassedNoConf": "passed",
+    "box180Journal": "In your journal",
+    "box180Plan": "In your travel plan",
     "saveTrip": "📓 Save trip",
     "tapStation": "Tap a station to see 🚏 🏁 🚌 🚲",
     "boardHere": "I board here",

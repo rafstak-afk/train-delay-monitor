@@ -1118,6 +1118,8 @@
     "foldHereT": "Zug jetzt: {s} ({t})",
     "foldDone": "Zug hat die Fahrt beendet: {s} ({t})",
     "bPassedNoConf": "vorbei",
+    "box180Journal": "Im Tagebuch",
+    "box180Plan": "Im Reiseplan",
     "saveTrip": "📓 Fahrt speichern",
     "tapStation": "Tippe auf einen Bahnhof, um 🚏 🏁 🚌 🚲 zu sehen",
     "boardHere": "Hier steige ich ein",

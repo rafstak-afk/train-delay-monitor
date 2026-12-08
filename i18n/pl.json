@@ -1118,6 +1118,8 @@
     "foldHereT": "pociąg teraz: {s} ({t})",
     "foldDone": "pociąg zakończył bieg: {s} ({t})",
     "bPassedNoConf": "minięta",
+    "box180Journal": "W dzienniczku",
+    "box180Plan": "W planie podróży",
     "saveTrip": "📓 Zapisz przejazd",
     "tapStation": "Stuknij w stację, żeby zobaczyć 🚏 🏁 🚌 🚲",
     "boardHere": "Tu wsiadam",

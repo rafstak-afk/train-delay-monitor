@@ -1118,6 +1118,8 @@
     "foldHereT": "vlak teď: {s} ({t})",
     "foldDone": "vlak dojel do cíle: {s} ({t})",
     "bPassedNoConf": "minuta",
+    "box180Journal": "V deníku",
+    "box180Plan": "V plánu cesty",
     "saveTrip": "📓 Uložit jízdu",
     "tapStation": "Klepněte na stanici a uvidíte 🚏 🏁 🚌 🚲",
     "boardHere": "Tady nastupuji",
