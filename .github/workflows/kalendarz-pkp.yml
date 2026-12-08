@@ -2,8 +2,8 @@ name: kalendarz-pkp
 
 # TODO 163 krok 2: kalendarz kursowania CAŁEJ sieci PKP (PLK /schedules bez filtra stacji, 120 dni naprzód):
 # warianty pociągów, odchylenia (nie kursuje / skrócony / wydłużony / inna godzina / inna trasa) i legenda.
-# Na razie tylko budowa i podsumowanie w logu — dane NIGDZIE nie są publikowane (decyzja: prywatne
-# repozytorium czy gałąź publiczna, warunki API PLK). Uruchamiane ręcznie; później z Workera cron ok. 2:30.
+# Wynik trafia do PRYWATNEGO repozytorium czy-zdaze-dane, gałąź kalendarz (decyzja autora 8.12), zawsze jako jeden commit bez historii;
+# czyta go tylko nasz serwer. Bez sekretu DANE_REPO_TOKEN — sama budowa i podsumowanie w logu. Uruchamiane ręcznie; później z Workera cron ok. 2:30.
 on:
   workflow_dispatch:
     inputs:
@@ -48,3 +48,17 @@ jobs:
           du -sh tools/kalendarz/out tools/kalendarz/out/t tools/kalendarz/out/zmiany
           ls tools/kalendarz/out/t | wc -l
           cat tools/kalendarz/out/index.json
+
+      - name: Zapis w prywatnym repozytorium czy-zdaze-dane
+        env:
+          TOKEN: ${{ secrets.DANE_REPO_TOKEN }}
+        run: |
+          [ -n "$TOKEN" ] || { echo "::notice::brak sekretu DANE_REPO_TOKEN — dane nie zostały zapisane"; exit 0; }
+          cd tools/kalendarz/out
+          echo "Źródło danych: PKP Polskie Linie Kolejowe S.A. (API Otwarte Dane Kolejowe)" > ZRODLO.md
+          git init -q -b kalendarz
+          git config user.name "kalendarz bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "kalendarz PKP $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:$TOKEN@github.com/${{ github.repository_owner }}/czy-zdaze-dane.git" kalendarz
