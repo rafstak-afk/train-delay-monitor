@@ -48,7 +48,7 @@ export async function onRequestGet(context) {
   // TODO 185 (9.12): ?cal=1 (tablica) — odjazdy wg prawdziwej daty. PLK przypisuje kurs do dnia, w którym WYRUSZYŁ, więc nocny pociąg
   // o 00:03 jest na liście dnia poprzedniego (z opóźnieniem), a pod bieżącą datą wisi kurs z następnej nocy („o czasie”).
   // Rano dokładamy kursy z wczoraj, które są tu dziś; wieczorem, gdy zostało mało odjazdów — pierwsze odjazdy po północy.
-  const cal = !lite && !noRoutes && !arrivals && /^d{4}-d{2}-d{2}$/.test(date) && url.searchParams.get("cal") === "1";
+  const cal = !lite && !noRoutes && !arrivals && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date) && url.searchParams.get("cal") === "1";
 
   if (!stationName) {
     return json({ error: "Brak parametru station" }, 400);
@@ -776,7 +776,7 @@ function shiftDate(date, days) {
 }
 
 function isoDate(value) {
-  const m = String(value || "").match(/^(d{4}-d{2}-d{2})T/);
+  const m = String(value || "").match(/^([0-9]{4}-[0-9]{2}-[0-9]{2})T/);
   return m ? m[1] : "";
 }
 
