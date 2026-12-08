@@ -1,10 +1,10 @@
-// ===== TODO 187 (9.12.2026, plan zaakceptowany przez autora): nowy układ i kolory tablicy — NAKŁADKA na home-v2, na razie profil autora.
+// ===== TODO 187 (9.12.2026, plan zaakceptowany przez autora): nowy układ i kolory tablicy — NAKŁADKA na home-v2.
 // Kolejność: nagłówek → pole stacji + data + ⋯ → szybkie stacje → tablica. Nic nie znika: alarm, dźwięk, odświeżanie, wyświetlacz PLK
 // i ostatnio oglądany pociąg są pod ⋯; „Moje pociągi” i „Planer” — w dolnym pasku. Elementy są przenoszone, więc ich kod działa bez zmian.
 (function () {
   "use strict";
   var H = document.documentElement;
-  if (!H.classList.contains("show-version") || !H.classList.contains("home-v2")) return;
+  if (!H.classList.contains("home-v2")) return;   // dla wszystkich od 9.12.2026 (decyzja autora)
   H.classList.add("home-v3");
   var $ = function (id) { return document.getElementById(id); };
   function T(k, def) { try { var v = window.I18n && I18n.t("index.v3." + k); if (v && v !== "index.v3." + k) return v; } catch (e) {} return def; }

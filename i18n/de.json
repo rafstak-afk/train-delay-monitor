@@ -103,7 +103,7 @@
       "btnOfficial": "PLK ↗",
       "title": "Abfahrtstafel",
       "titleSt": "Abfahrtstafel · {station}",
-      "metaHint": "Bahnhof wählen oder Namen eingeben und „Abfahrten zeigen” tippen — 20 Abfahrten ab der gewählten oder aktuellen Zeit.",
+      "metaHint": "Bahnhof wählen oder Namen eingeben — 20 Abfahrten ab der gewählten oder aktuellen Zeit.",
       "plkTitle": "PLK-Bahnhofsanzeige",
       "plkDisplay": "📺 PLK-Anzeige ↗",
       "more": "▾ mehr ({n})",
@@ -113,10 +113,10 @@
       "otherDt": "📅 anderes Datum / Uhrzeit",
       "hideDt": "▴ Datum und Uhrzeit ausblenden",
       "credit": "Claude Code & RafStaK",
-      "focusFavHint": "Gib einen Bahnhofsnamen ein, tippe auf „Abfahrten zeigen“ und dann auf ☆ neben dem Tafeltitel, um ihn zu den Favoriten hinzuzufügen.",
-      "tutApi": "Tippe auf „Abfahrten zeigen“, um Abfahrten mit echten Verspätungen zu sehen, nicht nur den Fahrplan.",
-      "tutStations": "Deine Bahnhöfe: oben die zwei zuletzt angesehenen, der Rest unter „mehr“. Der Name öffnet unsere Tafel, „PLK ↗“ die PLK-Anzeige. Eigene fügst du mit ☆ an der Tafel hinzu.",
-      "howtoFav0": "Gib einen Bahnhof ein und tippe auf „Abfahrten zeigen“ — du siehst die Abfahrtstafel."
+      "focusFavHint": "Gib einen Bahnhofsnamen ein, wähle ihn aus der Liste und tippe dann auf „☆ Favorit“ neben dem Tafeltitel.",
+      "tutApi": "Wähle einen Bahnhof aus der Liste oder gib den Namen ein und drücke Enter — du siehst Abfahrten mit echten Verspätungen. Mit dem Kalender änderst du Tag und Uhrzeit.",
+      "tutStations": "Deine Bahnhöfe: zuletzt angesehene und Favoriten. Antippen öffnet die Tafel. Eigene fügst du mit ☆ an der Tafel hinzu; die PLK-Anzeige ist unter ⋯.",
+      "howtoFav0": "Gib einen Bahnhof ein und wähle ihn aus der Liste — du siehst die Abfahrtstafel."
     },
     "trainWord": "Zug",
     "lastTrain": "🚆 Zuletzt angesehen: {label} →",
@@ -577,7 +577,7 @@
       },
       "s5": {
         "title": "Verspätungsalarm",
-        "text": "Schalte ihn ein, um bei Verspätung oder Ausfall am gewählten Bahnhof benachrichtigt zu werden — er funktioniert nur, solange dieser Tab geöffnet ist. Wenn PLK einen Grund angibt (z. B. „Fahrzeugstörung“), siehst du ihn nach einem Klick auf das kleine ⓘ unter dem Alarmeintrag."
+        "text": "Der Alarm ist unter ⋯. Schalte ihn ein, um bei Verspätung oder Ausfall am gewählten Bahnhof benachrichtigt zu werden — er funktioniert nur, solange dieser Tab geöffnet ist. Wenn PLK einen Grund angibt (z. B. „Fahrzeugstörung“), siehst du ihn nach einem Klick auf das kleine ⓘ unter dem Alarmeintrag."
       },
       "s6": {
         "title": "Hintergrundalarm für diesen Bahnhof",
@@ -597,7 +597,7 @@
       },
       "sound": {
         "title": "🔊 Echtes Rp1 aus Tarnowskie Góry",
-        "text": "Der Alarm klingt wie ein Lokomotivsignal — das originale Rp1, aufgenommen in Tarnowskie Góry beim letzten Zug nach Opole (Dezember 2011). Mit diesem Knopf schaltest du den Ton aus; die Vibration bleibt."
+        "text": "Der Alarm klingt wie ein Lokomotivsignal — das originale Rp1, aufgenommen in Tarnowskie Góry beim letzten Zug nach Opole (Dezember 2011). Unter ⋯ schaltest du den Ton aus; die Vibration bleibt."
       },
       "lang": {
         "title": "🌐 6 Sprachen",
@@ -973,7 +973,7 @@
     "toc_profil": "👤 Profil",
     "toc_prywatnosc": "🔒 Datenschutz",
     "sec_tablica": "<h2>🚉 Abfahrtstafel</h2>\n<p>Gib einen Bahnhofsnamen ein (oder tippe auf einen der Schnellknöpfe) und sieh eine <b>Live</b>-Abfahrtstafel: planmäßige und tatsächliche Zeit, Verspätung, Zugnummer und -kategorie, Ziel mit „über“-Halten, Bahnsteig und Gleis.</p>\n<ul>\n<li>Die Verspätung ist farbig markiert: <span class=\"ontime\">pünktlich</span>, <span class=\"delay-low\">bis 10 Min.</span>, <span class=\"delay-mid\">10–20 Min.</span>, <span class=\"delay-high\">über 20 Min.</span></li>\n<li>Ein Klick auf eine beliebige Zeile öffnet den vollständigen <a href=\"#bieg\">Zuglauf</a> — alle Bahnhöfe der Strecke mit Zeiten und der Verspätung an jedem.</li>\n<li>Der Stern <span class=\"pill\">☆/★</span> neben einer Zeile fügt den Zug zu <a href=\"#moje-pociagi\">Meine Züge</a> hinzu, das Symbol <span class=\"pill\">📅</span> fügt ihn zum Kalender hinzu.</li>\n<li>Der Stern <span class=\"pill\">☆/★</span> beim Bahnhofsnamen (über der Tafel) speichert ihn als Favorit — er erscheint dann als Schnellknopf auf der Startseite.</li>\n</ul>",
-    "sec_alarm": "<h2>🔔 Alarm und Verspätungsgründe</h2>\n<p>Der Knopf <span class=\"pill\">Alarm: AUS/AN</span> über der Tafel schaltet eine Übersicht ein: Züge mit dem Status „verspätet“ oder „ausgefallen“ erscheinen gesammelt über den Abfahrten, sodass du nicht die ganze Tafel durchsuchen musst.</p>\n<ul>\n<li>Wenn PLK den Grund einer Störung angibt (z. B. „Fahrzeugstörung“, „Störung an der Leit- und Sicherungstechnik“), siehst du ihn nach einem Tipp auf das kleine Symbol <span class=\"pill\">ⓘ</span> am Ende der Alarmzeile — er klappt darunter auf.</li>\n<li>Der Grund wird nicht nur vom Bahnhof geholt, an dem du stehst — ist der Zug schon verspätet, bevor er dort ankommt, siehst du ihn ebenfalls.</li>\n<li>Nicht jede Verspätung hat einen Grund — manchmal hat der Fahrdienstleiter einfach keinen eingetragen. Das ist kein Fehler der App, sondern der Stand der Quelldaten.</li>\n</ul>",
+    "sec_alarm": "<h2>🔔 Alarm und Verspätungsgründe</h2>\n<p>Der Knopf <span class=\"pill\">Alarm: AUS/AN</span> (⋯) über der Tafel schaltet eine Übersicht ein: Züge mit dem Status „verspätet“ oder „ausgefallen“ erscheinen gesammelt über den Abfahrten, sodass du nicht die ganze Tafel durchsuchen musst.</p>\n<ul>\n<li>Wenn PLK den Grund einer Störung angibt (z. B. „Fahrzeugstörung“, „Störung an der Leit- und Sicherungstechnik“), siehst du ihn nach einem Tipp auf das kleine Symbol <span class=\"pill\">ⓘ</span> am Ende der Alarmzeile — er klappt darunter auf.</li>\n<li>Der Grund wird nicht nur vom Bahnhof geholt, an dem du stehst — ist der Zug schon verspätet, bevor er dort ankommt, siehst du ihn ebenfalls.</li>\n<li>Nicht jede Verspätung hat einen Grund — manchmal hat der Fahrdienstleiter einfach keinen eingetragen. Das ist kein Fehler der App, sondern der Stand der Quelldaten.</li>\n</ul>",
     "sec_menu": "<h2>👆 Kontextmenü einer Zeile</h2>\n<p>Halte eine beliebige Zeile der Tafel gedrückt (oder klicke am Computer mit der rechten Maustaste) — es öffnet sich ein Menü mit allen Aktionen auf einmal:</p>\n<ul>\n<li><b>Zugdetails</b> — der vollständige Zuglauf.</li>\n<li><b>Zu Favoriten hinzufügen / entfernen</b> — dasselbe wie der Stern in der Zeile.</li>\n<li><b>Zum Kalender hinzufügen</b> — ein fertiger Termin mit der Abfahrtszeit.</li>\n<li><b>Als typische Strecke ins Tagebuch</b> — erscheint nur, wenn dieser Zug zu einer deiner gespeicherten <a href=\"#dziennik\">Lieblingsstrecken</a> passt — gespeichert mit einem Klick, ohne zur Seite des Zuglaufs zu wechseln.</li>\n<li><b>Ins Tagebuch mit Bearbeitung</b> — führt zur Seite des Zuglaufs mit bereits markiertem Einstiegsbahnhof, du wählst nur noch den Ausstieg.</li>\n</ul>",
     "sec_moje_pociagi": "<h2>⭐ Meine Züge</h2>\n<p>Eine Liste von Zügen, die du dauerhaft verfolgst — z. B. den täglichen Weg zur Arbeit oder mehrere Züge einer längeren Reise. Jede Karte sieht aus wie eine Zeile der Tafel (gleiche Farben und Anordnung) und zeigt zusätzlich den zuletzt bestätigten Bahnhof des Zuges.</p>\n<ul>\n<li>Der Stern <span class=\"pill\">★</span> entfernt den Zug sofort und ohne Rückfrage von der Liste — auf der Tafel genügt ein erneuter Klick auf denselben Stern, um ihn wieder hinzuzufügen.</li>\n<li>Mit den Pfeilen <span class=\"pill\">▲▼</span> legst du die Reihenfolge der Karten fest.</li>\n<li>Ein Klick auf eine Karte öffnet den vollständigen <a href=\"#bieg\">Zuglauf</a>.</li>\n</ul>",
     "sec_bieg": "<h2>🛤️ Zuglauf</h2>\n<p>Die vollständige Strecke des gewählten Zuges: alle Bahnhöfe der Reihe nach, planmäßige und tatsächliche Zeit an jedem, die aktuelle Verspätung und — falls PLK sie angibt — der Grund der Störung in einem roten Kasten oben auf der Seite.</p>\n<ul>\n<li>Der Stern neben der Zugnummer fügt ihn zu <a href=\"#moje-pociagi\">Meine Züge</a> hinzu (ein zweiter Klick entfernt ihn).</li>\n<li>Die Symbole <span class=\"pill\">🚏</span> (Einstieg) und <span class=\"pill\">🏁</span> (Ausstieg) bei den Bahnhöfen markieren deinen Reiseabschnitt. Tippe auf einen Bahnhof, um sie zu sehen. Am einfachsten speicherst du mit „📓 Fahrt speichern“ über der Strecke.</li>\n<li>Sind beide Bahnhöfe markiert, erscheint unten ein schwebender Knopf zum Speichern ins <a href=\"#dziennik\">Tagebuch</a> — er bleibt beim Scrollen durch die ganze Strecke sichtbar.</li>\n<li>Passt die markierte Fahrt zu einer gespeicherten typischen Strecke, bekommt der Eintrag gleich deren Namen; sonst kannst du sie als neuen, einmaligen Eintrag speichern.</li>\n</ul>",

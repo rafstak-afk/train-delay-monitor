@@ -103,7 +103,7 @@
       "btnOfficial": "PLK ↗",
       "title": "Tabule odjezdů",
       "titleSt": "Tabule odjezdů · {station}",
-      "metaHint": "Vyberte stanici nebo zadejte název a klepněte na „Zobrazit odjezdy” — 20 odjezdů od zvoleného nebo aktuálního času.",
+      "metaHint": "Vyberte stanici nebo zadejte název — 20 odjezdů od zvoleného nebo aktuálního času.",
       "plkTitle": "Staniční displej PLK",
       "plkDisplay": "📺 Displej PLK ↗",
       "more": "▾ více ({n})",
@@ -113,10 +113,10 @@
       "otherDt": "📅 jiné datum / čas",
       "hideDt": "▴ skrýt datum a čas",
       "credit": "Claude Code a RafStaK",
-      "focusFavHint": "Zadejte název stanice, klepněte na „Zobrazit odjezdy“ a pak na ☆ vedle názvu tabule, abyste ji přidali do oblíbených.",
-      "tutApi": "Klepněte na „Zobrazit odjezdy“ a uvidíte odjezdy se skutečným zpožděním, ne jen jízdní řád.",
-      "tutStations": "Vaše stanice: nahoře dvě naposledy zobrazené, ostatní pod „více“. Název otevře naši tabuli, „PLK ↗“ displej PLK. Vlastní přidáte hvězdičkou ☆ u tabule.",
-      "howtoFav0": "Zadejte název stanice a klepněte na „Zobrazit odjezdy“ — uvidíte tabuli odjezdů."
+      "focusFavHint": "Zadejte název stanice, vyberte ji ze seznamu a pak klepněte na „☆ Oblíbená“ vedle názvu tabule.",
+      "tutApi": "Vyberte stanici ze seznamu nebo zadejte název a stiskněte Enter — uvidíte odjezdy se skutečným zpožděním. Kalendářem změníte den a čas.",
+      "tutStations": "Vaše stanice: naposledy zobrazené a oblíbené. Klepnutím otevřete tabuli. Vlastní přidáte hvězdičkou ☆ u tabule; displej PLK je pod ⋯.",
+      "howtoFav0": "Zadejte název stanice a vyberte ji ze seznamu — uvidíte tabuli odjezdů."
     },
     "trainWord": "vlak",
     "lastTrain": "🚆 Naposledy zobrazený: {label} →",
@@ -577,7 +577,7 @@
       },
       "s5": {
         "title": "Alarm zpoždění",
-        "text": "Zapněte ho a dostanete oznámení o zpoždění nebo zrušení ve zvolené stanici — funguje jen, dokud je tato karta otevřená. Pokud PLK uvede důvod (např. „Porucha vozidla“), uvidíte ho pod záznamem alarmu po kliknutí na malé ⓘ."
+        "text": "Alarm je pod ⋯. Zapněte ho a dostanete oznámení o zpoždění nebo zrušení ve zvolené stanici — funguje jen, dokud je tato karta otevřená. Pokud PLK uvede důvod (např. „Porucha vozidla“), uvidíte ho pod záznamem alarmu po kliknutí na malé ⓘ."
       },
       "s6": {
         "title": "Alarm na pozadí pro tuto stanici",
@@ -597,7 +597,7 @@
       },
       "sound": {
         "title": "🔊 Pravé Rp1 z Tarnowskich Gór",
-        "text": "Alarm zní jako houkačka lokomotivy — je to originální signál Rp1 nahraný v Tarnowskich Górach u posledního vlaku do Opole (prosinec 2011). Tímto tlačítkem zvuk vypneš; vibrace zůstanou."
+        "text": "Alarm zní jako houkačka lokomotivy — je to originální signál Rp1 nahraný v Tarnowskich Górach u posledního vlaku do Opole (prosinec 2011). Zvuk vypneš pod ⋯; vibrace zůstanou."
       },
       "lang": {
         "title": "🌐 6 jazyků",
@@ -973,7 +973,7 @@
     "toc_profil": "👤 Profil",
     "toc_prywatnosc": "🔒 Soukromí",
     "sec_tablica": "<h2>🚉 Odjezdová tabule</h2>\n<p>Zadejte název stanice (nebo klepněte na jedno z rychlých tlačítek) a uvidíte <b>živou</b> odjezdovou tabuli: plánovaný a skutečný čas, zpoždění, číslo a kategorii vlaku, směr se zastávkami „přes“, nástupiště a kolej.</p>\n<ul>\n<li>Zpoždění je barevně odlišeno: <span class=\"ontime\">včas</span>, <span class=\"delay-low\">do 10 min</span>, <span class=\"delay-mid\">10–20 min</span>, <span class=\"delay-high\">přes 20 min</span>.</li>\n<li>Kliknutím na libovolný řádek otevřete celou <a href=\"#bieg\">jízdu vlaku</a> — všechny stanice na trase s časy a zpožděním v každé z nich.</li>\n<li>Hvězdička <span class=\"pill\">☆/★</span> u řádku přidá spoj do <a href=\"#moje-pociagi\">Mých vlaků</a>, ikona <span class=\"pill\">📅</span> ho přidá do kalendáře.</li>\n<li>Hvězdička <span class=\"pill\">☆/★</span> u názvu stanice (nad tabulí) ji uloží jako oblíbenou — pak se objeví jako rychlé tlačítko na hlavní stránce.</li>\n</ul>",
-    "sec_alarm": "<h2>🔔 Alarm a důvody zpoždění</h2>\n<p>Tlačítko <span class=\"pill\">Alarm: VYP/ZAP</span> nad tabulí zapne přehled: spoje se stavem „zpožděn“ nebo „zrušen“ se zobrazí na jednom místě nad odjezdy, takže nemusíte procházet celou tabuli.</p>\n<ul>\n<li>Pokud PLK uvede důvod narušení (např. „Porucha vozidla“, „Porucha zabezpečovacího zařízení“), uvidíte ho po klepnutí na malou ikonu <span class=\"pill\">ⓘ</span> na konci řádku alarmu — rozbalí se pod ním.</li>\n<li>Důvod se načítá nejen ze stanice, ve které jste — pokud má vlak zpoždění ještě předtím, než do ní dorazí, uvidíte ho také.</li>\n<li>Ne každé zpoždění má uvedený důvod — výpravčí ho někdy prostě nezadá. To není chyba aplikace, ale stav zdrojových dat.</li>\n</ul>",
+    "sec_alarm": "<h2>🔔 Alarm a důvody zpoždění</h2>\n<p>Tlačítko <span class=\"pill\">Alarm: VYP/ZAP</span> (⋯) nad tabulí zapne přehled: spoje se stavem „zpožděn“ nebo „zrušen“ se zobrazí na jednom místě nad odjezdy, takže nemusíte procházet celou tabuli.</p>\n<ul>\n<li>Pokud PLK uvede důvod narušení (např. „Porucha vozidla“, „Porucha zabezpečovacího zařízení“), uvidíte ho po klepnutí na malou ikonu <span class=\"pill\">ⓘ</span> na konci řádku alarmu — rozbalí se pod ním.</li>\n<li>Důvod se načítá nejen ze stanice, ve které jste — pokud má vlak zpoždění ještě předtím, než do ní dorazí, uvidíte ho také.</li>\n<li>Ne každé zpoždění má uvedený důvod — výpravčí ho někdy prostě nezadá. To není chyba aplikace, ale stav zdrojových dat.</li>\n</ul>",
     "sec_menu": "<h2>👆 Kontextová nabídka řádku</h2>\n<p>Podržte prst na libovolném řádku tabule (nebo na počítači klikněte pravým tlačítkem) — otevře se nabídka se všemi akcemi najednou:</p>\n<ul>\n<li><b>Podrobnosti vlaku</b> — celá jízda po trase.</li>\n<li><b>Přidat / odebrat z oblíbených</b> — totéž co hvězdička v řádku.</li>\n<li><b>Přidat do kalendáře</b> — hotová událost s časem odjezdu.</li>\n<li><b>Přidat do deníku jako typickou trasu</b> — zobrazí se jen tehdy, když spoj odpovídá jedné z vašich uložených <a href=\"#dziennik\">oblíbených tras</a> — uloženo jedním kliknutím, bez přechodu na stránku jízdy vlaku.</li>\n<li><b>Přidat do deníku s úpravou</b> — přenese vás na stránku jízdy vlaku s již označenou nástupní stanicí, zbývá jen vybrat výstup.</li>\n</ul>",
     "sec_moje_pociagi": "<h2>⭐ Moje vlaky</h2>\n<p>Seznam spojů, které sledujete trvale — např. každodenní dojíždění do práce nebo několik vlaků jedné delší cesty. Každá karta vypadá jako řádek tabule (stejné barvy i rozložení) a navíc ukazuje poslední potvrzenou stanici vlaku.</p>\n<ul>\n<li>Hvězdička <span class=\"pill\">★</span> odebere spoj ze seznamu okamžitě, bez potvrzení — na tabuli stačí znovu kliknout na stejnou hvězdičku a přidáte ho zpět.</li>\n<li>Šipkami <span class=\"pill\">▲▼</span> si nastavíte vlastní pořadí karet.</li>\n<li>Kliknutím na kartu otevřete celou <a href=\"#bieg\">jízdu vlaku</a>.</li>\n</ul>",
     "sec_bieg": "<h2>🛤️ Jízda vlaku</h2>\n<p>Celá trasa zvoleného spoje: všechny stanice po pořadí, plánovaný a skutečný čas v každé z nich, aktuální zpoždění a — pokud ho PLK uvádí — důvod narušení v červeném rámečku nahoře na stránce.</p>\n<ul>\n<li>Hvězdička u čísla vlaku ho přidá do <a href=\"#moje-pociagi\">Mých vlaků</a> (druhé kliknutí ho odebere).</li>\n<li>Ikony <span class=\"pill\">🚏</span> (nástup) a <span class=\"pill\">🏁</span> (výstup) u stanic označí váš úsek cesty. Zobrazí se po klepnutí na stanici. Nejjednodušší je tlačítko „📓 Uložit jízdu“ nad trasou.</li>\n<li>Po označení obou stanic se dole na obrazovce objeví plovoucí tlačítko pro uložení do <a href=\"#dziennik\">deníku</a> — zůstává viditelné při posouvání celé trasy.</li>\n<li>Pokud označená jízda odpovídá uložené typické trase, záznam rovnou dostane její název; jinak ji můžete uložit jako nový, jednorázový záznam.</li>\n</ul>",

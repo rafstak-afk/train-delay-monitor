@@ -103,7 +103,7 @@
       "btnOfficial": "PLK ↗",
       "title": "Departure board",
       "titleSt": "Departure board · {station}",
-      "metaHint": "Pick a station or type its name and tap „Show departures” — 20 departures from the chosen or current time.",
+      "metaHint": "Pick a station or type its name — 20 departures from the chosen or current time.",
       "plkTitle": "PLK station display",
       "plkDisplay": "📺 PLK display ↗",
       "more": "▾ more ({n})",
@@ -113,10 +113,10 @@
       "otherDt": "📅 another date / time",
       "hideDt": "▴ hide date and time",
       "credit": "Claude Code & RafStaK",
-      "focusFavHint": "Type a station name, tap “Show departures”, then ☆ next to the board title to add it to favorites.",
-      "tutApi": "Tap “Show departures” to see departures with real delays, not just the timetable.",
-      "tutStations": "Your stations: the two most recently viewed on top, the rest under “more”. The name opens our board, “PLK ↗” the PLK display. Add your own with ☆ next to the board.",
-      "howtoFav0": "Type a station name and tap “Show departures” to see the departure board."
+      "focusFavHint": "Type a station name, pick it from the list, then tap “☆ Favourite” next to the board title.",
+      "tutApi": "Pick a station from the list or type its name and press Enter to see departures with real delays. The calendar changes the day and time.",
+      "tutStations": "Your stations: recently viewed and favourites. Tap one to open its board. Add your own with ☆ next to the board; the PLK display is under ⋯.",
+      "howtoFav0": "Type a station name and pick it from the list to see the departure board."
     },
     "trainWord": "train",
     "lastTrain": "🚆 Last viewed: {label} →",
@@ -577,7 +577,7 @@
       },
       "s5": {
         "title": "Delay alarm",
-        "text": "Turn it on to get a notification about a delay or cancellation at the chosen station — it only works while this tab is open. If PLK gives a reason (e.g. “Rolling stock fault”), you'll see it under the alarm entry after clicking the small ⓘ."
+        "text": "The alarm is under ⋯. Turn it on to get a notification about a delay or cancellation at the chosen station — it only works while this tab is open. If PLK gives a reason (e.g. “Rolling stock fault”), you'll see it under the alarm entry after clicking the small ⓘ."
       },
       "s6": {
         "title": "Background alarm for this station",
@@ -597,7 +597,7 @@
       },
       "sound": {
         "title": "🔊 A real Rp1 from Tarnowskie Góry",
-        "text": "The alarm sounds like a locomotive horn — it's the original Rp1 signal recorded in Tarnowskie Góry at the last train to Opole (December 2011). Use this button to mute it; vibration stays."
+        "text": "The alarm sounds like a locomotive horn — it's the original Rp1 signal recorded in Tarnowskie Góry at the last train to Opole (December 2011). Mute it under ⋯; vibration stays."
       },
       "lang": {
         "title": "🌐 6 languages",
@@ -973,7 +973,7 @@
     "toc_profil": "👤 Profile",
     "toc_prywatnosc": "🔒 Privacy",
     "sec_tablica": "<h2>🚉 Departure board</h2>\n<p>Type a station name (or tap one of the quick buttons) and see a <b>live</b> departure board: planned and actual time, delay, train number and category, destination with “via” stops, platform and track.</p>\n<ul>\n<li>The delay is colour-coded: <span class=\"ontime\">on time</span>, <span class=\"delay-low\">up to 10 min</span>, <span class=\"delay-mid\">10–20 min</span>, <span class=\"delay-high\">over 20 min</span>.</li>\n<li>Clicking any row opens the full <a href=\"#bieg\">train run</a> — every station on the route with times and the delay at each one.</li>\n<li>The <span class=\"pill\">☆/★</span> star next to a row adds the service to <a href=\"#moje-pociagi\">My trains</a>, the <span class=\"pill\">📅</span> icon adds it to your calendar.</li>\n<li>The <span class=\"pill\">☆/★</span> star next to the station name (above the board) saves it as a favorite — it then appears as a quick button on the home page.</li>\n</ul>",
-    "sec_alarm": "<h2>🔔 Alarm and delay reasons</h2>\n<p>The <span class=\"pill\">Alarm: OFF/ON</span> button above the board turns on a summary: services with the status “delayed” or “cancelled” are listed in one place above the departures, so you don't have to scan the whole board.</p>\n<ul>\n<li>If PLK provides the reason for a disruption (e.g. “Rolling stock fault”, “Signalling equipment failure”), you'll see it after tapping the small <span class=\"pill\">ⓘ</span> icon at the end of the alarm row — it expands below.</li>\n<li>The reason is fetched not only from the station you're at — if the train is already delayed before it gets there, you'll see it too.</li>\n<li>Not every delay has a reason — sometimes the dispatcher simply didn't enter one. That's not an app bug, just the state of the source data.</li>\n</ul>",
+    "sec_alarm": "<h2>🔔 Alarm and delay reasons</h2>\n<p>The <span class=\"pill\">Alarm: OFF/ON</span> (⋯) button above the board turns on a summary: services with the status “delayed” or “cancelled” are listed in one place above the departures, so you don't have to scan the whole board.</p>\n<ul>\n<li>If PLK provides the reason for a disruption (e.g. “Rolling stock fault”, “Signalling equipment failure”), you'll see it after tapping the small <span class=\"pill\">ⓘ</span> icon at the end of the alarm row — it expands below.</li>\n<li>The reason is fetched not only from the station you're at — if the train is already delayed before it gets there, you'll see it too.</li>\n<li>Not every delay has a reason — sometimes the dispatcher simply didn't enter one. That's not an app bug, just the state of the source data.</li>\n</ul>",
     "sec_menu": "<h2>👆 Row context menu</h2>\n<p>Press and hold any row on the board (or right-click it on a computer) — a menu with all the actions opens at once:</p>\n<ul>\n<li><b>Train details</b> — the full run of the route.</li>\n<li><b>Add / remove from favorites</b> — the same as the star in the row.</li>\n<li><b>Add to calendar</b> — a ready event with the departure time.</li>\n<li><b>Add to the journal as a typical route</b> — appears only when this service matches one of your saved <a href=\"#dziennik\">favorite routes</a> — saved with one click, without going to the train run page.</li>\n<li><b>Add to the journal with editing</b> — takes you to the train run page with the boarding station already marked; you only need to pick where you get off.</li>\n</ul>",
     "sec_moje_pociagi": "<h2>⭐ My trains</h2>\n<p>A list of services you follow permanently — e.g. your daily commute or several trains of one longer journey. Each card looks like a row on the board (same colours and layout) and also shows the train's last confirmed station.</p>\n<ul>\n<li>The <span class=\"pill\">★</span> star removes the service from the list immediately, without asking for confirmation — on the board just click the same star again to add it back.</li>\n<li>Use the <span class=\"pill\">▲▼</span> arrows to set your own order of cards.</li>\n<li>Clicking a card opens the full <a href=\"#bieg\">train run</a>.</li>\n</ul>",
     "sec_bieg": "<h2>🛤️ Train run</h2>\n<p>The full route of the chosen service: every station in order, planned and actual time at each, the current delay and — if PLK provides it — the reason for the disruption in a red box at the top of the page.</p>\n<ul>\n<li>The star next to the train number adds it to <a href=\"#moje-pociagi\">My trains</a> (a second click removes it).</li>\n<li>The <span class=\"pill\">🚏</span> (boarding) and <span class=\"pill\">🏁</span> (exit) icons next to stations mark your part of the journey. Tap a station to see them. The easiest way to save a trip is the “📓 Save trip” button above the route.</li>\n<li>Once both stations are marked, a floating button for saving to the <a href=\"#dziennik\">journal</a> appears at the bottom of the screen — it stays visible while you scroll through the whole route.</li>\n<li>If the marked trip matches a saved typical route, the entry gets its name right away; if not, you can save it as a new, one-off entry.</li>\n</ul>",

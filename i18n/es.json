@@ -103,7 +103,7 @@
       "btnOfficial": "PLK ↗",
       "title": "Tablero de salidas",
       "titleSt": "Tablero de salidas · {station}",
-      "metaHint": "Elige una estación o escribe su nombre y toca «Mostrar salidas»: 20 salidas desde la hora elegida o actual.",
+      "metaHint": "Elige una estación o escribe su nombre: 20 salidas desde la hora elegida o actual.",
       "plkTitle": "Pantalla de estación PLK",
       "plkDisplay": "📺 Pantalla PLK ↗",
       "more": "▾ más ({n})",
@@ -113,10 +113,10 @@
       "otherDt": "📅 otra fecha / hora",
       "hideDt": "▴ ocultar fecha y hora",
       "credit": "Claude Code y RafStaK",
-      "focusFavHint": "Escribe el nombre de una estación, toca «Mostrar salidas» y luego ☆ junto al título del panel para añadirla a favoritos.",
-      "tutApi": "Toca «Mostrar salidas» para ver las salidas con los retrasos reales, no solo el horario.",
-      "tutStations": "Tus estaciones: arriba las dos vistas más recientemente, el resto en «más». El nombre abre nuestro panel, «PLK ↗» la pantalla de PLK. Añade las tuyas con ☆ junto al panel.",
-      "howtoFav0": "Escribe el nombre de la estación y toca «Mostrar salidas»: verás el panel de salidas."
+      "focusFavHint": "Escribe el nombre de una estación, elígela en la lista y toca «☆ Favorita» junto al título del panel.",
+      "tutApi": "Elige una estación de la lista o escribe su nombre y pulsa Enter: verás las salidas con los retrasos reales. Con el calendario cambias el día y la hora.",
+      "tutStations": "Tus estaciones: las vistas recientemente y las favoritas. Toca una para abrir su panel. Añade las tuyas con ☆ junto al panel; la pantalla de PLK está en ⋯.",
+      "howtoFav0": "Escribe el nombre de la estación y elígela en la lista: verás el panel de salidas."
     },
     "trainWord": "tren",
     "lastTrain": "🚆 Último visto: {label} →",
@@ -577,7 +577,7 @@
       },
       "s5": {
         "title": "Alarma de retrasos",
-        "text": "Actívala para recibir un aviso de retraso o cancelación en la estación elegida; solo funciona mientras esta pestaña esté abierta. Si PLK indica el motivo (p. ej. «Avería del material rodante»), lo verás bajo la entrada de la alarma al pulsar la pequeña ⓘ."
+        "text": "La alarma está en ⋯. Actívala para recibir un aviso de retraso o cancelación en la estación elegida; solo funciona mientras esta pestaña esté abierta. Si PLK indica el motivo (p. ej. «Avería del material rodante»), lo verás bajo la entrada de la alarma al pulsar la pequeña ⓘ."
       },
       "s6": {
         "title": "Alarma en segundo plano para esta estación",
@@ -597,7 +597,7 @@
       },
       "sound": {
         "title": "🔊 Un Rp1 auténtico de Tarnowskie Góry",
-        "text": "La alarma suena como la bocina de una locomotora: es la señal Rp1 original grabada en Tarnowskie Góry en el último tren a Opole (diciembre de 2011). Con este botón la silencias; la vibración se mantiene."
+        "text": "La alarma suena como la bocina de una locomotora: es la señal Rp1 original grabada en Tarnowskie Góry en el último tren a Opole (diciembre de 2011). La silencias en ⋯; la vibración se mantiene."
       },
       "lang": {
         "title": "🌐 6 idiomas",
@@ -973,7 +973,7 @@
     "toc_profil": "👤 Perfil",
     "toc_prywatnosc": "🔒 Privacidad",
     "sec_tablica": "<h2>🚉 Panel de salidas</h2>\n<p>Escribe el nombre de una estación (o pulsa uno de los botones rápidos) y verás un panel de salidas <b>en directo</b>: hora prevista y real, retraso, número y categoría del tren, destino con paradas «por», andén y vía.</p>\n<ul>\n<li>El retraso tiene color: <span class=\"ontime\">a tiempo</span>, <span class=\"delay-low\">hasta 10 min</span>, <span class=\"delay-mid\">10–20 min</span>, <span class=\"delay-high\">más de 20 min</span>.</li>\n<li>Al pulsar cualquier fila se abre el <a href=\"#bieg\">recorrido del tren</a> completo: todas las estaciones de la ruta con horas y el retraso en cada una.</li>\n<li>La estrella <span class=\"pill\">☆/★</span> junto a una fila añade el servicio a <a href=\"#moje-pociagi\">Mis trenes</a>; el icono <span class=\"pill\">📅</span> lo añade al calendario.</li>\n<li>La estrella <span class=\"pill\">☆/★</span> junto al nombre de la estación (sobre el panel) la guarda como favorita: después aparece como botón rápido en la página principal.</li>\n</ul>",
-    "sec_alarm": "<h2>🔔 Alarma y motivos de retraso</h2>\n<p>El botón <span class=\"pill\">Alarma: NO/SÍ</span> sobre el panel activa un resumen: los servicios con estado «retrasado» o «cancelado» aparecen juntos encima de las salidas, así no tienes que revisar todo el panel.</p>\n<ul>\n<li>Si PLK indica el motivo de la incidencia (p. ej. «Avería del material rodante», «Avería de los sistemas de señalización»), lo verás al pulsar el pequeño icono <span class=\"pill\">ⓘ</span> al final de la fila de la alarma; se despliega debajo.</li>\n<li>El motivo no se obtiene solo de la estación en la que estás: si el tren ya va con retraso antes de llegar a ella, también lo verás.</li>\n<li>No todos los retrasos tienen motivo: a veces el responsable de circulación simplemente no lo introdujo. No es un error de la aplicación, sino el estado de los datos de origen.</li>\n</ul>",
+    "sec_alarm": "<h2>🔔 Alarma y motivos de retraso</h2>\n<p>El botón <span class=\"pill\">Alarma: NO/SÍ</span> (⋯) sobre el panel activa un resumen: los servicios con estado «retrasado» o «cancelado» aparecen juntos encima de las salidas, así no tienes que revisar todo el panel.</p>\n<ul>\n<li>Si PLK indica el motivo de la incidencia (p. ej. «Avería del material rodante», «Avería de los sistemas de señalización»), lo verás al pulsar el pequeño icono <span class=\"pill\">ⓘ</span> al final de la fila de la alarma; se despliega debajo.</li>\n<li>El motivo no se obtiene solo de la estación en la que estás: si el tren ya va con retraso antes de llegar a ella, también lo verás.</li>\n<li>No todos los retrasos tienen motivo: a veces el responsable de circulación simplemente no lo introdujo. No es un error de la aplicación, sino el estado de los datos de origen.</li>\n</ul>",
     "sec_menu": "<h2>👆 Menú contextual de una fila</h2>\n<p>Mantén pulsada cualquier fila del panel (o haz clic derecho en el ordenador): se abre un menú con todas las acciones a la vez:</p>\n<ul>\n<li><b>Detalles del tren</b>: el recorrido completo.</li>\n<li><b>Añadir / quitar de favoritos</b>: lo mismo que la estrella de la fila.</li>\n<li><b>Añadir al calendario</b>: un evento listo con la hora de salida.</li>\n<li><b>Añadir al diario como ruta habitual</b>: solo aparece cuando el servicio coincide con una de tus <a href=\"#dziennik\">rutas favoritas</a> guardadas; se guarda con un clic, sin ir a la página del recorrido.</li>\n<li><b>Añadir al diario con edición</b>: te lleva a la página del recorrido con la estación de subida ya marcada; solo tienes que elegir dónde bajas.</li>\n</ul>",
     "sec_moje_pociagi": "<h2>⭐ Mis trenes</h2>\n<p>Una lista de servicios que sigues de forma permanente, p. ej. tu trayecto diario al trabajo o varios trenes de un viaje más largo. Cada tarjeta se ve como una fila del panel (mismos colores y disposición) y además muestra la última estación confirmada del tren.</p>\n<ul>\n<li>La estrella <span class=\"pill\">★</span> quita el servicio de la lista al instante, sin pedir confirmación; en el panel basta con volver a pulsar la misma estrella para añadirlo de nuevo.</li>\n<li>Con las flechas <span class=\"pill\">▲▼</span> fijas tu propio orden de tarjetas.</li>\n<li>Al pulsar una tarjeta se abre el <a href=\"#bieg\">recorrido del tren</a> completo.</li>\n</ul>",
     "sec_bieg": "<h2>🛤️ Recorrido del tren</h2>\n<p>La ruta completa del servicio elegido: todas las estaciones en orden, hora prevista y real en cada una, el retraso actual y, si PLK lo indica, el motivo de la incidencia en un recuadro rojo en la parte superior de la página.</p>\n<ul>\n<li>La estrella junto al número del tren lo añade a <a href=\"#moje-pociagi\">Mis trenes</a> (un segundo clic lo quita).</li>\n<li>Los iconos <span class=\"pill\">🚏</span> (subida) y <span class=\"pill\">🏁</span> (bajada) junto a las estaciones marcan tu tramo del viaje. Toca una estación para verlos. Lo más fácil es el botón «📓 Guardar viaje» encima del recorrido.</li>\n<li>Al marcar ambas estaciones aparece abajo un botón flotante para guardar en el <a href=\"#dziennik\">diario</a>; sigue visible mientras recorres toda la ruta.</li>\n<li>Si el viaje marcado coincide con una ruta habitual guardada, la entrada recibe su nombre al instante; si no, puedes guardarlo como entrada nueva y puntual.</li>\n</ul>",
