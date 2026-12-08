@@ -150,6 +150,7 @@
     var krkRt = {};   // TODO 56: odcinki krakowskie („krkA:…”) — /api/krk-rt, osobno autobusy MPK, Mobilis i tramwaje
     function fetchTrain(leg, date) {
       if (leg.mode === "gzm") {
+        if (/^krkL:/.test(leg.trip || "")) return Promise.resolve({ gzm: true, t: null });   // TODO 178: MLD — sam rozkład
         var kf = (/^krk([AMT]):/.exec(leg.trip || "") || [])[1];
         if (kf) {
           if (!krkRt[kf] || Date.now() - krkRt[kf].at > 20000) krkRt[kf] = { at: Date.now(), p: fetch('/api/krk-rt?f=' + kf).then(function (r) { return r.json(); }).catch(function () { return null; }) };

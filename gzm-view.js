@@ -181,6 +181,8 @@
       trips: a.trips.concat(b.trips.map(function (t) { return [t[0] + P].concat(t.slice(1)); }))
     });
   }
+  // TODO 178 (8.12, profil autora): widok „Kraków” razem z autobusami MLD — zestaw mlp/ zamiast krk/ (kursy „krkL:…”, słupki „L…”, sam rozkład)
+  function mldOn() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
   function mount(root, opts) {
     opts = opts || {};
     var krk = opts.city === "krk", mix = opts.city === "mix", gzm = !krk && !mix, sfx = krk ? "_krk" : mix ? "_mix" : "";
@@ -196,8 +198,9 @@
     var shown = false, tRt = null, tTick = null, tTrain = null, showMore = 0, lastOrder = "";
 
     var krkIds = {};   // „GZM + Kraków”: numery stacji krakowskich
-    function dataUrl(p) { var m = mix && /^stations[/](\d+)/.exec(p); return "/api/gzm-data/" + (krk || (m && krkIds[m[1]]) || p === "stopwalk/krk.json" ? "krk/" : "") + p; }
-    function swGroup(key) { return /^[0-9]{1,4}-/.test(key) ? "krk" : key.slice(0, 7); }   // plik przebiegów przejść: Kraków — jeden, GZM — wg gminy
+    var KD = krk && mldOn() ? "mlp/" : "krk/";
+    function dataUrl(p) { var m = mix && /^stations[/](\d+)/.exec(p); return "/api/gzm-data/" + (krk || (m && krkIds[m[1]]) || p === "stopwalk/krk.json" ? KD : "") + p; }
+    function swGroup(key) { return /^([0-9]{1,4}-|L[0-9])/.test(key) ? "krk" : key.slice(0, 7); }   // plik przebiegów przejść: Kraków — jeden, GZM — wg gminy
     function getJson(p, err, join) {
       var one = function (u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(err + " " + r.status); return r.json(); }); };
       return mix ? Promise.all([one("/api/gzm-data/" + p), one("/api/gzm-data/krk/" + p)]).then(function (r) { return join(r[0], r[1]); }) : one(dataUrl(p));
@@ -208,7 +211,7 @@
       return getJson("index.json", "index", function (a, b) {
         b.stations.forEach(function (x) { krkIds[x.id] = 1; });
         return Object.assign({}, a, { stations: a.stations.concat(b.stations), range: [a.range[0] > b.range[0] ? a.range[0] : b.range[0], a.range[1] < b.range[1] ? a.range[1] : b.range[1]] });
-      }).then(function (j) { index = j; return j; });
+      }).then(function (j) { index = j; return j; }, function (e) { if (KD !== "mlp/") throw e; KD = "krk/"; return getIndex(); });   // brak zestawu z MLD → sam Kraków
     }
     function getStation(id) {
       if (file && file.id === +id) return Promise.resolve(file);
@@ -263,7 +266,7 @@
         '<div><label for="gzWin">' + esc(T("gzm.window", null, "Pokaż")) + '</label><select id="gzWin"><option value="30">30 min</option><option value="60">60 min</option><option value="120">120 min</option></select></div>' +
         "</div>" +
         '<div id="gzBody"></div>' +
-        '<div class="gz-lic">' + esc(T("gzm.license", null, "Źródło danych rozkładowych: ZTM GZM (CC BY 4.0)")) + ' — <a href="' + esc(index.dataset || "#") + '" target="_blank" rel="noopener">' + esc(T("gzm.dataset", null, "zbiór danych")) + "</a>. " + esc(T("gzm.walkNote", null, "Czas dojścia z peronu wg mapy OpenStreetMap (© OpenStreetMap contributors).")) + "</div>";
+        '<div class="gz-lic">' + esc(T("gzm.license", null, "Źródło danych rozkładowych: ZTM GZM (CC BY 4.0)") + (index.mld ? " · MLD: Koleje Małopolskie / Województwo Małopolskie (CC BY 4.0), " + index.mld.slice(0, 10) : "")) + ' — <a href="' + esc(index.dataset || "#") + '" target="_blank" rel="noopener">' + esc(T("gzm.dataset", null, "zbiór danych")) + "</a>. " + esc(T("gzm.walkNote", null, "Czas dojścia z peronu wg mapy OpenStreetMap (© OpenStreetMap contributors).")) + "</div>";
       root.querySelector("#gzWin").value = String(st.windowMin);
       root.querySelector("#gzSt").addEventListener("change", function () { cfg.stationId = this.value; cfg.train = null; trainInfo = null; st.stationId = this.value; save(LS, st); showMore = 0; load1(); });
       root.querySelector("#gzArr").addEventListener("change", function () { cfg.arr = this.value; cfg.train = null; trainInfo = null; cfg.alighted = false; render(); });
@@ -1140,7 +1143,7 @@
       return out.filter(function (x, i) { return out.indexOf(x) === i; }).slice(0, 5);
     }
     function geoOnce(q) {
-      var p = new URLSearchParams({ format: "jsonv2", q: q, addressdetails: "1", countrycodes: "pl", viewbox: mix ? "18.2,50.75,20.6,49.75" : krk ? "19.4,50.4,20.6,49.75" : "18.2,50.75,19.75,49.9", bounded: "1", limit: "1", "accept-language": "pl" });
+      var p = new URLSearchParams({ format: "jsonv2", q: q, addressdetails: "1", countrycodes: "pl", viewbox: mix ? "18.2,50.75,20.6,49.75" : krk ? (KD === "mlp/" ? "18.95,50.6,21.5,49.1" : "19.4,50.4,20.6,49.75") : "18.2,50.75,19.75,49.9", bounded: "1", limit: "1", "accept-language": "pl" });
       return fetch("https://nominatim.openstreetmap.org/search?" + p, { headers: { Accept: "application/json" } }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; });
     }
     // 8.12: znane miejsca w Krakowie, których nie ma wśród przystanków ZTP („Wawel” trafiał na Os. Podwawelskie). „Rynek” i „Kazimierz” tylko w widoku Kraków.
@@ -3914,7 +3917,7 @@
   function mountCities(root, opts) {
     opts = opts || {};
     var gz = mount(root, Object.assign({ multi: true }, opts)), views = { gzm: { v: gz, el: root } }, shown = false, cur = "gzm";
-    var bar = document.createElement("div"); bar.className = "gz"; bar.innerHTML = '<div class="gz-chips" role="group" aria-label="Komunikacja miejska" style="margin:4px 2px 8px"><button type="button" class="gz-chip" data-city="gzm">GZM</button><button type="button" class="gz-chip" data-city="krk">Kraków</button><button type="button" class="gz-chip" data-city="mix">GZM + Kraków</button></div>';
+    var bar = document.createElement("div"); bar.className = "gz"; bar.innerHTML = '<div class="gz-chips" role="group" aria-label="Komunikacja miejska" style="margin:4px 2px 8px"><button type="button" class="gz-chip" data-city="gzm">GZM</button><button type="button" class="gz-chip" data-city="krk">Kraków' + (mldOn() ? " + MLD" : "") + '</button><button type="button" class="gz-chip" data-city="mix">GZM + Kraków</button></div>';
     root.parentNode.insertBefore(bar, root);
     function view(c) {
       if (!views[c]) { var el = document.createElement("div"); el.hidden = true; root.after(el); views[c] = { v: mount(el, { city: c, multi: true }), el: el }; }
@@ -3923,7 +3926,7 @@
     function known(c) { return c === "krk" || c === "mix" ? c : "gzm"; }
     // Pilnowane: bieg kursu i mapka dojścia także dla odcinków krakowskich
     window.GzmTripHtml = function (tid, d, a, b) { return (/^krk/.test(tid) ? view("krk") : gz).tripBox(tid, d, a, b); };
-    window.GzmPlatMap = function (s, n, code, to) { (/^[0-9]{1,4}-/.test(code || "") ? view("krk") : gz).platMap(s, n, code, to); };
+    window.GzmPlatMap = function (s, n, code, to) { (/^([0-9]{1,4}-|L[0-9])/.test(code || "") ? view("krk") : gz).platMap(s, n, code, to); };
     function show(c) {
       view(c); cur = c; Object.keys(views).forEach(function (k) { views[k].el.hidden = k !== c; });
       bar.querySelectorAll("[data-city]").forEach(function (b) { var on = b.dataset.city === c; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });

@@ -5,6 +5,8 @@
 // gdy poprzednie dane (--prev) powstały dziś, używamy ich ponownie, a gdy pobranie się nie uda, też zostają poprzednie.
 // Przejścia piesze (peron ↔ przystanek, między przystankami): po drogach z OSM — krk-walk-cache.json (krk-walk.mjs). Przystanek, którego tam
 // jeszcze nie ma: szacunek (linia prosta × 1,4 przy 1,2 m/s + 2 min na wyjście z peronu), oznaczony „do sprawdzenia”.
+// TODO 178: --mld=KATALOG_KRK → osobny zestaw „Kraków + MLD” (katalog mlp/): gotowa sieć Krakowa z tego samego przebiegu (bez pobierania z ZTP)
+// i autobusy Małopolskich Linii Dowozowych (GTFS Kolei Małopolskich, CC BY 4.0 — dane.gov.pl, zbiór 3083). Kursy MLD: „krkL:…”, słupki „L…”.
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -16,6 +18,7 @@ import { simplify } from "./stop-walk.mjs";
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const args = Object.fromEntries(process.argv.slice(2).map(a => { const m = /^--([^=]+)(?:=(.*))?$/.exec(a); return m ? [m[1], m[2] == null ? true : m[2]] : [a, true]; }));
 const OUT = path.resolve(args.out || path.join(DIR, "out/krk"));
+const MLD = args.mld ? path.resolve(args.mld) : null, MLD_URL = "https://kolejemalopolskie.com.pl/rozklady_jazdy/ald-gtfs.zip";
 const FEEDS = ["A", "M", "T"], BASE = "https://gtfs.ztp.krakow.pl/GTFS_KRK_";
 const RADIUS = 800, MAX_WALK = 10, DOWN_MAX = 120, UP_MAX = 90;
 const WF = path.join(DIR, "krk-walk-cache.json"), WALK = fs.existsSync(WF) ? JSON.parse(fs.readFileSync(WF, "utf8")) : { at: null, entries: {}, pairs: {} };
@@ -125,12 +128,15 @@ function build(nets, dates, gen) {
   const geo = JSON.parse(fs.readFileSync(path.join(DIR, "../../data/stations-geo.json"), "utf8")).stations;
   const pass = new Set(JSON.parse(fs.readFileSync(path.join(DIR, "../../data/stations-pl.json"), "utf8")).stations.map(s => s[0]));
   const index = { v: 1, city: "krk", generated: gen, range, missingDays: [], sources: FEEDS, license: "ZTP w Krakowie – www.ztp.krakow.pl (CC BY 4.0)", dataset: "https://www.ztp.krakow.pl", maxWalkMin: MAX_WALK, walks: WALK.at, stations: [] };
+  if (MLD) Object.assign(index, { sources: [...FEEDS, "L"], mld: new Date().toISOString(), license: "ZTP w Krakowie – www.ztp.krakow.pl i Koleje Małopolskie / Województwo Małopolskie (CC BY 4.0)" });
   const feeders = new Map(), egress = new Map();
   const note = (m, nm, id, off) => { const e = m.get(nm) || m.set(nm, new Map()).get(nm); if (!(e.get(id) <= off)) e.set(id, off); };
   const used = new Map(); nets.forEach(x => x.stops.forEach(s => used.set(s[3], s)));
   for (const [id, name, lat, lon] of geo) {
-    if (!pass.has(id) || lat < 49.8 || lat > 50.35 || lon < 19.5 || lon > 20.5) continue;
+    const city = lat >= 49.8 && lat <= 50.35 && lon >= 19.5 && lon <= 20.5;
+    if (!pass.has(id) || !(city || (MLD && lat > 49.1 && lat < 50.6 && lon > 18.9 && lon < 21.5))) continue;
     const near = [...used.keys()].map(c => { const p = poles.get(c), d = hav(lat, lon, p.lat, p.lon); return { c, p, d }; }).filter(x => x.d <= RADIUS).map(x => Object.assign(x, { w: walkOf(id, name, x.c, x.d) })).filter(x => x.w.near <= MAX_WALK).sort((a, b) => a.w.w[0] - b.w.w[0] || a.d - b.d);
+    if (!near.length && !city) continue;
     index.stations.push({ id, n: name, lat, lon, s: near.map(x => [x.c, x.p.name, ...x.w.w, x.w.ns === undefined ? -2 : x.w.ns === null ? -1 : x.w.ns[1], x.w.nsPart ? 1 : 0, x.w.chk]) });
     if (!near.length) continue;
     const at = new Map(near.map((x, i) => [x.c, i]));
@@ -188,6 +194,36 @@ function build(nets, dates, gen) {
   console.log("Kraków:", dates[0], "–", dates[n - 1], "kursów:", nets.map(x => x.trips.length).join(" "), "stacje:", index.stations.map(s => s.n + " " + s.s.length).join(", "));
 }
 
+// sieć MLD dopisana do gotowej sieci Krakowa na te same dni
+async function withMld() {
+  const ix = JSON.parse(fs.readFileSync(path.join(MLD, "index.json"), "utf8")), files = fs.readdirSync(path.join(MLD, "network")).sort(), dates = files.map(f => f.slice(0, 10)), today = pl(new Date());
+  const nets = files.map(f => JSON.parse(fs.readFileSync(path.join(MLD, "network", f), "utf8")));
+  nets.forEach(n => n.stops.forEach(s => poles.set(s[3], { name: n.names[s[0]], lat: s[1], lon: s[2] })));
+  let zip = args.zip;
+  if (!zip) {
+    const r = await fetch(MLD_URL, { headers: { "User-Agent": "czy-zdaze-gtfs/1.0" } }); if (!r.ok) throw new Error("MLD: HTTP " + r.status);
+    zip = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "mld-")), "mld.zip"); fs.writeFileSync(zip, Buffer.from(await r.arrayBuffer()));
+  }
+  const days = [G.addDays(dates[0], -1), ...dates], F = await readFeed("L", zip, days), first = new Map();
+  for (const n of nets) for (const s of n.stops) if (!first.has(n.names[s[0]])) first.set(n.names[s[0]], s);
+  for (const s of F.stops.values()) {   // ta sama nazwa w innym miejscu (> 1 km) → dopisek, żeby nie skleić dwóch przystanków
+    s._k = "L" + (s.stop_code || s.stop_id); const lat = +s.stop_lat, lon = +s.stop_lon; let name = s.stop_name.trim();
+    const o = first.get(name); if (o && hav(o[1], o[2], lat, lon) > 1000) name += " (MLD)";
+    const p = poles.get(s._k); if (p && hav(p.lat, p.lon, lat, lon) > 120) s._k = "L" + s.stop_id;
+    poles.set(s._k, { name, lat, lon });
+  }
+  const cnt = nets.map((n, i) => {
+    if (dates[i] >= "2026-12-13" && today < "2026-12-13") return 0;   // plik ma tylko bieżący rozkład, a od 13.12.2026 część linii jedzie inaczej
+    const m = network([F], i + 1, days), ni = new Map(n.names.map((x, k) => [x, k])), N = m.names.map(x => { if (!ni.has(x)) { ni.set(x, n.names.length); n.names.push(x); } return ni.get(x); });
+    const so = n.stops.length, lo = n.lines.length, po = n.pats.length;
+    m.stops.forEach(s => n.stops.push([N[s[0]], s[1], s[2], s[3]])); m.lines.forEach(l => n.lines.push(l));
+    m.pats.forEach(p => n.pats.push([p[0] + lo, p[1].map(s => s + so), p[2], p[3]])); m.trips.forEach(t => n.trips.push([t[0] + po, t[1], t[2]]));
+    return m.trips.length;
+  });
+  if (!cnt.some(x => x > 300) && today !== "2026-12-13") throw new Error("MLD: za mało kursów " + cnt);
+  console.log("MLD kursów:", cnt.join(" ")); build(nets, dates, ix.generated);
+}
+
 const prev = args.prev && fs.existsSync(path.join(args.prev, "index.json")) ? args.prev : null;
 const usePrev = why => {
   const ix = JSON.parse(fs.readFileSync(path.join(prev, "index.json"), "utf8")), newer = WALK.at && ix.walks !== WALK.at;
@@ -195,5 +231,6 @@ const usePrev = why => {
   if (newer) try { rebuild(prev, ix.generated); return console.log("Kraków: poprzednie rozkłady, nowe przejścia piesze (" + why + ")"); } catch (e) { console.log("Kraków: przejścia —", e.message || e); fs.rmSync(OUT, { recursive: true, force: true }); }
   fs.cpSync(prev, OUT, { recursive: true }); console.log("Kraków: poprzednie dane (" + why + ")");
 };
-if (prev && pl(new Date(JSON.parse(fs.readFileSync(path.join(prev, "index.json"), "utf8")).generated)) === pl(new Date())) usePrev("pobrane już dziś");
+if (MLD) { fs.rmSync(OUT, { recursive: true, force: true }); try { await withMld(); } catch (e) { fs.rmSync(OUT, { recursive: true, force: true }); if (!prev) throw e; fs.cpSync(prev, OUT, { recursive: true }); console.log("MLD: poprzednie dane (" + (e.message || e) + ")"); } }
+else if (prev && pl(new Date(JSON.parse(fs.readFileSync(path.join(prev, "index.json"), "utf8")).generated)) === pl(new Date())) usePrev("pobrane już dziś");
 else try { await fresh(); } catch (e) { if (!prev) { fs.rmSync(OUT, { recursive: true, force: true }); throw e; } usePrev(e.message || e); }

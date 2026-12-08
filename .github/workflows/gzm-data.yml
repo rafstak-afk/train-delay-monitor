@@ -87,6 +87,15 @@ jobs:
           if git fetch --depth 1 origin gzm-data; then git archive FETCH_HEAD krk 2>/dev/null | tar -x -C "$P" || true; fi
           node tools/gzm/build-krk.mjs --out=tools/gzm/out/krk --prev="$P/krk"
 
+      # TODO 178: „Kraków + MLD” (mlp/) — na razie profil autora; przy błędzie zostają poprzednie dane
+      - name: Dane Kraków + MLD
+        continue-on-error: true
+        run: |
+          [ -f tools/gzm/out/krk/index.json ] || exit 0
+          P=$(mktemp -d)
+          if git fetch --depth 1 origin gzm-data; then git archive FETCH_HEAD mlp 2>/dev/null | tar -x -C "$P" || true; fi
+          node tools/gzm/build-krk.mjs --mld=tools/gzm/out/krk --out=tools/gzm/out/mlp --prev="$P/mlp"
+
       - name: Publikacja na gałęzi gzm-data (jeden commit, bez historii)
         run: |
           cp tools/gzm/LICENCJE.md tools/gzm/out/LICENCJE.md   # ODbL (OpenStreetMap) i CC BY 4.0 (ZTM GZM)
