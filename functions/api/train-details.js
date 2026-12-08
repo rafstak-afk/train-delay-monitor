@@ -354,8 +354,7 @@ export async function onRequestGet(context) {
     ]);
 
     let route = routeData?.route || routeData || {};
-    // TODO 155 (7.12): eco=1 — tablica zapasowa bez dociągania 20 tras; noalt=1 — pociąg odjeżdża dopiero za > 90 min, brak ruchu jest normalny
-    const eco = url.searchParams.get("eco") === "1";
+    // TODO 155 (8.12): tablice zapasowe zawsze lite — bez dociągania do 30 tras, których tu nie używamy (8.12 6:47: 171 odmów PLK); noalt=1 — pociąg odjeżdża dopiero za > 90 min, brak ruchu jest normalny
     if (!operationData && /404/.test(String(opsError || "")) && operatingDate === todayWarsaw() && url.searchParams.get("noalt") !== "1") {
       const stP = url.searchParams.get("station") || "", stIdP = url.searchParams.get("stationId") || "";
       let boardId = stIdP;
@@ -366,7 +365,7 @@ export async function onRequestGet(context) {
       // 37100/37101 SPODEK w Tarnowskich Górach 13.11). Dopasowanie po trainOrderId; tablica jest w pamięci podręcznej.
       if (!alt && stP && toOut.size) {
         try {
-          const dq = new URLSearchParams({ station: stP, date: operatingDate, time: "00:00", limit: "300", ...(eco ? { lite: "1" } : {}) });
+          const dq = new URLSearchParams({ station: stP, date: operatingDate, time: "00:00", limit: "300", lite: "1" });
           const dj = await (await fetch(new URL("/api/departures?" + dq.toString(), request.url))).json();
           const row = (Array.isArray(dj.departures) ? dj.departures : []).find(d => d.orderId && String(d.orderId) !== String(orderId) && toOut.has(String(d.trainOrderId)));
           altDbg.push("board " + (row ? row.orderId : "-"));
@@ -432,8 +431,8 @@ export async function onRequestGet(context) {
     if (plkTrouble && !fallback && stBoard && operatingDate === todayWarsaw()) {
       try {
         const nowW = new Date().toLocaleTimeString("sv-SE", { timeZone: "Europe/Warsaw", hour: "2-digit", minute: "2-digit" });
-        const [hh, mm] = nowW.split(":").map(Number), t0 = Math.max(0, hh * 60 + mm - 120);
-        const dq = new URLSearchParams({ station: stBoard, date: operatingDate, time: String(Math.floor(t0 / 60)).padStart(2, "0") + ":" + String(t0 % 60).padStart(2, "0"), limit: "80" });
+        const [hh, mm] = nowW.split(":").map(Number), t0 = Math.max(0, Math.floor((hh * 60 + mm - 120) / 10) * 10);   // co 10 min — wspólna pamięć podręczna tablicy
+        const dq = new URLSearchParams({ station: stBoard, date: operatingDate, time: String(Math.floor(t0 / 60)).padStart(2, "0") + ":" + String(t0 % 60).padStart(2, "0"), limit: "80", lite: "1" });
         const dr = await fetch(new URL("/api/departures?" + dq.toString(), request.url));
         const dj = dr.ok ? await dr.json() : null;
         const row = (dj && Array.isArray(dj.departures) ? dj.departures : []).find(d => String(d.orderId) === String(orderId) || (trainOrderId && String(d.trainOrderId) === String(trainOrderId)) || (trainNum && String(d.train) === String(trainNum)));

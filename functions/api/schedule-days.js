@@ -20,32 +20,6 @@ export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
   const station = url.searchParams.get("station") || "", from = url.searchParams.get("from") || "", to = url.searchParams.get("to") || "";
   const diag = url.searchParams.get("diag") === "1";
-  // TODO 163 krok 1 (diagnostyka): cała sieć bez filtra stacji — rozmiar, stronicowanie, budowa wpisu (bez zapisu w pamięci)
-  if (diag && station === "all" && isDate(from) && isDate(to) && env.PLK_API_KEY) {
-    const qs = new URLSearchParams({ dateFrom: from, dateTo: to });
-    for (const p of ["page", "pageSize", "pageNumber", "limit", "offset", "carriers", "fullRoutes"]) if (url.searchParams.get(p)) qs.set(p, url.searchParams.get(p));
-    const t0 = Date.now();
-    const r = await fetch(PLK_BASE + "/schedules?" + qs, { headers: { "X-API-Key": env.PLK_API_KEY, Accept: "application/json" } });
-    if (url.searchParams.get("count") === "1" && r.ok && r.body) {   // tylko rozmiar — strumieniem, bez trzymania w pamięci
-      let n = 0; const rd = r.body.getReader(); for (;;) { const c = await rd.read(); if (c.done) break; n += c.value.length; }
-      return json({ ok: true, http: r.status, ms: Date.now() - t0, bytes: n, query: qs.toString(), headers: Object.fromEntries([...r.headers].filter(([k]) => /page|total|count|link|limit|rate|encoding|length/i.test(k))) }, 200);
-    }
-    const text = await r.text(), ms = Date.now() - t0;
-    const out = { ok: r.ok, http: r.status, ms, bytes: text.length, query: qs.toString(), headers: Object.fromEntries([...r.headers].filter(([k]) => /page|total|count|link|limit|rate/i.test(k))) };
-    if (!r.ok) { out.body = text.slice(0, 400); return json(out, 200); }
-    if (text.length > 30e6) { out.note = "za duże do parsowania"; out.head = text.slice(0, 600); return json(out, 200); }
-    try {
-      const d = JSON.parse(text), rs = d.routes || [];
-      out.topKeys = Object.keys(d); out.routes = rs.length; out.period = d.period;
-      out.meta = Object.fromEntries(Object.entries(d).filter(([k, v]) => k !== "routes" && k !== "dictionaries"));
-      out.stationsPerRoute = rs.length ? Math.round(rs.reduce((a, x) => a + (x.stations || []).length, 0) / rs.length * 10) / 10 : 0;
-      out.distinctNumbers = new Set(rs.map(trainNo)).size;
-      out.carriers = rs.reduce((a, x) => (a[x.carrierCode] = (a[x.carrierCode] || 0) + 1, a), {});
-      const s0 = rs.find(x => trainNo(x) === "40452") || rs[0];
-      if (s0) out.sample = Object.assign({}, s0, { stations: (s0.stations || []).length + " stacji; pierwsza: " + JSON.stringify((s0.stations || [])[0]).slice(0, 250) });
-    } catch (e) { out.parseError = String(e.message || e); out.head = text.slice(0, 400); }
-    return json(out, 200);
-  }
   if (!/^\d{1,7}$/.test(station) || !isDate(from) || !isDate(to)) return json({ ok: false, error: "parametry: station (numer PLK), from, to (RRRR-MM-DD)" }, 400);
   const days = Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1;
   if (!(days >= 1 && days <= MAX_DAYS)) return json({ ok: false, error: "zakres 1–" + MAX_DAYS + " dni" }, 400);

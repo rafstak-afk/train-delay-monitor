@@ -520,9 +520,11 @@ async function getRouteJson(url, headers) {
 // pełna salwa ~20 równoległych zapytań do PLK potrafiła po cichu zawodzić
 // dla części pociągów (błędy były połykane), co objawiało się tym, że
 // część odjazdów nie miała kierunku ani stacji pośrednich.
+// Odmowa PLK (429): bez ponowienia i bez reszty listy — ponawianie tylko dokładało zapytań ponad limit (TODO 155, 8.12).
 async function runLimited(items, worker, limit) {
   const failures = [];
   let next = 0;
+  const refused = e => { if (!/HTTP 429/.test(String(e && e.message || e))) return false; failures.push("HTTP 429"); next = items.length; return true; };
 
   async function lane() {
     while (next < items.length) {
@@ -530,11 +532,12 @@ async function runLimited(items, worker, limit) {
       try {
         await worker(item);
       } catch (firstErr) {
+        if (refused(firstErr)) continue;
         try {
           await new Promise(r => setTimeout(r, 250));
           await worker(item);
         } catch (err) {
-          failures.push(String(err && err.message || err));
+          if (!refused(err)) failures.push(String(err && err.message || err));
         }
       }
     }
