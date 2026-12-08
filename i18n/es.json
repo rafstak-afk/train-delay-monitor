@@ -1665,6 +1665,7 @@
     "v3OnTime": "puntual (en vivo)",
     "v3TagOk": "puntual",
     "v3XferBad": "transbordo en riesgo: {s}",
+    "v3Safer": "Más seguro: {l} a las {t} → llegada {a}",
     "v3IfMake": "si llegas a tiempo",
     "v3BadHint": "transbordo en riesgo — duración incierta",
     "v3SchedAll": "según horario",

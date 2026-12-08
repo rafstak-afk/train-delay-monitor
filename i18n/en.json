@@ -1665,6 +1665,7 @@
     "v3OnTime": "on time (live)",
     "v3TagOk": "on time",
     "v3XferBad": "connection at risk: {s}",
+    "v3Safer": "Safer: {l} at {t} → arrive {a}",
     "v3IfMake": "if you make it",
     "v3BadHint": "connection at risk — travel time uncertain",
     "v3SchedAll": "scheduled",

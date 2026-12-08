@@ -1665,6 +1665,7 @@
     "v3OnTime": "pünktlich (live)",
     "v3TagOk": "pünktlich",
     "v3XferBad": "Umstieg gefährdet: {s}",
+    "v3Safer": "Sicherer: {l} um {t} → Ankunft {a}",
     "v3IfMake": "wenn du es schaffst",
     "v3BadHint": "Umstieg gefährdet — Reisezeit unsicher",
     "v3SchedAll": "laut Fahrplan",

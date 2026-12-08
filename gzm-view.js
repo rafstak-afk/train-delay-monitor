@@ -2559,6 +2559,29 @@
       var h = Math.floor(mins / 60), m = mins % 60, t = h ? h + " h " + m + " min" : mins + " min";
       return '<div class="v3-cd">' + esc(String(label).trim()) + " <b>" + esc(T("gzm.v3In", { t: t }, "za {t}").replace("{t}", t)) + "</b></div>";
     }
+    // TODO 179 (8.12, profil autora): przesiadka z pociągu na tramwaj/autobus zagrożona → pod kartą następny pewniejszy kurs (ten sam pociąg).
+    // Najpierw z już policzonych dalszych podróży, potem jedno szukanie o 4 min później. Bez zapytań do serwera.
+    function saferOn() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+    function v3Safer(x, S) {
+      var c = x.c; if (!saferOn() || !x.it || !c || c.walkE || !c.egr || !c.egr.length) return "";
+      var pick = function (list) {
+        var best = null;
+        list.forEach(function (e) {
+          var y = Object.assign({}, x, { c: Object.assign({}, c, { egr: [e] }), final: e.arr }), inf = v3Info(y, S); if (v3BadXfers(y, inf).length) return;
+          var r = { e: e, ok: ceWorst(inf.steps) === "ok" }; if (!best || (r.ok && !best.ok) || (r.ok === best.ok && e.arr < best.e.arr)) best = r;
+        });
+        return best;
+      };
+      if (c.safer === undefined) {
+        var b = pick(c.egr.slice(1));
+        if (!(b && b.ok) && c.eo) b = pick(GzmRaptor.search(S.net, Object.assign({}, c.eo, { count: 8, fromStops: c.eo.fromStops.map(function (p) { return { s: p.s, t: p.t + 4 }; }) })).map(function (jn) { return withPlaceWalks(jn, null, S.toPlace); })) || b;
+        c.safer = b ? b.e : null;
+      }
+      if (!c.safer || c.safer.arr - x.final > 45) return "";
+      var rd = c.safer.legs.filter(function (l) { return l.type === "ride"; }); if (!rd.length) return "";
+      var p = { l: rd.map(function (l) { return TYPE_ICON[l.kind] + " " + l.line; }).join(" › "), t: C.fmt(rd[0].dep), a: C.fmt(c.safer.arr) };
+      return '<div class="v3-safer" style="margin-top:5px;color:#86efac;font-weight:700;font-size:14px">🟢 ' + esc(T("gzm.v3Safer", p, "Pewniej: {l} o {t} → na miejscu {a}")) + "</div>";
+    }
     function v3Card(x, S, dk, gone) {
       v3Css();
       var info = v3Info(x, S), now = nowOn(S.date), today = S.date === warsawNow().date;
@@ -2600,7 +2623,7 @@
       var cls = gone ? "v3-gone" : slw ? "" : isBad ? CE_ST.missed : CE_ST[st];
       return '<div class="card v2c v3 ' + cls + '"' + (gone ? "" : ' data-det="' + esc(dk) + '" role="button" tabindex="0"') + (slw ? ' style="border-left-color:#64748b"' : "") + ">" +
         '<div class="v3-top">' + top + tt + "</div>" + ends + leaveL + v3Chain(info, bad) +
-        '<div class="f-meta">' + meta.join(" · ") + "</div>" + (gone || typeof bkOffers !== "function" ? "" : bkOffers(info, S, bad).map(function (o) { return o.html; }).join("")) +
+        '<div class="f-meta">' + meta.join(" · ") + "</div>" + (gone || !isBad ? "" : v3Safer(x, S)) + (gone || typeof bkOffers !== "function" ? "" : bkOffers(info, S, bad).map(function (o) { return o.html; }).join("")) +
         (!gone && fInline() ? '<div style="text-align:right;margin-top:6px"><button type="button" class="btn-sm secondary" data-trasa="' + esc(dk) + '">' + esc(T("gzm.v2Route", null, "▼ Trasa")) + "</button></div>" : "") + "</div>";
     }
     // odjechane (albo już nie do złapania) z poprzednich odświeżeń — wyszarzone u góry, najwyżej 2, do 30 min po odjeździe
@@ -3244,6 +3267,7 @@
             else if (!S.toSt) {
               var eo = { fromStops: eP.map(function (x) { return { s: x.s, t: arr + x.walk }; }), rt: rt, maxTransfers: 1, count: 5 + 5 * ((S.more && S.more[key]) || 0) };
               if (S.toPlace) eo.toStops = S.toPlace.stops.map(function (x) { return { s: x.s, walk: x.walk }; }); else eo.to = S.tN;
+              c.eo = eo;
               c.egr = GzmRaptor.search(S.net, eo).map(function (jn) { return withPlaceWalks(jn, null, S.toPlace); }).sort(function (a, b) { return a.arr - b.arr; });
               if (!c.egr.length) { S.cache[ck] = { skip: true }; return; }
             }
