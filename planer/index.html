@@ -419,7 +419,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
     {
       var tS=document.querySelector('.ptab[data-tab="search"]'),tG=$('tabGzm');
       tS.querySelector('.ptab-ico').textContent='🚆';var lS=tS.querySelector('.ptab-lbl');lS.setAttribute('data-i18n','planer.tabTrain');lS.textContent=T('planer.tabTrain');
-      tG.querySelector('.ptab-ico').textContent='🚆🚌';var lG=tG.querySelector('.ptab-lbl');var kG=localStorage.getItem('showVersionBadge')==='1'?'planer.tabTrainCity':'planer.tabTrainGzm';lG.setAttribute('data-i18n',kG);lG.textContent=T(kG); /* TODO 56 */
+      tG.querySelector('.ptab-ico').textContent='🚆🚌';var lG=tG.querySelector('.ptab-lbl');var kG='planer.tabTrainCity';lG.setAttribute('data-i18n',kG);lG.textContent=T(kG); /* TODO 56 */
       tS.after(tG);
       tS.parentNode.classList.add('names2');
     }
@@ -1728,7 +1728,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
       var df=(function(){var p=String(q.date||'').split('-');return p.length===3?p[2]+'.'+p[1]+'.'+p[0]:q.date})();
       return '<div class="history-entry"><div class="history-info">'+
         '<div class="history-route">🚆🚌 '+escapeHtml(q.from)+(q.to?' → '+escapeHtml(q.to):' · '+escapeHtml(T('planer.historyGzmDeps')))+'</div>'+
-        '<div class="history-meta">'+escapeHtml(T('planer.historyWhen',{date:df,time:q.time}))+' · '+escapeHtml(T('planer.tabTrainGzm'))+'</div></div>'+
+        '<div class="history-meta">'+escapeHtml(T('planer.historyWhen',{date:df,time:q.time}))+' · '+escapeHtml(T('planer.tabTrainCity'))+'</div></div>'+
         (isPastDate(q.date)
           ?'<div class="history-btns"><button type="button" class="history-rerun" data-idx="'+idx+'" data-fresh="1">'+escapeHtml(freshLabel(freshWhen(q.time)))+'</button>'+datePickHtml('data-hidx',idx)+'</div>'
           :'<button type="button" class="history-rerun" data-idx="'+idx+'">'+escapeHtml(T('planer.rerun'))+'</button>')+'</div>';

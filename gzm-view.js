@@ -112,17 +112,20 @@
   function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   // /api/planner z ponowieniem: pierwsze zapytanie na „zimnym” serwerze potrafi przekroczyć limit procesora Cloudflare
   // (błąd 1102 → HTTP 503, odpowiedź nie-JSON). Bez ponowienia trasa przepadała po cichu (TODO 64: „cofanie się”).
+  var plFailAt = 0;   // ostatnia nieudana odpowiedź wyszukiwarki: pusty wynik mówi wtedy „nie udało się pobrać danych”, a nie „brak podróży”
   function plannerFetch(q, n) {
     n = n || 0;
     var lite = Date.now() >= Date.parse("2026-12-07T17:00:00+01:00"); try { lite = lite || localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
     return fetch("/api/planner?" + q + (lite ? "&live=0" : ""), { headers: { Accept: "application/json" } }).then(function (r) {
       return r.json().catch(function () { return null; }).then(function (j) {
         if ((!r.ok || !j) && !(j && j.error) && n < 2) return new Promise(function (ok) { setTimeout(ok, n ? 3000 : 1200); }).then(function () { return plannerFetch(q, n + 1); });
+        if (!r.ok || !j) plFailAt = Date.now();
         if (!j) throw new Error("planner " + r.status);
         return j;
       });
-    });
+    }, function (e) { plFailAt = Date.now(); throw e; });
   }
+  function noTripTxt() { return Date.now() - plFailAt < 60000 ? "⚠️ " + T("index.fetchFailedSimple", null, "Nie udało się pobrać danych. Spróbuj ponownie.") : T("gzm.cNone", null, "Nie udało się ułożyć podróży w ciągu 2 godzin od wyjścia."); }
   function load(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
   function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function warsawNow() {
@@ -1140,7 +1143,12 @@
       var p = new URLSearchParams({ format: "jsonv2", q: q, addressdetails: "1", countrycodes: "pl", viewbox: mix ? "18.2,50.75,20.6,49.75" : krk ? "19.4,50.4,20.6,49.75" : "18.2,50.75,19.75,49.9", bounded: "1", limit: "1", "accept-language": "pl" });
       return fetch("https://nominatim.openstreetmap.org/search?" + p, { headers: { Accept: "application/json" } }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; });
     }
+    // 8.12: znane miejsca w Krakowie, których nie ma wśród przystanków ZTP („Wawel” trafiał na Os. Podwawelskie). „Rynek” i „Kazimierz” tylko w widoku Kraków.
+    var WAW = [50.0540, 19.9354, "Wawel"], RYN = [50.0617, 19.9373, "Rynek Główny"], KAZ = [50.0516, 19.9449, "Kazimierz, Plac Nowy"];
+    var POI = gzm ? {} : Object.assign({ "wawel": WAW, "zamek na wawelu": WAW, "rynek glowny": RYN, "sukiennice": RYN, "plac nowy": KAZ }, krk ? { "rynek": RYN, "stare miasto": RYN, "kazimierz": KAZ } : {});
+    function poiOf(txt) { var n = normName(txt).replace(/,? *krakow$/, ""); return Object.prototype.hasOwnProperty.call(POI, n) ? POI[n] : null; }
     function geocode(txt) {
+      var poi = poiOf(txt); if (poi) return Promise.resolve({ lat: poi[0], lon: poi[1], label: "📍 " + poi[2] + ", Kraków", o: "place/poi" });
       var key = (gzm ? "" : opts.city + "|") + normName(txt), cache = load(GEO, {});
       if (cache[key] && (cache[key].o || looksAddress(txt) || !testOn())) return Promise.resolve(cache[key]);   // 7.12: bez adresu potrzebny rodzaj miejsca
       var vars = geoVariants(txt), i = 0;
@@ -1269,6 +1277,7 @@
     function netNames(net, txt) {
       var n = normName(txt), keys = Object.keys(net.byName);
       var ex = keys.filter(function (k) { return normName(k) === n; });
+      if (!ex.length && poiOf(txt)) return ex;
       if (!ex.length) ex = keys.filter(function (k) { return normName(k).indexOf(n) >= 0; });
       if (ex.length || !testOn()) return ex;
       if (stopAlias[n] && net.byName[stopAlias[n]]) return [stopAlias[n]];
@@ -3359,7 +3368,7 @@
         res.innerHTML = walkTop + (geo && geo.dist > NODE_M ? '<div class="gz-sub" style="margin:6px 2px">' + esc(T("gzm.v3NoTransit", null, "Komunikacją nie będzie szybciej albo brak połączeń w najbliższych godzinach — zmień godzinę, żeby zobaczyć późniejsze kursy.")) + "</div>" : "");
         cState.shown = []; return;
       }
-      if (!out.length) { res.innerHTML = '<div class="gz-empty">' + esc(T("gzm.cNone", null, "Nie udało się ułożyć podróży w ciągu 2 godzin od wyjścia.")) + "</div>" + noResModes(); return; }
+      if (!out.length) { res.innerHTML = '<div class="gz-empty">' + esc(noTripTxt()) + "</div>" + noResModes(); return; }
       // TODO 76 (lista, profil autora): kolejność jak w oficjalnych wyszukiwarkach — wg godziny wyjścia, przy remisie wcześniej na miejscu
       out.sort(function (a, b) { return a.start - b.start || a.final - b.final || walkSum(a) - walkSum(b); });
       var guardOk = !!(window.GuardStore && window.GuardCore && GuardStore.enabled && GuardStore.enabled());
@@ -3676,7 +3685,7 @@
       out.sort(function (a, b) { return a.final - b.final || b.start - a.start; });
       var seen = new Set();
       out = out.filter(function (x) { var k = (x.net ? "n|" + x.net.legs.map(function (l) { return l.trip || l.min; }).join(">") + "|" : "") + (x.hub ? "h|" + x.o.a.trip + "|" : "") + x.final + "|" + x.it.departureTime + "|" + x.p.cb.a.st.id; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 5);
-      if (!out.length) { res.innerHTML = '<div class="gz-empty">' + esc(T("gzm.cNone", null, "Nie udało się ułożyć podróży w ciągu 2 godzin od wyjścia.")) + "</div>" + noResModes(); return; }
+      if (!out.length) { res.innerHTML = '<div class="gz-empty">' + esc(noTripTxt()) + "</div>" + noResModes(); return; }
       var guardOk = !!(window.GuardStore && window.GuardCore && GuardStore.enabled && GuardStore.enabled());
       cState.shown = out;   // TODO 136: przed rysowaniem — karty widzą sąsiadów („➡️ Zamiast”)
       res.innerHTML = '<div class="gz-live ' + (rtOk ? "on" : "off") + '" style="margin:4px 2px">' + (rtOk ? "● " + esc(T("gzm.liveOn", null, "na żywo")) : "○ " + esc(T("gzm.liveOff", null, "dane na żywo niedostępne, pokazuję rozkład"))) + "</div>" +
@@ -3875,12 +3884,10 @@
     };
   }
 
-  // Wybór miasta (GZM | Kraków) nad formularzem — na razie profil autora. Widok GZM działa jak dotąd; Kraków powstaje dopiero po
+  // Wybór miasta (GZM | Kraków) nad formularzem — dla wszystkich od 8.12.2026 (v9.12). Widok GZM działa jak dotąd; Kraków powstaje dopiero po
   // wybraniu, więc nikt nie pobiera zbędnych danych. Otwarcia z Zapisanych, Ostatnich i Planu B pokazują miasto tej podróży (city), z biegu pociągu — GZM.
   var CITY = "gzmCityV1";
-  function cityOn() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
   function mountCities(root, opts) {
-    if (!cityOn()) return mount(root, opts);
     opts = opts || {};
     var gz = mount(root, Object.assign({ multi: true }, opts)), views = { gzm: { v: gz, el: root } }, shown = false, cur = "gzm";
     var bar = document.createElement("div"); bar.className = "gz"; bar.innerHTML = '<div class="gz-chips" role="group" aria-label="Komunikacja miejska" style="margin:4px 2px 8px"><button type="button" class="gz-chip" data-city="gzm">GZM</button><button type="button" class="gz-chip" data-city="krk">Kraków</button><button type="button" class="gz-chip" data-city="mix">GZM + Kraków</button></div>';

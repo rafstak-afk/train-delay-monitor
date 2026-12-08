@@ -723,7 +723,7 @@
       },
       "tabs": {
         "title": "🧭 Todo sobre una conexión en un solo lugar",
-        "text": "🚆 Tren, 🚆🚌 Tren + GZM, 🛡️ Vigiladas, 📌 Guardadas y 🕘 Recientes: cambias con un toque. Al desplazarte, la barra se queda arriba: la pestaña activa con su nombre y las demás como iconos (nombre en la burbuja)."
+        "text": "🚆 Tren, 🚆🚌 Tren + ciudad, 🛡️ Vigiladas, 📌 Guardadas y 🕘 Recientes: cambias con un toque. Al desplazarte, la barra se queda arriba: la pestaña activa con su nombre y las demás como iconos (nombre en la burbuja)."
       },
       "mine": {
         "title": "🛡️ Conexiones vigiladas",
@@ -734,16 +734,20 @@
         "text": "En una entrada de un día pasado eliges: 🔎 hoy desde la misma hora (o mañana, si ya ha pasado) o 📅 aquel día."
       },
       "gzm": {
-        "title": "🚆🚌 Tren + GZM: puerta a puerta",
+        "title": "🚆🚌 Tren + ciudad: puerta a puerta",
         "text": "Un solo formulario: Desde, Hasta, fecha y hora. Escribe una estación, una parada, una dirección o 🏠 Casa / 🏢 Trabajo / 📍 Mi ubicación y planificaré el viaje en tren, autobús, tranvía y trolebús con los tramos a pie. ⇅ invierte el sentido (vuelta); toca una propuesta para ver el recorrido y dónde está ahora el vehículo. Escribe la dirección así: calle, número y ciudad, p. ej. «Opolska 5, Tarnowskie Góry», sin código postal. Si el mapa no la encuentra, marca el punto 🗺️ en «Mis lugares»."
       },
       "remind": {
         "title": "⏰ Recordatorio para salir de casa",
         "text": "En la tarjeta de una conexión vigilada marca ⏰: te avisaré 30 y 15 min antes de SALIR (salida del tren menos tu tiempo a pie). Si el tren va con retraso, el aviso llega más tarde; si se cancela, al momento. Funciona también con la app cerrada (las notificaciones deben estar activadas)."
       },
+      "krk": {
+        "title": "🚋 Nueva ciudad: Cracovia",
+        "text": "Elige Kraków encima del formulario: tren y tranvía o autobús de Cracovia en un solo viaje, con retrasos en directo. «GZM + Kraków» une ambas: autobús en Silesia, tren y tranvía en Cracovia. 🛡️ Vigilar funciona igual."
+      },
       "v3cards": {
         "title": "🚆🚌 Nuevos resultados: cuenta atrás y retrasos en vivo",
-        "text": "En «Tren + GZM» cada conexión muestra «sale en N min» contando el retraso, una barra de trenes y autobuses y +5 u OK junto a las horas, en vivo y actualizado cada minuto. Si un transbordo peligra verás (!) y una sugerencia «En su lugar»."
+        "text": "En «Tren + ciudad» cada conexión muestra «sale en N min» contando el retraso, una barra de trenes y autobuses y +5 u OK junto a las horas, en vivo y actualizado cada minuto. Si un transbordo peligra verás (!) y una sugerencia «En su lugar»."
       },
       "v3axis": {
         "title": "👆 Toca una tarjeta — todo el viaje en una línea de tiempo",
@@ -755,7 +759,7 @@
       },
       "v3rt": {
         "title": "🕒 ¿Prefieres la hora con el retraso?",
-        "text": "En «Tren + GZM» → «Mis preferencias» → «🕒 Horas en los resultados» eliges: hora prevista con +3 o directamente la real (p. ej. 10:02 en vez de 09:59 +3)."
+        "text": "En «Tren + ciudad» → «Mis preferencias» → «🕒 Horas en los resultados» eliges: hora prevista con +3 o directamente la real (p. ej. 10:02 en vez de 09:59 +3)."
       }
     },
     "howto": {
@@ -969,7 +973,7 @@
     "sec_menu": "<h2>👆 Menú contextual de una fila</h2>\n<p>Mantén pulsada cualquier fila del panel (o haz clic derecho en el ordenador): se abre un menú con todas las acciones a la vez:</p>\n<ul>\n<li><b>Detalles del tren</b>: el recorrido completo.</li>\n<li><b>Añadir / quitar de favoritos</b>: lo mismo que la estrella de la fila.</li>\n<li><b>Añadir al calendario</b>: un evento listo con la hora de salida.</li>\n<li><b>Añadir al diario como ruta habitual</b>: solo aparece cuando el servicio coincide con una de tus <a href=\"#dziennik\">rutas favoritas</a> guardadas; se guarda con un clic, sin ir a la página del recorrido.</li>\n<li><b>Añadir al diario con edición</b>: te lleva a la página del recorrido con la estación de subida ya marcada; solo tienes que elegir dónde bajas.</li>\n</ul>",
     "sec_moje_pociagi": "<h2>⭐ Mis trenes</h2>\n<p>Una lista de servicios que sigues de forma permanente, p. ej. tu trayecto diario al trabajo o varios trenes de un viaje más largo. Cada tarjeta se ve como una fila del panel (mismos colores y disposición) y además muestra la última estación confirmada del tren.</p>\n<ul>\n<li>La estrella <span class=\"pill\">★</span> quita el servicio de la lista al instante, sin pedir confirmación; en el panel basta con volver a pulsar la misma estrella para añadirlo de nuevo.</li>\n<li>Con las flechas <span class=\"pill\">▲▼</span> fijas tu propio orden de tarjetas.</li>\n<li>Al pulsar una tarjeta se abre el <a href=\"#bieg\">recorrido del tren</a> completo.</li>\n</ul>",
     "sec_bieg": "<h2>🛤️ Recorrido del tren</h2>\n<p>La ruta completa del servicio elegido: todas las estaciones en orden, hora prevista y real en cada una, el retraso actual y, si PLK lo indica, el motivo de la incidencia en un recuadro rojo en la parte superior de la página.</p>\n<ul>\n<li>La estrella junto al número del tren lo añade a <a href=\"#moje-pociagi\">Mis trenes</a> (un segundo clic lo quita).</li>\n<li>Los iconos <span class=\"pill\">🚏</span> (subida) y <span class=\"pill\">🏁</span> (bajada) junto a las estaciones marcan tu tramo del viaje. Toca una estación para verlos. Lo más fácil es el botón «📓 Guardar viaje» encima del recorrido.</li>\n<li>Al marcar ambas estaciones aparece abajo un botón flotante para guardar en el <a href=\"#dziennik\">diario</a>; sigue visible mientras recorres toda la ruta.</li>\n<li>Si el viaje marcado coincide con una ruta habitual guardada, la entrada recibe su nombre al instante; si no, puedes guardarlo como entrada nueva y puntual.</li>\n</ul>",
-    "sec_planer": "<h2>🧭 Planificador de viajes<span class=\"tag\">beta</span></h2>\n<p>Busca conexiones entre dos estaciones cualesquiera de toda la red de PLK, no solo tus favoritas, incluidos transbordos (incluso varios), con el mismo horario que el panel. Es un módulo aún en pruebas, así que puede haber imperfecciones.</p>\n<ul>\n<li>Cada tramo de un resultado es una tarjeta pulsable con el estilo de una fila del panel; al pulsarla se abre el <a href=\"#bieg\">recorrido del tren</a> completo.</li>\n<li>En <b>Avanzado</b> puedes fijar el tiempo mínimo de transbordo (3 min por defecto), activar «Solo directos» (sin transbordos), forzar una estación «por» concreta o excluir operadores.</li>\n<li><b>💾 Guardar</b> conserva el resultado para revisarlo después en el panel «Resultados guardados».</li>\n<li><b>📋 Al diario</b> añade cada tramo del resultado como entrada aparte al <a href=\"#dziennik\">plan de viaje</a> del diario; desde allí, tras el viaje real, confirmarás la hora y el retraso reales.</li>\n</ul>",
+    "sec_planer": "<h2>🧭 Planificador de viajes<span class=\"tag\">beta</span></h2>\n<p>Busca conexiones entre dos estaciones cualesquiera de toda la red de PLK, no solo tus favoritas, incluidos transbordos (incluso varios), con el mismo horario que el panel. Es un módulo aún en pruebas, así que puede haber imperfecciones.</p>\n<ul>\n<li>Cada tramo de un resultado es una tarjeta pulsable con el estilo de una fila del panel; al pulsarla se abre el <a href=\"#bieg\">recorrido del tren</a> completo.</li>\n<li>En <b>Avanzado</b> puedes fijar el tiempo mínimo de transbordo (3 min por defecto), activar «Solo directos» (sin transbordos), forzar una estación «por» concreta o excluir operadores.</li>\n<li><b>💾 Guardar</b> conserva el resultado para revisarlo después en el panel «Resultados guardados».</li>\n<li><b>📋 Al diario</b> añade cada tramo del resultado como entrada aparte al <a href=\"#dziennik\">plan de viaje</a> del diario; desde allí, tras el viaje real, confirmarás la hora y el retraso reales.</li>\n<li><b>🚆🚌 Tren + ciudad</b> planifica todo el viaje con transporte urbano: GZM, Cracovia o GZM + Cracovia juntos.</li>\n</ul>",
     "sec_dziennik": "<h2>📓 Diario de viajes</h2>\n<p>El historial de tus viajes, con la hora y el retraso reales en la estación de subida y de bajada, no solo el plan.</p>\n<ul>\n<li><b>Rutas favoritas</b>: guarda una vez las estaciones de un viaje habitual (p. ej. tu trayecto diario) y el diario reconocerá un servicio que coincida y te ofrecerá guardarlo con el nombre correcto. Con «➕ Añadir otra ruta» puedes añadir tantas como quieras, también con transbordo (Tramo 2).</li>\n<li><b>Plan de viaje</b>: entradas pendientes de confirmar, desde el recorrido de un tren (marca 🚏/🏁 y «📋 Al plan») o desde el <a href=\"#planer\">planificador</a> («📋 Al diario»). Cuando el tren llegue de verdad, vuelve y pulsa «✅ Confirmar» (el viaje pasa a las entradas de abajo) o «❌ Rechazar».</li>\n<li><b>Viajes guardados</b>: lista de entradas con fecha, horas y retraso; las ediciones (p. ej. añadir kilómetros) se guardan solas, sin botón «Guardar» aparte.</li>\n<li><b>Exportar ⬇️ XLSX</b>: descarga todo el historial como hoja de cálculo, p. ej. para justificar un abono o para tus propias estadísticas.</li>\n</ul>",
     "sec_profil": "<h2>👤 Perfil: sincronización entre dispositivos</h2>\n<p>Sin perfil todo (estaciones y trenes favoritos, el diario) se guarda solo en este navegador. Un perfil te permite tener lo mismo en varios dispositivos, sin usuario, contraseña ni correo.</p>\n<ul>\n<li>El perfil es un token aleatorio: créalo una vez y, en otro dispositivo, pega el mismo token para cargar los mismos datos.</li>\n<li>«Desvincular el dispositivo» elimina el token solo del móvil/ordenador en el que pulsas; los datos de la nube se conservan y pueden cargarse con el mismo token en cualquier otro lugar.</li>\n<li>El token funciona como una llave: quien lo tenga puede cargar tu perfil, así que no lo compartas.</li>\n</ul>",
     "sec_prywatnosc": "<h2>🔒 Privacidad</h2>\n<p>No guardamos direcciones IP ni ningún dato personal. El perfil (si lo creas) contiene solo tus propios ajustes: estaciones favoritas, trenes y rutas del diario, nada más. La descripción completa, con la única excepción técnica (un hash temporal e irreversible de la IP al crear un perfil), está en la <a href=\"/kontakt/#rodo\" style=\"color:var(--cyan)\">sección RGPD y privacidad</a>.</p>",
@@ -977,7 +981,7 @@
     "ctaContact": "💬 Opiniones y contacto",
     "footnote": "Los datos de horarios y retrasos proceden de la API pública de PLK (PKP Polskie Linie Kolejowe S.A.). Esta aplicación no es un servicio oficial de PKP ni de PLK.<br>¿Tienes una pregunta que no está aquí? <a href=\"/kontakt/\">Escríbenos</a>.",
     "toc_przesiadki": "🔁 Transbordos",
-    "sec_przesiadki": "<h2>🔁 Cómo calculamos el margen de transbordo</h2>\n    <p>El <b>margen</b> es el tiempo que te queda en el transbordo <b>después de caminar</b> al siguiente tren, autobús o tranvía — igual en la búsqueda, Tren + GZM, Vigiladas y notificaciones.</p>\n    <ul>\n      <li><b>Margen = tiempo entre llegada y salida − tiempo para caminar.</b> Con retrasos en vivo cuando PLK los da.</li>\n      <li>Sumamos: <b>cambio de andén +2 min</b>, <b>trayecto a pie</b> (estación ↔ parada, entre paradas — del mapa o tu medición) y <b>paso entre estaciones distintas +5 min</b> si no conocemos el tiempo exacto.</li>\n      <li>🟢 <b>5 min o más</b> — «N min de margen»; 🟡 <b>2–4 min</b> — «justo»; 🔴 <b>0–1 min</b> — «al límite» (parpadea: solo en el mismo andén o parada); 🔴 <b>menos de 0</b> — «faltan N min».</li>\n      <li>De dónde sale el resultado lo ves en cada transbordo en <b>▸ detalles</b>. «▸ detalles» en rojo indica que algo difiere del plan.</li>\n    </ul>"
+    "sec_przesiadki": "<h2>🔁 Cómo calculamos el margen de transbordo</h2>\n    <p>El <b>margen</b> es el tiempo que te queda en el transbordo <b>después de caminar</b> al siguiente tren, autobús o tranvía — igual en la búsqueda, Tren + ciudad, Vigiladas y notificaciones.</p>\n    <ul>\n      <li><b>Margen = tiempo entre llegada y salida − tiempo para caminar.</b> Con retrasos en vivo cuando PLK los da.</li>\n      <li>Sumamos: <b>cambio de andén +2 min</b>, <b>trayecto a pie</b> (estación ↔ parada, entre paradas — del mapa o tu medición) y <b>paso entre estaciones distintas +5 min</b> si no conocemos el tiempo exacto.</li>\n      <li>🟢 <b>5 min o más</b> — «N min de margen»; 🟡 <b>2–4 min</b> — «justo»; 🔴 <b>0–1 min</b> — «al límite» (parpadea: solo en el mismo andén o parada); 🔴 <b>menos de 0</b> — «faltan N min».</li>\n      <li>De dónde sale el resultado lo ves en cada transbordo en <b>▸ detalles</b>. «▸ detalles» en rojo indica que algo difiere del plan.</li>\n    </ul>"
   },
   "kontakt": {
     "pageTitle": "Opiniones y contacto – Czy zdążę?",
@@ -1474,7 +1478,7 @@
     "uGeoLic": "Direcciones: buscador Nominatim, © OpenStreetMap contributors.",
     "uNoAddr": "No encontré la dirección «{a}» (busco en Silesia). Añade la ciudad, p. ej. «Opolska 5, Tarnowskie Góry».",
     "uNeed": "Escribe desde dónde y hasta dónde. Solo una estación en «Desde» («Hasta» vacío) muestra las salidas de autobuses y tranvías cercanas.",
-    "uTitle": "🚆🚌 Tren + GZM",
+    "uTitle": "🚆🚌 Tren + ciudad",
     "uSub": "puerta a puerta: tren, autobús, tranvía, trolebús y a pie",
     "jMeasured": "medido",
     "uDate": "Fecha",

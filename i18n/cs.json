@@ -723,7 +723,7 @@
       },
       "tabs": {
         "title": "🧭 Vše o spojení na jednom místě",
-        "text": "🚆 Vlak, 🚆🚌 Vlak + GZM, 🛡️ Hlídané, 📌 Uložené a 🕘 Poslední — přepnete jedním klepnutím. Po posunutí zůstane lišta nahoře: aktivní karta s názvem, ostatní jako ikony (název v bublině)."
+        "text": "🚆 Vlak, 🚆🚌 Vlak + MHD, 🛡️ Hlídané, 📌 Uložené a 🕘 Poslední — přepnete jedním klepnutím. Po posunutí zůstane lišta nahoře: aktivní karta s názvem, ostatní jako ikony (název v bublině)."
       },
       "mine": {
         "title": "🛡️ Hlídaná spojení",
@@ -734,16 +734,20 @@
         "text": "U záznamu z minulého dne si vyberete: 🔎 dnes od stejné hodiny (nebo zítra, pokud už minula) nebo 📅 tamten den."
       },
       "gzm": {
-        "title": "🚆🚌 Vlak + GZM — ode dveří ke dveřím",
+        "title": "🚆🚌 Vlak + MHD — ode dveří ke dveřím",
         "text": "Jeden formulář: Odkud, Kam, datum a čas. Zadejte stanici, zastávku, adresu nebo 🏠 Domov / 🏢 Práce / 📍 Moje poloha — naplánuji cestu vlakem, autobusem, tramvají i trolejbusem včetně chůze. ⇅ otočí směr (zpáteční cesta); klepnutím na návrh uvidíte trasu spoje a kde je teď vozidlo. Adresu zadejte jako: ulice, číslo a město, např. „Opolska 5, Tarnowskie Góry“ – bez PSČ. Když ji mapa nenajde, nastavte bod 🗺️ v „Moje místa“."
       },
       "remind": {
         "title": "⏰ Připomenutí odchodu z domu",
         "text": "V kartě hlídaného spojení zaškrtněte ⏰ — připomenu 30 a 15 min před ODCHODEM (odjezd minus vaše chůze). Když má vlak zpoždění, připomenutí přijde později; při zrušení hned. Funguje i se zavřenou aplikací (oznámení musí být zapnutá)."
       },
+      "krk": {
+        "title": "🚋 Nové město: Krakov",
+        "text": "Nad formulářem vyberte Kraków — vlak a krakovská tramvaj nebo autobus v jedné cestě, se zpožděním živě. „GZM + Kraków“ spojuje obě města: autobus ve Slezsku, vlak a tramvaj v Krakově. 🛡️ Hlídání funguje stejně."
+      },
       "v3cards": {
         "title": "🚆🚌 Nové výsledky: odpočet a zpoždění živě",
-        "text": "V „Vlak + GZM“ má každé spojení „odjezd za N min“ počítaný se zpožděním, pruh vlaků a autobusů a u časů +5 nebo OK živě, obnovované každou minutu. U ohroženého přestupu uvidíš (!) a návrh „Místo toho“."
+        "text": "V „Vlak + MHD“ má každé spojení „odjezd za N min“ počítaný se zpožděním, pruh vlaků a autobusů a u časů +5 nebo OK živě, obnovované každou minutu. U ohroženého přestupu uvidíš (!) a návrh „Místo toho“."
       },
       "v3axis": {
         "title": "👆 Klepni na kartu — celá cesta na časové ose",
@@ -755,7 +759,7 @@
       },
       "v3rt": {
         "title": "🕒 Raději čas se zpožděním?",
-        "text": "V „Vlak + GZM“ → „Moje předvolby“ → „🕒 Časy ve výsledcích“ si vybereš: plánovaný čas s +3, nebo rovnou skutečný (např. 10:02 místo 09:59 +3)."
+        "text": "V „Vlak + MHD“ → „Moje předvolby“ → „🕒 Časy ve výsledcích“ si vybereš: plánovaný čas s +3, nebo rovnou skutečný (např. 10:02 místo 09:59 +3)."
       }
     },
     "howto": {
@@ -969,7 +973,7 @@
     "sec_menu": "<h2>👆 Kontextová nabídka řádku</h2>\n<p>Podržte prst na libovolném řádku tabule (nebo na počítači klikněte pravým tlačítkem) — otevře se nabídka se všemi akcemi najednou:</p>\n<ul>\n<li><b>Podrobnosti vlaku</b> — celá jízda po trase.</li>\n<li><b>Přidat / odebrat z oblíbených</b> — totéž co hvězdička v řádku.</li>\n<li><b>Přidat do kalendáře</b> — hotová událost s časem odjezdu.</li>\n<li><b>Přidat do deníku jako typickou trasu</b> — zobrazí se jen tehdy, když spoj odpovídá jedné z vašich uložených <a href=\"#dziennik\">oblíbených tras</a> — uloženo jedním kliknutím, bez přechodu na stránku jízdy vlaku.</li>\n<li><b>Přidat do deníku s úpravou</b> — přenese vás na stránku jízdy vlaku s již označenou nástupní stanicí, zbývá jen vybrat výstup.</li>\n</ul>",
     "sec_moje_pociagi": "<h2>⭐ Moje vlaky</h2>\n<p>Seznam spojů, které sledujete trvale — např. každodenní dojíždění do práce nebo několik vlaků jedné delší cesty. Každá karta vypadá jako řádek tabule (stejné barvy i rozložení) a navíc ukazuje poslední potvrzenou stanici vlaku.</p>\n<ul>\n<li>Hvězdička <span class=\"pill\">★</span> odebere spoj ze seznamu okamžitě, bez potvrzení — na tabuli stačí znovu kliknout na stejnou hvězdičku a přidáte ho zpět.</li>\n<li>Šipkami <span class=\"pill\">▲▼</span> si nastavíte vlastní pořadí karet.</li>\n<li>Kliknutím na kartu otevřete celou <a href=\"#bieg\">jízdu vlaku</a>.</li>\n</ul>",
     "sec_bieg": "<h2>🛤️ Jízda vlaku</h2>\n<p>Celá trasa zvoleného spoje: všechny stanice po pořadí, plánovaný a skutečný čas v každé z nich, aktuální zpoždění a — pokud ho PLK uvádí — důvod narušení v červeném rámečku nahoře na stránce.</p>\n<ul>\n<li>Hvězdička u čísla vlaku ho přidá do <a href=\"#moje-pociagi\">Mých vlaků</a> (druhé kliknutí ho odebere).</li>\n<li>Ikony <span class=\"pill\">🚏</span> (nástup) a <span class=\"pill\">🏁</span> (výstup) u stanic označí váš úsek cesty. Zobrazí se po klepnutí na stanici. Nejjednodušší je tlačítko „📓 Uložit jízdu“ nad trasou.</li>\n<li>Po označení obou stanic se dole na obrazovce objeví plovoucí tlačítko pro uložení do <a href=\"#dziennik\">deníku</a> — zůstává viditelné při posouvání celé trasy.</li>\n<li>Pokud označená jízda odpovídá uložené typické trase, záznam rovnou dostane její název; jinak ji můžete uložit jako nový, jednorázový záznam.</li>\n</ul>",
-    "sec_planer": "<h2>🧭 Plánovač cest<span class=\"tag\">beta</span></h2>\n<p>Hledá spojení mezi libovolnými dvěma stanicemi v celé síti PLK — nejen mezi vašimi oblíbenými — včetně přestupů (i několika), podle stejného jízdního řádu jako tabule. Modul se stále testuje, takže se mohou objevit nedokonalosti.</p>\n<ul>\n<li>Každý úsek výsledku je klikatelná karta ve stylu řádku tabule — kliknutím otevřete celou <a href=\"#bieg\">jízdu vlaku</a>.</li>\n<li>V <b>Pokročilých</b> nastavíte minimální čas na přestup (výchozí 3 min), zapnete „Pouze přímá“ (bez přestupů), vynutíte konkrétní stanici „přes“ nebo vyloučíte vybrané dopravce.</li>\n<li><b>💾 Uložit</b> si výsledek ponechá k pozdějšímu prohlédnutí v panelu „Uložené výsledky“.</li>\n<li><b>📋 Do deníku</b> přidá každý úsek výsledku jako samostatný záznam do <a href=\"#dziennik\">plánu cest</a> v deníku — tam po skutečné jízdě potvrdíte skutečný čas a zpoždění.</li>\n</ul>",
+    "sec_planer": "<h2>🧭 Plánovač cest<span class=\"tag\">beta</span></h2>\n<p>Hledá spojení mezi libovolnými dvěma stanicemi v celé síti PLK — nejen mezi vašimi oblíbenými — včetně přestupů (i několika), podle stejného jízdního řádu jako tabule. Modul se stále testuje, takže se mohou objevit nedokonalosti.</p>\n<ul>\n<li>Každý úsek výsledku je klikatelná karta ve stylu řádku tabule — kliknutím otevřete celou <a href=\"#bieg\">jízdu vlaku</a>.</li>\n<li>V <b>Pokročilých</b> nastavíte minimální čas na přestup (výchozí 3 min), zapnete „Pouze přímá“ (bez přestupů), vynutíte konkrétní stanici „přes“ nebo vyloučíte vybrané dopravce.</li>\n<li><b>💾 Uložit</b> si výsledek ponechá k pozdějšímu prohlédnutí v panelu „Uložené výsledky“.</li>\n<li><b>📋 Do deníku</b> přidá každý úsek výsledku jako samostatný záznam do <a href=\"#dziennik\">plánu cest</a> v deníku — tam po skutečné jízdě potvrdíte skutečný čas a zpoždění.</li>\n<li><b>🚆🚌 Vlak + MHD</b> naplánuje celou cestu s městskou dopravou: GZM, Krakov nebo GZM + Krakov dohromady.</li>\n</ul>",
     "sec_dziennik": "<h2>📓 Cestovní deník</h2>\n<p>Historie vašich jízd — se skutečným časem a zpožděním v nástupní a výstupní stanici, ne jen s plánem.</p>\n<ul>\n<li><b>Oblíbené trasy</b> — jednou uložte stanice opakované jízdy (např. každodenní dojíždění) a deník sám pozná odpovídající spoj a nabídne jeho uložení pod správným názvem. Tlačítkem „➕ Přidat další trasu“ jich přidáte libovolně mnoho, i s přestupem (Úsek 2).</li>\n<li><b>Plán cest</b> — záznamy čekající na potvrzení: z jízdy vlaku (označte 🚏/🏁 a „📋 Do plánu“) nebo z <a href=\"#planer\">plánovače</a> („📋 Do deníku“). Až vlak skutečně dojede, vraťte se a klikněte na „✅ Potvrdit“ (jízda se přesune do záznamů níže) nebo „❌ Odmítnout“.</li>\n<li><b>Uložené jízdy</b> — seznam záznamů s datem, časy a zpožděním; úpravy (např. doplnění kilometrů) se ukládají automaticky, bez zvláštního tlačítka „Uložit“.</li>\n<li><b>Export ⬇️ XLSX</b> — stáhněte celou historii jako tabulku, např. pro vyúčtování jízdenky nebo vlastní statistiky.</li>\n</ul>",
     "sec_profil": "<h2>👤 Profil — synchronizace mezi zařízeními</h2>\n<p>Bez profilu se vše (oblíbené stanice a vlaky, deník) ukládá jen v tomto jednom prohlížeči. Profil vám umožní mít totéž na více zařízeních — bez přihlašování, hesla a e-mailu.</p>\n<ul>\n<li>Profil je náhodný token — vytvořte ho jednou a na dalším zařízení jednoduše vložte stejný token, abyste načetli stejná data.</li>\n<li>„Odpojit zařízení“ odstraní token jen z telefonu/počítače, na kterém klikáte — data v cloudu zůstanou a stejným tokenem je lze načíst kdekoli jinde.</li>\n<li>Token funguje jako klíč — kdo ho má, může načíst váš profil, proto ho nikomu nedávejte.</li>\n</ul>",
     "sec_prywatnosc": "<h2>🔒 Soukromí</h2>\n<p>Neukládáme IP adresy ani žádné osobní údaje. Profil (pokud si ho vytvoříte) uchovává jen vaše vlastní nastavení: oblíbené stanice, vlaky a trasy v deníku — nic dalšího. Úplný popis včetně jediné technické výjimky (dočasný, nevratný otisk IP při vytváření profilu) najdete v <a href=\"/kontakt/#rodo\" style=\"color:var(--cyan)\">sekci GDPR a soukromí</a>.</p>",
@@ -977,7 +981,7 @@
     "ctaContact": "💬 Připomínky a kontakt",
     "footnote": "Údaje o jízdním řádu a zpožděních pocházejí z veřejného API PLK (PKP Polskie Linie Kolejowe S.A.). Aplikace není oficiální službou PKP ani PLK.<br>Máte otázku, na kterou tu není odpověď? <a href=\"/kontakt/\">Napište nám</a>.",
     "toc_przesiadki": "🔁 Přestupy",
-    "sec_przesiadki": "<h2>🔁 Jak počítáme rezervu na přestup</h2>\n    <p><b>Rezerva</b> je čas, který ti na přestupu zbude <b>po přechodu</b> na další vlak, autobus nebo tramvaj — všude stejně: vyhledávání, Vlak + GZM, Hlídané a oznámení.</p>\n    <ul>\n      <li><b>Rezerva = čas mezi příjezdem a odjezdem − čas na přechod.</b> S aktuálním zpožděním, když ho PLK poskytuje.</li>\n      <li>K přechodu přičítáme: <b>změnu nástupiště +2 min</b>, <b>chůzi</b> (nádraží ↔ zastávka, mezi zastávkami — z mapy nebo tvého měření) a <b>přechod mezi různými stanicemi +5 min</b>, když neznáme přesný čas.</li>\n      <li>🟢 <b>5 min a víc</b> — „N min rezerva“; 🟡 <b>2–4 min</b> — „těsně“; 🔴 <b>0–1 min</b> — „na hraně“ (bliká: jen na stejném nástupišti nebo zastávce); 🔴 <b>pod 0</b> — „o N min méně“.</li>\n      <li>Odkud výsledek je, uvidíš u každého přestupu v <b>▸ podrobnosti</b>. Červené „▸ podrobnosti“ znamenají odchylku od plánu.</li>\n    </ul>"
+    "sec_przesiadki": "<h2>🔁 Jak počítáme rezervu na přestup</h2>\n    <p><b>Rezerva</b> je čas, který ti na přestupu zbude <b>po přechodu</b> na další vlak, autobus nebo tramvaj — všude stejně: vyhledávání, Vlak + MHD, Hlídané a oznámení.</p>\n    <ul>\n      <li><b>Rezerva = čas mezi příjezdem a odjezdem − čas na přechod.</b> S aktuálním zpožděním, když ho PLK poskytuje.</li>\n      <li>K přechodu přičítáme: <b>změnu nástupiště +2 min</b>, <b>chůzi</b> (nádraží ↔ zastávka, mezi zastávkami — z mapy nebo tvého měření) a <b>přechod mezi různými stanicemi +5 min</b>, když neznáme přesný čas.</li>\n      <li>🟢 <b>5 min a víc</b> — „N min rezerva“; 🟡 <b>2–4 min</b> — „těsně“; 🔴 <b>0–1 min</b> — „na hraně“ (bliká: jen na stejném nástupišti nebo zastávce); 🔴 <b>pod 0</b> — „o N min méně“.</li>\n      <li>Odkud výsledek je, uvidíš u každého přestupu v <b>▸ podrobnosti</b>. Červené „▸ podrobnosti“ znamenají odchylku od plánu.</li>\n    </ul>"
   },
   "kontakt": {
     "pageTitle": "Připomínky a kontakt – Czy zdążę?",
@@ -1474,7 +1478,7 @@
     "uGeoLic": "Adresy: vyhledávač Nominatim, © OpenStreetMap contributors.",
     "uNoAddr": "Adresu „{a}“ jsem nenašel (hledám ve Slezsku). Doplňte město, např. „Opolska 5, Tarnowskie Góry“.",
     "uNeed": "Zadejte, odkud a kam jedete. Samotná stanice v „Odkud“ (prázdné „Kam“) ukáže odjezdy autobusů a tramvají u ní.",
-    "uTitle": "🚆🚌 Vlak + GZM",
+    "uTitle": "🚆🚌 Vlak + MHD",
     "uSub": "ode dveří ke dveřím: vlak, autobus, tramvaj, trolejbus a chůze",
     "jMeasured": "změřeno",
     "uDate": "Datum",
