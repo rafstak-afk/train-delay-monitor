@@ -2624,7 +2624,7 @@
       if (!gone && today && inLive && !info.rides.some(function (q) { return q.dDep != null; })) meta.push('<span style="color:#94a3b8">' + esc(T("gzm.v3SchedAll", null, "wg rozkładu")) + "</span>");
       if (!gone && today && !inLive) meta.push('<span style="color:var(--muted)">' + esc(T("gzm.v3Sched", null, "wg rozkładu (na żywo od 3 h przed odjazdem)")) + "</span>");
       var cls = gone ? "v3-gone" : slw ? "" : isBad ? CE_ST.missed : CE_ST[st];
-      return '<div class="card v2c v3 ' + cls + '"' + (gone ? "" : ' data-det="' + esc(dk) + '" role="button" tabindex="0"') + (slw ? ' style="border-left-color:#64748b"' : "") + ">" +
+      return '<div class="card v2c v3 ' + cls + '"' + (gone ? "" : ' data-det="' + esc(dk) + '"') + (slw ? ' style="border-left-color:#64748b"' : "") + ">" +
         '<div class="v3-top">' + top + tt + "</div>" + ends + leaveL + v3Chain(info, bad) +
         '<div class="f-meta">' + meta.join(" · ") + "</div>" + (gone || !isBad ? "" : v3Safer(x, S)) + (gone || typeof bkOffers !== "function" ? "" : bkOffers(info, S, bad).map(function (o) { return o.html; }).join("")) +
         (!gone && fInline() ? '<div style="text-align:right;margin-top:6px"><button type="button" class="btn-sm secondary" data-trasa="' + esc(dk) + '">' + esc(T("gzm.v2Route", null, "▼ Trasa")) + "</button></div>" : "") + "</div>";
@@ -2662,7 +2662,7 @@
         ".v3t-r.past{opacity:.5}.v3t-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;font-weight:800;font-size:15.5px;margin:2px 0 4px}.v3t-h .dir{font-weight:400;color:#9fb0c2;font-size:13.5px}.v3t-h .rt{font-weight:400;color:#9fb0c2;font-size:12.5px}" +
         ".v3t-xl{font-weight:800;font-size:14.5px}.v3t-xl.ok{color:#4ade80}.v3t-xl.tight{color:#facc15}.v3t-xl.bad{color:#ff6b6b}.v3t-xs{font-size:12.5px;color:#9fb0c2;margin-top:2px}.v3t-load{font-size:12.5px;color:#9fb0c2;padding:2px 0 2px 90px}" +
         ".v3t-fold>summary{cursor:pointer;color:#9fb0c2;font-size:12.5px;list-style:none;padding:3px 0 3px 90px}.v3t-fold>summary::-webkit-details-marker{display:none}.v3t-ar::before{content:'▸'}.v3t-fold[open]>summary .v3t-ar::before{content:'▾'}.v3t-r.v3t-out{opacity:.6}.v3t-r.here{background:rgba(255,204,0,.14);border-radius:8px;opacity:1}.v3t-r.next{background:rgba(34,211,238,.10);border-radius:8px}.v3t-pos{font-size:13px;color:#e2e8f0;margin:-2px 0 5px}.v3t-pos.old{color:#94a3b8}.v3t-pos.bad{color:#ff6b6b;font-weight:800}.v3t-pos a{color:#8fb8f5}" +
-        ".v3t-r .mark-btns{display:flex;gap:4px;margin-top:3px}.v3t-r .mark-btn{border:1.5px solid #8fa6bf;background:rgba(255,255,255,.08);border-radius:7px;padding:2px 6px;font-size:13.5px;line-height:1.2;text-decoration:none;color:inherit;display:inline-flex}.v3t-r .mark-btn.gzm{background:#7a1f2b;border-color:#a33}";
+        ".v3 details>summary,.v2c-open details>summary{min-height:24px}.v3t-r .mark-btns{display:flex;gap:4px;margin-top:3px}.v3t-r .mark-btn{min-height:24px;box-sizing:border-box;align-items:center;border:1.5px solid #8fa6bf;background:rgba(255,255,255,.08);border-radius:7px;padding:2px 6px;font-size:13.5px;line-height:1.2;text-decoration:none;color:inherit;display:inline-flex}.v3t-r .mark-btn.gzm{background:#7a1f2b;border-color:#a33}";
       document.head.appendChild(s);
     }
     // przystanki kursu GZM (cały kurs) + ib/ia wsiadania i wysiadki + opóźnienie na żywo (null = brak) — albo null (wczytywanie)

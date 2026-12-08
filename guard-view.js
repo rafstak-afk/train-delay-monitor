@@ -33,7 +33,7 @@
     '.gv .gv-gzm{cursor:pointer;position:relative;padding-right:18px;border-radius:8px}.gv .gv-gzm:hover{background:rgba(255,255,255,.04)}.gv .gv-gzm::after{content:"▾";position:absolute;right:4px;top:50%;transform:translateY(-50%);color:var(--muted)}' +
     '.gv a.leg{color:inherit;text-decoration:none;border-radius:8px;position:relative;padding-right:18px}' +
     '.gv .gv-rail{cursor:pointer;position:relative;padding-right:18px;border-radius:8px}.gv .gv-rail:hover{background:rgba(255,255,255,.04)}.gv .gv-rail::after{content:"▾";position:absolute;right:4px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:14px}' +
-    '.gv .gv-trn{color:#8fb8f5;text-decoration:underline;text-underline-offset:3px}.gv .gv-rtrip{margin:2px 0 6px 0;font-size:13px}.gv .gv-rtrip .r{display:grid;grid-template-columns:52px 1fr;gap:6px;padding:2px 0;opacity:.85}.gv .gv-rtrip .r.me{font-weight:800;opacity:1}.gv .gv-rtrip summary{cursor:pointer;color:var(--muted)}' +
+    '.gv .gv-trn{display:inline-block;min-height:24px;color:#8fb8f5;text-decoration:underline;text-underline-offset:3px}.gv .gv-rtrip{margin:2px 0 6px 0;font-size:13px}.gv .gv-rtrip .r{display:grid;grid-template-columns:52px 1fr;gap:6px;padding:2px 0;opacity:.85}.gv .gv-rtrip .r.me{font-weight:800;opacity:1}.gv .gv-rtrip summary{cursor:pointer;color:var(--muted)}' +
     '.gv a.leg:hover{background:rgba(255,255,255,.04)}' +
     '.gv a.leg::after{content:"›";position:absolute;right:4px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:20px}' +
     '.gv .leg-t{font-weight:800}.gv .leg-t small{display:block;color:var(--muted);font-weight:400}' +
@@ -350,6 +350,8 @@
     }
     // TODO 101 (25.11, profil autora): odcinek pociągu rozwija w karcie przystanki (odcinek pasażera widoczny, przed i po zwinięte);
     // do strony biegu pociągu prowadzi stuknięcie w numer pociągu. Trasa z danych, które pilnowanie już pobrało (bez nowych zapytań).
+    // TODO 169: klawiatura i czytnik — odcinek otwiera ukryty przycisk (widoczny dopiero przy fokusie), bo w odcinku są też linki
+    function legKb() { return '<button type="button" class="cz-sr cz-kb" data-legkb="1">' + esc(T('guard.legStops', null, 'Stuknij — przystanki tego odcinka')) + '</button>'; }
     function rlegOn() { if (Date.now() >= Date.parse("2026-11-25T17:00:00+01:00")) return true; try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }   // TODO 101: dla wszystkich od 25.11 17:00 (zaplanowane)
     function railStops(cid, i) {
       var res = results[cid], d = res && res.raw && res.raw[i], c = S.all().find(function (x) { return x.id === cid; }), l = c && c.legs[i];
@@ -385,8 +387,8 @@
       }
       if (l.mode === "gzm") return '<div class="leg gv-gzm" data-gtrip="' + esc(l.trip) + '" data-gdate="' + esc(date) + '" data-gb="' + esc(l.board.stationName) + '" data-ga="' + esc(l.alight.stationName) + '" role="button" tabindex="0" title="' + esc(T('guard.gzmTrip', null, 'Stuknij — trasa kursu i gdzie jest teraz')) + '"><div class="leg-t">' + timeHtml(l.board.time, d ? r.delayDep : 0) + '<small>' + timeHtml(l.alight.time, d ? r.delayArr : 0) + '</small></div>' +
         '<div><div class="leg-train">' + esc(tr) + info + '</div><div class="leg-st">' + esc(l.board.stationName) + (d ? delayHtml(r.delayDep, r.depSource) : '') + ' → ' + esc(l.alight.stationName) + '</div></div></div>';
-      if (rlegOn() && cid != null) return '<div class="leg gv-rail" data-rleg="' + esc(cid + '|' + li) + '" role="button" tabindex="0" title="' + esc(T('guard.legStops', null, 'Stuknij — przystanki tego odcinka')) + '"><div class="leg-t">' + timeHtml(d && r.plannedDep || l.board.time, d ? r.delayDep : 0) + '<small>' + timeHtml(d && r.plannedArr || l.alight.time, d ? r.delayArr : 0) + (l.alight.nextDay ? ' +1' : '') + '</small></div>' +
-        '<div><div class="leg-train"><a class="gv-trn" href="' + esc(trainUrl(l, date)) + '" title="' + esc(T('guard.openTrain', null, 'Pokaż cały bieg pociągu')) + '">' + esc(tr) + '</a>' + info + '</div><div class="leg-st">' + esc(l.board.stationName) + (d ? delayHtml(r.delayDep, r.depSource) : '') + ' → ' + esc(l.alight.stationName) + (d ? delayHtml(r.delayArr, r.arrSource) : '') + '</div></div></div>' +
+      if (rlegOn() && cid != null) return '<div class="leg gv-rail" data-rleg="' + esc(cid + '|' + li) + '" title="' + esc(T('guard.legStops', null, 'Stuknij — przystanki tego odcinka')) + '"><div class="leg-t">' + timeHtml(d && r.plannedDep || l.board.time, d ? r.delayDep : 0) + '<small>' + timeHtml(d && r.plannedArr || l.alight.time, d ? r.delayArr : 0) + (l.alight.nextDay ? ' +1' : '') + '</small></div>' +
+        '<div><div class="leg-train"><a class="gv-trn" href="' + esc(trainUrl(l, date)) + '" title="' + esc(T('guard.openTrain', null, 'Pokaż cały bieg pociągu')) + '">' + esc(tr) + '</a>' + legKb() + info + '</div><div class="leg-st">' + esc(l.board.stationName) + (d ? delayHtml(r.delayDep, r.depSource) : '') + ' → ' + esc(l.alight.stationName) + (d ? delayHtml(r.delayArr, r.arrSource) : '') + '</div></div></div>' +
         (rlegOpen[cid + '|' + li] ? '<div class="gv-rtrip">' + railStops(cid, li) + '</div>' : '');
       return '<a class="leg" href="' + esc(trainUrl(l, date)) + '" title="' + esc(T('guard.openTrain', null, 'Pokaż cały bieg pociągu')) + '"><div class="leg-t">' + timeHtml(d && r.plannedDep || l.board.time, d ? r.delayDep : 0) + '<small>' + timeHtml(d && r.plannedArr || l.alight.time, d ? r.delayArr : 0) + (l.alight.nextDay ? ' +1' : '') + '</small></div>' +
         '<div><div class="leg-train">' + esc(tr) + info + '</div><div class="leg-st">' + esc(l.board.stationName) + (d ? delayHtml(r.delayDep, r.depSource) : '') + ' → ' + esc(l.alight.stationName) + (d ? delayHtml(r.delayArr, r.arrSource) : '') + '</div></div></a>';
@@ -537,8 +539,9 @@
       }
       if (gz) tag += bikeGz(c, r, l, i);
       var label = gz ? esc(tr) : '<a class="gv-trn" href="' + esc(trainUrl(l, c.date)) + '" title="' + esc(T('guard.openTrain', null, 'Pokaż cały bieg pociągu')) + '">' + esc(tr) + '</a>';
-      var attrs = gz ? ' data-gtrip="' + esc(l.trip) + '" data-gdate="' + esc(c.date) + '" data-gb="' + esc(l.board.stationName) + '" data-ga="' + esc(l.alight.stationName) + '" role="button" tabindex="0" style="cursor:pointer"'
-        : (rlegOn() ? ' data-rleg="' + esc(c.id + '|' + i) + '" role="button" tabindex="0" style="cursor:pointer" title="' + esc(T('guard.legStops', null, 'Stuknij — przystanki tego odcinka')) + '"' : '');
+      if (gz || rlegOn()) label += legKb();
+      var attrs = gz ? ' data-gtrip="' + esc(l.trip) + '" data-gdate="' + esc(c.date) + '" data-gb="' + esc(l.board.stationName) + '" data-ga="' + esc(l.alight.stationName) + '" style="cursor:pointer"'
+        : (rlegOn() ? ' data-rleg="' + esc(c.id + '|' + i) + '" style="cursor:pointer" title="' + esc(T('guard.legStops', null, 'Stuknij — przystanki tego odcinka')) + '"' : '');
       return StopsView.legA({ icon: gz ? '' : '🚆', label: label, dir: (function () { var rw = r.raw && r.raw[i]; return rw && Array.isArray(rw.route) && rw.route.length ? rw.route[rw.route.length - 1].stationName : (gz && l.head) || ''; })(), tag: tag, attrs: attrs,
         dep: { time: dR, plan: dP, station: l.board.stationName, plat: d ? rr.platformDep : '' },
         arr: { time: aR, plan: aP + (l.alight.nextDay ? '' : ''), station: l.alight.stationName, plat: d ? rr.platformArr : '', platNext: t && nx && !nx.noData ? nx.platformDep : '' },
@@ -761,7 +764,7 @@
       }
       // TODO 101: odcinek pociągu — rozwiń/zwiń przystanki (numer pociągu to link do biegu)
       var rl = e.target.closest('[data-rleg]');
-      if (rl && !e.target.closest('a,button,summary,details')) { var rk = rl.dataset.rleg; if (rlegOpen[rk]) delete rlegOpen[rk]; else rlegOpen[rk] = 1; render(); if (rlegOpen[rk] && window.StopsView) setTimeout(function () { var el = [].slice.call(document.querySelectorAll("[data-rleg]")).filter(function (x) { return x.dataset.rleg === rk; })[0]; StopsView.scrollTo(el && (el.closest(".card") || el)); }, 60); return; }
+      if (rl && !e.target.closest('a,button:not([data-legkb]),summary,details')) { var rk = rl.dataset.rleg; if (rlegOpen[rk]) delete rlegOpen[rk]; else rlegOpen[rk] = 1; render(); if (rlegOpen[rk] && window.StopsView) setTimeout(function () { var el = [].slice.call(document.querySelectorAll("[data-rleg]")).filter(function (x) { return x.dataset.rleg === rk; })[0]; StopsView.scrollTo(el && (el.closest(".card") || el)); }, 60); return; }
       // odcinek autobusu/tramwaju: rozwiń trasę kursu (z zakładki 🚆🚌 — gzm-view.js)
       var gl = e.target.closest('[data-gtrip]');
       if (gl && !e.target.closest('button,a,summary,details')) {

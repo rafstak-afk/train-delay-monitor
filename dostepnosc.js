@@ -9,7 +9,8 @@
   function ready(f) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", f); else f(); }
   var st = document.createElement("style");
   st.textContent = "@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-iteration-count:1!important}}" +
-    ".cz-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}";
+    ".cz-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}" +
+    ".cz-kb:focus{position:static;width:auto;height:auto;margin:2px 0;padding:4px 8px;clip-path:none;overflow:visible;white-space:normal;font-size:13px}";
   document.head.appendChild(st);
 
   // ----- D3 -----
@@ -31,6 +32,12 @@
     var hit = l.row ? same.filter(function (x) { return rowKey(x) === l.row; })[0] : same.length === 1 ? same[0] : null;
     if (hit) hit.focus({ preventScroll: true });
   }
+
+  // element z role=button / link, który nie jest przyciskiem: Enter i spacja działają jak stuknięcie
+  document.addEventListener("keydown", function (e) {
+    var t = e.target; if (e.defaultPrevented || (e.key !== "Enter" && e.key !== " ") || !t.matches || !t.matches("[role=button]:not(button):not(a):not(summary)")) return;
+    e.preventDefault(); t.click();
+  });
 
   // ----- D4 -----
   var live, saidKey = {}, timer = {};

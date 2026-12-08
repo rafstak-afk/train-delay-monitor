@@ -55,7 +55,7 @@
     ".v2-st::-webkit-scrollbar{display:none}.v2-c{flex:0 0 auto;scroll-snap-align:start}.v2-c .n{white-space:nowrap}.v2-c .x{padding:8px 9px;font-size:14px}}" +
     // telefon (notatka 27.11 11:14): przyciski pod polem stacji w JEDNYM wierszu — szerokie „Pokaż odjazdy”, małe „PLK ↗”, alarm i 🔊
     "@media (max-width:600px){html.home-v2 .search-actions{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;align-items:center}" +
-    "html.home-v2 .search-actions>*{width:auto!important;flex:0 0 auto;white-space:nowrap!important;margin:0!important}html.home-v2 .search-actions .btn-api{flex:0 0 auto!important;padding:8px 10px!important}html.home-v2 .search-actions{justify-content:center!important}" +
+    "html.home-v2 .search-actions>*{width:auto!important;flex:0 0 auto;white-space:nowrap!important;margin:0!important}html.home-v2 .search-actions .btn-api{flex:0 0 auto!important;padding:8px 10px!important}html.home-v2 .search-actions{justify-content:center!important}@media(max-width:340px){html.home-v2 .search-actions{flex-wrap:wrap!important}}" +
     "html.home-v2 .search-actions .btn-official{padding:6px 2px!important;font-size:12px!important}html.home-v2 #alertButton{padding:9px 8px!important;font-size:12px!important}}" +
     "@media (max-width:600px){html.home-v2 .ca-fab.cta .ca-fab-txt,html.home-v2 .ca-fab.cta .ca-beta{display:none}html.home-v2 .ca-fab.cta{padding:12px 14px}.v2-c .n{font-size:13px;padding:8px 10px}.v2-c .x{padding:8px 7px;font-size:12px}}";
   var st = document.createElement("style"); st.id = "home-v2-css"; st.textContent = css; document.head.appendChild(st);
