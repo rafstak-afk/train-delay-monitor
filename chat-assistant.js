@@ -819,7 +819,7 @@
     panel.setAttribute("role", "dialog");
     panel.setAttribute("aria-label", T("chat.title"));
     panel.innerHTML =
-      '<div class="ca-head">💬 <span>' + esc(T("chat.title")) + '</span><span class="ca-beta">BETA</span><button type="button" class="ca-clear" title="' + esc(T("chat.clear")) + '" aria-label="' + esc(T("chat.clear")) + '">🗑️<span class="ca-clear-txt"> ' + esc(T("chat.clear")) + '</span></button><button type="button" class="ca-x" aria-label="' + esc(T("chat.close")) + '">✕</button></div>' +
+      '<div class="ca-head">💬 <span>' + esc(T("chat.title")) + '</span><button type="button" class="ca-clear" title="' + esc(T("chat.clear")) + '" aria-label="' + esc(T("chat.clear")) + '">🗑️<span class="ca-clear-txt"> ' + esc(T("chat.clear")) + '</span></button><button type="button" class="ca-x" aria-label="' + esc(T("chat.close")) + '">✕</button></div>' +
       '<div class="ca-log" aria-live="polite"></div>' +
       '<div class="ca-suggest" role="listbox"></div>' +
       '<form class="ca-form"><input type="text" autocomplete="off" placeholder="' + esc(T("chat.placeholder")) + '">' +
@@ -1757,11 +1757,11 @@
 
     // Zawartość budujemy raz, a wygaszenie to tylko zmiana klasy — podmiana
     // innerHTML w trakcie kliknięcia gubiła cel i czat się nie otwierał.
-    b.innerHTML = '<span class="ca-fab-ico">💬</span><span class="ca-fab-txt"></span><span class="ca-beta" aria-hidden="true">BETA</span>';
+    b.innerHTML = '<span class="ca-fab-ico">💬</span><span class="ca-fab-txt"></span>';
     function render() {
       b.className = quiet ? "ca-fab" : "ca-fab cta";
       b.querySelector(".ca-fab-txt").textContent = T("chat.cta");
-      b.title = label(); b.setAttribute("aria-label", T("chat.cta") + " BETA");
+      b.title = label(); b.setAttribute("aria-label", T("chat.cta"));
     }
     function goQuiet(e) {
       if (quiet) return;

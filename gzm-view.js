@@ -112,11 +112,25 @@
   function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   // /api/planner z ponowieniem: pierwsze zapytanie na „zimnym” serwerze potrafi przekroczyć limit procesora Cloudflare
   // (błąd 1102 → HTTP 503, odpowiedź nie-JSON). Bez ponowienia trasa przepadała po cichu (TODO 64: „cofanie się”).
+  // TODO 183 (9.12, profil autora): wykluczeni przewoźnicy w „Pociąg + miasto” — osobno od zakładki „Pociąg”
+  var NC_LS = "gzmNoCarriersV1", ncList = null;
+  function noCarr() { var l = mldOn() ? load(NC_LS, []) : []; return Array.isArray(l) ? l : []; }
+  function ncHtml() {
+    if (!mldOn()) return "";
+    var l = noCarr();
+    return '<div class="gz-nc" style="margin-top:8px;width:100%"><span class="gz-modes-l">' + esc(T("planer.carriers", null, "Wyklucz przewoźników")) + "</span> " + (ncList ? ncList.map(function (c) {
+      return '<label class="gz-mode"><input type="checkbox" data-nocarr="' + esc(c.code) + '"' + (l.indexOf(c.code) >= 0 ? " checked" : "") + "> " + esc(c.name.replace(/(^| )(sp[.] z o[.]o[.]|S[.]A[.]|Spółka Akcyjna)/g, "").replace(/[„”"]/g, "").trim()) + "</label>";
+    }).join("") : '<span class="gz-sub">' + esc(T("planer.carriersLoading", null, "Ładowanie listy przewoźników...")) + "</span>") + "</div>";
+  }
+  function ncLoad(done) {
+    if (ncList || !mldOn()) return;
+    fetch("/api/carriers").then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok && Array.isArray(j.carriers)) { ncList = j.carriers; done(); } }).catch(function () {});
+  }
   var plFailAt = 0;   // ostatnia nieudana odpowiedź wyszukiwarki: pusty wynik mówi wtedy „nie udało się pobrać danych”, a nie „brak podróży”
   function plannerFetch(q, n) {
     n = n || 0;
     var lite = Date.now() >= Date.parse("2026-12-07T17:00:00+01:00"); try { lite = lite || localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
-    return fetch("/api/planner?" + q + (lite ? "&live=0" : ""), { headers: { Accept: "application/json" } }).then(function (r) {
+    var nc = noCarr(); return fetch("/api/planner?" + q + (nc.length ? "&excludeCarriers=" + encodeURIComponent(nc.join(",")) : "") + (lite ? "&live=0" : ""), { headers: { Accept: "application/json" } }).then(function (r) {
       return r.json().catch(function () { return null; }).then(function (j) {
         if ((!r.ok || !j) && !(j && j.error) && n < 2) return new Promise(function (ok) { setTimeout(ok, n ? 3000 : 1200); }).then(function () { return plannerFetch(q, n + 1); });
         if (!r.ok || !j) plFailAt = Date.now();
@@ -171,10 +185,11 @@
   function mixT(k, p, fb) { return MIX_T[k] ? T0(k.replace("gzm.", "gzm.mix."), p, MIX_T[k]) : T0(k, p, fb); }
   function mixNet(a, b) {   // sieć Krakowa dopisana za siecią GZM; powtórzona nazwa przystanku dostaje dopisek „(Kraków)”
     var has = {}, N = a.names.length, S = a.stops.length, L = a.lines.length, P = a.pats.length; a.names.forEach(function (n) { has[n] = 1; });
-    var sh = function (x) { return x + S; };
+    var sh = function (x) { return x + S; }, mld = {}; b.stops.forEach(function (s) { if (/^L[0-9]/.test(s[3] || "")) mld[s[0]] = 1; });
     return Object.assign({}, a, {
+      kS: S,   // od tego numeru przystanki Krakowa i MLD
       fw: (a.fw || []).concat((b.fw || []).map(function (x, i) { return i % 3 < 2 ? x + S : x; })), fwr: (a.fwr || []).concat((b.fwr || []).map(sh)),   // czasy przejść między przystankami
-      names: a.names.concat(b.names.map(function (n) { return has[n] ? n + " (Kraków)" : n; })),
+      names: a.names.concat(b.names.map(function (n, i) { return has[n] ? n + (mld[i] ? " (MLD)" : " (Kraków)") : n; })),
       stops: a.stops.concat(b.stops.map(function (s) { return [s[0] + N].concat(s.slice(1)); })),
       lines: a.lines.concat(b.lines.map(function (l) { return [l[0], l[1], l[2], 1]; })),   // 1 = Kraków: ukryte linie GZM jej nie dotyczą
       pats: a.pats.concat(b.pats.map(function (p) { return [p[0] + L, p[1].map(function (s) { return s + S; }), p[2], p[3]]; })),
@@ -198,19 +213,21 @@
     var shown = false, tRt = null, tTick = null, tTrain = null, showMore = 0, lastOrder = "";
 
     var krkIds = {};   // „GZM + Kraków”: numery stacji krakowskich
-    var KD = krk && mldOn() ? "mlp/" : "krk/";
+    var KD = !gzm && mldOn() ? "mlp/" : "krk/";   // TODO 182: „GZM + Kraków” na profilu autora też z MLD
     function dataUrl(p) { var m = mix && /^stations[/](\d+)/.exec(p); return "/api/gzm-data/" + (krk || (m && krkIds[m[1]]) || p === "stopwalk/krk.json" ? KD : "") + p; }
     function swGroup(key) { return /^([0-9]{1,4}-|L[0-9])/.test(key) ? "krk" : key.slice(0, 7); }   // plik przebiegów przejść: Kraków — jeden, GZM — wg gminy
     function getJson(p, err, join) {
       var one = function (u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(err + " " + r.status); return r.json(); }); };
-      return mix ? Promise.all([one("/api/gzm-data/" + p), one("/api/gzm-data/krk/" + p)]).then(function (r) { return join(r[0], r[1]); }) : one(dataUrl(p));
+      return mix ? Promise.all([one("/api/gzm-data/" + p), one("/api/gzm-data/" + KD + p)]).then(function (r) { return join(r[0], r[1]); }) : one(dataUrl(p));
     }
     function joinStops(a, b) { return { stops: Object.assign({}, b.stops, a.stops) }; }
     function getIndex() {
       if (index) return Promise.resolve(index);
       return getJson("index.json", "index", function (a, b) {
-        b.stations.forEach(function (x) { krkIds[x.id] = 1; });
-        return Object.assign({}, a, { stations: a.stations.concat(b.stations), range: [a.range[0] > b.range[0] ? a.range[0] : b.range[0], a.range[1] < b.range[1] ? a.range[1] : b.range[1]] });
+        // ta sama stacja w obu zestawach (Oświęcim, Chrzanów Śródmieście, Zator) — jedna pozycja z przystankami z obu
+        var A = {}, add = {}; a.stations.forEach(function (x) { A[x.id] = x; });
+        b.stations.forEach(function (x) { var g = A[x.id]; if (g) add[x.id] = (g.s || []).concat(x.s || []); if (!g || !(g.s || []).length) krkIds[x.id] = 1; });
+        return Object.assign({}, a, { mld: b.mld, stations: a.stations.map(function (x) { return add[x.id] ? Object.assign({}, x, { s: add[x.id] }) : x; }).concat(b.stations.filter(function (x) { return !A[x.id]; })), range: [a.range[0] > b.range[0] ? a.range[0] : b.range[0], a.range[1] < b.range[1] ? a.range[1] : b.range[1]] });
       }).then(function (j) { index = j; return j; }, function (e) { if (KD !== "mlp/") throw e; KD = "krk/"; return getIndex(); });   // brak zestawu z MLD → sam Kraków
     }
     function getStation(id) {
@@ -914,6 +931,7 @@
           if (un) { setHidden(hiddenLines().filter(function (x) { return x !== un.getAttribute("data-unhide"); })); hideRedo(); return; }
           if (ev.target.closest("[data-hideadd]")) { var inp = mWrap.querySelector("#gzHideIn"); if (inp && inp.value.trim()) { setHidden(hiddenLines().concat(inp.value.split(/[ ,;]+/))); hideRedo(); } }
         });
+        pBox.addEventListener("toggle", function () { if (pBox.open) ncLoad(function () { mWrap.innerHTML = modesHtml(); }); });
         mWrap.addEventListener("focusin", function (ev) { if (ev.target.id === "gzPwSt") pwFillStops(mWrap); });
         mWrap.addEventListener("input", function (ev) { if (ev.target.id === "gzPwSt") pwFillStops(mWrap); });
         mWrap.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && ev.target.id === "gzHideIn") { ev.preventDefault(); var b = mWrap.querySelector("[data-hideadd]"); if (b) b.click(); } });
@@ -928,6 +946,13 @@
             var fA = root.querySelector("#gzCFrom"), rA = root.querySelector("#gzCRes");
             if (fA && fA.value.trim() && rA && rA.innerHTML.trim()) searchC();
             return;
+          }
+          var nc = ev.target.closest("input[data-nocarr]");
+          if (nc) {
+            var nl = noCarr().filter(function (x) { return x !== nc.dataset.nocarr; }); if (nc.checked) nl.push(nc.dataset.nocarr);
+            if (nl.length) save(NC_LS, nl); else { try { localStorage.removeItem(NC_LS); } catch (e) {} }
+            if (profOn()) ProfileSync.push({ gzmNoCarriers: nl.length ? nl : null });
+            hideRedo(); return;
           }
           var bm = ev.target.closest("input[data-bikemode]"); if (bm) { BikesNear.setMode(bm.checked); return; }   // bez ponownego szukania (zero zapytań do PLK)
           var cb = ev.target.closest("input[data-mode]"); if (!cb) return;
@@ -1143,7 +1168,7 @@
       return out.filter(function (x, i) { return out.indexOf(x) === i; }).slice(0, 5);
     }
     function geoOnce(q) {
-      var p = new URLSearchParams({ format: "jsonv2", q: q, addressdetails: "1", countrycodes: "pl", viewbox: mix ? "18.2,50.75,20.6,49.75" : krk ? (KD === "mlp/" ? "18.95,50.6,21.5,49.1" : "19.4,50.4,20.6,49.75") : "18.2,50.75,19.75,49.9", bounded: "1", limit: "1", "accept-language": "pl" });
+      var p = new URLSearchParams({ format: "jsonv2", q: q, addressdetails: "1", countrycodes: "pl", viewbox: mix ? (KD === "mlp/" ? "18.2,50.75,21.5,49.1" : "18.2,50.75,20.6,49.75") : krk ? (KD === "mlp/" ? "18.95,50.6,21.5,49.1" : "19.4,50.4,20.6,49.75") : "18.2,50.75,19.75,49.9", bounded: "1", limit: "1", "accept-language": "pl" });
       return fetch("https://nominatim.openstreetmap.org/search?" + p, { headers: { Accept: "application/json" } }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; });
     }
     // 8.12: znane miejsca w Krakowie, których nie ma wśród przystanków ZTP („Wawel” trafiał na Os. Podwawelskie). „Rynek” i „Kazimierz” tylko w widoku Kraków.
@@ -1506,7 +1531,7 @@
       var m = modes(), L = { train: T("gzm.mTrain", null, "🚆 Pociąg"), bus: T("gzm.mBus", null, "🚌 Autobus"), tram: T("gzm.mTram", null, "🚋 Tramwaj"), trolley: T("gzm.mTrolley", null, "🚎 Trolejbus") };
       return '<span class="gz-modes-l">' + esc(T("gzm.modesLbl", null, "Środki transportu:")) + "</span>" + ["train", "bus", "tram", "trolley"].map(function (k) {
         return '<label class="gz-mode"><input type="checkbox" data-mode="' + k + '"' + (m[k] ? " checked" : "") + "> " + esc(L[k]) + "</label>";
-      }).join("") + (gzm && window.BikesNear && BikesNear.avail && BikesNear.avail() ? '<label class="gz-mode"><input type="checkbox" data-bikemode="1"' + (BikesNear.modeOn() ? " checked" : "") + "> " + esc(T("bikes.mode", null, "🚲 Rower (Metrorower)")) + '</label><span class="gz-modes-l">' + esc(T("bikes.modeNote", null, "Odznacz rower, gdy jest zimno, pada albo jedziesz w garniturze. Od listopada do marca jest wyłączony, dopóki go nie zaznaczysz.")) + "</span>" : "") + walkPrefsHtml() + hideHtml() + pwPrefsHtml() + rtPrefsHtml();
+      }).join("") + (gzm && window.BikesNear && BikesNear.avail && BikesNear.avail() ? '<label class="gz-mode"><input type="checkbox" data-bikemode="1"' + (BikesNear.modeOn() ? " checked" : "") + "> " + esc(T("bikes.mode", null, "🚲 Rower (Metrorower)")) + '</label><span class="gz-modes-l">' + esc(T("bikes.modeNote", null, "Odznacz rower, gdy jest zimno, pada albo jedziesz w garniturze. Od listopada do marca jest wyłączony, dopóki go nie zaznaczysz.")) + "</span>" : "") + walkPrefsHtml() + hideHtml() + ncHtml() + pwPrefsHtml() + rtPrefsHtml();
     }
     // 30.11 (autor): Twoje czasy peron → przystanek także z preferencji — przystanek, którego wyszukiwarka nie wybiera
     // (np. Kopernika Dworzec liczony 9 min), inaczej nie miałby gdzie dostać przycisku „mój czas”
@@ -1560,6 +1585,7 @@
       if (p.pace !== "normal") bits.push(T(p.pace === "fast" ? "gzm.paceFast" : "gzm.paceSlow", null, p.pace === "fast" ? "🏃 szybkie" : "🐢 spokojne"));
       if (p.noStairs) bits.push("♿");
       var hl = hiddenLines(); if (hl.length) bits.push("🚫 " + hl.join(", "));
+      if (noCarr().length) bits.push("🚫 " + noCarr().join(", "));
       return bits;
     }
     function prefsHead() {
@@ -1604,6 +1630,8 @@
       var chg = false;
       if (d.gzmWalkPrefs && typeof d.gzmWalkPrefs === "object" && JSON.stringify(load(WP_LS, null)) !== JSON.stringify(d.gzmWalkPrefs)) { save(WP_LS, d.gzmWalkPrefs); chg = true; }
       else if (d.gzmWalkPrefs === null && load(WP_LS, null)) { try { localStorage.removeItem(WP_LS); } catch (e) {} chg = true; }
+      if (Array.isArray(d.gzmNoCarriers) && JSON.stringify(load(NC_LS, null)) !== JSON.stringify(d.gzmNoCarriers)) { save(NC_LS, d.gzmNoCarriers); chg = true; }
+      else if (d.gzmNoCarriers === null && load(NC_LS, null)) { try { localStorage.removeItem(NC_LS); } catch (e) {} chg = true; }
       if (Array.isArray(d.gzmHideLines) && JSON.stringify(load(HIDE_LS, null)) !== JSON.stringify(d.gzmHideLines)) { save(HIDE_LS, d.gzmHideLines); chg = true; }
       else if (d.gzmHideLines === null && load(HIDE_LS, null)) { try { localStorage.removeItem(HIDE_LS); } catch (e) {} chg = true; }
       if (d.gzmPlatWalks && typeof d.gzmPlatWalks === "object" && JSON.stringify(load(PW_LS, null)) !== JSON.stringify(d.gzmPlatWalks)) { save(PW_LS, d.gzmPlatWalks); chg = true; }
@@ -1871,9 +1899,13 @@
         var fromSt = fromPlace ? null : stationByName(fromTxt), toSt = toPlace ? null : stationByName(toTxt);
         var fN = fromSt || fromPlace ? (fromPlace ? [] : null) : netNames(net, fromTxt), tN = toSt || toPlace ? (toPlace ? [] : null) : netNames(net, toTxt);
         // „GZM + Kraków”: fragment nazwy pasuje w obu miastach → bierzemy miasto po drugiej stronie podróży niż drugi koniec
-        var cross = false, inK = function (pl, st2, nn) { return pl || st2 ? (pl || st2).lon >= MIX_LON : nn.length ? net.lon[net.byName[nn[0]][0]] >= MIX_LON : null; };
+        var cross = false, stopK = function (s) { return s >= net.j.kS; }, inK = function (pl, st2, nn) {   // TODO 182: po sieci przystanku, nie po długości geograficznej (MLD sięga Oświęcimia i Kęt)
+          if (pl) { var ns = (pl.stops || []).slice().sort(function (a, b) { return a.walk - b.walk; })[0]; return ns ? stopK(ns.s) : pl.lon >= MIX_LON; }
+          if (st2) return !!krkIds[st2.id] || (!(st2.s || []).length && st2.lon >= MIX_LON);
+          return nn.length ? stopK(net.byName[nn[0]][0]) : null;
+        };
         if (mix) {
-          var nameK = function (n) { return net.lon[net.byName[n][0]] >= MIX_LON; }, both = function (nn) { return !!nn && nn.some(nameK) && !nn.every(nameK); };
+          var nameK = function (n) { return stopK(net.byName[n][0]); }, both = function (nn) { return !!nn && nn.some(nameK) && !nn.every(nameK); };
           if (both(fN) && !both(tN)) { var tk = inK(toPlace, toSt, tN || []); fN = fN.filter(function (n) { return nameK(n) !== tk; }); }
           if (both(fN)) { var f1 = nameK(fN[0]); fN = fN.filter(function (n) { return nameK(n) === f1; }); }
           if (both(tN)) { var fk1 = inK(fromPlace, fromSt, fN || []); tN = tN.filter(function (n) { return nameK(n) !== fk1; }); }
