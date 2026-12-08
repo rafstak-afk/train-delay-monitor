@@ -10,6 +10,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import * as K from "./core.mjs";
+import TC from "../../train-calendar.js";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(DIR, "out"), TMP = path.join(DIR, "out.tmp");
@@ -74,6 +75,7 @@ async function main() {
   fs.rmSync(TMP, { recursive: true, force: true });
   fs.mkdirSync(path.join(TMP, "t"), { recursive: true });
   fs.mkdirSync(path.join(TMP, "zmiany"), { recursive: true });
+  const HOL = K.dateRange(start, end).filter(d => K.isHoliday(d) && K.wday(d) <= 5);   // święta w dni robocze
   const changes = {}, kinds = {}, usedSt = new Set();
   let nDev = 0, bytesT = 0;
   const nm = id => names[id] || String(id);
@@ -89,9 +91,9 @@ async function main() {
     const byId = new Map(V.map(v => [v.id, v]));
     V.forEach(v => v.stations.forEach(s => usedSt.add(s[0])));
     const file = {
-      v: 1, n: no, gen: new Date().toISOString(), range: [start, end],
+      v: 1, n: no, gen: new Date().toISOString(), range: [start, end], holidays: HOL,
       variants: V.map(v => ({ id: v.id, sid: v.sid, carrier: v.carrier, cat: v.cat, name: v.name, orders: v.orders, from: nm(v.stations[0][0]), to: nm(v.stations[v.stations.length - 1][0]),
-        st: v.stations, days: v.days.length, first: v.days[0], last: v.days[v.days.length - 1], legend: K.legendPl(v.days), legendPlk: K.legendPlk(v.days) })),
+        st: v.stations, dm: TC.packDays(v.days, start), days: v.days.length, first: v.days[0], last: v.days[v.days.length - 1], legend: K.legendPl(v.days), legendPlk: K.legendPlk(v.days) })),
       dev: dev.map(x => ({ type: x.type, kinds: x.kinds, base: x.base, variant: x.variant ?? null, from: x.from, to: x.to, legend: x.legend, dates: x.dates,
         info: Object.assign({}, x.info, x.info.endsAt != null ? { endsAtName: nm(x.info.endsAt) } : {}, x.info.startsAt != null ? { startsAtName: nm(x.info.startsAt) } : {}) }))
     };

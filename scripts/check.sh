@@ -30,6 +30,10 @@ echo "Testy GZM (sieć, dojazdy na pociąg, dane na żywo)..."
 node scripts/gzm-test.mjs | tail -1
 
 echo ""
+echo "Testy kalendarza kursowania (TODO 163)..."
+node scripts/kalendarz-test.mjs | tail -1
+
+echo ""
 echo "Sprawdzam status Git..."
 
 git status --short
