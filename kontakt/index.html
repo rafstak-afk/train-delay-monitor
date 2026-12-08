@@ -165,7 +165,7 @@ textarea{min-height:140px;resize:vertical;line-height:1.4}
       return;
     }
     btn.style.pointerEvents='';btn.removeAttribute('aria-disabled');
-    btn.style.opacity=empty?'.6':'1';
+    btn.style.opacity=empty?'.75':'1';
     btn.setAttribute('href',mailHref());
     $('copyBtn').disabled=false;
     if(mailHref().length>1900)setStatus(T('kontakt.long'),'warn');

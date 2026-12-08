@@ -1761,7 +1761,7 @@
     function render() {
       b.className = quiet ? "ca-fab" : "ca-fab cta";
       b.querySelector(".ca-fab-txt").textContent = T("chat.cta");
-      b.title = label(); b.setAttribute("aria-label", label());
+      b.title = label(); b.setAttribute("aria-label", T("chat.cta") + " BETA");
     }
     function goQuiet(e) {
       if (quiet) return;
