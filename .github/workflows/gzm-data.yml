@@ -13,6 +13,10 @@ name: gzm-data
 on:
   workflow_dispatch:
     inputs:
+      tylko_rozklady:
+        description: "Tylko rozkłady (bez przeliczania dojść pieszych i przejść między przystankami, kilka minut)"
+        type: boolean
+        default: false
       all_stop_walks:
         description: "Przelicz od nowa wszystkie przejścia między przystankami (z pliku mapy OSM, kilka minut)"
         type: boolean
@@ -57,6 +61,7 @@ jobs:
           # 2.12: codziennie po kawałku (do 25 min na stacje liczone ponad 28 dni temu) — pełne przeliczenie nie mieściło się w 5 h
           FLAG="--walk-refresh=25"
           if [ "${{ github.event.schedule }}" = "0 1 1 * *" ] || [ "${{ inputs.full_walk }}" = "true" ]; then FLAG="--full-walk --walk-budget=230"; fi
+          if [ "${{ inputs.tylko_rozklady }}" = "true" ]; then FLAG=""; fi   # 9.12: same rozkłady — dojścia piesze bez zmian (pamięć z poprzednich przebiegów)
           node tools/gzm/build.mjs $FLAG --no-stop-walk   # przejścia między przystankami — osobny krok po publikacji
 
       - name: GZM nieudane — poprzednie dane z gałęzi gzm-data
@@ -127,7 +132,7 @@ jobs:
       # 18.11: najpierw z pliku mapy województwa (Geofabrik, ODbL) przez osmium — cała sieć w kilka minut;
       # plik pobierany tylko, gdy są pary do policzenia (nowe przystanki) albo 1. dnia miesiąca (odświeżenie wszystkich)
       - name: Przejścia między przystankami z pliku mapy OSM (osmium)
-        if: steps.gzm.outcome == 'success'
+        if: (steps.gzm.outcome == 'success') && inputs.tylko_rozklady != true
         continue-on-error: true
         timeout-minutes: 60
         run: |
@@ -145,13 +150,14 @@ jobs:
           NODE_OPTIONS=--max-old-space-size=6000 node tools/gzm/stop-walk-pbf.mjs "$T/gzm-hw.opl"
 
       - name: Przejścia między przystankami (OSM, po kawałku)
-        if: steps.gzm.outcome == 'success'
+        if: (steps.gzm.outcome == 'success') && inputs.tylko_rozklady != true
         continue-on-error: true
         timeout-minutes: 100
         run: node tools/gzm/stop-walk-run.mjs
 
       # TODO 56: Kraków — nowe przystanki (albo 1. dnia miesiąca wszystko od nowa) z pliku mapy Małopolski; wyniki trafią do danych przy następnym budowaniu
       - name: Przejścia piesze w Krakowie (plik mapy OSM)
+        if: inputs.tylko_rozklady != true
         continue-on-error: true
         timeout-minutes: 30
         run: |
