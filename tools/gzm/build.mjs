@@ -277,6 +277,7 @@ const UP_MAX = 90;      // wcześniejsze przystanki kursu (dojazd pod stację): 
 async function buildNetwork(date, zipsFor) {
   const out = { names: [], stops: [], lines: [], pats: [], trips: [] };
   const nameIdx = new Map(), stopIdx = new Map(), lineIdx = new Map(), patIdx = new Map();
+  const kmp = new Map();   // TODO 190: linia → (przystanki wzoru → km od startu wg shape_dist_traveled z GTFS)
   const blk = new Map();   // TODO 161: brygada (block_id, osobno na dzień rozkładu) → [[start, koniec, trip_id], …]
   for (const [d, shift] of [[G.addDays(date, -1), -1440], [date, 0]]) {
     const z = zipsFor(d); if (!z) continue;
@@ -287,7 +288,7 @@ async function buildNetwork(date, zipsFor) {
     const st = new Map();
     await G.streamTable(z.zip, "stop_times.txt", r => {
       if (!trips.has(r.trip_id)) return;
-      (st.get(r.trip_id) || st.set(r.trip_id, []).get(r.trip_id)).push([+r.stop_sequence, r.stop_id, G.hmsMin(r.arrival_time), G.hmsMin(r.departure_time), (r.pickup_type === "1" ? 1 : 0) + (r.drop_off_type === "1" ? 2 : 0)]);
+      (st.get(r.trip_id) || st.set(r.trip_id, []).get(r.trip_id)).push([+r.stop_sequence, r.stop_id, G.hmsMin(r.arrival_time), G.hmsMin(r.departure_time), (r.pickup_type === "1" ? 1 : 0) + (r.drop_off_type === "1" ? 2 : 0), r.shape_dist_traveled === "" || r.shape_dist_traveled == null ? null : +r.shape_dist_traveled]);
     });
     for (const [tid, rows0] of st) {
       const rows = rows0.filter(r => stops.has(r[1]) && r[2] != null && r[3] != null).sort((a, b) => a[0] - b[0]);
@@ -311,10 +312,16 @@ async function buildNetwork(date, zipsFor) {
       const pk = lineIdx.get(lk) + "|" + seq.join(",") + "|" + offs.join(",") + "|" + flags;
       if (!patIdx.has(pk)) { patIdx.set(pk, out.pats.length); out.pats.push([lineIdx.get(lk), seq, offs, flags]); }
       out.trips.push([patIdx.get(pk), t0, tid]);
+      if (rows.every(r => r[5] != null && isFinite(r[5]))) {
+        const names = rows.map(r => stops.get(r[1]).name), kk = names.join("|");
+        const m = kmp.get(rt.short) || kmp.set(rt.short, new Map()).get(rt.short);
+        if (!m.has(kk)) m.set(kk, [names, rows.map(r => Math.round((r[5] - rows[0][5]) * 100) / 100)]);
+      }
     }
   }
   out.trips.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  Object.defineProperty(out, "blocks", { value: blockShards(blk), enumerable: false });   // nie trafia do pliku sieci
+  Object.defineProperty(out, "blocks", { value: blockShards(blk), enumerable: false });
+  Object.defineProperty(out, "km", { value: kmp, enumerable: false });   // TODO 190: osobne pliki km/<linia>.json   // nie trafia do pliku sieci
   return out;
 }
 
@@ -335,6 +342,9 @@ function blockShards(blk) {
   }
   return shards;
 }
+
+// TODO 190: nazwa pliku km/ dla linii (ta sama funkcja w dziennik/index.html — kmFileName)
+function kmFile(line) { const s = String(line || "").trim(); return /^[A-Za-z0-9-]{1,12}$/.test(s) ? s.toUpperCase() : ""; }
 
 // ---------- główny przebieg ----------
 async function main() {
@@ -475,7 +485,7 @@ async function main() {
   // cała sieć na każdy dzień
   if (!only || args.network) {
     fs.mkdirSync(path.join(TMP, "network"), { recursive: true });
-    let farDone = false, farDoneSw = false;
+    let farDone = false, farDoneSw = false, kmDone = false;
     // TODO 71: przejścia między przystankami (≤ 300 m) po drogach z OSM — brakujące pary liczone raz i trzymane w pamięci
     const swF = path.join(DIR, "stop-walk-cache.json"), swCache = readJson(swF, { v: 1, entries: {} });
     if (!args["no-stop-walk"]) {
@@ -501,6 +511,11 @@ async function main() {
       { const dir = path.join(TMP, "blocks", d); fs.mkdirSync(dir, { recursive: true }); let nB = 0;
         for (const [h, tt] of net.blocks) { nB += Object.keys(tt).length; fs.writeFileSync(path.join(dir, h + ".json"), JSON.stringify({ v: 1, date: d, h, t: tt })); }
         log("brygady", d, "kursów z następnym kursem brygady:", nB, "plików:", net.blocks.size); }
+      // TODO 190 (notatka 9.12 qpcy8g): kilometry przejazdów ZTM do dzienniczka — dla każdej linii wzory trasy
+      // [nazwy przystanków, km od pierwszego przystanku] (shape_dist_traveled z GTFS). Raz, z pierwszego dnia.
+      if (!kmDone && net.km.size) { kmDone = true; const dir = path.join(TMP, "km"); fs.mkdirSync(dir, { recursive: true }); let nP = 0;
+        for (const [ln, m] of net.km) { const f = kmFile(ln); if (!f) continue; nP += m.size; fs.writeFileSync(path.join(dir, f + ".json"), JSON.stringify({ v: 1, date: d, line: ln, p: [...m.values()] })); }
+        log("kilometry linii:", net.km.size, "linii,", nP, "wzorów"); }
       log("sieć", d, "kursów", net.trips.length, "przystanków", net.stops.length, "wzorów", net.pats.length);
     }
   }

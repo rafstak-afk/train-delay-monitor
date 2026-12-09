@@ -1019,7 +1019,37 @@ async function refreshFromProfile(){
   if(!editMode)renderEntries();
   renderPlan();
 }
-(window.I18n?I18n.ready:Promise.resolve()).then(refreshFromProfile);
+// TODO 190 (notatka 9.12 qpcy8g): kilometry przejazdów ZTM (autobus/tramwaj) — z rozkładu GTFS ZTM GZM
+// (shape_dist_traveled: odległość wzdłuż trasy). Pliki /api/gzm-data/km/<linia>.json budowane codziennie
+// (tools/gzm/build.mjs). Uzupełnia TYLKO wpisy bez kilometrów, niczego wpisanego ręcznie nie zmienia.
+// Na razie tylko profil autora (showVersionBadge).
+function kmFileName(line){const s=String(line||'').trim();return /^[A-Za-z0-9-]{1,12}$/.test(s)?s.toUpperCase():''}
+function gzmKmFromPatterns(pats,board,alight){
+  const n=x=>String(x||'').trim().toLocaleLowerCase('pl');const b=n(board),a=n(alight);let best=null;
+  for(const [names,km] of pats||[]){
+    for(let i=0;i<names.length;i++){if(n(names[i])!==b)continue;
+      for(let j=i+1;j<names.length;j++){if(n(names[j])!==a)continue;const d=km[j]-km[i];if(d>0&&(best==null||d<best))best=d;break}}
+  }
+  return best==null?null:Math.round(best*10)/10;
+}
+async function fillGzmKm(){
+  try{if(localStorage.getItem('showVersionBadge')!=='1')return}catch(e){return}
+  const list=getJournalEntries(),todo=list.filter(e=>e&&e.mode==='gzm'&&(e.distanceKm==null||e.distanceKm==='')&&kmFileName(e.trainNumber)&&e.boardStation&&e.alightStation);
+  if(!todo.length)return;
+  const cache={};let n=0;
+  for(const e of todo){
+    const f=kmFileName(e.trainNumber);
+    if(!(f in cache))cache[f]=await fetch('/api/gzm-data/km/'+encodeURIComponent(f)+'.json').then(r=>r.ok?r.json():null).catch(()=>null);
+    const km=cache[f]&&gzmKmFromPatterns(cache[f].p,e.boardStation,e.alightStation);
+    if(km!=null){e.distanceKm=km;e.kmSource='ztm';n++}
+  }
+  if(!n)return;
+  const cur=getJournalEntries();   // zapis na świeżej liście — mogła się zmienić w międzyczasie
+  const byKey=new Map(todo.filter(e=>e.kmSource==='ztm').map(e=>[(e._key||'')+'|'+(e.createdAt||''),e.distanceKm]));
+  let m=0;for(const e of cur){const k=(e&&e._key||'')+'|'+(e&&e.createdAt||'');if(e&&e.mode==='gzm'&&(e.distanceKm==null||e.distanceKm==='')&&byKey.has(k)){e.distanceKm=byKey.get(k);e.kmSource='ztm';m++}}
+  if(m){saveJournalEntries(cur);if(!editMode)renderEntries()}
+}
+(window.I18n?I18n.ready:Promise.resolve()).then(refreshFromProfile).then(()=>setTimeout(fillGzmKm,800)).catch(()=>{});
 // Zmiana języka: przerysowujemy wszystko, co zbudował JS (karty tras
 // przebudowujemy tylko poza edycją pola, żeby nie zgubić wpisywanego tekstu).
 window.addEventListener('langchange',function(){
