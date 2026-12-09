@@ -94,22 +94,7 @@
     "pageTitle": "Czy zdążę? – live train delays and departure board in Poland",
     "v4": {
       "pick": "Choose a station",
-      "lastGone": "The last train has left",
-      "plat": "platform {p}",
-      "title": "Your next train",
-      "titleSt": "Next departure",
-      "ok": "You'll make it!",
-      "tight": "It'll be tight",
-      "no": "You won't make it",
-      "canc": "Cancelled",
-      "leave": "Leave by {t}",
-      "next": "Next: {t} → {d}",
-      "noNext": "Check another connection in the Planner",
-      "din": "departs in {n} min",
-      "dinH": "departs in {h} h {n} min",
-      "dnow": "departing now",
-      "may": "The train may make up the delay",
-      "walk": "Walk to the station"
+      "lastGone": "The last train has left"
     },
     "v3": {"more":"More options","refresh":"Refresh","fav":"Favourite","watch":"Watch","arr":"arr.","dep":"dep."},
     "v2": {

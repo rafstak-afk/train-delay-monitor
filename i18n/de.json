@@ -94,22 +94,7 @@
     "pageTitle": "Czy zdążę? – Zugverspätungen live und Abfahrtstafel in Polen",
     "v4": {
       "pick": "Bahnhof wählen",
-      "lastGone": "Der letzte Zug ist weg",
-      "plat": "Bahnsteig {p}",
-      "title": "Dein nächster Zug",
-      "titleSt": "Nächste Abfahrt",
-      "ok": "Du schaffst es!",
-      "tight": "Es wird knapp",
-      "no": "Du schaffst es nicht",
-      "canc": "Fällt aus",
-      "leave": "Geh spätestens um {t} los",
-      "next": "Nächster: {t} → {d}",
-      "noNext": "Andere Verbindung im Planer suchen",
-      "din": "Abfahrt in {n} Min.",
-      "dinH": "Abfahrt in {h} Std. {n} Min.",
-      "dnow": "Abfahrt jetzt",
-      "may": "Der Zug kann die Verspätung aufholen",
-      "walk": "Weg zum Bahnhof"
+      "lastGone": "Der letzte Zug ist weg"
     },
     "v3": {"more":"Weitere Optionen","refresh":"Aktualisieren","fav":"Favorit","watch":"Beobachten","arr":"an","dep":"ab"},
     "v2": {

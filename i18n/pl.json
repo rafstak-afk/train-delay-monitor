@@ -94,22 +94,7 @@
     "pageTitle": "Czy zdążę? – opóźnienia pociągów na żywo i tablica odjazdów PKP | Claude Code i RafStaK",
     "v4": {
       "pick": "Wybierz stację",
-      "lastGone": "Ostatni pociąg już odjechał",
-      "plat": "peron {p}",
-      "title": "Twój najbliższy pociąg",
-      "titleSt": "Najbliższy odjazd",
-      "ok": "Zdążysz!",
-      "tight": "Będzie ciasno",
-      "no": "Nie zdążysz",
-      "canc": "Odwołany",
-      "leave": "Wyjdź najpóźniej o {t}",
-      "next": "Następny: {t} → {d}",
-      "noNext": "Sprawdź inne połączenie w Planerze",
-      "din": "odjazd za {n} min",
-      "dinH": "odjazd za {h} h {n} min",
-      "dnow": "odjazd teraz",
-      "may": "Pociąg może nadrobić opóźnienie",
-      "walk": "Dojście na stację"
+      "lastGone": "Ostatni pociąg już odjechał"
     },
     "v3": {"more":"Więcej opcji","refresh":"Odśwież","fav":"Ulubiona","watch":"Obserwuj","arr":"przyj.","dep":"odj."},
     "v2": {

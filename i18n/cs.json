@@ -94,22 +94,7 @@
     "pageTitle": "Czy zdążę? – zpoždění vlaků živě a tabule odjezdů v Polsku",
     "v4": {
       "pick": "Vyberte stanici",
-      "lastGone": "Poslední vlak už odjel",
-      "plat": "nástupiště {p}",
-      "title": "Váš nejbližší vlak",
-      "titleSt": "Nejbližší odjezd",
-      "ok": "Stihnete to!",
-      "tight": "Bude to těsné",
-      "no": "Nestihnete to",
-      "canc": "Zrušen",
-      "leave": "Vyjděte nejpozději v {t}",
-      "next": "Další: {t} → {d}",
-      "noNext": "Najděte jiné spojení v Plánovači",
-      "din": "odjezd za {n} min",
-      "dinH": "odjezd za {h} h {n} min",
-      "dnow": "odjezd teď",
-      "may": "Vlak může zpoždění dohnat",
-      "walk": "Cesta na stanici"
+      "lastGone": "Poslední vlak už odjel"
     },
     "v3": {"more":"Další možnosti","refresh":"Obnovit","fav":"Oblíbená","watch":"Sledovat","arr":"příj.","dep":"odj."},
     "v2": {
