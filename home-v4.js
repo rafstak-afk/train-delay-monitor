@@ -27,7 +27,13 @@
     R + "#v4Bell svg{width:20px;height:20px}" + R + "#v4Bell[aria-pressed=true]::after{content:'';position:absolute;top:8px;right:9px;width:10px;height:10px;border-radius:50%;background:var(--c-on);border:2px solid var(--c-field)}" + R + "#v4Bell[aria-pressed=false] svg{opacity:.65}" +
     // wyszukiwarka i szybkie stacje
     R + "#stationInput{background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23556' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M16.5 16.5L21 21'/%3E%3C/svg%3E\")!important;background-repeat:no-repeat!important;background-position:12px 50%!important;background-size:20px!important;padding-left:40px!important;height:44px;box-sizing:border-box}" +
-    R + ".v4-last{display:inline-flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 8px;min-height:56px;max-width:100%;padding:10px 20px;margin:14px auto 6px;border-radius:14px;border:1px solid var(--line);background:var(--c-field);color:#fff;font:inherit;font-size:16px;cursor:pointer}" + R + ".v4-last strong{font-size:17px}" + R + ".v4-last-a{color:var(--c-on);font-weight:700}" + R + ".v4-last:focus-visible{outline:3px solid var(--c-on);outline-offset:2px}" + R + ".v4-last-or{text-align:center;font-size:13px;color:var(--ink2);margin-bottom:10px}" +
+    R + ".v4-empty{padding:20px 10px 16px}" + R + ".v4-e-ic{width:48px;height:48px;border-radius:14px;background:var(--c-action);color:#fff;display:inline-flex;align-items:center;justify-content:center;margin-bottom:10px}" + R + ".v4-e-ic svg{width:28px;height:28px}" +
+    R + ".v4-empty h3{margin:0 0 4px;font-size:19px;color:#fff}" + R + ".v4-e-sub{margin:0 0 16px;font-size:14px;color:var(--ink2)}" +
+    R + ".v4-last{display:flex;width:100%;max-width:420px;margin:0 auto 12px;box-sizing:border-box;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--c-field);color:#fff;font:inherit;text-align:left;cursor:pointer}" +
+    R + ".v4-last-t{display:flex;flex-direction:column;min-width:0}" + R + ".v4-last-k{font-size:13px;color:var(--ink2)}" + R + ".v4-last-n{font-size:18px;font-weight:800;overflow:hidden;text-overflow:ellipsis}" + R + ".v4-last-a{margin-left:auto;color:var(--c-on);font-weight:800;white-space:nowrap}" +
+    R + ".v4-near{min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--c-action);background:rgba(11,87,208,.18);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}" +
+    R + ".v4-last:focus-visible," + R + ".v4-near:focus-visible{outline:3px solid var(--c-on);outline-offset:2px}" +
+    "html.home-v4.v4-is-empty #apiPanel thead{display:none}" +
     R + ".v2-c .n{min-height:44px;padding:0 16px!important;font-size:14px!important}" + R + ".v2-c.on{background:var(--c-on);border-color:var(--c-on)}" + R + ".v2-c.on .n{color:var(--c-on-ink)!important;font-weight:800}" + R + ".v2-add{min-height:44px}" + R + ".fav-star-btn{min-height:44px}";
   var sty = document.createElement("style"); sty.id = "home-v4-css"; sty.textContent = css; document.head.appendChild(sty);
   var svg = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>"; };
@@ -60,7 +66,8 @@
       bell.setAttribute("aria-pressed", delayAlertsEnabled ? "true" : "false"); bell.setAttribute("aria-label", al.textContent); bell.title = al.textContent;
       if (row) row.querySelectorAll(".v2-c").forEach(function (el, i) { var s = row._list && row._list[i], on = !!(s && lastLoadedStation && isSameStation(s.name, lastLoadedStation)); el.classList.toggle("on", on); if (el.firstChild) el.firstChild.setAttribute("aria-pressed", on ? "true" : "false"); });
       var nd = body.querySelector('td[data-i18n="index.table.noData"]'); if (nd) { nd.removeAttribute("data-i18n"); nd.setAttribute("data-v4", "1"); }
-      nd = body.querySelector("td[data-v4]"); if (nd && !nd.querySelector(".v4-last")) { nd.textContent = T("pick", null, "Wybierz stację"); nd.classList.add("muted"); nd.style.textAlign = ""; offer(); }
+      H.classList.toggle("v4-is-empty", !!body.querySelector(".v4-empty"));
+      nd = body.querySelector("td[data-v4]"); if (nd && !nd.querySelector(".v4-empty")) { nd.textContent = T("pick", null, "Wybierz stację"); nd.classList.add("muted"); nd.style.textAlign = ""; offer(); }
     }
     function tick() {
       var tm = fmt(nowM());
@@ -72,7 +79,7 @@
     new MutationObserver(paint).observe($("apiPanelTitle"), { childList: true, characterData: true, subtree: true });
     setInterval(function () { if (document.visibilityState !== "hidden") tick(); }, 10000);
     document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") tick(); });
-    window.addEventListener("langchange", function () { setTimeout(function () { var o = body.querySelector(".v4-last"); if (o) o.parentNode.textContent = ""; tick(); if (lastDepartures.length) renderDepartures(lastDepartures, lastCtx || {}); }, 0); });
+    window.addEventListener("langchange", function () { setTimeout(function () { var o = body.querySelector(".v4-empty"); if (o) o.parentNode.textContent = ""; tick(); if (lastDepartures.length) renderDepartures(lastDepartures, lastCtx || {}); }, 0); });
     tick(); setTimeout(paint, 1500);
 
     // Start (TODO 192, notatka 9.12 c62pb2): BEZ samoczynnego wczytywania. Na pustej tablicy duży przycisk
@@ -81,13 +88,30 @@
     function offer() {
       if (lastLoadedStation || lastDepartures.length || new URLSearchParams(location.search).get("station")) return;
       var td = body.querySelector("td[data-v4]"), s = ""; try { s = getStationHistory()[0] || ""; } catch (e) {}
-      if (!td || !s || td.querySelector(".v4-last")) return;
+      if (!td || td.querySelector(".v4-empty")) return;
       td.textContent = ""; td.classList.remove("muted"); td.style.textAlign = "center";
-      var b = document.createElement("button"); b.type = "button"; b.className = "v4-last";
-      b.innerHTML = '<span class="v4-last-k">🕘 ' + esc(T("lastLabel", null, "Ostatnio")) + ":</span> <strong>" + esc(s) + "</strong><span class=\"v4-last-a\">" + esc(T("lastShow", null, "pokaż odjazdy")) + " →</span>";
-      b.addEventListener("click", function () { setDefaultDateTime(); stationInput.value = s; loadApiDepartures(s); });
-      var hint = document.createElement("div"); hint.className = "v4-last-or"; hint.textContent = T("lastOr", null, "albo wybierz inną stację powyżej");
-      td.appendChild(b); td.appendChild(hint);
+      var box = document.createElement("div"); box.className = "v4-empty";
+      box.innerHTML = '<div class="v4-e-ic">' + svg('<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 14h.01M15 14h.01M8 17l-2 4M16 17l2 4"/>') + "</div>" +
+        "<h3>" + esc(T("emptyTitle", null, "Którą tablicę pokazać?")) + "</h3>" +
+        '<p class="v4-e-sub">' + esc(T("emptySub", null, "Odjazdy wczytam dopiero, gdy wybierzesz stację.")) + "</p>";
+      if (s) {
+        var b = document.createElement("button"); b.type = "button"; b.className = "v4-last";
+        b.innerHTML = '<span aria-hidden="true">🕘</span><span class="v4-last-t"><span class="v4-last-k">' + esc(T("lastLabel", null, "Ostatnio")) + '</span><span class="v4-last-n">' + esc(s) + '</span></span><span class="v4-last-a">' + esc(T("lastShow", null, "pokaż odjazdy")) + " →</span>";
+        b.addEventListener("click", function () { setDefaultDateTime(); stationInput.value = s; loadApiDepartures(s); });
+        box.appendChild(b);
+      }
+      var dd = document.getElementById("stationDropdown");
+      if (window.NearestStations && dd) {
+        var nb = document.createElement("button"); nb.type = "button"; nb.className = "v4-near";
+        nb.textContent = "📍 " + T("near", null, "Najbliższa stacja");
+        nb.addEventListener("click", function (e) {
+          e.stopPropagation(); hideMobileKeyboard(); dd.classList.add("open");
+          NearestStations.openIn(dd, function (st) { chooseStation(st.name); });
+          try { stationInput.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (x) {}
+        });
+        box.appendChild(nb);
+      }
+      td.appendChild(box);
     }
     new MutationObserver(function () { setTimeout(paint, 0); }).observe(body, { childList: true });
   }

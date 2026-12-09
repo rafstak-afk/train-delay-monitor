@@ -95,6 +95,9 @@
     "pageTitle": "Czy zdążę? – Zugverspätungen live und Abfahrtstafel in Polen",
     "v4": {
       "pick": "Bahnhof wählen",
+      "emptyTitle": "Welche Tafel soll ich zeigen?",
+      "emptySub": "Abfahrten lade ich erst, wenn du einen Bahnhof wählst.",
+      "near": "Nächster Bahnhof",
       "lastLabel": "Zuletzt",
       "lastShow": "Abfahrten zeigen",
       "lastOr": "oder oben einen anderen Bahnhof wählen",

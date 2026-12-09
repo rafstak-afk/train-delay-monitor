@@ -95,6 +95,9 @@
     "pageTitle": "Czy zdążę? – opóźnienia pociągów na żywo i tablica odjazdów PKP | Claude Code i RafStaK",
     "v4": {
       "pick": "Wybierz stację",
+      "emptyTitle": "Którą tablicę pokazać?",
+      "emptySub": "Odjazdy wczytam dopiero, gdy wybierzesz stację.",
+      "near": "Najbliższa stacja",
       "lastLabel": "Ostatnio",
       "lastShow": "pokaż odjazdy",
       "lastOr": "albo wybierz inną stację powyżej",
