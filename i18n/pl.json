@@ -93,14 +93,9 @@
   "index": {
     "pageTitle": "Czy zdążę? – opóźnienia pociągów na żywo i tablica odjazdów PKP | Claude Code i RafStaK",
     "v4": {
-      "led": "ODJAZDY · DEPARTURES",
-      "pick": "WYBIERZ STACJĘ",
-      "lastGone": "OSTATNI POCIĄG JUŻ ODJECHAŁ",
-      "real": "odj. ok. {t}",
-      "arr": "przyj. {t}",
+      "pick": "Wybierz stację",
+      "lastGone": "Ostatni pociąg już odjechał",
       "plat": "peron {p}",
-      "platS": "p.{p}",
-      "odw": "ODW.",
       "title": "Twój najbliższy pociąg",
       "titleSt": "Najbliższy odjazd",
       "ok": "Zdążysz!",

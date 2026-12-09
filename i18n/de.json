@@ -93,14 +93,9 @@
   "index": {
     "pageTitle": "Czy zdążę? – Zugverspätungen live und Abfahrtstafel in Polen",
     "v4": {
-      "led": "ABFAHRTEN · DEPARTURES",
-      "pick": "BAHNHOF WÄHLEN",
-      "lastGone": "DER LETZTE ZUG IST WEG",
-      "real": "Abf. ca. {t}",
-      "arr": "Ank. {t}",
+      "pick": "Bahnhof wählen",
+      "lastGone": "Der letzte Zug ist weg",
       "plat": "Bahnsteig {p}",
-      "platS": "B.{p}",
-      "odw": "AUSF",
       "title": "Dein nächster Zug",
       "titleSt": "Nächste Abfahrt",
       "ok": "Du schaffst es!",
