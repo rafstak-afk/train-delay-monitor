@@ -60,7 +60,7 @@
       bell.setAttribute("aria-pressed", delayAlertsEnabled ? "true" : "false"); bell.setAttribute("aria-label", al.textContent); bell.title = al.textContent;
       if (row) row.querySelectorAll(".v2-c").forEach(function (el, i) { var s = row._list && row._list[i], on = !!(s && lastLoadedStation && isSameStation(s.name, lastLoadedStation)); el.classList.toggle("on", on); if (el.firstChild) el.firstChild.setAttribute("aria-pressed", on ? "true" : "false"); });
       var nd = body.querySelector('td[data-i18n="index.table.noData"]'); if (nd) { nd.removeAttribute("data-i18n"); nd.setAttribute("data-v4", "1"); }
-      nd = body.querySelector("td[data-v4]"); if (nd && !nd.querySelector(".v4-last")) { nd.textContent = T("pick", null, "Wybierz stację"); nd.classList.add("muted"); offer(); }
+      nd = body.querySelector("td[data-v4]"); if (nd && !nd.querySelector(".v4-last")) { nd.textContent = T("pick", null, "Wybierz stację"); nd.classList.add("muted"); nd.style.textAlign = ""; offer(); }
     }
     function tick() {
       var tm = fmt(nowM());
@@ -82,7 +82,7 @@
       if (lastLoadedStation || lastDepartures.length || new URLSearchParams(location.search).get("station")) return;
       var td = body.querySelector("td[data-v4]"), s = ""; try { s = getStationHistory()[0] || ""; } catch (e) {}
       if (!td || !s || td.querySelector(".v4-last")) return;
-      td.textContent = ""; td.classList.remove("muted");
+      td.textContent = ""; td.classList.remove("muted"); td.style.textAlign = "center";
       var b = document.createElement("button"); b.type = "button"; b.className = "v4-last";
       b.innerHTML = '<span class="v4-last-k">🕘 ' + esc(T("lastLabel", null, "Ostatnio")) + ":</span> <strong>" + esc(s) + "</strong><span class=\"v4-last-a\">" + esc(T("lastShow", null, "pokaż odjazdy")) + " →</span>";
       b.addEventListener("click", function () { setDefaultDateTime(); stationInput.value = s; loadApiDepartures(s); });
