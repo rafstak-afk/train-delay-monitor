@@ -241,6 +241,8 @@ export async function onRequestPost({ request, env }) {
     if (!(await rateOk(request, "asyst:" + now.date, 150, 86400))) return json({ ok: false, error: "Asystent ma dziś bardzo dużo pytań — dzienny limit wyczerpany, jutro znowu. Planer działa normalnie." }, 429);
   }
   const p = await understand(env, text, now);
+  // 9.12: model nie odpowiedział → pytanie przejmuje zwykły czat w telefonie (parser awaryjny gubił godzinę; egzamin 4/31)
+  if (!p || p.by !== "ai") return json({ ok: false, reason: "no_ai", ai: !!env.AI });
   if (!p || !p.trip || !p.from || !p.to) return json({ ok: false, reason: "not_trip", parsed: p, ai: !!env.AI });
   const r = await solve(request, p, now, b.lang === "en" ? "en" : "pl", author);   // TODO 125 (b): angielski — dla wszystkich od 2.12
   return json(Object.assign({ parsed: p, ai: !!env.AI }, r));

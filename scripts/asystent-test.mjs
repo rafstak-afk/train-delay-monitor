@@ -195,13 +195,21 @@ await test("zły JSON → 400, pusta prośba → 400", async () => {
   eq((await post("{nie-json")).status, 400, "zły JSON");
   eq((await post({ text: "   " })).status, 400, "pusta prośba");
 });
+const aiEnv = o => ({ AI: { run: async () => ({ response: JSON.stringify(o) }) } });
+await test("model nie odpowiada (brak, błąd, bzdury) → reason: no_ai, bez zgadywania godziny", async () => {
+  const t = { text: "z Katowic do Gliwic jutro o 7" };
+  for (const env of [{}, { AI: { run: async () => { throw new Error("awaria"); } } }, { AI: { run: async () => ({ response: "nie wiem" }) } }]) {
+    const j = await (await post(t, "10.0.0.4", env)).json();
+    eq([j.ok, j.reason, j.error], [false, "no_ai", undefined]);
+  }
+});
 await test("pytanie nie o połączenie → reason: not_trip (czat przejmuje reguły)", async () => {
-  const j = await (await post({ text: "jak to działa?" }, "10.0.0.2")).json();
+  const j = await (await post({ text: "jak to działa?" }, "10.0.0.2", aiEnv({ trip: false }))).json();
   eq([j.ok, j.reason], [false, "not_trip"]);
 });
 await test("pełna rozmowa przez /api/asystent zwraca odpowiedź z połączeniem", async () => {
   setWorld({ planner: () => TG_KAT });
-  const j = await (await post({ text: "z Tarnowskich Gór do Katowic" }, "10.0.0.3")).json();
+  const j = await (await post({ text: "z Tarnowskich Gór do Katowic" }, "10.0.0.3", aiEnv({ trip: true, from: "Tarnowskie Góry", to: "Katowice" }))).json();
   eq(j.ok, true, "ok"); has(j.text, "🏆 Najszybciej na miejscu");
 });
 await test("limit: 10 rozmów na osobę dziennie, 11. → 429 z wyjaśnieniem", async () => {
