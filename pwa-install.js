@@ -3,14 +3,14 @@
 // iPhone/iPad: brak przycisku w systemie → baner z instrukcją (Safari: Udostępnij → Do ekranu początkowego; inna przeglądarka: otwórz w Safari).
 // Nic nie pokazujemy, gdy aplikacja już działa jako zainstalowana. „Nie teraz” chowa baner na 30 dni (localStorage, w try/catch).
 // window.PWA: help() — okno „Jak zainstalować” (menu), iosPushGate() — na iPhonie poza ekranem początkowym zamiast prośby o zgodę na
-// powiadomienia pokazuje instrukcję i zwraca true. NA RAZIE TYLKO profil autora (showVersionBadge) — wydanie wszystkim po teście.
+// powiadomienia pokazuje instrukcję i zwraca true. Od 9.12 dla wszystkich.
 (function () {
   "use strict";
   if (window.PWA) return;
   var DISMISS_KEY = "pwaInstallDismissedAt", DAYS30 = 30 * 24 * 3600 * 1000;
   var deferred = null, banner = null, dialog = null;
 
-  function author() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  function author() { return true; }   // 9.12: dla wszystkich (decyzja autora po teście v9.33–9.34); wcześniej tylko profil autora
   function standalone() {
     try { return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; } catch (e) { return false; }
   }

@@ -1,11 +1,11 @@
 // ===== TODO 188 (notatki 9.12.2026 klfm5i i 4jutxw): nowy UKŁAD Tablicy — nagłówek z datą i dzwonkiem. TODO 192 (c62pb2): start bez samoczynnego wczytania — przycisk „Ostatnio”.
 // Karta „Twój najbliższy pociąg” (v9.28–9.29) usunięta 9.12 na prośbę autora — zbędna.
 // Kolory (granat), czcionka i wiersze tablicy — ORYGINALNE (4jutxw: wersja LED z bursztynem i VT323 odrzucona przez autora, nie wracać do niej).
-// NAKŁADKA na home-v3, na razie TYLKO profil autora. Pobieranie danych, API, powiadomienia i menu wiersza — bez zmian.
+// NAKŁADKA na home-v3, od 9.12 dla wszystkich. Pobieranie danych, API, powiadomienia i menu wiersza — bez zmian.
 (function () {
   "use strict";
   var H = document.documentElement;
-  if (!H.classList.contains("home-v3") || !H.classList.contains("show-version")) return;
+  if (!H.classList.contains("home-v3")) return;   // 9.12: dla wszystkich (decyzja autora po teście v9.37)
   H.classList.add("home-v4");
   var $ = function (id) { return document.getElementById(id); };
   function T(k, p, def) {
