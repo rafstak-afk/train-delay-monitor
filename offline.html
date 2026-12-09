@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#111827">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png">
+<title>Brak połączenia – Czy zdążę?</title>
+<style>
+  html,body{margin:0;height:100%;background:#111827;color:#e5edf5;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box}
+  img{width:96px;height:96px;border-radius:22px;margin-bottom:20px}
+  h1{font-size:22px;margin:0 0 10px}
+  p{font-size:16px;line-height:1.5;color:#b8c6d6;max-width:360px;margin:0 0 8px}
+  button{margin-top:18px;min-height:48px;padding:0 28px;border:0;border-radius:12px;background:#0b57d0;color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+  button:focus-visible{outline:3px solid #ffcc00;outline-offset:3px}
+  .en{font-size:14px;margin-top:22px}
+</style>
+</head>
+<body>
+<main>
+  <img src="/icons/icon-192.png" alt="">
+  <h1>Brak połączenia z internetem</h1>
+  <p>„Czy zdążę?” pokazuje odjazdy i opóźnienia na żywo, więc potrzebuje internetu. Gdy połączenie wróci, stuknij „Spróbuj ponownie”.</p>
+  <button type="button" onclick="location.reload()">↻ Spróbuj ponownie</button>
+  <p class="en" lang="en">You are offline. Live departures need an internet connection — try again when you are back online.</p>
+</main>
+<script>window.addEventListener("online", function () { location.reload(); });</script>
+</body>
+</html>

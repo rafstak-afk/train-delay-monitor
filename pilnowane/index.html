@@ -11,6 +11,8 @@
 (function(){var id=new URLSearchParams(location.search).get('id');location.replace('/planer/'+(id?'?gid='+encodeURIComponent(id):'')+'#pilnowane')})();
 </script>
 <style>body{margin:0;background:#101820;color:#fff;font-family:Arial,sans-serif;padding:40px 18px;text-align:center}a{color:#22d3ee}</style>
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png"><meta name="application-name" content="Czy zdążę?"><meta name="apple-mobile-web-app-title" content="Czy zdążę?"><meta name="theme-color" content="#111827">
+<script src="/pwa-install.js" defer></script>
 </head>
 <body><a href="/planer/#pilnowane">🛡️ Pilnowane połączenia →</a></body>
 </html>

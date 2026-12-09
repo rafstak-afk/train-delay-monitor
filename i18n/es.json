@@ -9,6 +9,7 @@
       "ok": "Notificaciones activadas de nuevo en este teléfono."
     },
     "burger": {
+      "install": "📲 Cómo instalar",
       "tgzm": "🚋 Retrasos de tranvías/autobuses",
       "qr": "▣ Generador de QR de PLK",
       "tickets": "🎫 Buscar billete",
@@ -1852,5 +1853,24 @@
     "off": "Desactivar bici",
     "mode": "🚲 Bici (Metrorower)",
     "modeNote": "Desmarca la bici si hace frío, llueve o vas de traje. De noviembre a marzo está desactivada hasta que la marques."
+  },
+  "pwa": {
+    "title": "Cómo instalar",
+    "close": "Cerrar",
+    "later": "Ahora no",
+    "install": "Instalar la app",
+    "ok": "OK",
+    "barAndroid": "Instala «Czy zdążę?»: ábrela con un toque, sin la barra del navegador.",
+    "barIos": "Para instalar: toca <strong>Compartir ⬆️</strong> y luego <strong>«Añadir a pantalla de inicio»</strong>. Solo así funcionan los avisos de retrasos (iOS 16.4+).",
+    "barIosOther": "Para instalar la app y recibir avisos de retrasos, abre esta página en <strong>Safari</strong> y luego Compartir ⬆️ → «Añadir a pantalla de inicio».",
+    "already": "La app ya está instalada en este dispositivo.",
+    "a1": "Abre czyzdaze.pl en <strong>Chrome</strong>.",
+    "a2": "Toca <strong>Instalar la app</strong> abajo o el menú <strong>⋮</strong> → <strong>Instalar aplicación</strong> / <strong>Añadir a pantalla de inicio</strong>.",
+    "a3": "Confirma. El icono de «Czy zdążę?» aparecerá en tu pantalla.",
+    "i1": "Abre czyzdaze.pl en <strong>Safari</strong> (en otros navegadores no se puede instalar).",
+    "i2": "Toca <strong>Compartir ⬆️</strong> (abajo o arriba de la pantalla).",
+    "i3": "Elige <strong>«Añadir a pantalla de inicio»</strong> y toca <strong>Añadir</strong>.",
+    "i4": "Abre la app desde su icono: solo entonces funcionan los avisos de retrasos (iOS 16.4 o posterior).",
+    "pc": "Ordenador (Chrome / Edge): icono de instalación ⊕ en la barra de direcciones o menú ⋮ → «Instalar Czy zdążę?»."
   }
 }

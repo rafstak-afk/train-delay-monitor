@@ -76,6 +76,7 @@
     { action: "limit", key: "common.burger.apiLimit", fallback: "📊 Limit", requiresHealthBox: true },
     { href: "/planer/#pilnowane", key: "common.burger.guard", fallback: "🛡️ Pilnowane połączenia", not149: true },
     { href: "/jak-dziala/", key: "common.burger.howItWorks", fallback: "📖 Jak działa aplikacja" },
+    { action: "install", key: "common.burger.install", fallback: "📲 Jak zainstalować", requiresBeta: true },
     { href: "/kontakt/", key: "common.burger.contact", fallback: "💬 Uwagi i kontakt" },
     { href: "/kontakt/#rodo", key: "common.burger.rodo", fallback: "🔒 RODO i prywatność" },
     { action: "usage", key: "common.burger.usageOn", keyOff: "common.burger.usageOff", fallback: "📊 Anonimowe statystyki: włączone", fallbackOff: "📊 Anonimowe statystyki: wyłączone" },
@@ -90,7 +91,7 @@
   var SECTIONS = [
     { key: "common.burger.secMine", fallback: "Moje", k: ["bottomNav.profile", "bottomNav.journal", "burger.guard"] },
     { key: "common.burger.secTrip", fallback: "Podróż", k: ["burger.tickets", "burger.qr", "bottomNav.ks", "burger.tgzm"] },
-    { key: "common.burger.secInfo", fallback: "Informacje", k: ["burger.howItWorks", "burger.contact", "burger.rodo", "burger.usageOn", "burger.apiHealth", "burger.apiLimit"] },
+    { key: "common.burger.secInfo", fallback: "Informacje", k: ["burger.howItWorks", "burger.install", "burger.contact", "burger.rodo", "burger.usageOn", "burger.apiHealth", "burger.apiLimit"] },
     { key: "common.burger.secAuthor", fallback: "Autor", k: ["burger.authorNote", "burger.todoList", "burger.usageReport"] }
   ];
   function menuHtml() {
@@ -120,6 +121,9 @@
     if (l.action === "usage") {   // TODO 107: wyłącznik anonimowych liczników (usage.js)
       var isOff = false; try { isOff = localStorage.getItem("usageOff") === "1"; } catch (e) {}
       return '<a href="#" id="usageToggle" data-i18n="' + (isOff ? l.keyOff : l.key) + '" onclick="event.preventDefault();toggleUsageStats()">' + (isOff ? l.fallbackOff : l.fallback) + "</a>";
+    }
+    if (l.action === "install") {   // TODO 189: okno „Jak zainstalować” (pwa-install.js)
+      return '<a href="#" data-i18n="' + l.key + '" onclick="event.preventDefault();closeBurgerMenu();if(window.PWA)PWA.help()">' + l.fallback + "</a>";
     }
     if (l.action) {
       if (l.requiresHealthBox && !document.getElementById("healthBox")) return "";

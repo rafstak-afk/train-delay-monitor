@@ -283,6 +283,7 @@ button.mt-star{background:transparent;border:0;color:#8fa6bf;cursor:pointer;padd
 .big{font-size:16px}.hint-cancelled{font-size:15px}}
 </style>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "a3663c820f4e414ab15c7a64a8aa36ec"}'></script><!-- End Cloudflare Web Analytics -->
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png"><meta name="application-name" content="Czy zdążę?"><meta name="apple-mobile-web-app-title" content="Czy zdążę?"><script src="/pwa-install.js" defer></script>
 </head>
 <body>
 <div class="wrap">

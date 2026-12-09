@@ -9,6 +9,7 @@
       "ok": "Benachrichtigungen auf diesem Handy wieder an."
     },
     "burger": {
+      "install": "📲 So installierst du",
       "tgzm": "🚋 Straßenbahn-/Busverspätungen",
       "qr": "▣ PLK-QR-Generator",
       "tickets": "🎫 Fahrkarte finden",
@@ -1852,5 +1853,24 @@
     "off": "Fahrrad ausschalten",
     "mode": "🚲 Fahrrad (Metrorower)",
     "modeNote": "Fahrrad abwählen, wenn es kalt ist, regnet oder du im Anzug fährst. Von November bis März ist es aus, bis du es auswählst."
+  },
+  "pwa": {
+    "title": "So installierst du",
+    "close": "Schließen",
+    "later": "Nicht jetzt",
+    "install": "App installieren",
+    "ok": "OK",
+    "barAndroid": "Installiere „Czy zdążę?“ – mit einem Tipp geöffnet, ohne Browserleiste.",
+    "barIos": "Zum Installieren: tippe auf <strong>Teilen ⬆️</strong>, dann <strong>„Zum Home-Bildschirm“</strong>. Nur so funktionieren Verspätungsbenachrichtigungen (iOS 16.4+).",
+    "barIosOther": "Um die App zu installieren und Verspätungsbenachrichtigungen zu erhalten, öffne diese Seite in <strong>Safari</strong>, dann Teilen ⬆️ → „Zum Home-Bildschirm“.",
+    "already": "Die App ist auf diesem Gerät bereits installiert.",
+    "a1": "Öffne czyzdaze.pl in <strong>Chrome</strong>.",
+    "a2": "Tippe unten auf <strong>App installieren</strong> oder Menü <strong>⋮</strong> → <strong>App installieren</strong> / <strong>Zum Startbildschirm hinzufügen</strong>.",
+    "a3": "Bestätige. Das Symbol „Czy zdążę?“ erscheint auf dem Startbildschirm.",
+    "i1": "Öffne czyzdaze.pl in <strong>Safari</strong> (in anderen Browsern klappt die Installation nicht).",
+    "i2": "Tippe auf <strong>Teilen ⬆️</strong> (unten oder oben am Bildschirm).",
+    "i3": "Wähle <strong>„Zum Home-Bildschirm“</strong> und tippe auf <strong>Hinzufügen</strong>.",
+    "i4": "Öffne die App über das Symbol – nur dann funktionieren Verspätungsbenachrichtigungen (iOS 16.4 oder neuer).",
+    "pc": "Computer (Chrome / Edge): Installationssymbol ⊕ in der Adressleiste oder Menü ⋮ → „Czy zdążę? installieren“."
   }
 }

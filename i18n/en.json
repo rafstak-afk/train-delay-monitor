@@ -9,6 +9,7 @@
       "ok": "Notifications are on again on this phone."
     },
     "burger": {
+      "install": "📲 How to install",
       "tgzm": "🚋 Tram/bus delays",
       "qr": "▣ PLK QR generator",
       "tickets": "🎫 Find a ticket",
@@ -1852,5 +1853,24 @@
     "off": "Turn bike off",
     "mode": "🚲 Bike (Metrorower)",
     "modeNote": "Untick the bike when it is cold, raining or you are wearing a suit. From November to March it is off until you tick it."
+  },
+  "pwa": {
+    "title": "How to install",
+    "close": "Close",
+    "later": "Not now",
+    "install": "Install app",
+    "ok": "OK",
+    "barAndroid": "Install “Czy zdążę?” — open it with one tap, without the browser bar.",
+    "barIos": "To install: tap <strong>Share ⬆️</strong>, then <strong>“Add to Home Screen”</strong>. Delay notifications only work this way (iOS 16.4+).",
+    "barIosOther": "To install the app and get delay notifications, open this page in <strong>Safari</strong>, then Share ⬆️ → “Add to Home Screen”.",
+    "already": "The app is already installed on this device.",
+    "a1": "Open czyzdaze.pl in <strong>Chrome</strong>.",
+    "a2": "Tap <strong>Install app</strong> at the bottom of the screen, or menu <strong>⋮</strong> → <strong>Install app</strong> / <strong>Add to Home screen</strong>.",
+    "a3": "Confirm. The “Czy zdążę?” icon will appear on your home screen.",
+    "i1": "Open czyzdaze.pl in <strong>Safari</strong> (installing does not work in other browsers).",
+    "i2": "Tap <strong>Share ⬆️</strong> (at the bottom or top of the screen).",
+    "i3": "Choose <strong>“Add to Home Screen”</strong> and tap <strong>Add</strong>.",
+    "i4": "Open the app from its icon — delay notifications only work then (iOS 16.4 or later).",
+    "pc": "Computer (Chrome / Edge): the install icon ⊕ in the address bar, or menu ⋮ → “Install Czy zdążę?”."
   }
 }

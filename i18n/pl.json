@@ -9,6 +9,7 @@
       "ok": "Powiadomienia znów włączone na tym telefonie."
     },
     "burger": {
+      "install": "📲 Jak zainstalować",
       "tgzm": "🚋 TGZM",
       "qr": "▣ Generator QR PLK",
       "tickets": "🎫 Dobierz bilet",
@@ -1852,5 +1853,24 @@
     "off": "Wyłącz rower",
     "mode": "🚲 Rower (Metrorower)",
     "modeNote": "Odznacz rower, gdy jest zimno, pada albo jedziesz w garniturze. Od listopada do marca jest wyłączony, dopóki go nie zaznaczysz."
+  },
+  "pwa": {
+    "title": "Jak zainstalować",
+    "close": "Zamknij",
+    "later": "Nie teraz",
+    "install": "Zainstaluj aplikację",
+    "ok": "OK",
+    "barAndroid": "Zainstaluj „Czy zdążę?” — otworzysz ją jednym dotknięciem, bez paska przeglądarki.",
+    "barIos": "Aby zainstalować: stuknij <strong>Udostępnij ⬆️</strong>, potem <strong>»Do ekranu początkowego«</strong>. Tylko tak działają powiadomienia o opóźnieniach (iOS 16.4+).",
+    "barIosOther": "Aby zainstalować aplikację i dostawać powiadomienia o opóźnieniach, otwórz tę stronę w <strong>Safari</strong>, potem Udostępnij ⬆️ → »Do ekranu początkowego«.",
+    "already": "Aplikacja jest już zainstalowana na tym urządzeniu.",
+    "a1": "Otwórz czyzdaze.pl w <strong>Chrome</strong>.",
+    "a2": "Stuknij <strong>Zainstaluj aplikację</strong> na dole ekranu albo menu <strong>⋮</strong> → <strong>Zainstaluj aplikację</strong> / <strong>Dodaj do ekranu głównego</strong>.",
+    "a3": "Potwierdź. Ikona „Czy zdążę?” pojawi się na ekranie telefonu.",
+    "i1": "Otwórz czyzdaze.pl w <strong>Safari</strong> (w innej przeglądarce instalacja nie działa).",
+    "i2": "Stuknij <strong>Udostępnij ⬆️</strong> (na dole lub u góry ekranu).",
+    "i3": "Wybierz <strong>»Do ekranu początkowego«</strong> i stuknij <strong>Dodaj</strong>.",
+    "i4": "Otwieraj aplikację z ikony — tylko wtedy działają powiadomienia o opóźnieniach (iOS 16.4 lub nowszy).",
+    "pc": "Komputer (Chrome / Edge): ikona instalacji ⊕ w pasku adresu albo menu ⋮ → „Zainstaluj Czy zdążę?”."
   }
 }

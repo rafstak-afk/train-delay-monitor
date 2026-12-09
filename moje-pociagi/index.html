@@ -249,6 +249,8 @@ h1{ margin:0; font-size:20px; }
 .alert-reason{flex-basis:100%;font-weight:600;font-size:12.5px;color:#ffe8e8;white-space:normal;padding:4px 2px 0;line-height:1.4}
 </style>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "a3663c820f4e414ab15c7a64a8aa36ec"}'></script><!-- End Cloudflare Web Analytics -->
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png"><meta name="application-name" content="Czy zdążę?"><meta name="apple-mobile-web-app-title" content="Czy zdążę?">
+<script src="/pwa-install.js" defer></script>
 </head>
 
 <body>
@@ -438,7 +440,8 @@ async function removePushSubscription(){
 async function toggleDelayAlerts(){
   delayAlertsEnabled=!delayAlertsEnabled;
   alertButton.textContent=I18n.t(delayAlertsEnabled?'index.alarmOn':'index.alarmOff');
-  if(delayAlertsEnabled&&'Notification'in window&&Notification.permission==='default')await Notification.requestPermission();
+  if(delayAlertsEnabled&&window.PWA&&PWA.iosPushGate()){}
+  else if(delayAlertsEnabled&&'Notification'in window&&Notification.permission==='default')await Notification.requestPermission();
   if(window.ProfileSync)ProfileSync.push({alarmEnabled:delayAlertsEnabled});
   if(delayAlertsEnabled){
     if(Notification.permission!=='granted'){alertButton.textContent=I18n.t('index.alarmOff');delayAlertsEnabled=false;if(window.ProfileSync)ProfileSync.push({alarmEnabled:false});return}

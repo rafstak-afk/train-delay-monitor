@@ -9,6 +9,7 @@
       "ok": "Oznámení jsou na tomto telefonu znovu zapnutá."
     },
     "burger": {
+      "install": "📲 Jak nainstalovat",
       "tgzm": "🚋 Zpoždění tramvají/autobusů",
       "qr": "▣ Generátor QR PLK",
       "tickets": "🎫 Najít jízdenku",
@@ -1852,5 +1853,24 @@
     "off": "Vypnout kolo",
     "mode": "🚲 Kolo (Metrorower)",
     "modeNote": "Kolo odškrtněte, když je zima, prší nebo jedete v obleku. Od listopadu do března je vypnuté, dokud ho nezaškrtnete."
+  },
+  "pwa": {
+    "title": "Jak nainstalovat",
+    "close": "Zavřít",
+    "later": "Teď ne",
+    "install": "Nainstalovat aplikaci",
+    "ok": "OK",
+    "barAndroid": "Nainstalujte „Czy zdążę?“ – otevřete ji jedním klepnutím, bez lišty prohlížeče.",
+    "barIos": "Instalace: klepněte na <strong>Sdílet ⬆️</strong>, pak <strong>„Přidat na plochu“</strong>. Jen tak fungují upozornění na zpoždění (iOS 16.4+).",
+    "barIosOther": "Chcete-li aplikaci nainstalovat a dostávat upozornění na zpoždění, otevřete tuto stránku v <strong>Safari</strong>, pak Sdílet ⬆️ → „Přidat na plochu“.",
+    "already": "Aplikace je na tomto zařízení už nainstalovaná.",
+    "a1": "Otevřete czyzdaze.pl v <strong>Chrome</strong>.",
+    "a2": "Klepněte dole na <strong>Nainstalovat aplikaci</strong> nebo v nabídce <strong>⋮</strong> → <strong>Nainstalovat aplikaci</strong> / <strong>Přidat na plochu</strong>.",
+    "a3": "Potvrďte. Ikona „Czy zdążę?“ se objeví na ploše.",
+    "i1": "Otevřete czyzdaze.pl v <strong>Safari</strong> (v jiném prohlížeči instalace nefunguje).",
+    "i2": "Klepněte na <strong>Sdílet ⬆️</strong> (dole nebo nahoře na obrazovce).",
+    "i3": "Zvolte <strong>„Přidat na plochu“</strong> a klepněte na <strong>Přidat</strong>.",
+    "i4": "Otevírejte aplikaci z ikony – jen tehdy fungují upozornění na zpoždění (iOS 16.4 nebo novější).",
+    "pc": "Počítač (Chrome / Edge): ikona instalace ⊕ v adresním řádku nebo nabídka ⋮ → „Nainstalovat Czy zdążę?“."
   }
 }

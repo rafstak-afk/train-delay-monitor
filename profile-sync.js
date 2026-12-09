@@ -364,6 +364,7 @@
   function vapidBytes() { const b = (VAPID + "=".repeat((4 - VAPID.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/"), r = atob(b); return Uint8Array.from([...r].map(c => c.charCodeAt(0))); }
   async function ensureDevicePush(ask) {
     try {
+      if (ask && window.PWA && PWA.iosPushGate()) return false;   // TODO 189: iPhone poza ekranem początkowym — instrukcja instalacji
       if (!getToken() || !("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return false;
       if (Notification.permission !== "granted") {
         if (!ask || Notification.permission === "denied") return false;

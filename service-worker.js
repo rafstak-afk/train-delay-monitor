@@ -1,14 +1,20 @@
-const CACHE_NAME = "train-delay-monitor-v1";
+// TODO 189 (9.12.2026): PWA — pliki aplikacji w pamięci podręcznej + strona offline.
+// Zasada bez zmian: najpierw SIEĆ (no-cache = sprawdzenie zmian na serwerze), pamięć tylko gdy sieci brak.
+// Dane o pociągach (/api/, /train, /resolve-link, /data/ i wszystko spoza naszej domeny) — ZAWSZE z sieci, nigdy z pamięci.
+const CACHE_NAME = "czy-zdaze-v2";
+const OFFLINE_URL = "/offline.html";
 
 const STATIC_FILES = [
   "/",
-  "/index.html",
-  "/manifest.webmanifest"
+  "/manifest.webmanifest",
+  OFFLINE_URL,
+  "/icons/icon-192.png",
+  "/icons/icon-512.png"
 ];
 
 self.addEventListener("install", event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(STATIC_FILES))
+    caches.open(CACHE_NAME).then(cache => cache.addAll(STATIC_FILES)).catch(() => {})
   );
   self.skipWaiting();
 });
@@ -26,16 +32,40 @@ self.addEventListener("activate", event => {
   self.clients.claim();
 });
 
+// Czy odpowiedź wolno zapisać w pamięci: tylko nasza domena i tylko pliki aplikacji / strony.
+function isAppFile(url, request) {
+  if (url.origin !== self.location.origin) return false;
+  const p = url.pathname;
+  if (/^\/(api|train|resolve-link|data|push-tick-cron)(\/|$)/.test(p)) return false;
+  if (url.search && request.mode !== "navigate") return false;
+  if (request.mode === "navigate") return !url.search;
+  return /\.(js|css|png|svg|ico|webmanifest|woff2?|mp3|ogg|wav)$/.test(p) || /^\/i18n\/[a-z]{2}\.json$/.test(p);
+}
+
 self.addEventListener("fetch", event => {
   if (event.request.method !== "GET") return;
+  const url = new URL(event.request.url);
 
   // 24.11: własne pliki (.js, .json, strony) zawsze ze sprawdzeniem na serwerze („no-cache” = pytanie o zmianę,
   // przy braku zmian szybkie 304). Na czyzdaze.pl strefa Cloudflare dawała skryptom max-age 4 h, więc po aktualizacji
   // telefon łączył nową stronę ze starym gzm-view.js (TODO 62 „nie ma przystanków”, mimo v6.80).
-  const sameOrigin = new URL(event.request.url).origin === self.location.origin;
+  const sameOrigin = url.origin === self.location.origin;
   const req = sameOrigin && event.request.mode !== "navigate" ? new Request(event.request, { cache: "no-cache" }) : event.request;
+  const keep = isAppFile(url, event.request);
   event.respondWith(
-    fetch(req).catch(() => caches.match(event.request))
+    fetch(req).then(res => {
+      if (keep && res && res.ok && res.type === "basic") {
+        const copy = res.clone();
+        caches.open(CACHE_NAME).then(c => c.put(event.request, copy)).catch(() => {});
+      }
+      return res;
+    }).catch(() =>
+      (keep ? caches.match(event.request, { ignoreSearch: false }) : Promise.resolve(null)).then(hit => {
+        if (hit) return hit;
+        if (event.request.mode === "navigate") return caches.match(OFFLINE_URL).then(o => o || Response.error());
+        return Response.error();
+      })
+    )
   );
 });
 
