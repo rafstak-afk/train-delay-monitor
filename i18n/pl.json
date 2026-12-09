@@ -360,6 +360,7 @@
     "fetchFailedSimple": "Nie udało się pobrać danych. Spróbuj ponownie."
   },
   "planer": {
+    "pv2": {"today": "Dziś", "tomorrow": "Jutro", "toSearch": "Szukaj połączeń", "edit": "Zmień wyszukiwanie", "clear": "Wyczyść wyniki", "xfer": "Przesiadka {n} min", "earlier": "◀ wcześniej", "ret": "⇅ powrót", "from": "od {t}", "byTo": "przyjazd do {t}", "freq": "⭐ Częste trasy", "how": "jak to liczymy?", "howTxt": "Liczę, ile razy szukałeś danej trasy na tym urządzeniu. Pokazuję 3 najczęstsze (od 2 wyszukań), z godziną, o której zwykle szukasz.", "usually": "zwykle ok. {t}", "saved": "📌 Zapisane", "allN": "wszystkie ({n}) ›", "recent": "🕘 Ostatnio szukane", "all": "wszystkie ›", "go": "szukaj →", "via": "przez {st}", "mid": "stacje pośrednie: {n}", "midNone": "stacje pociągu", "howXfer": "ⓘ jak liczymy zapas", "sBoard": "Tu wsiadam — do dzienniczka", "sBoardSub": "zaznaczy w biegu pociągu, że tu wsiadasz", "sAlight": "Tu wysiadam — do dzienniczka", "sAlightSub": "zaznaczy w biegu pociągu, że tu wysiadasz", "sGzm": "Przesiadki GZM stąd", "sGzmSub": "autobusy i tramwaje, na które zdążysz", "close": "Zamknij"},
     "mmAlt": "🚆🚌 Pociąg + komunikacja — więcej możliwości",
     "gzAlt": "🚌 Zamiast komunikacją:",
     "gzLive": "na żywo",

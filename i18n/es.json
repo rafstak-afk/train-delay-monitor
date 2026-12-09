@@ -360,6 +360,7 @@
     "fetchFailedSimple": "No se pudieron cargar los datos. Inténtalo de nuevo."
   },
   "planer": {
+    "pv2": {"today": "Hoy", "tomorrow": "Mañana", "toSearch": "Buscar conexiones", "edit": "Cambiar búsqueda", "clear": "Borrar resultados", "xfer": "Transbordo {n} min", "earlier": "◀ antes", "ret": "⇅ vuelta", "from": "desde {t}", "byTo": "llegada antes de {t}", "freq": "⭐ Rutas frecuentes", "how": "¿cómo se cuenta?", "howTxt": "Cuento cuántas veces buscaste cada ruta en este dispositivo. Muestro las 3 más frecuentes (desde 2 búsquedas), con la hora que sueles buscar.", "usually": "normalmente sobre {t}", "saved": "📌 Guardadas", "allN": "todas ({n}) ›", "recent": "🕘 Búsquedas recientes", "all": "todas ›", "go": "buscar →", "via": "por {st}", "mid": "paradas intermedias: {n}", "midNone": "paradas del tren", "howXfer": "ⓘ cómo calculamos el margen", "sBoard": "Subo aquí — al diario", "sBoardSub": "marca en el recorrido que subes aquí", "sAlight": "Bajo aquí — al diario", "sAlightSub": "marca en el recorrido que bajas aquí", "sGzm": "Conexiones GZM desde aquí", "sGzmSub": "autobuses y tranvías que alcanzas", "close": "Cerrar"},
     "mmAlt": "🚆🚌 Tren + transporte urbano: más opciones",
     "gzAlt": "🚌 En su lugar en transporte urbano:",
     "gzLive": "en vivo",
