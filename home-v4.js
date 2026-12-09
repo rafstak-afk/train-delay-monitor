@@ -19,8 +19,8 @@
   var R = "html.home-v4 ";
   var css = "html.home-v4{--line:#34495e;--ink2:#b8c6d6}" +
     // nagłówek
-    R + "h1{display:grid;grid-template-columns:40px minmax(0,1fr);grid-template-rows:22px 18px;column-gap:10px;align-items:center;height:44px!important;line-height:1.1!important;margin:2px 0 12px!important;padding:0 152px 0 0!important}" +
-    R + "h1 .v4-logo{grid-row:1/3;width:40px;height:40px;border-radius:11px;background:var(--c-action);color:#fff;display:flex;align-items:center;justify-content:center}" + R + "h1 .v4-logo svg{width:26px;height:26px}" +
+    R + "h1{display:grid;grid-template-columns:40px auto;grid-template-rows:22px 18px;column-gap:10px;align-items:center;justify-content:center;text-align:left;height:44px!important;line-height:1.1!important;margin:2px 0 12px!important;padding:0 152px 0 0!important}" +
+    "@media(min-width:560px){html.home-v4 h1{padding-left:152px!important}}" + R + "h1 .v4-logo{grid-row:1/3;width:40px;height:40px;border-radius:11px;background:var(--c-action);color:#fff;display:flex;align-items:center;justify-content:center}" + R + "h1 .v4-logo svg{width:26px;height:26px}" +
     R + "h1>[data-i18n]{font-size:18px;overflow:hidden;text-overflow:ellipsis}" + R + "h1 .v4-now{font-size:12px;font-weight:400;color:var(--ink2);overflow:hidden;text-overflow:ellipsis}" +
     R + ".lang-switch-btn," + R + ".tutorial-demo-btn," + R + "#v4Bell{position:absolute!important;box-sizing:border-box;top:8px!important;width:44px!important;height:44px!important;border-radius:50%;border:1px solid var(--line);background:var(--c-field);color:#fff;padding:0}" +
     R + "#v4Bell{right:8px;z-index:9996;cursor:pointer;display:flex;align-items:center;justify-content:center}" + R + ".lang-switch-btn{right:56px!important}" + R + ".tutorial-demo-btn{right:104px!important}" +
