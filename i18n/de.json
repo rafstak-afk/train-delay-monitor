@@ -94,6 +94,9 @@
     "pageTitle": "Czy zdążę? – Zugverspätungen live und Abfahrtstafel in Polen",
     "v4": {
       "pick": "Bahnhof wählen",
+      "lastLabel": "Zuletzt",
+      "lastShow": "Abfahrten zeigen",
+      "lastOr": "oder oben einen anderen Bahnhof wählen",
       "lastGone": "Der letzte Zug ist weg"
     },
     "v3": {"more":"Weitere Optionen","refresh":"Aktualisieren","fav":"Favorit","watch":"Beobachten","arr":"an","dep":"ab"},

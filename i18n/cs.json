@@ -94,6 +94,9 @@
     "pageTitle": "Czy zdążę? – zpoždění vlaků živě a tabule odjezdů v Polsku",
     "v4": {
       "pick": "Vyberte stanici",
+      "lastLabel": "Naposledy",
+      "lastShow": "zobrazit odjezdy",
+      "lastOr": "nebo vyberte jinou stanici výše",
       "lastGone": "Poslední vlak už odjel"
     },
     "v3": {"more":"Další možnosti","refresh":"Obnovit","fav":"Oblíbená","watch":"Sledovat","arr":"příj.","dep":"odj."},

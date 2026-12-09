@@ -94,6 +94,9 @@
     "pageTitle": "Czy zdążę? – retrasos de trenes en directo y salidas en Polonia",
     "v4": {
       "pick": "Elige una estación",
+      "lastLabel": "Última",
+      "lastShow": "ver salidas",
+      "lastOr": "o elige otra estación arriba",
       "lastGone": "El último tren ya ha salido"
     },
     "v3": {"more":"Más opciones","refresh":"Actualizar","fav":"Favorita","watch":"Vigilar","arr":"lleg.","dep":"sal."},

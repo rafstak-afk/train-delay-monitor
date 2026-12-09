@@ -94,6 +94,9 @@
     "pageTitle": "Czy zdążę? – live train delays and departure board in Poland",
     "v4": {
       "pick": "Choose a station",
+      "lastLabel": "Last viewed",
+      "lastShow": "show departures",
+      "lastOr": "or choose another station above",
       "lastGone": "The last train has left"
     },
     "v3": {"more":"More options","refresh":"Refresh","fav":"Favourite","watch":"Watch","arr":"arr.","dep":"dep."},
