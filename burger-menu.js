@@ -52,10 +52,18 @@
     ".cz-nav a,.cz-nav button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:46px;border:0;border-radius:10px;background:transparent;color:#dbeafe;text-decoration:none;font:800 11px/1.1 system-ui,Arial,sans-serif;cursor:pointer;padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
     ".cz-nav .i{font-size:18px;line-height:1}.cz-nav .t{max-width:100%;overflow:hidden;text-overflow:ellipsis}" +
     ".cz-nav a:active,.cz-nav button:active{background:#223244}.cz-nav a[aria-current=page]{background:#ffd400;color:#111827}";
+  // TODO 188 (9.12, profil autora): ikony liniowe i żółty akcent zamiast emoji
+  var v188 = false; try { v188 = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
+  var LINE = { "/": '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 9h6M7 13h4M17 9h.01M17 13h.01M9 21h6"/>',
+    "/moje-pociagi/": '<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 14h.01M15 14h.01M8 17l-2 4M16 17l2 4"/>',
+    "/planer/": '<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/>',
+    "/planer/#pilnowane": '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>', menu: '<path d="M4 7h16M4 12h16M4 17h16"/>' };
+  function icon(k, emoji) { return v188 && LINE[k] ? '<svg viewBox="0 0 24 24" width="21" height="21" style="display:block" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + LINE[k] + "</svg>" : emoji; }
+  if (v188) NAV_CSS += ".cz-nav{background:rgba(20,26,38,.97);border-color:#2A3345}.cz-nav a,.cz-nav button{color:#F2F4F8}.cz-nav a[aria-current=page]{background:#FFD21F;color:#14110a}";
   function navHtml() {
     var p = location.pathname;
-    return navItems().map(function (n) { var cur = n.m(p); return '<a href="' + n.href + '"' + (cur ? ' aria-current="page"' : "") + '><span class="i" aria-hidden="true">' + n.ic + '</span><span class="t" data-i18n="' + n.key + '">' + n.fallback + "</span></a>"; }).join("") +
-      '<button type="button" onclick="toggleBurgerMenu()"><span class="i" aria-hidden="true">☰</span><span class="t" data-i18n="common.bottomNav.menuShort">Menu</span></button>';
+    return navItems().map(function (n) { var cur = n.m(p); return '<a href="' + n.href + '"' + (cur ? ' aria-current="page"' : "") + '><span class="i" aria-hidden="true">' + icon(n.href, n.ic) + '</span><span class="t" data-i18n="' + n.key + '">' + n.fallback + "</span></a>"; }).join("") +
+      '<button type="button" onclick="toggleBurgerMenu()"><span class="i" aria-hidden="true">' + icon("menu", "☰") + '</span><span class="t" data-i18n="common.bottomNav.menuShort">Menu</span></button>';
   }
 
   var LINKS = [
