@@ -1855,6 +1855,7 @@
     "modeNote": "Desmarca la bici si hace frío, llueve o vas de traje. De noviembre a marzo está desactivada hasta que la marques."
   },
   "pwa": {
+    "barAndroidMenu": "Para instalar: en Chrome toca el menú <strong>⋮</strong> y luego <strong>«Instalar aplicación»</strong> o <strong>«Añadir a pantalla de inicio»</strong>. ¿Ya tienes el icono de «Czy zdążę?»? Abre la app desde él.",
     "title": "Cómo instalar",
     "close": "Cerrar",
     "later": "Ahora no",

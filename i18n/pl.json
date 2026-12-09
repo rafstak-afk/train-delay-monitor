@@ -1855,6 +1855,7 @@
     "modeNote": "Odznacz rower, gdy jest zimno, pada albo jedziesz w garniturze. Od listopada do marca jest wyłączony, dopóki go nie zaznaczysz."
   },
   "pwa": {
+    "barAndroidMenu": "Aby zainstalować: w Chrome stuknij menu <strong>⋮</strong>, potem <strong>»Zainstaluj aplikację«</strong> albo <strong>»Dodaj do ekranu głównego«</strong>. Masz już ikonę „Czy zdążę?”? Otwieraj aplikację z niej.",
     "title": "Jak zainstalować",
     "close": "Zamknij",
     "later": "Nie teraz",

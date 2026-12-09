@@ -1855,6 +1855,7 @@
     "modeNote": "Kolo odškrtněte, když je zima, prší nebo jedete v obleku. Od listopadu do března je vypnuté, dokud ho nezaškrtnete."
   },
   "pwa": {
+    "barAndroidMenu": "Instalace: v Chrome klepněte na nabídku <strong>⋮</strong>, pak <strong>„Nainstalovat aplikaci“</strong> nebo <strong>„Přidat na plochu“</strong>. Už máte ikonu „Czy zdążę?“? Otevírejte aplikaci z ní.",
     "title": "Jak nainstalovat",
     "close": "Zavřít",
     "later": "Teď ne",

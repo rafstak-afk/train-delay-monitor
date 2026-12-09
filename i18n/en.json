@@ -1855,6 +1855,7 @@
     "modeNote": "Untick the bike when it is cold, raining or you are wearing a suit. From November to March it is off until you tick it."
   },
   "pwa": {
+    "barAndroidMenu": "To install: in Chrome tap the <strong>⋮</strong> menu, then <strong>“Install app”</strong> or <strong>“Add to Home screen”</strong>. Already have the “Czy zdążę?” icon? Open the app from it.",
     "title": "How to install",
     "close": "Close",
     "later": "Not now",

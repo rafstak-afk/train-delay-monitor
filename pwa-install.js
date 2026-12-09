@@ -18,6 +18,12 @@
     var ua = navigator.userAgent || "";
     return /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   }
+  function isAndroid() { return /Android/i.test(navigator.userAgent || ""); }
+  // Chrome na Androidzie: czy ta aplikacja jest już zainstalowana (manifest: related_applications, platform webapp).
+  function installedAlready() {
+    try { if (!navigator.getInstalledRelatedApps) return Promise.resolve(false); return navigator.getInstalledRelatedApps().then(function (l) { return !!(l && l.length); }).catch(function () { return false; }); }
+    catch (e) { return Promise.resolve(false); }
+  }
   function isIOSSafari() {
     var ua = navigator.userAgent || "";
     return isIOS() && /Safari\//.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|YaBrowser|DuckDuckGo|GSA\/|FBAN|FBAV|Instagram|Line\/|Messenger/.test(ua);
@@ -62,6 +68,10 @@
       html = "<p>📲 " + esc(T("barAndroid", "Zainstaluj „Czy zdążę?” — otworzysz ją jednym dotknięciem, bez paska przeglądarki.")) + "</p>" +
         '<div class="pwa-row"><button type="button" class="pwa-btn" data-pwa="later">' + esc(T("later", "Nie teraz")) + "</button>" +
         '<button type="button" class="pwa-btn main" data-pwa="install">' + esc(T("install", "Zainstaluj aplikację")) + "</button></div>";
+    } else if (isAndroid()) {
+      // Chrome nie dał sygnału beforeinstallprompt (np. jeszcze za mało odwiedzin) — instrukcja ręczna z menu ⋮.
+      html = "<p>📲 " + T("barAndroidMenu", "Aby zainstalować: w Chrome stuknij menu <strong>⋮</strong>, potem <strong>»Zainstaluj aplikację«</strong> albo <strong>»Dodaj do ekranu głównego«</strong>. Masz już ikonę „Czy zdążę?”? Otwieraj aplikację z niej.") + "</p>" +
+        '<div class="pwa-row"><button type="button" class="pwa-btn" data-pwa="later">' + esc(T("later", "Nie teraz")) + "</button></div>";
     } else if (isIOS()) {
       html = "<p>📲 " + (isIOSSafari()
         ? T("barIos", "Aby zainstalować: stuknij <strong>Udostępnij ⬆️</strong>, potem <strong>»Do ekranu początkowego«</strong>. Tylko tak działają powiadomienia o opóźnieniach (iOS 16.4+).")
@@ -143,7 +153,11 @@
   try { matchMedia("(display-mode: standalone)").addEventListener("change", function (m) { if (m.matches) hideBanner(); }); } catch (e) {}
   window.addEventListener("langchange", function () { if (banner) { hideBanner(); showBanner(true); } });
 
-  function start() { if (isIOS()) setTimeout(function () { showWhenFree(0); }, 1500); }
+  function start() {
+    if (isIOS()) setTimeout(function () { showWhenFree(0); }, 1500);
+    else if (isAndroid() && author() && !standalone())
+      setTimeout(function () { if (deferred || banner) return; installedAlready().then(function (yes) { if (!yes && !deferred) showWhenFree(0); }); }, 8000);
+  }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 
   window.PWA = { help: help, iosPushGate: iosPushGate, isStandalone: standalone, canInstall: function () { return !!deferred; } };
