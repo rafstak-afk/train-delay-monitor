@@ -1391,7 +1391,9 @@ function renderTrain(train,data){
     const bi=stations.findIndex(s=>normStation(s.stationName)===nmb);let ai=-1;
     for(let k=Math.max(0,bi+1);k<stations.length;k++)if(normStation(stations[k].stationName)===nma){ai=k;break}
     try{const u=new URL(location.href);u.searchParams.delete('mb');u.searchParams.delete('ma');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}catch(e){}
-    if(bi>=0&&ai>bi){markBoardIdx=bi;markAlightIdx=ai;markMode=null;saveMarksToStorage()}
+    // notatka 10.12 22:29: link tylko WYPEŁNIA formularz — bez zapisu zaznaczenia; zapis dopiero po „Dodaj do planu”
+    // (wcześniej zapisywał od razu, więc każde późniejsze otwarcie kursu pokazywało stare stacje i skróconą trasę)
+    if(bi>=0&&ai>bi){markBoardIdx=bi;markAlightIdx=ai;markMode=null;if(one180()){s176.b=bi;s176.a=ai;s176.open=true}else saveMarksToStorage()}
   }
   const nm=nowMin();
   let passedIdx=-1;
