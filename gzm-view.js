@@ -3968,7 +3968,9 @@
       var n = normName(txt), x = (ddNames || []).find(function (y) { return y.f === n; }); return x && x.net ? x.net : null;
     }
     return {
-      netOf: netOf, ddReady: function () { return ddList(); }, setField: function (id, v) { var e = root.querySelector("#" + id); if (e) { e.value = v; e.focus(); e.dispatchEvent(new Event("input", { bubbles: true })); } },
+      netOf: netOf, ddReady: function () { return ddList(); },
+      stopMatch: function (q) { return ddList().then(function () { return ddMatch(q).filter(function (x) { return x.k === "stop"; }).slice(0, 3).map(function (x) { return { n: x.n, net: x.net || (krk ? "k" : "g") }; }); }); },
+      fill: function (q) { ready.then(function () { ["#gzCFrom", "#gzCTo"].forEach(function (id, i) { var e = root.querySelector(id), v = i ? q.to : q.from; if (e && v != null) e.value = v; }); }); }, setField: function (id, v) { var e = root.querySelector("#" + id); if (e) { e.value = v; e.focus(); e.dispatchEvent(new Event("input", { bubbles: true })); } },
       altJourney: altJourney, platMap: platMap, tripBox: tripBox,
       start: function () { shown = true; ready.then(function () { if (file) getRt().then(function () { render(); }); schedule(); }); },
       stop: function () { shown = false; schedule(); },
@@ -4046,6 +4048,9 @@
       altJourney: gz.altJourney,
       start: function () { shown = true; if (!opened) { opened = true; show(first); } else show(cur); if (auto) { view("mix").ddReady().then(autoLbl); autoLbl(); } },
       stop: function () { shown = false; Object.keys(views).forEach(function (k) { views[k].v.stop(); }); },
+      // 10.12: z zakładki „🚆 Pociąg” — przystanek zamiast stacji: wpisane pola trafiają tu, bez szukania
+      stopHint: function (q) { return auto ? view("mix").stopMatch(q) : Promise.resolve([]); },
+      fill: function (q) { opened = true; manual = false; show(auto ? "mix" : cur); view(auto ? "mix" : cur).fill(q); if (auto) setTimeout(autoLbl, 300); },
       rerun: function (q) { opened = true; var c = auto && !manual ? "mix" : known(q.city); show(c); view(c).rerun(q); if (auto) setTimeout(autoLbl, 300); },
       open: function (o) { opened = true; show("gzm"); gz.open(o); }
     };

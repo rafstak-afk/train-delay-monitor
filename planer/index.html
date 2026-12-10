@@ -234,6 +234,7 @@ html.planer-v2 #resultsList .sv .rrow:has(.mark-btns a) .station-name::after{con
 .pv2-dim{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
 .pv2-sheet{width:100%;max-width:560px;background:#1d2a3a;border:1px solid var(--line);border-bottom:0;border-radius:20px 20px 0 0;padding:10px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.6)}
 .pv2-grab{width:40px;height:4px;border-radius:2px;background:#4b5d73;margin:0 auto 10px}.pv2-sheet h4{margin:0 0 2px;font-size:17px}.pv2-ssub{font-size:12.5px;color:var(--muted);margin-bottom:8px}
+.rail-stop-hint{padding:10px 12px;font-size:13.5px;color:#fde68a;background:#2a2412}.rail-stop-sub{padding:8px 12px;font-size:12px;color:#9fb0c3}
 .pv2-dz{margin-left:auto;min-height:32px;border-radius:16px;border:1px solid #2b6cb0;background:transparent;color:#8fb8f5;font-weight:800;font-size:12.5px;padding:0 11px;cursor:pointer;white-space:nowrap}
 .pv2-dz.on{background:#12352b;border-color:#1f6b4f;color:#34d399}
 .sv .rrow.dzk-me{background:rgba(59,130,246,.16);box-shadow:inset 3px 0 0 #ffd400;border-radius:6px}
@@ -649,7 +650,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
   function renderDropdown(side,stations,onPick,keepOrder){
     var el=$(side+'Dropdown')||document.querySelector('.station-dropdown[data-key="'+side+'"]');
     if(!el)return;
-    if(!stations.length){el.classList.remove('open');el.innerHTML='';return}
+    if(!stations.length){el.classList.remove('open');el.innerHTML='';if(side==='from'||side==='to')railStopHint(side,el);return}
     // Stacja główna zawsze na początku (Główny/Główna/Centralna, potem sama nazwa miasta).
     var tier=function(n){return /(^|\s)(g[łl][óo]wn\w*|centraln\w*)(\s|$)/i.test(n)?0:(String(n).trim().indexOf(' ')<0?1:2)};
     // Lista z lokalnej wyszukiwarki (StationSuggest) ma już własną kolejność.
@@ -660,6 +661,28 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     el.classList.add('open');
   }
 
+  // 10.12 (TODO 114, profil autora; makieta zatwierdzona 10.12): w „🚆 Pociąg” wpisany przystanek komunikacji zamiast stacji —
+  // podpowiedź z przejściem do „🚆🚌 Pociąg + komunikacja miejska” (pola Skąd / Dokąd przenoszą się, bez szukania)
+  function railStopHint(side,el){
+    var inp=$(side+'Input'),q=inp?inp.value.trim():'';
+    if(q.length<3||!gzmView||!gzmView.stopHint)return;
+    gzmView.stopHint(q).then(function(m){
+      if(!m.length||inp.value.trim()!==q||el.classList.contains('open'))return;
+      var nm=function(x){return x.net==='k'?TT('planer.pv2.netK',null,'Kraków'):'GZM'};
+      el.innerHTML='<div class="rail-stop-hint">🚏 '+escapeHtml(TT('planer.pv2.stopHint',{q:q},'„{q}” to przystanek komunikacji miejskiej, nie stacja kolejowa.').replace('{q}',q))+'</div>'+m.map(function(x){
+        return '<button type="button" class="station-dd-item rail-stop-go" data-stop="'+escapeHtml(x.n)+'"><span class="station-dd-name">🚆🚌 '+escapeHtml(x.n)+'</span><span class="station-dd-id">'+escapeHtml(nm(x))+'</span></button>'}).join('')+
+        '<div class="rail-stop-sub">'+escapeHtml(TT('planer.pv2.stopGo',null,'Dotknij, by szukać w „🚆🚌 Pociąg + komunikacja miejska”'))+'</div>';
+      el.classList.add('open');
+    }).catch(function(){});
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('.rail-stop-go');if(!b)return;
+    e.preventDefault();e.stopPropagation();
+    var dd=b.closest('.station-dropdown'),side=dd&&dd.id==='toDropdown'?'to':'from',other=side==='from'?'to':'from';
+    var ov=selected[other].name||$(other+'Input').value.trim(),q={};q[side]=b.getAttribute('data-stop');q[other]=ov||'';
+    hideDropdown(side);showTab('gzm');gzmView.fill(q);
+    if(window.Usage)Usage.hit('act.railStopHint');
+  },true);
   function hideDropdown(side){
     var el=$(side+'Dropdown')||document.querySelector('.station-dropdown[data-key="'+side+'"]');
     if(el)el.classList.remove('open');
