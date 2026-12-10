@@ -234,6 +234,15 @@ html.planer-v2 #resultsList .sv .rrow:has(.mark-btns a) .station-name::after{con
 .pv2-dim{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
 .pv2-sheet{width:100%;max-width:560px;background:#1d2a3a;border:1px solid var(--line);border-bottom:0;border-radius:20px 20px 0 0;padding:10px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.6)}
 .pv2-grab{width:40px;height:4px;border-radius:2px;background:#4b5d73;margin:0 auto 10px}.pv2-sheet h4{margin:0 0 2px;font-size:17px}.pv2-ssub{font-size:12.5px;color:var(--muted);margin-bottom:8px}
+.pv2-dz{margin-left:auto;min-height:32px;border-radius:16px;border:1px solid #2b6cb0;background:transparent;color:#8fb8f5;font-weight:800;font-size:12.5px;padding:0 11px;cursor:pointer;white-space:nowrap}
+.pv2-dz.on{background:#12352b;border-color:#1f6b4f;color:#34d399}
+.sv .rrow.dzk-me{background:rgba(59,130,246,.16);box-shadow:inset 3px 0 0 #ffd400;border-radius:6px}
+.dzk-tag{display:inline-block;width:fit-content;font-size:11px;font-weight:800;border-radius:8px;padding:2px 7px;background:#0b57d0;color:#fff}.dzk-tag.a{background:#475569}
+#pv2DzToast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));width:min(540px,calc(100% - 24px));z-index:2147482000;background:#12352b;border:1px solid #1f6b4f;color:#d1fae5;border-radius:14px;padding:10px 12px;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#pv2DzToast .pv2-dzt{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:12.5px;color:#a7f3d0}
+.pv2-dzgo{min-height:36px;border-radius:18px;border:0;background:#0b57d0;color:#fff;font-weight:800;padding:0 14px;cursor:pointer;font-size:14px}
+.pv2-dzx{margin-left:auto;background:none;border:0;color:#a7f3d0;font-size:17px;cursor:pointer;min-width:32px;min-height:32px}
+button.pv2-opt{width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;cursor:pointer;font-family:inherit}
 .pv2-opt{display:flex;gap:14px;align-items:center;padding:12px 4px;border-top:1px solid #2b3b4f;color:#fff;text-decoration:none;font-weight:700;font-size:15px}.pv2-oi{font-size:20px;width:26px;text-align:center}.pv2-opt small{display:block;font-weight:400;color:var(--muted);font-size:12.5px;margin-top:2px}
 html.planer-v2 .pview[data-view="guard"] .pview-head,html.planer-v2 .pview[data-view="saved"] .pview-head{display:none}
 .pv2-n{font-weight:700;opacity:.8}
@@ -1276,11 +1285,13 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     var tr=[leg.train.category,leg.train.number,leg.train.name].filter(Boolean).join(' ');
     var label=leg.trainUrl||window.StopsView.trainUrl?'<a href="'+escapeHtml(window.StopsView.trainUrl(leg,date))+'">'+escapeHtml(tr)+'</a>':escapeHtml(tr);
     var bx=window.GuardCore?GuardCore.busOf(route,bi,ai)||leg.bus:null;
-    return StopsView.legA({icon:'🚆',label:label,dir:route.length?route[route.length-1].stationName:'',tag:bx?'<div style="flex-basis:100%;font-size:13.5px;color:#fbbf24;font-weight:700">'+escapeHtml(GuardCore.busText(bx,busLang()))+'</div>':'',
+    var dzId=PV2&&route.length&&bi>=0&&ai>bi?pv2DzReg(leg,date,route,bi,ai):'';
+    var svH=function(){var h=StopsView.html(route,bi,ai,{leg:leg,date:date,key:'p|'+(leg.orderId||tr)});return dzId?'<div class="pv2-svw" data-dz="'+escapeHtml(dzId)+'">'+h+'</div>':h};
+    return StopsView.legA({icon:'🚆',label:label,dir:route.length?route[route.length-1].stationName:'',tag:(dzId?pv2DzBtn(dzId):'')+(bx?'<div style="flex-basis:100%;font-size:13.5px;color:#fbbf24;font-weight:700">'+escapeHtml(GuardCore.busText(bx,busLang()))+'</div>':''),
       dep:{time:dd?det77Fm(det77Hm(dP)+dd):dP,plan:dP,station:leg.board.stationName,plat:pl(B)},
       arr:{time:ad?det77Fm(det77Hm(aP)+ad):aP,plan:aP,station:leg.alight.stationName,plat:pl(A),platNext:x?x.platNext:''},
       xfer:x?{status:x.status,slack:x.slack}:null,details:det.join('<br>'),warn:x&&x.warn,key:key,
-      after:stops&&route.length&&bi>=0&&ai>bi?(PV2?'<details class="pv2-mid" data-svk="'+escapeHtml('m|'+key)+'"'+(StopsView.isOpen('m|'+key)?' open':'')+'><summary>'+escapeHtml(ai-bi>1?TT('planer.pv2.mid',{n:ai-bi-1},'stacje pośrednie: {n}').replace('{n}',ai-bi-1):TT('planer.pv2.midNone',null,'stacje pociągu'))+'</summary>'+StopsView.html(route,bi,ai,{leg:leg,date:date,key:'p|'+(leg.orderId||tr)})+'</details>':StopsView.html(route,bi,ai,{leg:leg,date:date,key:'p|'+(leg.orderId||tr)})):''});
+      after:stops&&route.length&&bi>=0&&ai>bi?(PV2?'<details class="pv2-mid" data-svk="'+escapeHtml('m|'+key)+'"'+(StopsView.isOpen('m|'+key)?' open':'')+'><summary>'+escapeHtml(ai-bi>1?TT('planer.pv2.mid',{n:ai-bi-1},'stacje pośrednie: {n}').replace('{n}',ai-bi-1):TT('planer.pv2.midNone',null,'stacje pociągu'))+'</summary>'+svH()+'</details>':svH()):''});
   }
   function det77Xfer(t,legA,legB,dA,dB,stats){
     var find=function(d,name,after){var r=d&&Array.isArray(d.route)?d.route:[];for(var i=0;i<r.length;i++)if(det77Norm(r[i].stationName)===det77Norm(name))return r[i];return null};
@@ -2197,6 +2208,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
   }
   function pv2Sheet(r,links){
     var old=$('pv2Sheet');if(old)old.remove();
+    var w=r.closest('.pv2-svw');if(w&&DZ[w.getAttribute('data-dz')])return pv2DzSheet(r,w.getAttribute('data-dz'),links);
     var name=(r.querySelector('.station-name')||{}).textContent||'',tm=(r.querySelector('.time-cell')||{}).innerText||'',pl=(r.querySelector('.platform-cell')||{}).innerText||'';
     var sub={'🚏':['planer.pv2.sBoard','Tu wsiadam — do dzienniczka','zaznaczy w biegu pociągu, że tu wsiadasz'],'🏁':['planer.pv2.sAlight','Tu wysiadam — do dzienniczka','zaznaczy w biegu pociągu, że tu wysiadasz'],'🚌':['planer.pv2.sGzm','Przesiadki GZM stąd','autobusy i tramwaje, na które zdążysz']};
     var opts=[].map.call(links,function(a){var ic=a.textContent.trim(),s=sub[ic]||['',a.title,''];
@@ -2207,6 +2219,86 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     d.addEventListener('click',function(e){if(e.target===d||e.target.closest('.pv2-close'))d.remove()});
     document.body.appendChild(d);
   }
+  // ===== 10.12 (TODO 114, profil autora, makieta zatwierdzona 10.12): Tu wsiadam / Tu wysiadam i dzienniczek
+  // w planerze, w kontekście konkretnego pociągu — bez przechodzenia do „Biegu pociągu”. Zapis ten sam co
+  // „Dodaj do planu” na stronie pociągu: wpis planu dzienniczka (addItineraryToJournalPlan) + zaznaczenie kursu.
+  var DZ={},DZSEL={};
+  function pv2DzReg(leg,date,route,bi,ai){var id=[date,leg.scheduleId||'',leg.orderId||'',(leg.train&&leg.train.number)||''].join('|');DZ[id]={leg:leg,date:date,route:route,bi:bi,ai:ai};return id}
+  function dzHm(t){var m=/(\d{1,2}):(\d{2})/.exec(String(t||''));return m?(m[1].length<2?'0':'')+m[1]+':'+m[2]:''}
+  function dzRange(id){var z=DZ[id];return z?(DZSEL[id]||{b:z.bi,a:z.ai}):null}
+  function dzLeg(id){
+    var z=DZ[id],r=dzRange(id);if(!z||!r)return null;
+    if(r.b===z.bi&&r.a===z.ai)return z.leg;
+    var B=z.route[r.b],A=z.route[r.a];if(!B||!A)return null;
+    return {scheduleId:z.leg.scheduleId,orderId:z.leg.orderId,trainOrderId:z.leg.trainOrderId,train:z.leg.train,
+      board:{stationName:B.stationName,stationId:B.stationId,time:dzHm(B.plannedDeparture||B.plannedTime)},
+      alight:{stationName:A.stationName,time:dzHm(A.plannedArrival||A.plannedTime)}};
+  }
+  function dzIn(id){
+    var z=DZ[id],L=dzLeg(id);if(!z||!L)return false;
+    var e={_key:[z.date,L.scheduleId,L.orderId,normStationPlan(L.board.stationName),normStationPlan(L.alight.stationName)].join('|'),date:z.date,trainNumber:L.train.number,boardStation:L.board.stationName,alightStation:L.alight.stationName};
+    return getJournalPlan().concat(getJournalEntriesPlan()).some(function(j){return j&&sameJourneyPlan(j,e)});
+  }
+  function pv2DzBtn(id){var on=dzIn(id);return '<button type="button" class="pv2-dz'+(on?' on':'')+'" data-dzb="'+escapeHtml(id)+'">'+escapeHtml(on?TT('planer.pv2.dzIn',null,'✓ w dzienniczku'):TT('planer.pv2.dzAdd',null,'📓 do dzienniczka'))+'</button>'}
+  function dzTrain(L){return [L.train.category,L.train.number].filter(Boolean).join(' ')}
+  function pv2DzAdd(id){
+    var z=DZ[id],L=dzLeg(id);if(!z||!L)return;
+    var q=lastQuery||{};
+    addItineraryToJournalPlan({legs:[L]},{from:q.from||L.board.stationName,to:q.to||L.alight.stationName,date:z.date});
+    try{if(window.JournalMarks&&L.scheduleId&&L.orderId)JournalMarks.set('dziennikZaznaczenie_'+L.scheduleId+'_'+L.orderId+'_'+z.date,{board:L.board.stationName,alight:L.alight.stationName,plannedArrival:L.alight.time,date:z.date,scheduleId:L.scheduleId,orderId:L.orderId,trainLabel:dzTrain(L),url:StopsView.trainUrl(L,z.date),mode:''})}catch(e){}
+    if(window.Usage)Usage.hit('act.pv2Dz');
+    pv2DzPaint();pv2DzToast(id,true);
+  }
+  function pv2DzPaint(){
+    if(!PV2)return;
+    document.querySelectorAll('.pv2-svw[data-dz]').forEach(function(w){
+      var id=w.getAttribute('data-dz'),z=DZ[id];if(!z)return;
+      var r=dzRange(id),rows=w.querySelectorAll('.sv .rrow'),sel=!!DZSEL[id];
+      rows.forEach(function(x,i){
+        x.classList.toggle('dzk-me',sel&&i>=r.b&&i<=r.a);
+        var t=x.querySelector('.dzk-tag'),want=sel&&i===r.b?'b':sel&&i===r.a?'a':'';
+        if(t&&t.getAttribute('data-k')!==want){t.remove();t=null}
+        if(!t&&want){var sc=x.querySelector('.station-cell');if(sc)sc.insertAdjacentHTML('beforeend','<span class="dzk-tag '+want+'" data-k="'+want+'">'+escapeHtml(want==='b'?TT('planer.pv2.dzMe',null,'🚏 wsiadam'):TT('planer.pv2.dzOff',null,'🏁 wysiadam'))+'</span>')}
+      });
+      if(sel){[r.b,r.a].forEach(function(i){var d=rows[i]&&rows[i].closest('details');if(d&&!d.open)d.open=true})}
+    });
+    document.querySelectorAll('.pv2-dz[data-dzb]').forEach(function(b){var on=dzIn(b.getAttribute('data-dzb'));if(b.classList.contains('on')!==on){b.classList.toggle('on',on);b.textContent=on?TT('planer.pv2.dzIn',null,'✓ w dzienniczku'):TT('planer.pv2.dzAdd',null,'📓 do dzienniczka')}});
+  }
+  function pv2DzToast(id,done){
+    var old=$('pv2DzToast');if(old)old.remove();
+    var z=DZ[id],L=dzLeg(id);if(!z||!L)return;
+    var t=document.createElement('div');t.id='pv2DzToast';t.setAttribute('role','status');
+    var line='✓ '+dzTrain(L)+': '+L.board.stationName+' '+L.board.time+' → '+L.alight.stationName+' '+L.alight.time;
+    t.innerHTML='<div>'+escapeHtml(line)+'</div><div class="pv2-dzt">'+(done||dzIn(id)?'<b>'+escapeHtml(TT('planer.pv2.dzIn',null,'✓ w dzienniczku'))+'</b>':'<button type="button" class="pv2-dzgo">'+escapeHtml(TT('planer.pv2.dzAddLong',null,'📓 Dodaj do dzienniczka'))+'</button><span>'+escapeHtml(TT('planer.pv2.dzHint',null,'inna stacja? dotknij jej w liście'))+'</span>')+'<button type="button" class="pv2-dzx" aria-label="'+escapeHtml(TT('planer.pv2.close',null,'Zamknij'))+'">✕</button></div>';
+    t.addEventListener('click',function(e){if(e.target.closest('.pv2-dzgo'))pv2DzAdd(id);else if(e.target.closest('.pv2-dzx'))t.remove()});
+    document.body.appendChild(t);
+    if(done)setTimeout(function(){if(t.parentNode)t.remove()},6000);
+  }
+  function pv2DzSheet(r,id,links){
+    var z=DZ[id],w=r.closest('.pv2-svw'),rows=[].slice.call(w.querySelectorAll('.sv .rrow')),i=rows.indexOf(r),s=z.route[i];if(!s)return;
+    var L=z.leg,tn=dzTrain(L),name=s.stationName,tm=(r.querySelector('.time-cell')||{}).innerText||'',pl=(r.querySelector('.platform-cell')||{}).innerText||'';
+    var cur=dzRange(id),last=z.route.length-1;
+    var opt=function(k,ic,t,sub){return '<button type="button" class="pv2-opt" data-k="'+k+'"><span class="pv2-oi">'+ic+'</span><span>'+escapeHtml(t)+'<small>'+escapeHtml(sub)+'</small></span></button>'};
+    var stay=TT('planer.pv2.dzSub',null,'w tym pociągu — zostajesz w planerze');
+    var h=(i<last?opt('b','🚏',TT('planer.pv2.dzBoard',null,'Tu wsiadam'),stay):'')+(i>0?opt('a','🏁',TT('planer.pv2.dzAlight',null,'Tu wysiadam'),stay):'');
+    [].forEach.call(links,function(a){if(a.classList.contains('gzm'))h+='<a class="pv2-opt" href="'+escapeHtml(a.getAttribute('href'))+'"><span class="pv2-oi">🚌</span><span>'+escapeHtml(TT('planer.pv2.sGzm',null,'Przesiadki GZM stąd'))+'<small>'+escapeHtml(TT('planer.pv2.sGzmSub',null,'autobusy i tramwaje, na które zdążysz'))+'</small></span></a>'});
+    h+='<a class="pv2-opt" href="'+escapeHtml(StopsView.trainUrl(L,z.date))+'"><span class="pv2-oi">🚆</span><span>'+escapeHtml(TT('planer.pv2.dzRun',null,'Bieg pociągu'))+'<small>'+escapeHtml(TT('planer.pv2.dzRunSub',{t:tn},'otwórz pełny bieg {t}').replace('{t}',tn))+'</small></span></a>';
+    var d=document.createElement('div');d.id='pv2Sheet';d.className='pv2-dim';
+    d.innerHTML='<div class="pv2-sheet" role="dialog" aria-label="'+escapeHtml(name)+'"><div class="pv2-grab"></div><h4>'+escapeHtml(name)+'</h4><div class="pv2-ssub">'+escapeHtml([tn,tm.replace(/\s+/g,' ').trim()].filter(Boolean).join(' · '))+(pl.trim()&&pl.trim()!=='—'?' · '+escapeHtml(T('planer.det.platform',{p:pl.replace(/\s+/g,' ').trim()})):'')+'</div>'+h+
+      '<button type="button" class="pv2-close">'+escapeHtml(TT('planer.pv2.close',null,'Zamknij'))+'</button></div>';
+    d.addEventListener('click',function(e){
+      var b=e.target.closest('button.pv2-opt');
+      if(b){
+        var k=b.getAttribute('data-k'),nb=cur.b,na=cur.a;
+        if(k==='b'){nb=i;if(na<=i)na=i<z.ai?z.ai:last}else{na=i;if(nb>=i)nb=i>z.bi?z.bi:0}
+        DZSEL[id]={b:nb,a:na};d.remove();pv2DzPaint();pv2DzToast(id,false);return;
+      }
+      if(e.target===d||e.target.closest('.pv2-close'))d.remove();
+    });
+    document.body.appendChild(d);
+  }
+  document.addEventListener('click',function(e){var b=e.target.closest('.pv2-dz[data-dzb]');if(!b)return;e.preventDefault();e.stopPropagation();var id=b.getAttribute('data-dzb');if(dzIn(id)){pv2DzToast(id,true);return}pv2DzAdd(id)},true);
+  if(PV2)setInterval(pv2DzPaint,1000);
   function pv2Chips(){
     if(!PV2||!$('pv2Date'))return;
     $('pv2Date').querySelector('span').textContent=pv2DateLbl($('dateInput').value)||TT('planer.date',null,'Data');
