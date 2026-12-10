@@ -39,11 +39,32 @@ const writeJson = (f, o, pretty) => { fs.mkdirSync(path.dirname(f), { recursive:
 // ---------- A. pliki ZIP z portalu ----------
 // Portal ZTM czasem nie odpowiada przez kilka minut (5.11 i 8.11 o 6:00) — 7 prób w ciągu ok. 15 min.
 const RETRY_WAIT_S = [30, 60, 120, 180, 240, 300];
+// 10.12: portal przestał odpowiadać serwerom GitHuba (Connect Timeout), z innych sieci działa → po pierwszym takim błędzie
+// dalej przez /api/gzm-relay na czyzdaze.pl (Cloudflare), z tokenem OIDC tej akcji (bez haseł; workflow: permissions id-token: write).
+const RELAY = "https://czyzdaze.pl/api/gzm-relay?u=";
+let viaRelay = process.env.GZM_VIA_RELAY === "1", relayTok = null;   // GZM_VIA_RELAY=1: od razu przez czyzdaze.pl (próba ręczna)
+async function relayToken() {
+  const u = process.env.ACTIONS_ID_TOKEN_REQUEST_URL, t = process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
+  if (!u || !t) return null;
+  if (relayTok && relayTok.at > Date.now() - 4 * 60e3) return relayTok.v;   // token GitHuba ważny ok. 5 min
+  const r = await fetch(u + "&audience=czyzdaze-gzm-relay", { headers: { Authorization: "Bearer " + t } });
+  if (!r.ok) return null;
+  relayTok = { v: (await r.json()).value, at: Date.now() };
+  return relayTok.v;
+}
+async function fetchOnce(url, opts) {
+  if (!viaRelay) return fetch(url, opts);
+  const tok = await relayToken();
+  return fetch(RELAY + encodeURIComponent(url), { headers: Object.assign({}, opts && opts.headers, { Authorization: "Bearer " + tok }) });
+}
 async function fetchRetry(url, opts, what) {
   const max = RETRY_WAIT_S.length + 1;
   for (let i = 1; ; i++) {
-    try { const r = await fetch(url, opts); if (r.ok || i >= max) return r; log(what + ": HTTP " + r.status + ", ponawiam (" + i + "/" + max + ")"); }
+    try { const r = await fetchOnce(url, opts); if (r.ok || i >= max) return r; log(what + ": HTTP " + r.status + (viaRelay ? " (przez czyzdaze.pl)" : "") + ", ponawiam (" + i + "/" + max + ")"); }
     catch (e) { const c = e && e.cause ? " [" + [e.cause.code, e.cause.message, e.cause.address, e.cause.port].filter(Boolean).join(" ") + "]" : "";   // 10.12: powód „fetch failed” (DNS, odmowa, czas, TLS)
+      if (!viaRelay && /CONNECT_TIMEOUT|ECONNREFUSED|ETIMEDOUT|ENETUNREACH|EHOSTUNREACH|ECONNRESET/.test(c) && await relayToken().catch(() => null)) {
+        viaRelay = true; log(what + ": " + (e.message || e) + c + " — dalej przez czyzdaze.pl (/api/gzm-relay)"); i--; continue;
+      }
       if (i >= max) { log(what + ": " + (e.message || e) + c); throw e; } log(what + ": " + (e.message || e) + c + ", ponawiam (" + i + "/" + max + ")"); }
     await new Promise(r => setTimeout(r, RETRY_WAIT_S[i - 1] * 1000));
   }

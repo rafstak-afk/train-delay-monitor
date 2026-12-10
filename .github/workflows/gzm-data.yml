@@ -25,9 +25,14 @@ on:
         description: "Przelicz wszystkie dojścia piesze (długo, ~2–3 h)"
         type: boolean
         default: false
+      przez_cloudflare:
+        description: "Pobierz rozkłady z portalu ZTM przez czyzdaze.pl (zapasowa droga, gdy portal nie odpowiada GitHubowi)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
+  id-token: write   # 10.12: token OIDC do /api/gzm-relay (zapasowa droga do portalu ZTM przez czyzdaze.pl)
 
 concurrency:
   group: gzm-data
@@ -62,6 +67,7 @@ jobs:
           FLAG="--walk-refresh=25"
           if [ "${{ github.event.schedule }}" = "0 1 1 * *" ] || [ "${{ inputs.full_walk }}" = "true" ]; then FLAG="--full-walk --walk-budget=230"; fi
           if [ "${{ inputs.tylko_rozklady }}" = "true" ]; then FLAG=""; fi   # 9.12: same rozkłady — dojścia piesze bez zmian (pamięć z poprzednich przebiegów)
+          if [ "${{ inputs.przez_cloudflare }}" = "true" ]; then export GZM_VIA_RELAY=1; fi   # 10.12: próba zapasowej drogi
           node tools/gzm/build.mjs $FLAG --no-stop-walk   # przejścia między przystankami — osobny krok po publikacji
 
       - name: GZM nieudane — poprzednie dane z gałęzi gzm-data
