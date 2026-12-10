@@ -43,7 +43,8 @@ async function fetchRetry(url, opts, what) {
   const max = RETRY_WAIT_S.length + 1;
   for (let i = 1; ; i++) {
     try { const r = await fetch(url, opts); if (r.ok || i >= max) return r; log(what + ": HTTP " + r.status + ", ponawiam (" + i + "/" + max + ")"); }
-    catch (e) { if (i >= max) throw e; log(what + ": " + (e.message || e) + ", ponawiam (" + i + "/" + max + ")"); }
+    catch (e) { const c = e && e.cause ? " [" + [e.cause.code, e.cause.message, e.cause.address, e.cause.port].filter(Boolean).join(" ") + "]" : "";   // 10.12: powód „fetch failed” (DNS, odmowa, czas, TLS)
+      if (i >= max) { log(what + ": " + (e.message || e) + c); throw e; } log(what + ": " + (e.message || e) + c + ", ponawiam (" + i + "/" + max + ")"); }
     await new Promise(r => setTimeout(r, RETRY_WAIT_S[i - 1] * 1000));
   }
 }
