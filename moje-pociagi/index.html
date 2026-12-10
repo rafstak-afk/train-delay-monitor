@@ -353,7 +353,7 @@ function renderCard2(o) {
   const big = real && real !== plan ? '<span class="mp2-tm ' + tc + '">' + mp2Esc(real) + '</span><span class="mp2-old">' + mp2Esc(plan) + '</span>' : '<span class="mp2-tm">' + mp2Esc(plan) + '</span>';
   let pill = '';
   if (cancelled) pill = '<span class="mp2-pl b">🚫 ' + mp2Esc(I18n.t('index.badge.cancelled')) + '</span>';
-  else if (isFinished) pill = '<span class="mp2-pl g">🏁 ' + mp2Esc(mp2T('arrived', null, 'dojechał')) + '</span>';
+  else if (isFinished) pill = (isDelayed && delay > 0 ? '<span class="mp2-pl ' + (delay >= 10 ? 'b' : 'w') + '">+' + delay + ' min</span>' : '') + '<span class="mp2-pl g">🏁 ' + mp2Esc(mp2T('arrived', null, 'dojechał')) + '</span>';
   else if (isDelayed) pill = '<span class="mp2-pl ' + (delay >= 10 ? 'b' : 'w') + '">+' + delay + ' min</span>';
   else if (isLoaded && row && !/brak|niedost/i.test(statusText)) pill = '<span class="mp2-pl ok">🟢 ' + mp2Esc(mp2T('onTime', null, 'o czasie')) + '</span>';
   const label = [trainLabel, trainName].filter(Boolean).join(' ');
