@@ -663,6 +663,38 @@
     // TODO 129 (26.11): etapy przesiadki — na razie profil autora
     function xfer2On() { if (Date.now() >= Date.parse("2026-11-27T16:00:00+01:00")) return true; try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }   // TODO 129: dla wszystkich od 27.11 16:00
     var folded = (function () { try { return JSON.parse(localStorage.getItem('guardFoldV1')) || {}; } catch (e) { return {}; } })();
+    // TODO 114 (10.12, profil autora — html.planer-v2): karta zwinięta do 3 linijek (trasa + stan, przesiadki, przyciski);
+    // sama rozwija się, gdy podróż trwa (od 15 min przed odjazdem) albo przesiadka jest zagrożona; „Przestań pilnować” pod ⋯.
+    function v2() { return document.documentElement.classList.contains('planer-v2'); }
+    var fold2 = (function () { try { return JSON.parse(localStorage.getItem('guardFoldV2')) || {}; } catch (e) { return {}; } })();
+    var lastFold2 = {}, menu2 = {};
+    function isFolded2(c, s) {
+      if (fold2[c.id] === 'o') return false; if (fold2[c.id] === 'f') return true;
+      if (s === 'risk' || s === 'broken' || s === 'cancelled' || s === 'done' || s === 'missed' || fastList(c, s).length) return false;
+      var dep = G.hm(c.legs[0].board.time), now = nowWarsawMin(c.date);
+      return !(dep != null && now >= dep - 15);
+    }
+    function sum2(c, r) {
+      var tr = r.transfers || [], live = !!(r.transfers && r.transfers.length), parts = [];
+      for (var i = 0; i < c.legs.length - 1; i++) {
+        var t = tr[i], st = t && t.station || c.legs[i].alight.stationName;
+        var n = t && t.slack != null ? t.slack : G.hm(c.legs[i + 1].board.time) - G.hm(c.legs[i].alight.time);
+        var col = t && (t.status === 'broken' || t.status === 'cancelled') ? '#ff6b6b' : t && t.status === 'risk' ? '#facc15' : live ? '#4ade80' : '#e5e7eb';
+        parts.push(esc(st) + ' <b style="color:' + col + '">' + esc(n) + ' min</b>');
+      }
+      var h = parts.length ? '🔁 ' + parts.join(' · ') + (live ? '' : ' <span style="color:var(--muted)">(' + esc(T('planer.pv2.bySchedule', null, 'wg rozkładu')) + ')</span>') : '🚆 ' + esc(c.legs.map(function (l) { return G.trainLabel(l.train); }).join(' → '));
+      var bus = c.legs.filter(function (l) { return l.bus; }).map(function (l) { return '<div style="color:#fbbf24;font-weight:700">' + esc(G.busText ? G.busText(l.bus, curLang()) : '') + '</div>'; }).join('');
+      return '<div class="gv-sum2">' + h + bus + '</div>';
+    }
+    function foot2(c, folded2) {
+      var rem = remOn() && remCfg(c).on, tm = lastAt ? new Date(lastAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+      return '<div class="gv-row2"><button type="button" class="btn-sm secondary" data-fold2="' + esc(c.id) + '">' + esc(T(folded2 ? 'planer.det.open' : 'planer.det.close', null, folded2 ? '▾ szczegóły' : '▴ zwiń')) + '</button>' +
+        (folded2 && remOn() ? '<button type="button" class="btn-sm ' + (rem ? '' : 'secondary') + '" data-fold2="' + esc(c.id) + '">⏰ ' + esc(T('planer.pv2.remind', null, 'Przypomnij')) + (rem ? ' ✓' : '') + '</button>' : '') +
+        (folded2 ? '' : '<button type="button" class="btn-sm secondary" data-menu2="' + esc(c.id) + '" aria-expanded="' + (menu2[c.id] ? 'true' : 'false') + '" title="' + esc(T('planer.pv2.more', null, 'Więcej')) + '">⋯</button>') +
+        '<span class="gv-tm2">' + (tm ? esc(tm) + ' ' : '') + '<button type="button" class="gv-rf2" data-act="refresh" title="' + esc(T('guard.refresh', null, 'Odśwież')) + '">↻</button></span></div>' +
+        (!folded2 && menu2[c.id] ? '<div class="gv-menu2"><button type="button" class="btn-sm secondary" data-act="refresh">↻ ' + esc(T('guard.refresh', null, 'Odśwież')) + '</button>' +
+          '<button type="button" class="btn-sm danger" data-act="remove" data-id="' + esc(c.id) + '">' + esc(T('guard.stop', null, 'Przestań pilnować')) + '</button></div>' : '');
+    }
     function cardHtml(c) {
       var r = results[c.id] || { status: 'nodata' };
       var s = r.status;
@@ -675,15 +707,16 @@
           return timeHtml(ok0 && l0.plannedDep || c.legs[0].board.time, ok0 ? l0.delayDep : 0) + ' → ' + timeHtml(okn && ln.plannedArr || c.legs[c.legs.length - 1].alight.time, okn ? ln.delayArr : 0);
         })() + '</div></div>' +
         '<span class="chip s-' + s + '">' + chipText(c, r, s) + '</span></div>';
+      if (v2()) { var f2 = lastFold2[c.id] = isFolded2(c, s); if (f2) return html + sum2(c, r) + foot2(c, true) + '</div>'; }
       // notatka 21.11: zwijanie szczegółów (profil autora) — zostaje nagłówek, skrót odcinków i alarmy
-      if (authorOnG() && folded[c.id] && s !== 'risk' && s !== 'broken' && s !== 'cancelled' && !fastList(c, s).length) {
+      if (!v2() && authorOnG() && folded[c.id] && s !== 'risk' && s !== 'broken' && s !== 'cancelled' && !fastList(c, s).length) {
         html += '<div class="gv-sum">' + c.legs.map(function (l) { return esc(G.trainLabel(l.train)) + ' ' + esc(l.board.time); }).join(' → ') + '</div>' +
           '<button type="button" class="gv-fbtn" data-fold="' + esc(c.id) + '">▾ ' + esc(T('guard.unfold', null, 'pokaż szczegóły')) + '</button></div>';
         return html;
       }
       if (oldTimetable(c)) html += '<div class="waiting">🗓️ ' + esc(T('guard.oldTt', null, 'Zapisane według starego rozkładu (przed 13.12). Ten pociąg może jechać o innej godzinie albo wcale.')) +
         ' <a class="btn-sm secondary" href="' + esc(findNewUrl(c)) + '">' + esc(T('guard.findNew', null, '🔎 Znajdź nowe połączenie')) + '</a></div>';
-      if (layoutA()) { html += '<div class="gv-ja">' + c.legs.map(function (l, i) { return legAHtml(c, r, l, i); }).join('') + (c.legs.length > 1 && StopsView.xNote ? StopsView.xNote() : '') + '</div>'; }
+      if (layoutA()) { html += '<div class="gv-ja">' + c.legs.map(function (l, i) { return legAHtml(c, r, l, i); }).join('') + (c.legs.length > 1 && StopsView.xNote && !v2() ? StopsView.xNote() : '') + '</div>'; }
       else c.legs.forEach(function (l, i) {
         html += legHtml(l, r.legs ? r.legs[i] : null, c.date, c.id, i);
         if (i < c.legs.length - 1 && r.transfers && r.transfers[i]) html += xferHtml(r.transfers[i], r.rising && r.worst === i, l, c.legs[i + 1]);
@@ -734,6 +767,7 @@
           '<button type="button" class="btn-sm secondary" data-act="dismiss" data-id="' + esc(c.id) + '">❌ ' + esc(T('guard.ask.no', null, 'Nie jechałem')) + '</button></div></div>';
       }
       if (remOn() && s !== 'done' && s !== 'missed') html += remHtml(c);
+      if (v2()) return html + foot2(c, false) + '</div>';
       html += '<div class="c-foot"><span class="c-meta">' + (lastAt && s !== 'waiting' ? esc(T('guard.updated', { time: new Date(lastAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }, 'Aktualizacja: ' + new Date(lastAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))) : '') + '</span>' +
         '<span class="c-actions"><button type="button" class="btn-sm secondary" data-act="refresh">↻ ' + esc(T('guard.refresh', null, 'Odśwież')) + '</button>' +
         '<button type="button" class="btn-sm danger" data-act="remove" data-id="' + esc(c.id) + '">' + esc(T('guard.stop', null, 'Przestań pilnować')) + '</button></span></div></div>';
@@ -747,7 +781,7 @@
       var conns = S.all();
       var msg = savedMsg ? '<div class="saved-msg">' + esc(savedMsg) + ' <a href="/dziennik/" style="color:#bff3d8">' + esc(T('guard.ask.openJournal', null, 'Otwórz dzienniczek →')) + '</a></div>' : '';
       if (!conns.length) list.innerHTML = opts.hideWhenEmpty ? msg : msg + '<div class="empty">' + T('guard.empty', null, 'Nie pilnujesz jeszcze żadnego połączenia.<br>W <a href="/planer/">planerze</a> kliknij „🛡️ Pilnuj” przy wyniku — albo dodaj przejazd do planu w dzienniczku.') + '</div>';
-      else list.innerHTML = msg + conns.map(cardHtml).join('');
+      else list.innerHTML = msg + conns.map(cardHtml).join('') + (v2() && window.StopsView && StopsView.xNote && conns.some(function (c) { return c.legs.length > 1; }) ? '<details class="gv-how2"><summary>' + esc(T('planer.pv2.howXfer', null, 'ⓘ jak liczymy zapas')) + '</summary>' + StopsView.xNote() + '</details>' : '');
       // W „Moje” (planer) bez pilnowanych połączeń cała sekcja znika.
       if (opts.hideWhenEmpty) root.hidden = !conns.length && !savedMsg;
       count();
@@ -756,8 +790,15 @@
     list.addEventListener('click', function (e) {
       var gm = e.target.closest('[data-gpmap]');
       if (gm) { var q = gm.dataset.gpmap.split('|'); window.GzmPlatMap(q[0], q[1], q[2], q[3] === '1'); return; }
+      var f2b = e.target.closest('[data-fold2]') || (v2() && !e.target.closest('a,input,label,button') && e.target.closest('[data-fold]'));
+      if (f2b && v2()) {
+        var f2id = f2b.dataset.fold2 || f2b.dataset.fold; fold2[f2id] = lastFold2[f2id] ? 'o' : 'f'; if (fold2[f2id] === 'f') delete menu2[f2id];
+        try { localStorage.setItem('guardFoldV2', JSON.stringify(fold2)); } catch (er) {}
+        render(); return;
+      }
+      var m2 = e.target.closest('[data-menu2]'); if (m2) { var mid = m2.dataset.menu2; if (menu2[mid]) delete menu2[mid]; else menu2[mid] = 1; render(); return; }
       var fd = e.target.closest('[data-fold]');
-      if (fd && authorOnG() && !e.target.closest('a,input,label') && (!e.target.closest('button') || e.target.closest('.gv-fbtn'))) {
+      if (fd && authorOnG() && !v2() && !e.target.closest('a,input,label') && (!e.target.closest('button') || e.target.closest('.gv-fbtn'))) {
         var fid = fd.dataset.fold; if (folded[fid]) delete folded[fid]; else folded[fid] = 1;
         try { localStorage.setItem('guardFoldV1', JSON.stringify(folded)); } catch (er) {}
         render(); return;
