@@ -58,7 +58,7 @@
   // ===== TODO 158 etap A (7.12, profil autora): „🚲 4” przy przystanku / stacji, gdzie wsiadasz albo wysiadasz, i na liście odjazdów
   // z przystanku. Liczba = wolne rowery na najbliższej stacji Metroroweru, która je ma (do 800 m, a gdy w 800 m nie ma żadnej stacji —
   // do 1,5 km); stacje są, ale puste → „🚲 0”. Stuknięcie: odległość, dojście, „Wypożycz”. Jedno zapytanie na całą stronę.
-  function chipOn() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  function chipOn() { /* 10.12.2026: dla wszystkich (decyzja autora „wypychamy wszystko”) */ return true; }
   var ALL = null, allAt = 0, allP = null, openB = {};
   function dist(a, b, c, d) { var r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return Math.round(6371000 * Math.sqrt(x * x + y * y)); }
   function near158(q) {

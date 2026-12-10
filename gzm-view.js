@@ -200,7 +200,7 @@
     });
   }
   // TODO 178 (8.12, profil autora): widok „Kraków” razem z autobusami MLD — zestaw mlp/ zamiast krk/ (kursy „krkL:…”, słupki „L…”, sam rozkład)
-  function mldOn() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  function mldOn() { /* 10.12.2026: dla wszystkich (decyzja autora „wypychamy wszystko”) */ return true; }
   function mount(root, opts) {
     opts = opts || {};
     var krk = opts.city === "krk", mix = opts.city === "mix", gzm = !krk && !mix, sfx = krk ? "_krk" : mix ? "_mix" : "";
@@ -2632,7 +2632,7 @@
     }
     // TODO 179 (8.12, profil autora): przesiadka z pociągu na tramwaj/autobus zagrożona → pod kartą następny pewniejszy kurs (ten sam pociąg).
     // Najpierw z już policzonych dalszych podróży, potem jedno szukanie o 4 min później. Bez zapytań do serwera.
-    function saferOn() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+    function saferOn() { /* 10.12.2026: dla wszystkich (decyzja autora „wypychamy wszystko”) */ return true; }
     function v3Safer(x, S) {
       var c = x.c; if (!saferOn() || !x.it || !c || c.walkE || !c.egr || !c.egr.length) return "";
       var pick = function (list) {

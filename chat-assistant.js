@@ -76,7 +76,7 @@
   function cityFixOn() { return true; }   // dla wszystkich od v5.56 (3.11.2026)
 
   var gzStops = null, gzStopsP = null, krkNames = {};
-  function by184() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  function by184() { /* 10.12.2026: dla wszystkich (decyzja autora „wypychamy wszystko”) */ return true; }
   // widok miasta dla wyszukiwania: przystanek krakowski/MLD z obu stron albo ze stacją → Kraków; z przystankiem GZM, adresem, domem → oba miasta
   function cityOf184(a, b) {
     var k = function (x) { return !!(x && x.gzm && !x.addr && !x.place && krkNames[x.name]); };
@@ -1105,7 +1105,7 @@
       a: "🚶 Dojście liczę po prawdziwej sieci chodników z mapy OpenStreetMap — od peronu (albo Twojego adresu / Domu) do słupka przystanku.\n• tempo 1,2 m/s (ok. 4,3 km/h); 🏃 szybkie −20%, 🐢 spokojne +30% (🎛️ Moje preferencje),\n• +1 min za schody, przejście podziemne albo kładkę,\n• +30 s za każde przejście ze światłami 🚦,\n• przy stacji zakres „od–do”, bo zależy od peronu,\n• ♿ „Unikaj schodów” wybiera drogę przez windę lub pochylnię, a ⚠️ ostrzega, gdy jej nie ma.\nTwoje pomiary i czasy wpisane „na sztywno” mają pierwszeństwo przed wyliczeniem. Litera „B” = mapa nie zna drogi, czas jest szacunkowy." },
     { id: "search", label: "🔎 Jak wyszukuję połączenia",
       re: / (wyszuk\w*|szukasz|szuka|algorytm\w*|ukladasz|liczysz polaczen\w*|kolejnosc\w*|propozycj\w*|dlaczego (ta|ten|taka|takie|to) (trasa|polaczeni\w*|wynik\w*)|najmniej chodzenia|raptor) /,
-      a: "🔎 Jak szukam:\n• Pociągi — z planera PKP PLK (rozkład i opóźnienia), autobusy, tramwaje i trolejbusy — z rozkładu ZTM GZM.\n• W 🚆🚌 Pociąg + miasto: liczę dojazd do kilku najbliższych stacji, pytam PLK o pociągi między nimi i dokładam dalszą drogę komunikacją albo pieszo. Równolegle szukam trasy samą komunikacją (do 2 przesiadek).\n• Odrzucam trasy bez sensu (cofanie się, wielkie objazdy) i gorsze od innych (wcześniejsze wyjście, a nie wcześniej na miejscu).\n• Pociąg idzie na górę, gdy jest najwyżej ok. 10 min / 15% wolniejszy — linijka przy wyniku mówi, co zdecydowało.\n• Do pierwszego autobusu czy tramwaju wsiadasz tam, skąd wychodzisz najpóźniej i najmniej chodzisz.\n• Gdy celem jest adres, pokazuję też „🚶 Najmniej chodzenia”." },
+      a: "🔎 Jak szukam:\n• Pociągi — z planera PKP PLK (rozkład i opóźnienia), autobusy, tramwaje i trolejbusy — z rozkładu ZTM GZM.\n• W 🚆🚌 Pociąg + komunikacja miejska: liczę dojazd do kilku najbliższych stacji, pytam PLK o pociągi między nimi i dokładam dalszą drogę komunikacją albo pieszo. Równolegle szukam trasy samą komunikacją (do 2 przesiadek).\n• Odrzucam trasy bez sensu (cofanie się, wielkie objazdy) i gorsze od innych (wcześniejsze wyjście, a nie wcześniej na miejscu).\n• Pociąg idzie na górę, gdy jest najwyżej ok. 10 min / 15% wolniejszy — linijka przy wyniku mówi, co zdecydowało.\n• Do pierwszego autobusu czy tramwaju wsiadasz tam, skąd wychodzisz najpóźniej i najmniej chodzisz.\n• Gdy celem jest adres, pokazuję też „🚶 Najmniej chodzenia”." },
     { id: "data", label: "📂 Skąd mam dane",
       re: / (dane|danych|skad (wiesz|bierzesz|masz|sa)|aktualiz\w*|zrodl\w*|licencj\w*|gtfs|openstreetmap|osm|plk) /,
       a: "📂 Skąd dane:\n• pociągi — PKP Polskie Linie Kolejowe (rozkład i prognozy opóźnień),\n• autobusy, tramwaje, trolejbusy — otwarte dane ZTM GZM (GTFS, licencja CC BY 4.0); nowy rozkład co dzień o 6:00, zawsze z najbliższym weekendem,\n• pozycje pojazdów na żywo — strumień GTFS-RT ZTM,\n• dojścia, schody, światła — mapa OpenStreetMap,\n• adresy — wyszukiwarka Nominatim (OpenStreetMap),\n• dostępność stacji — link do Katalogu Stacji PKP PLK." },
@@ -1603,7 +1603,7 @@
       var pk = placeOf(phrase);
       if (pk && pk.unset) {
         st.pending = { kind: kind };
-        addMsg("Nie masz jeszcze ustawionego miejsca „" + pk.name + "”. Ustaw je w planerze → 🚆🚌 Pociąg + miasto → „Moje miejsca” albo napisz adres lub przystanek.", "bot");
+        addMsg("Nie masz jeszcze ustawionego miejsca „" + pk.name + "”. Ustaw je w planerze → 🚆🚌 Pociąg + komunikacja miejska → „Moje miejsca” albo napisz adres lub przystanek.", "bot");
         return false;
       }
       if (pk) { st[kind] = { gzm: true, place: pk.place, name: pk.name }; st.pending = null; return true; }
@@ -1724,7 +1724,7 @@
     var c184 = cityOf184(st.from, st.to); if (c184) q.set("city", c184);
     if (st.date) q.set("date", st.date);
     if (st.time) { q.set("time", st.time); if (st.by) q.set("by", "1"); }
-    var opening = addMsg("Otwieram planer 🚆🚌 Pociąg + miasto…", "bot");
+    var opening = addMsg("Otwieram planer 🚆🚌 Pociąg + komunikacja miejska…", "bot");
     setTimeout(function () { if (opening && opening.classList) opening.classList.add("ca-wait"); }, 1500);
     if (!(window.ProfileSync && ProfileSync.getToken())) { try { sessionStorage.setItem(ASK_FLAG, "1"); } catch (e) {} }
     flushCtxToProfile(true);

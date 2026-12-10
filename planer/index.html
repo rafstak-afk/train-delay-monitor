@@ -501,7 +501,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     {
       var tS=document.querySelector('.ptab[data-tab="search"]'),tG=$('tabGzm');
       tS.querySelector('.ptab-ico').textContent='🚆';var lS=tS.querySelector('.ptab-lbl');lS.setAttribute('data-i18n','planer.tabTrain');lS.textContent=T('planer.tabTrain');
-      tG.querySelector('.ptab-ico').textContent='🚆🚌';var lG=tG.querySelector('.ptab-lbl');var kG='planer.tabTrainCity';try{if(localStorage.getItem('showVersionBadge')==='1')kG='planer.pv2.tabTrainCity'}catch(e){} /* 10.12 nowa nazwa — najpierw profil autora */lG.setAttribute('data-i18n',kG);lG.textContent=T(kG); /* TODO 56 */
+      tG.querySelector('.ptab-ico').textContent='🚆🚌';var lG=tG.querySelector('.ptab-lbl');var kG='planer.tabTrainCity';kG='planer.pv2.tabTrainCity';/* 10.12.2026: dla wszystkich (decyzja autora „wypychamy wszystko”) */  /* 10.12 nowa nazwa — najpierw profil autora */lG.setAttribute('data-i18n',kG);lG.textContent=T(kG); /* TODO 56 */
       tS.after(tG);
       tS.parentNode.classList.add('names2');
     }
@@ -2130,7 +2130,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
   // ===== TODO 114 (9.12, profil autora): przebudowa planera wg zatwierdzonej makiety — przełącznik Pociąg / Pociąg + miasto,
   // skrócony formularz (Dziś ▾ · Odjazd od ▾ · Przesiadka ▾), Częste / Zapisane / Ostatnie na starcie, po wyszukaniu formularz zwinięty
   // do paska ✎ ✕, zwięzła karta wyniku i rozwinięcie z ukrytymi stacjami pośrednimi i menu stacji (🚏 🏁 🚌 z podpisami). Nic nie usunięte.
-  function pv2On(){try{return localStorage.getItem('showVersionBadge')==='1'}catch(e){return false}}
+  function pv2On(){/* 10.12.2026: dla wszystkich (decyzja autora „wypychamy wszystko”) */ return true}
   var PV2=pv2On(),FREQ_KEY='planerCzesteTrasy',FREQ_MAX=30;
   function TT(k,p,fb){var v=T(k,p);return v&&v!==k?v:(fb||k)}
   function freqList(){try{var v=JSON.parse(localStorage.getItem(FREQ_KEY));return Array.isArray(v)?v:[]}catch(e){return[]}}

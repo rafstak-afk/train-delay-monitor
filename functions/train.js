@@ -450,7 +450,7 @@ async function waitCause(data,stations){
 // ===== TODO 141 (3.12, profil autora): „zwykle odrabia X min” — z naszych tablic (data/odrabianie.json, skrypt
 // notatki/skrypty/odrabianie.mjs): pociąg odjechał dziś z A z opóźnieniem ≥ 2, a z A do B (jeszcze przed nim) zwykle nadrabia
 // ≥ 2 min (≥ 5 dni z opóźnieniem). Prognozy PLK nie przewidują odrabiania (notatka rg3066) — dopisek tylko, gdy PLK prognozuje więcej.
-function recoveryOn(){try{return localStorage.getItem('showVersionBadge')==='1'}catch(e){return false}}
+function recoveryOn(){/* 10.12.2026: dla wszystkich (decyzja autora „wypychamy wszystko”) */ return true}
 async function recoveryNote(data,stations){
   try{
     if(!recoveryOn()||!data||!Array.isArray(stations))return;
@@ -904,7 +904,7 @@ function apply176(){
   draw176();
 }
 // TODO 180 (9.12, profil autora): jedna ramka i jeden przycisk — 🚏/🏁 na trasie i listy w ramce to te same dwie stacje; po zapisie ramka zwija się do „✅”.
-function one180(){try{return localStorage.getItem('showVersionBadge')==='1'}catch(e){return false}}
+function one180(){/* 10.12.2026: dla wszystkich (decyzja autora „wypychamy wszystko”) */ return true}
 function init180(){const st=currentStations,n=st.length-1,f=foldRange(st);s176.b=markBoardIdx!=null?Math.min(markBoardIdx,n-1):markAlightIdx!=null&&f.b>=markAlightIdx?0:Math.min(f.b,n-1);s176.a=markAlightIdx!=null&&markAlightIdx>s176.b?markAlightIdx:f.a>s176.b?f.a:n}
 function sync180(b,a){const n=currentStations.length-1;b=Math.max(0,Math.min(b,n-1));s176.b=b;s176.a=a>b?a:n;s176.open=true;markBoardIdx=s176.b;markAlightIdx=s176.a;saveMarksToStorage();updateMarkButtons();renderJournalBar()}
 function saved180(){if(markBoardIdx==null||markAlightIdx==null||markAlightIdx<=markBoardIdx)return null;const d=currentTrainData,x=currentStations[markBoardIdx].stationName,y=currentStations[markAlightIdx].stationName;const j=findExistingEntry(d.operatingDate,d.scheduleId,d.orderId,x,y);if(j)return{k:j._key,j:true,x,y};const p=findExistingPlan(d.operatingDate,d.scheduleId,d.orderId,x,y);return p&&!canSaveJourney(currentStations,markAlightIdx)?{k:p._key,x,y}:null}

@@ -53,7 +53,7 @@
     ".cz-nav .i{font-size:18px;line-height:1}.cz-nav .t{max-width:100%;overflow:hidden;text-overflow:ellipsis}" +
     ".cz-nav a:active,.cz-nav button:active{background:#223244}.cz-nav a[aria-current=page]{background:#ffd400;color:#111827}";
   // TODO 188 (9.12, profil autora): ikony liniowe zamiast emoji (kolory menu oryginalne)
-  var v188 = false; try { v188 = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
+  var v188 = true;   /* 10.12.2026: dla wszystkich (decyzja autora „wypychamy wszystko”) */ 
   var LINE = { "/": '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 9h6M7 13h4M17 9h.01M17 13h.01M9 21h6"/>',
     "/moje-pociagi/": '<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 14h.01M15 14h.01M8 17l-2 4M16 17l2 4"/>',
     "/planer/": '<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/>',

@@ -251,7 +251,7 @@ h1{ margin:0; font-size:20px; }
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "a3663c820f4e414ab15c7a64a8aa36ec"}'></script><!-- End Cloudflare Web Analytics -->
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png"><meta name="application-name" content="Czy zdążę?"><meta name="apple-mobile-web-app-title" content="Czy zdążę?">
 <script src="/pwa-install.js" defer></script>
-<script>try{if(localStorage.getItem('showVersionBadge')==='1')document.documentElement.classList.add('mp-v2')}catch(e){}</script>
+<script>/* 10.12.2026: dla wszystkich (decyzja autora „wypychamy wszystko”) */ document.documentElement.classList.add('mp-v2')</script>
 <style>/* TODO 114 (10.12, profil autora): Moje pociągi wg zatwierdzonej makiety — html.mp-v2 */
 html.mp-v2 header{justify-content:center;padding:8px 92px 12px;min-height:52px}
 html.mp-v2 header h1{text-align:center;font-size:20px;padding:0}
@@ -1169,7 +1169,7 @@ async function fetchTrainByNumber(trainNum, station, _isRetry, ctx) {
       const lastRouteStop = data.route[data.route.length - 1];
       if (data.isFinished || lastRouteStop.status === "confirmed" || (stop && stop.status === "confirmed")) alarmPhase = "done";
       else if (!data.route.some(s => s.status === "confirmed")) alarmPhase = "notStarted";
-      if (stop && window.GuardCore && GuardCore.stopDelay && localStorage.getItem("showVersionBadge") === "1") {
+      if (stop && window.GuardCore && GuardCore.stopDelay) {   /* 10.12.2026: dla wszystkich (decyzja autora „wypychamy wszystko”) */ 
         const sd = GuardCore.stopDelay(stop, data, "dep");
         if (sd && sd.delay != null) myDelay = sd.delay;
       }
