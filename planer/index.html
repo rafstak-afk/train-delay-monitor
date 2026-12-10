@@ -1122,7 +1122,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     var box=$('resultsList');if(!box)return;
     if(!box.querySelector('.itin-det77:not([hidden])')){renderVisibleItineraries();return}
     // otwarte „▾ szczegóły” — nie przerysowujemy listy, tylko godziny w kartach
-    lastItineraries.slice(0,visibleCount).forEach(function(it,i){var el=document.getElementById('itin-'+i),lg=el&&el.querySelector('.itin-legs');if(lg)lg.innerHTML=itinLegsHtml(it)});
+    lastItineraries.slice(0,visibleCount).forEach(function(it,i){var el=document.getElementById('itin-'+i),lg=el&&el.querySelector('.itin-legs');if(lg)lg.innerHTML=itinLegsHtml(it);var pl=PV2&&el&&el.querySelector('.pv2-legs');if(pl){var tmp=document.createElement('div');tmp.innerHTML=pv2LegsLine(it);if(tmp.firstChild)pl.replaceWith(tmp.firstChild)}});
   }
   setInterval(function(){
     if(!tlOn()||document.hidden||!lastQuery||!lastQuery.date||lastQuery.date!==tlToday()||!lastItineraries.length)return;
@@ -2370,10 +2370,19 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
   // zwięzła linijka karty wyniku: linie pociągów, przez którą stację, zapas
   function pv2LegsLine(it){
     if(!PV2)return '';
-    var tr=it.transfers||[],chips=it.legs.map(function(l){var c=[l.train.category,l.train.number].filter(Boolean).join(' ');return '<span class="pv2-ln">'+escapeHtml(c)+'</span>'}).join('<span class="pv2-ar">→</span>');
+    // 10.12: „+N min” przy pociągu (opóźnienie na żywo jak w dawnej liście odcinków — tlDl)
+    var lr=tlOn()?liveByKey[itKey(it)]:null;
+    var dl=function(rr){if(!rr||rr.noData||rr.cancelled)return '';var d=rr.depSource&&rr.depSource!=='notStarted'&&rr.depSource!=='none'&&rr.delayDep!=null?rr.delayDep:(rr.arrSource&&rr.arrSource!=='notStarted'&&rr.arrSource!=='none'?rr.delayArr:null);
+      if(!(d>0))return '';return ' <b class="pv2-dl" style="color:'+(d>=10?'#f87171':d>=3?'#fbbf24':'#4ade80')+'">+'+d+' min</b>'};
+    // przy pociągu przed przesiadką liczy się przyjazd (jak w nagłówku „… +10 min”), przy ostatnim — odjazd; brak → drugi z nich
+    var dl2=function(rr,last){if(!rr||rr.noData||rr.cancelled)return '';var ok=function(src){return src&&src!=='notStarted'&&src!=='none'};
+      var dA=ok(rr.arrSource)?rr.delayArr:null,dD=ok(rr.depSource)?rr.delayDep:null,d=last?(dD!=null?dD:dA):(dA!=null?dA:dD);
+      if(!(d>0))return '';return '<b class="pv2-dl" style="margin-left:5px;color:'+(d>=10?'#f87171':d>=3?'#fbbf24':'#4ade80')+'">+'+d+' min</b>'};
+    var tr=it.transfers||[],chips=it.legs.map(function(l,ix){var c=[l.train.category,l.train.number].filter(Boolean).join(' ');return '<span class="pv2-ln">'+escapeHtml(c)+dl2(lr&&lr.legs?lr.legs[ix]:null,ix===it.legs.length-1)+'</span>'}).join('<span class="pv2-ar">→</span>');
     var via=tr.length?' · '+escapeHtml(TT('planer.pv2.via',{st:tr.map(function(t){return t.stationName}).join(', ')},'przez {st}').replace('{st}',tr.map(function(t){return t.stationName}).join(', '))):'';
     var t0=tr[0],tag='';
-    if(t0&&tr.length===1){var n=t0.liveDataAvailable&&t0.realBufferMinutes!=null?t0.realBufferMinutes:t0.bufferMinutes;if(n!=null){if(n>720)n-=1440;tag=' <span class="pv2-tag'+(t0.liveRisk==='missed'||n<3?' bad':t0.liveRisk==='tight'||n<5?' warn':'')+'">'+escapeHtml(n<0?TT('planer.pv2.miss',{n:-n},'brakuje {n} min').replace('{n}',-n):TT('xfer.spare',{n:n},'{n} min zapasu').replace('{n}',n))+'</span>'}}
+    var lt=lr&&lr.transfers&&lr.transfers[0],ls=lt&&typeof lt.slack==='number'?lt.slack-(lt.need||0):null;   // ten sam zapas co w nagłówku (liveLine)
+    if(t0&&tr.length===1){var n=ls!=null?ls:t0.liveDataAvailable&&t0.realBufferMinutes!=null?t0.realBufferMinutes:t0.bufferMinutes;if(n!=null){if(n>720)n-=1440;tag=' <span class="pv2-tag'+(t0.liveRisk==='missed'||n<3?' bad':t0.liveRisk==='tight'||n<5?' warn':'')+'">'+escapeHtml(n<0?TT('planer.pv2.miss',{n:-n},'brakuje {n} min').replace('{n}',-n):TT('xfer.spare',{n:n},'{n} min zapasu').replace('{n}',n))+'</span>'}}
     var bus=it.legs.filter(function(l){return l.bus}).map(function(l){return window.GuardCore?'<div class="pv2-bus">'+escapeHtml(GuardCore.busText(l.bus,busLang()))+'</div>':''}).join('');
     return '<div class="pv2-legs">'+chips+'<span class="pv2-via">'+via+'</span>'+tag+'</div>'+bus;
   }
