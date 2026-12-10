@@ -260,6 +260,7 @@ html.planer-v2 .gv .notice{font-size:12.5px;padding:8px 11px;line-height:1.4}
 html.planer-v2 #savedList .itin-legs,html.planer-v2 #savedList [data-det77-route]{display:none!important}
 html.planer-v2 #savedList .entry:not(.pv2-open):not(.pv2-past) .itin-actions,html.planer-v2 #savedList .entry:not(.pv2-open) .saved-at,html.planer-v2 #savedList .saved-date:not(.past){display:none}
 html.planer-v2 #savedList .pv2-open .itin-actions{display:flex;flex-wrap:wrap;gap:6px}
+html.planer-v2 #resultsList .entry,html.planer-v2 #savedList .entry{cursor:pointer}
 html.planer-v2 #savedList .pv2-more .itin-det-btn{background:transparent;color:#8fb8f5;font-size:13.5px;padding:6px 14px;min-height:36px}
 html.planer-v2 #savedList .sv .mark-btns{display:none}
 html.planer-v2 #savedList .sv .rrow:has(.mark-btns a){cursor:pointer}
@@ -1363,6 +1364,14 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     });
   }
   document.addEventListener('click',function(e){var b=e.target.closest('.itin-det-btn');if(!b)return;e.preventDefault();e.stopPropagation();det77Toggle(b.getAttribute('data-det77'),b)},true);
+  // 10.12 (TODO 114, profil autora): cała karta wyniku klikalna — jedyna akcja to „szczegóły” (rozwiń / zwiń)
+  document.addEventListener('click',function(e){
+    if(!document.documentElement.classList.contains('planer-v2'))return;
+    var en=e.target.closest('#resultsList .entry, #savedList .entry');if(!en)return;
+    if(e.target.closest('a,button,input,select,textarea,label,summary,details,.itin-det77,[role="button"]'))return;
+    if(window.getSelection&&String(window.getSelection())!=='')return;
+    var b=en.querySelector('.pv2-more .itin-det-btn')||en.querySelector('.itin-det-btn:not([data-det77-route])');if(b)b.click();
+  });
 
   function itinLegsHtml(it){
     var transfers=it.transfers||[],lr=tlOn()?liveByKey[itKey(it)]:null,h='';
@@ -2364,7 +2373,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     var tr=it.transfers||[],chips=it.legs.map(function(l){var c=[l.train.category,l.train.number].filter(Boolean).join(' ');return '<span class="pv2-ln">'+escapeHtml(c)+'</span>'}).join('<span class="pv2-ar">→</span>');
     var via=tr.length?' · '+escapeHtml(TT('planer.pv2.via',{st:tr.map(function(t){return t.stationName}).join(', ')},'przez {st}').replace('{st}',tr.map(function(t){return t.stationName}).join(', '))):'';
     var t0=tr[0],tag='';
-    if(t0&&tr.length===1){var n=t0.liveDataAvailable&&t0.realBufferMinutes!=null?t0.realBufferMinutes:t0.bufferMinutes;if(n!=null)tag=' <span class="pv2-tag'+(t0.liveRisk==='missed'||n<3?' bad':t0.liveRisk==='tight'||n<5?' warn':'')+'">'+escapeHtml(TT('xfer.spare',{n:n},'{n} min zapasu').replace('{n}',n))+'</span>'}
+    if(t0&&tr.length===1){var n=t0.liveDataAvailable&&t0.realBufferMinutes!=null?t0.realBufferMinutes:t0.bufferMinutes;if(n!=null){if(n>720)n-=1440;tag=' <span class="pv2-tag'+(t0.liveRisk==='missed'||n<3?' bad':t0.liveRisk==='tight'||n<5?' warn':'')+'">'+escapeHtml(n<0?TT('planer.pv2.miss',{n:-n},'brakuje {n} min').replace('{n}',-n):TT('xfer.spare',{n:n},'{n} min zapasu').replace('{n}',n))+'</span>'}}
     var bus=it.legs.filter(function(l){return l.bus}).map(function(l){return window.GuardCore?'<div class="pv2-bus">'+escapeHtml(GuardCore.busText(l.bus,busLang()))+'</div>':''}).join('');
     return '<div class="pv2-legs">'+chips+'<span class="pv2-via">'+via+'</span>'+tag+'</div>'+bus;
   }

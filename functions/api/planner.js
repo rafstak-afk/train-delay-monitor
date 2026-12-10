@@ -1383,7 +1383,9 @@ async function enrichWithLiveDelay(itineraries, date, headers, isToday, budget, 
 
       const arrMin = minutesFromTime(arrLive.time);
       let depMin = minutesFromTime(depLive.time);
-      if (depMin < arrMin) depMin += 1440;
+      // przez północ tylko przy dużej różnicy — spóźniony przyjazd po odjeździe to zerwana przesiadka (ujemny zapas), nie +24 h
+      if (depMin - arrMin < -720) depMin += 1440;
+      else if (depMin - arrMin > 720) depMin -= 1440;
       const realBufferMinutes = depMin - arrMin;
 
       t.realBufferMinutes = realBufferMinutes;
