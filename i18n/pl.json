@@ -56,6 +56,7 @@
     "offTitle": "Dźwięk alarmu (Rp1): wyłączony — kliknij, aby włączyć"
   },
   "mojePociagi": {
+    "v2": {"arrived": "dojechał", "onTime": "o czasie", "arrival": "przyjazd {time}", "via": "przez {via}", "emptyQ": "Jakie pociągi śledzić?", "emptyTxt": "Dodaj pociągi, którymi jeździsz — zobaczysz tu opóźnienie, peron i ostatnią stację, a alarm powie, gdy coś się zmieni.", "fromBoard": "Z Tablicy odjazdów", "fromBoardSub": "stuknij ☆ przy swoim pociągu", "typeIn": "Wpisz stację, numer i godzinę", "typeInSub": "np. Katowice · 4207 · 16:21", "fromPlanner": "Z Planera", "fromPlannerSub": "pociągi z połączeń zapisanych w planerze", "notToday": "dziś nie kursuje", "pastHdr": "Dziś wcześniej · nie kursuje ({n})", "fold": "zwiń ▴", "unfold": "pokaż ▾", "soundOn": "Dźwięk alarmu: wł.", "soundOff": "Dźwięk alarmu: wył.", "soundSub": "sygnał przy alarmie opóźnienia", "reorder": "Zmień kolejność", "diag": "Diagnostyka", "diagSub": "tylko Twój profil", "journal": "Dzienniczek podróży", "refresh": "Odśwież", "more": "Więcej", "planNone": "Brak zapisanych połączeń. W planerze stuknij „💾 Zapisz” przy wyniku.", "toPlanner": "Otwórz planer ›", "addN": "Dodaj ({n})", "added": "dodane", "add": "Dodaj pociąg", "close": "Zamknij", "orBoard": "albo: na Tablicy stuknij ☆ przy pociągu", "toBoard": "Tablica ›"},
     "title": "🚆 Moje pociągi",
     "journalLinkTitle": "Dzienniczek podróży",
     "clearBtn": "🗑️ Wyczyść",

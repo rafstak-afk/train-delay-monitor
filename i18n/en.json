@@ -56,6 +56,7 @@
     "offTitle": "Alarm sound (Rp1 horn): off — click to turn on"
   },
   "mojePociagi": {
+    "v2": {"arrived": "arrived", "onTime": "on time", "arrival": "arrival {time}", "via": "via {via}", "emptyQ": "Which trains to follow?", "emptyTxt": "Add the trains you take — you'll see the delay, platform and last station here, and the alarm will tell you when something changes.", "fromBoard": "From the Departure board", "fromBoardSub": "tap ☆ next to your train", "typeIn": "Type station, number and time", "typeInSub": "e.g. Katowice · 4207 · 16:21", "fromPlanner": "From the Planner", "fromPlannerSub": "trains from connections saved in the planner", "notToday": "not running today", "pastHdr": "Earlier today · not running ({n})", "fold": "collapse ▴", "unfold": "show ▾", "soundOn": "Alarm sound: on", "soundOff": "Alarm sound: off", "soundSub": "signal on a delay alarm", "reorder": "Change order", "diag": "Diagnostics", "diagSub": "your profile only", "journal": "Travel journal", "refresh": "Refresh", "more": "More", "planNone": "No saved connections. In the planner tap “💾 Save” on a result.", "toPlanner": "Open planner ›", "addN": "Add ({n})", "added": "added", "add": "Add train", "close": "Close", "orBoard": "or: on the Board tap ☆ next to a train", "toBoard": "Board ›"},
     "title": "🚆 My trains",
     "journalLinkTitle": "Travel journal",
     "clearBtn": "🗑️ Clear",

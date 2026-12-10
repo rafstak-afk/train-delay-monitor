@@ -56,6 +56,7 @@
     "offTitle": "Alarmton (Rp1-Signalhorn): aus — zum Einschalten klicken"
   },
   "mojePociagi": {
+    "v2": {"arrived": "angekommen", "onTime": "pünktlich", "arrival": "Ankunft {time}", "via": "über {via}", "emptyQ": "Welche Züge verfolgen?", "emptyTxt": "Füge deine Züge hinzu — hier siehst du Verspätung, Gleis und letzten Bahnhof, und der Alarm meldet Änderungen.", "fromBoard": "Von der Abfahrtstafel", "fromBoardSub": "tippe ☆ bei deinem Zug", "typeIn": "Bahnhof, Nummer und Uhrzeit eingeben", "typeInSub": "z. B. Katowice · 4207 · 16:21", "fromPlanner": "Aus dem Planer", "fromPlannerSub": "Züge aus im Planer gespeicherten Verbindungen", "notToday": "fährt heute nicht", "pastHdr": "Heute früher · fährt nicht ({n})", "fold": "einklappen ▴", "unfold": "anzeigen ▾", "soundOn": "Alarmton: an", "soundOff": "Alarmton: aus", "soundSub": "Signal bei Verspätungsalarm", "reorder": "Reihenfolge ändern", "diag": "Diagnose", "diagSub": "nur dein Profil", "journal": "Reisetagebuch", "refresh": "Aktualisieren", "more": "Mehr", "planNone": "Keine gespeicherten Verbindungen. Im Planer bei einem Ergebnis „💾 Speichern“ tippen.", "toPlanner": "Planer öffnen ›", "addN": "Hinzufügen ({n})", "added": "hinzugefügt", "add": "Zug hinzufügen", "close": "Schließen", "orBoard": "oder: auf der Tafel ☆ beim Zug tippen", "toBoard": "Tafel ›"},
     "title": "🚆 Meine Züge",
     "journalLinkTitle": "Reisetagebuch",
     "clearBtn": "🗑️ Leeren",

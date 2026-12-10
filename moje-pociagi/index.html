@@ -251,6 +251,60 @@ h1{ margin:0; font-size:20px; }
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "a3663c820f4e414ab15c7a64a8aa36ec"}'></script><!-- End Cloudflare Web Analytics -->
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png"><meta name="application-name" content="Czy zdążę?"><meta name="apple-mobile-web-app-title" content="Czy zdążę?">
 <script src="/pwa-install.js" defer></script>
+<script>try{if(localStorage.getItem('showVersionBadge')==='1')document.documentElement.classList.add('mp-v2')}catch(e){}</script>
+<style>/* TODO 114 (10.12, profil autora): Moje pociągi wg zatwierdzonej makiety — html.mp-v2 */
+html.mp-v2 header{justify-content:center;padding:8px 92px 12px;min-height:52px}
+html.mp-v2 header h1{text-align:center;font-size:20px;padding:0}
+html.mp-v2 header>div:last-child,html.mp-v2 header a[href="/dziennik/"]{display:none}
+html.mp-v2 .add-form,html.mp-v2 #diagPanel:not([open]){display:none}
+html.mp-v2 body:not(.reordering) #reorderBar{display:none}
+#mp2Bar{display:flex;gap:8px;align-items:center;margin:0 0 10px;position:relative}
+#mp2Bar .sp{flex:1}#mp2Bar #alertButton{border-radius:19px;min-height:38px;padding:6px 14px}
+#mp2Time{font-size:12.5px;color:#9fb0c3}
+.mp2-ic{min-width:40px;height:38px;border-radius:19px;border:1px solid #34495e;background:#1c2833;color:#fff;font-size:17px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0 10px}
+.mp2-ic:disabled{opacity:.5}
+#mp2Menu{position:absolute;right:0;top:44px;width:250px;background:#1f2b3a;border:1px solid #34495e;border-radius:14px;padding:6px;box-shadow:0 12px 30px #0009;z-index:50}
+#mp2Menu[hidden]{display:none}
+#mp2Menu button,#mp2Menu a{display:block;width:100%;text-align:left;background:none;border:0;color:#fff;font:inherit;font-size:14.5px;padding:11px 10px;border-radius:9px;cursor:pointer;text-decoration:none}
+#mp2Menu button+button,#mp2Menu a+button,#mp2Menu button+a{border-top:1px solid #2a3647}
+#mp2Menu button:hover,#mp2Menu a:hover{background:#273648}
+#mp2Menu small{display:block;color:#9fb0c3;font-size:11.5px}
+html.mp-v2 #alarmSoundButton{display:none!important}
+.mp2-card{position:relative;background:#1b2633;border:1px solid #34495e;border-radius:15px;padding:11px 64px 11px 12px;margin-bottom:8px;cursor:pointer}
+.mp2-a{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.mp2-tm{font-size:24px;font-weight:800;line-height:1.1}
+.mp2-old{font-size:13px;color:#8b95a1;text-decoration:line-through}
+.mp2-nr{font-size:13px;font-weight:700;background:#24364a;border-radius:7px;padding:2px 7px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.mp2-pl{font-size:12px;font-weight:800;border-radius:10px;padding:3px 9px;white-space:nowrap}
+.mp2-pl.ok{background:#12352b;color:#34d399}.mp2-pl.w{background:#3a2f0e;color:#fbbf24}.mp2-pl.b{background:#3b1717;color:#f87171}.mp2-pl.g{background:#23303f;color:#b8c6d6}
+.mp2-b{font-size:14.5px;margin-top:5px;color:#e6edf5}.mp2-b b{font-weight:800}
+.mp2-c{font-size:12.5px;color:#b8c6d6;margin-top:3px}
+.mp2-card .status-line{font-size:12.5px;color:#b8c6d6;margin-top:4px;border:0;padding:0}
+.mp2-side{position:absolute;right:10px;top:10px;bottom:10px;display:flex;flex-direction:column;align-items:center;gap:2px;width:46px}
+.mp2-side .pf{font-size:22px;font-weight:800;line-height:1}.mp2-side .tr{font-size:11px;color:#b8c6d6}
+.mp2-side .mt-star{margin-top:auto}
+.mp2-card.mp2-dim{opacity:.62}
+.mp2-card .reorder-row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+#mp2Past>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;margin:16px 2px 8px;font-size:12px;font-weight:700;color:#b8c6d6;text-transform:uppercase;letter-spacing:.04em}
+#mp2Past>summary::-webkit-details-marker{display:none}#mp2Past>summary span:last-child{text-transform:none;letter-spacing:0;color:#8fc3ff}
+.mp2-add{display:flex;width:100%;align-items:center;justify-content:center;gap:6px;height:48px;border-radius:13px;border:1.5px dashed #3c5873;background:none;color:#8fc3ff;font-weight:800;font-size:15px;margin:6px 0 90px;cursor:pointer}
+#mp2Dim{position:fixed;inset:0;background:#0009;z-index:2147482990}
+#mp2Sheet{position:fixed;left:0;right:0;bottom:0;max-width:700px;margin:0 auto;max-height:88vh;overflow:auto;background:#1a2533;border-top:1px solid #34495e;border-radius:22px 22px 0 0;padding:14px 16px calc(22px + env(safe-area-inset-bottom));z-index:2147483000;box-shadow:0 -10px 30px #000a}
+#mp2Sheet[hidden],#mp2Dim[hidden]{display:none}
+#mp2Sheet h3{margin:2px 0 12px;font-size:17px;display:flex;justify-content:space-between;align-items:center}
+#mp2Sheet .form-grid{grid-template-columns:1fr;gap:8px}
+#mp2Sheet .form-grid input{min-height:46px;font-size:16px}
+#mp2Sheet .btn-add{min-height:46px;font-size:16px}
+.mp2-hint{text-align:center;font-size:13px;color:#b8c6d6;margin:10px 0 0}.mp2-hint a{color:#8fc3ff}
+.mp2-sec{margin:18px 2px 8px;font-size:12px;font-weight:700;color:#b8c6d6;text-transform:uppercase;letter-spacing:.04em}
+.mp2-plan{background:#1b2633;border:1px solid #34495e;border-radius:13px;padding:10px 12px;margin-bottom:7px;display:flex;gap:10px;align-items:center}
+.mp2-plan .t{flex:1;min-width:0}.mp2-plan b{display:block;font-size:14.5px}.mp2-plan span{font-size:12.5px;color:#b8c6d6}
+.mp2-plan button{min-height:38px;border-radius:19px;border:1px solid #2b6cb0;background:#0b57d0;color:#fff;font-weight:800;padding:0 12px;cursor:pointer;white-space:nowrap}
+.mp2-plan button:disabled{background:#12352b;border-color:#1f6b4f;color:#34d399}
+.mp2-em{text-align:center;padding:18px 8px 6px}.mp2-em .big{font-size:40px}.mp2-em h2{margin:8px 0 6px;font-size:19px}.mp2-em p{color:#b8c6d6;font-size:14px;margin:0 0 14px}
+.mp2-opt{display:flex;gap:12px;align-items:center;width:100%;background:#1b2633;border:1px solid #34495e;border-radius:13px;padding:12px;margin-bottom:8px;text-align:left;color:#fff;font:inherit;cursor:pointer;text-decoration:none}
+.mp2-opt i{font-style:normal;font-size:20px;width:26px;text-align:center}.mp2-opt b{display:block}.mp2-opt span{font-size:12.5px;color:#b8c6d6}
+</style>
 </head>
 
 <body>
@@ -283,6 +337,210 @@ h1{ margin:0; font-size:20px; }
 
 </div>
 
+<script>
+/* TODO 114 (10.12): Moje pociągi v2 — tylko profil autora (html.mp-v2), wg makiety zatwierdzonej 10.12.
+   Nic nie znika: 📓, 🔊, „Zmień kolejność”, Diagnostyka → menu ⋯; formularz → „＋ Dodaj pociąg”;
+   ★ zostaje w karcie; kolejność ręczna, tylko dojechane/odwołane schodzą na dół. Nowe: „Z Planera”. */
+function mp2On() { return document.documentElement.classList.contains('mp-v2'); }
+function mp2T(k, p, fb) { try { const v = I18n.t('mojePociagi.v2.' + k, p); if (v && v !== 'mojePociagi.v2.' + k) return v; } catch (e) {} let s = fb || k; if (p) for (const x in p) s = s.split('{' + x + '}').join(p[x]); return s; }
+function mp2Esc(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c])); }
+function mp2Hm(t) { const m = String(t || '').match(/(\d{1,2}):(\d{2})/); return m ? m[1].padStart(2, '0') + ':' + m[2] : ''; }
+
+function renderCard2(o) {
+  const { item, index, row, d, tc, delay, isDelayed, cancelled, isFinished, isLoaded, hasArrival, trainLabel, trainName, via, platform, track, destStation, statusText, detailsUrl } = o;
+  const plan = mp2Hm(item.planTime) || item.planTime || '--:--';
+  const real = isDelayed && !cancelled ? mp2Hm(d.time) : '';
+  const big = real && real !== plan ? '<span class="mp2-tm ' + tc + '">' + mp2Esc(real) + '</span><span class="mp2-old">' + mp2Esc(plan) + '</span>' : '<span class="mp2-tm">' + mp2Esc(plan) + '</span>';
+  let pill = '';
+  if (cancelled) pill = '<span class="mp2-pl b">🚫 ' + mp2Esc(I18n.t('index.badge.cancelled')) + '</span>';
+  else if (isFinished) pill = '<span class="mp2-pl g">🏁 ' + mp2Esc(mp2T('arrived', null, 'dojechał')) + '</span>';
+  else if (isDelayed) pill = '<span class="mp2-pl ' + (delay >= 10 ? 'b' : 'w') + '">+' + delay + ' min</span>';
+  else if (isLoaded && row && !/brak|niedost/i.test(statusText)) pill = '<span class="mp2-pl ok">🟢 ' + mp2Esc(mp2T('onTime', null, 'o czasie')) + '</span>';
+  const label = [trainLabel, trainName].filter(Boolean).join(' ');
+  const arr = hasArrival ? mp2T('arrival', { time: mp2Hm(d.plannedArrivalTime) + (d.arrivalDelay > 0 ? ' (+' + d.arrivalDelay + ')' : '') }, 'przyjazd {time}') : '';
+  const c = [arr, via ? mp2T('via', { via: via }, 'przez {via}') : ''].filter(Boolean).join(' · ');
+  const dim = (cancelled || isFinished) ? ' mp2-dim' : '';
+  const rm = typeof reorderMode !== 'undefined' && reorderMode;
+  return `
+    <div id="card-${index}" data-mp2i="${index}" class="mp2-card row-clickable${dim}${cancelled ? ' train-cancelled' : ''}" onclick="if(!reorderMode){plkHold();window.location.href='${detailsUrl}'}">
+      <div class="mp2-a">${big}<span class="mp2-nr">${mp2Esc(label || item.trainNum)}</span>${pill}</div>
+      <div class="mp2-b">🚉 <b>${mp2Esc(item.station)}</b>${destStation ? ' → ' + mp2Esc(destStation) : ''}</div>
+      ${c ? '<div class="mp2-c">' + mp2Esc(c) + '</div>' : ''}
+      ${cancelled ? '<div class="mp2-c">' + mp2Esc(I18n.t('index.status.cancelledNoteFull')) + '</div>' : ''}
+      <div class="status-line">${statusText}</div>
+      <div class="mp2-side">
+        ${platform ? '<div class="pf">' + mp2Esc(platform) + '</div>' : ''}
+        ${track ? '<div class="tr">' + mp2Esc(I18n.t('index.table.trackWithPrefix', { track })) + '</div>' : ''}
+        ${rm ? '' : `<button class="btn-cal mt-star star-filled" title="${mp2Esc(I18n.t('index.myTrains.removeTitle'))}" aria-label="${mp2Esc(I18n.t('index.myTrains.removeTitle'))}" onclick="event.stopPropagation();deleteTrain(${index})">★</button>`}
+      </div>
+      ${rm ? `<div class="reorder-row big" onclick="event.stopPropagation();">
+          <button class="reorder-btn" aria-label="${mp2Esc(I18n.t('mojePociagi.moveUp'))}" onclick="moveTrain(${index}, -1)" ${index === 0 ? 'disabled' : ''}>▲</button>
+          <button class="reorder-btn" aria-label="${mp2Esc(I18n.t('mojePociagi.moveDown'))}" onclick="moveTrain(${index}, 1)" ${index === currentTrains.length - 1 ? 'disabled' : ''}>▼</button>
+        </div>` : ''}
+    </div>`;
+}
+
+function mp2EmptyHtml() {
+  return '<div class="mp2-em"><div class="big">🚆</div><h2>' + mp2Esc(mp2T('emptyQ', null, 'Jakie pociągi śledzić?')) + '</h2><p>' + mp2Esc(mp2T('emptyTxt', null, 'Dodaj pociągi, którymi jeździsz — zobaczysz tu opóźnienie, peron i ostatnią stację, a alarm powie, gdy coś się zmieni.')) + '</p></div>' +
+    '<a class="mp2-opt" href="/"><i>▤</i><div><b>' + mp2Esc(mp2T('fromBoard', null, 'Z Tablicy odjazdów')) + '</b><span>' + mp2Esc(mp2T('fromBoardSub', null, 'stuknij ☆ przy swoim pociągu')) + '</span></div></a>' +
+    '<button type="button" class="mp2-opt" onclick="mp2Sheet(true)"><i>＋</i><div><b>' + mp2Esc(mp2T('typeIn', null, 'Wpisz stację, numer i godzinę')) + '</b><span>' + mp2Esc(mp2T('typeInSub', null, 'np. Katowice · 4207 · 16:21')) + '</span></div></button>' +
+    '<button type="button" class="mp2-opt" onclick="mp2Sheet(true,true)"><i>⇄</i><div><b>' + mp2Esc(mp2T('fromPlanner', null, 'Z Planera')) + '</b><span>' + mp2Esc(mp2T('fromPlannerSub', null, 'pociągi z połączeń zapisanych w planerze')) + '</span></div></button>';
+}
+
+// Kolejność ręczna; dojechane i odwołane dziś — przygaszone, na dole (zwijane).
+let mp2Busy = false;
+function mp2Arrange() {
+  const list = document.getElementById('list'); if (!list || mp2Busy) return;
+  mp2Busy = true;
+  try {
+    const cards = [...list.querySelectorAll('.mp2-card[data-mp2i]')].sort((a, b) => a.dataset.mp2i - b.dataset.mp2i);
+    cards.forEach(c => {   // „dziś nie kursuje” (bez danych z PLK) — też na dół, z plakietką
+      const it = currentTrains[+c.dataset.mp2i];
+      if (!it || typeof notToday === 'undefined' || !notToday.has(it.trainNum + '|' + it.station) || c.classList.contains('mp2-dim')) return;
+      c.classList.add('mp2-dim');
+      const a = c.querySelector('.mp2-a'); if (a && !a.querySelector('.mp2-pl')) a.insertAdjacentHTML('beforeend', '<span class="mp2-pl b">🚫 ' + mp2Esc(mp2T('notToday', null, 'dziś nie kursuje')) + '</span>');
+    });
+    let past = document.getElementById('mp2Past');
+    const rm = typeof reorderMode !== 'undefined' && reorderMode;
+    const dim = rm ? [] : cards.filter(c => c.classList.contains('mp2-dim'));
+    const main = cards.filter(c => !dim.includes(c));
+    if (!dim.length) { if (past) { main.forEach(c => list.appendChild(c)); past.remove(); } }
+    else {
+      if (!past) {
+        past = document.createElement('details'); past.id = 'mp2Past';
+        let open = true; try { open = localStorage.getItem('mp2PastFold') !== 'f'; } catch (e) {}
+        past.open = open;
+        past.innerHTML = '<summary><span></span><span></span></summary><div class="mp2-pastl"></div>';
+        past.addEventListener('toggle', () => { try { localStorage.setItem('mp2PastFold', past.open ? 'o' : 'f'); } catch (e) {} mp2PastLbl(); });
+      }
+      main.forEach((c, i) => { if (list.children[i] !== c) list.insertBefore(c, list.children[i] || null); });
+      if (past.parentNode !== list || past.previousElementSibling !== (main[main.length - 1] || null)) list.appendChild(past);
+      const pl = past.querySelector('.mp2-pastl');
+      dim.forEach((c, i) => { if (pl.children[i] !== c) pl.insertBefore(c, pl.children[i] || null); });
+      mp2PastLbl();
+    }
+  } finally { mp2Busy = false; }
+}
+function mp2PastLbl() {
+  const past = document.getElementById('mp2Past'); if (!past) return;
+  const n = past.querySelectorAll('.mp2-card').length, sp = past.querySelectorAll('summary span');
+  sp[0].textContent = mp2T('pastHdr', { n: n }, 'Dziś wcześniej · nie kursuje ({n})');
+  sp[1].textContent = past.open ? mp2T('fold', null, 'zwiń ▴') : mp2T('unfold', null, 'pokaż ▾');
+}
+
+function mp2Stamp() {
+  const el = document.getElementById('mp2Time'); if (!el) return;
+  const d = new Date(); el.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+function mp2Menu(force) {
+  const m = document.getElementById('mp2Menu'); if (!m) return;
+  const open = typeof force === 'boolean' ? force : m.hidden;
+  if (open) {
+    const snd = document.getElementById('alarmSoundButton'), sndOn = snd && snd.getAttribute('aria-pressed') === 'true';
+    m.querySelector('[data-mp2="snd"]').hidden = !snd;
+    m.querySelector('[data-mp2="snd"] span').textContent = mp2T(sndOn ? 'soundOn' : 'soundOff', null, sndOn ? 'Dźwięk alarmu: wł.' : 'Dźwięk alarmu: wył.');
+    m.querySelector('[data-mp2="ord"]').hidden = currentTrains.length < 2;
+    m.querySelector('[data-mp2="diag"]').hidden = !document.getElementById('diagPanel');
+  }
+  m.hidden = !open;
+  document.getElementById('mp2More').setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+// „Z Planera” (nowe, decyzja autora 10.12): pociągi PLK z połączeń zapisanych w planerze.
+function mp2PlanItems() {
+  let list = []; try { list = JSON.parse(localStorage.getItem('planerZapisaneTrasy')) || []; } catch (e) {}
+  const seen = new Set(), out = [];
+  list.slice().sort((a, b) => String((b.query || {}).date).localeCompare(String((a.query || {}).date))).forEach(e => {
+    const legs = ((e.snapshot || {}).legs || []).filter(l => l && l.train && l.train.number && l.scheduleId && l.board && l.board.stationName);
+    if (!legs.length) return;
+    const trains = legs.map(l => ({ station: l.board.stationName, trainNum: String(l.train.number), planTime: mp2Hm(l.board.time) || '--:--', label: [l.train.category, l.train.number].filter(Boolean).join(' ') }));
+    const sig = trains.map(t => trainIdentity(t)).join(';'); if (seen.has(sig)) return; seen.add(sig);
+    const q = e.query || {};
+    out.push({ title: (q.from || trains[0].station) + ' → ' + (q.to || ''), date: q.date || '', trains });
+  });
+  return out.slice(0, 10);
+}
+function mp2RenderPlan() {
+  const box = document.getElementById('mp2Plan'); if (!box) return;
+  const items = mp2PlanItems(), have = new Set(currentTrains.map(trainIdentity));
+  if (!items.length) { box.innerHTML = '<div class="mp2-hint" style="text-align:left">' + mp2Esc(mp2T('planNone', null, 'Brak zapisanych połączeń. W planerze stuknij „💾 Zapisz” przy wyniku.')) + ' <a href="/planer/">' + mp2Esc(mp2T('toPlanner', null, 'Otwórz planer ›')) + '</a></div>'; return; }
+  box.innerHTML = items.map((it, i) => {
+    const missing = it.trains.filter(t => !have.has(trainIdentity(t)));
+    const dt = it.date ? it.date.slice(8, 10) + '.' + it.date.slice(5, 7) + ' · ' : '';
+    return '<div class="mp2-plan"><div class="t"><b>' + mp2Esc(it.title) + '</b><span>' + mp2Esc(dt + it.trains.map(t => t.label + ' ' + t.station + ' ' + t.planTime).join(' · ')) + '</span></div>' +
+      (missing.length ? '<button type="button" data-mp2plan="' + i + '">＋ ' + mp2Esc(mp2T('addN', { n: missing.length }, 'Dodaj ({n})')) + '</button>' : '<button type="button" disabled>✓ ' + mp2Esc(mp2T('added', null, 'dodane')) + '</button>') + '</div>';
+  }).join('');
+  box.querySelectorAll('[data-mp2plan]').forEach(b => b.addEventListener('click', async () => {
+    const it = items[+b.dataset.mp2plan]; b.disabled = true;
+    const add = it.trains.map(t => ({ station: t.station, trainNum: t.trainNum, planTime: t.planTime }));
+    await mutateTrains(list => { const ids = new Set(list.map(trainIdentity)); add.forEach(t => { if (!ids.has(trainIdentity(t))) { ids.add(trainIdentity(t)); list.push(t); } }); return list; });
+    try { window.Usage && Usage.hit('act.mp2FromPlanner'); } catch (e) {}
+    mp2RenderPlan(); init();
+    if (window.ProfilePrompt) ProfilePrompt.ask('train');
+  }));
+}
+
+function mp2Sheet(open, toPlan) {
+  const sh = document.getElementById('mp2Sheet'), dim = document.getElementById('mp2Dim'); if (!sh) return;
+  sh.hidden = dim.hidden = !open;
+  if (open) {
+    mp2RenderPlan();
+    if (toPlan) setTimeout(() => document.getElementById('mp2PlanSec').scrollIntoView({ block: 'start' }), 30);
+    else setTimeout(() => { const f = document.getElementById('addStation'); f && f.focus(); }, 60);
+  }
+}
+
+function mp2Init() {
+  if (!mp2On() || document.getElementById('mp2Bar')) return;
+  const list = document.getElementById('list'), alertBtn = document.getElementById('alertButton'), refresh = document.getElementById('refreshBtn');
+  const bar = document.createElement('div'); bar.id = 'mp2Bar';
+  bar.innerHTML = '<span class="sp"></span><span id="mp2Time"></span>';
+  const box = document.getElementById('delayAlertBox'); box.parentNode.insertBefore(bar, box);
+  bar.insertBefore(alertBtn, bar.firstChild);
+  refresh.classList.add('mp2-ic'); refresh.textContent = '↻'; refresh.removeAttribute('data-i18n');
+  refresh.setAttribute('aria-label', mp2T('refresh', null, 'Odśwież')); refresh.title = mp2T('refresh', null, 'Odśwież');
+  bar.appendChild(refresh);
+  const more = document.createElement('button'); more.type = 'button'; more.id = 'mp2More'; more.className = 'mp2-ic'; more.textContent = '⋯';
+  more.setAttribute('aria-haspopup', 'true'); more.setAttribute('aria-expanded', 'false'); more.setAttribute('aria-label', mp2T('more', null, 'Więcej'));
+  bar.appendChild(more);
+  const menu = document.createElement('div'); menu.id = 'mp2Menu'; menu.hidden = true;
+  menu.innerHTML = '<a href="/dziennik/">📓 ' + mp2Esc(mp2T('journal', null, 'Dzienniczek podróży')) + '</a>' +
+    '<button type="button" data-mp2="snd">🔊 <span></span><small>' + mp2Esc(mp2T('soundSub', null, 'sygnał przy alarmie opóźnienia')) + '</small></button>' +
+    '<button type="button" data-mp2="ord">↕️ ' + mp2Esc(I18n.t ? mp2T('reorder', null, 'Zmień kolejność') : 'Zmień kolejność') + '</button>' +
+    '<button type="button" data-mp2="diag">🩺 ' + mp2Esc(mp2T('diag', null, 'Diagnostyka')) + '<small>' + mp2Esc(mp2T('diagSub', null, 'tylko Twój profil')) + '</small></button>';
+  bar.appendChild(menu);
+  more.addEventListener('click', e => { e.stopPropagation(); mp2Menu(); });
+  document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target)) mp2Menu(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { mp2Menu(false); mp2Sheet(false); } });
+  menu.addEventListener('click', e => {
+    const b = e.target.closest('[data-mp2]'); if (!b) return;
+    const a = b.dataset.mp2;
+    if (a === 'snd') { const s = document.getElementById('alarmSoundButton'); s && s.click(); mp2Menu(true); return; }
+    mp2Menu(false);
+    if (a === 'ord') { toggleReorder(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    if (a === 'diag') { const d = document.getElementById('diagPanel'); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth' }); } }
+  });
+  // „＋ Dodaj pociąg” + wysuwane okienko z tym samym formularzem
+  const add = document.createElement('button'); add.type = 'button'; add.className = 'mp2-add'; add.id = 'mp2AddBtn';
+  add.textContent = '＋ ' + mp2T('add', null, 'Dodaj pociąg'); add.addEventListener('click', () => mp2Sheet(true));
+  list.parentNode.insertBefore(add, list.nextSibling);
+  const dim = document.createElement('div'); dim.id = 'mp2Dim'; dim.hidden = true; dim.addEventListener('click', () => mp2Sheet(false));
+  const sh = document.createElement('div'); sh.id = 'mp2Sheet'; sh.hidden = true; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true');
+  sh.innerHTML = '<h3><span>＋ ' + mp2Esc(mp2T('add', null, 'Dodaj pociąg')) + '</span><button type="button" class="mp2-ic" id="mp2Close" aria-label="' + mp2Esc(mp2T('close', null, 'Zamknij')) + '">✕</button></h3><div id="mp2FormSlot"></div>' +
+    '<p class="mp2-hint">' + mp2Esc(mp2T('orBoard', null, 'albo: na Tablicy stuknij ☆ przy pociągu')) + ' — <a href="/">' + mp2Esc(mp2T('toBoard', null, 'Tablica ›')) + '</a></p>' +
+    '<div class="mp2-sec" id="mp2PlanSec">⇄ ' + mp2Esc(mp2T('fromPlanner', null, 'Z Planera')) + '</div><div id="mp2Plan"></div>';
+  document.body.appendChild(dim); document.body.appendChild(sh);
+  sh.querySelector('#mp2Close').addEventListener('click', () => mp2Sheet(false));
+  const form = document.getElementById('addTrainForm'); sh.querySelector('#mp2FormSlot').appendChild(form);
+  form.addEventListener('submit', () => setTimeout(() => { if (!document.getElementById('addStation').value) mp2Sheet(false); }, 50));
+  // układ kart: obserwujemy listę (karty podmieniają się pojedynczo, gdy dochodzą dane)
+  let raf = 0; new MutationObserver(() => { if (mp2Busy || raf) return; raf = requestAnimationFrame(() => { raf = 0; mp2Arrange(); }); }).observe(list, { childList: true, subtree: true });
+  mp2Stamp();
+}
+function mp2Boot() { if (window.I18n && I18n.ready) I18n.ready.then(mp2Init, mp2Init); else mp2Init(); }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mp2Boot); else mp2Boot();
+</script>
 <script src="/i18n.js"></script>
 <script src="/dostepnosc.js"></script>
 <script src="/burger-menu.js"></script>
@@ -527,6 +785,7 @@ function saveTrains(list) {
 }
 
 function emptyListHtml() {
+  if (window.mp2On && mp2On()) return mp2EmptyHtml();
   return '<div style="text-align:center;padding:28px 16px;color:#8b95a1;font-size:14px;">'+I18n.t('mojePociagi.emptyList')+'</div>';
 }
 
@@ -1294,6 +1553,7 @@ function renderCard(item, index, row) {
   const track = (row && row.track) || '';
 
   const detailsUrl = buildDetailsUrl(item, row, destStation);
+  if (window.mp2On && mp2On()) return renderCard2({ item, index, row, d, tc, delay, isDelayed, cancelled, isFinished, isLoaded, hasArrival, trainLabel, trainName, via, platform, track, destStation, statusText, detailsUrl, lastLoc });
 
   return `
     <div id="card-${index}" class="row-clickable${cancelled ? ' train-cancelled' : ''}" onclick="if(!reorderMode){plkHold();window.location.href='${detailsUrl}'}" style="background:#1c2833;border-radius:12px;margin-bottom:8px;padding:10px;border:1px solid var(--border);">
@@ -1433,6 +1693,7 @@ async function init() {
     if (gen === initGen) {
       refreshBtn.disabled = false;
       isRefreshing = false;
+      if (window.mp2Stamp) mp2Stamp();
       diag('init', 'koniec #' + gen + ' po ' + (Date.now() - refreshStartedAt) + 'ms');
       if (rerunRequested) { rerunRequested = false; setTimeout(init, 0); }
     } else {

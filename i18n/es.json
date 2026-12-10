@@ -56,6 +56,7 @@
     "offTitle": "Sonido de alarma (bocina Rp1): desactivado — pulsa para activar"
   },
   "mojePociagi": {
+    "v2": {"arrived": "llegó", "onTime": "a tiempo", "arrival": "llegada {time}", "via": "por {via}", "emptyQ": "¿Qué trenes seguir?", "emptyTxt": "Añade los trenes que tomas: verás aquí el retraso, el andén y la última estación, y la alarma te avisará si algo cambia.", "fromBoard": "Desde el panel de salidas", "fromBoardSub": "toca ☆ junto a tu tren", "typeIn": "Escribe estación, número y hora", "typeInSub": "p. ej. Katowice · 4207 · 16:21", "fromPlanner": "Desde el planificador", "fromPlannerSub": "trenes de conexiones guardadas en el planificador", "notToday": "hoy no circula", "pastHdr": "Hoy antes · no circula ({n})", "fold": "plegar ▴", "unfold": "mostrar ▾", "soundOn": "Sonido de alarma: sí", "soundOff": "Sonido de alarma: no", "soundSub": "señal en la alarma de retraso", "reorder": "Cambiar orden", "diag": "Diagnóstico", "diagSub": "solo tu perfil", "journal": "Diario de viajes", "refresh": "Actualizar", "more": "Más", "planNone": "No hay conexiones guardadas. En el planificador toca «💾 Guardar» en un resultado.", "toPlanner": "Abrir planificador ›", "addN": "Añadir ({n})", "added": "añadidos", "add": "Añadir tren", "close": "Cerrar", "orBoard": "o: en el panel toca ☆ junto a un tren", "toBoard": "Panel ›"},
     "title": "🚆 Mis trenes",
     "journalLinkTitle": "Diario de viajes",
     "clearBtn": "🗑️ Vaciar",

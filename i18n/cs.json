@@ -56,6 +56,7 @@
     "offTitle": "Zvuk alarmu (houkačka Rp1): vypnuto — kliknutím zapnete"
   },
   "mojePociagi": {
+    "v2": {"arrived": "dojel", "onTime": "včas", "arrival": "příjezd {time}", "via": "přes {via}", "emptyQ": "Které vlaky sledovat?", "emptyTxt": "Přidej vlaky, kterými jezdíš — uvidíš tu zpoždění, nástupiště a poslední stanici a alarm ti řekne, když se něco změní.", "fromBoard": "Z odjezdové tabule", "fromBoardSub": "klepni na ☆ u svého vlaku", "typeIn": "Zadej stanici, číslo a čas", "typeInSub": "např. Katowice · 4207 · 16:21", "fromPlanner": "Z plánovače", "fromPlannerSub": "vlaky ze spojení uložených v plánovači", "notToday": "dnes nejede", "pastHdr": "Dnes dříve · nejede ({n})", "fold": "sbalit ▴", "unfold": "zobrazit ▾", "soundOn": "Zvuk alarmu: zap.", "soundOff": "Zvuk alarmu: vyp.", "soundSub": "signál při alarmu zpoždění", "reorder": "Změnit pořadí", "diag": "Diagnostika", "diagSub": "jen tvůj profil", "journal": "Cestovní deník", "refresh": "Obnovit", "more": "Více", "planNone": "Žádná uložená spojení. V plánovači klepni na „💾 Uložit“ u výsledku.", "toPlanner": "Otevřít plánovač ›", "addN": "Přidat ({n})", "added": "přidáno", "add": "Přidat vlak", "close": "Zavřít", "orBoard": "nebo: na tabuli klepni na ☆ u vlaku", "toBoard": "Tabule ›"},
     "title": "🚆 Moje vlaky",
     "journalLinkTitle": "Cestovní deník",
     "clearBtn": "🗑️ Vymazat",
