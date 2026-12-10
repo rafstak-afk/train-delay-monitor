@@ -2667,7 +2667,7 @@
       if (gone) {
         var ago = Math.max(0, Math.round(now - info.dep0));
         top = '<div class="v3-cd"><b>' + esc(info.dep0 <= now ? T("gzm.v3Gone", { n: ago }, "odjechał {n} min temu").replace("{n}", ago) : T("gzm.v3Missed", { t: C.fmt(info.leave) }, "nie zdążysz — wyjście było o {t}").replace("{t}", C.fmt(info.leave))) + "</b></div>";
-      } else top = today ? v3Cd(mins, label, mins > V3_LIVE_MIN, info.dep0) : '<div class="v3-cd">📅 ' + esc(S.date) + "<b class=\"v3-far\">" + C.fmt(info.dep0) + "</b></div>";
+      } else top = today ? v3Cd(mins, label, mins > V3_LIVE_MIN, info.dep0) : '<div class="v3-cd">📅 ' + esc(String(S.date || "").replace(/^\d{4}-(\d\d)-(\d\d)$/, "$2.$1")) + ' <b class="v3-far">' + esc(T("gzm.v3At", { t: C.fmt(info.dep0) }, "o {t}").replace("{t}", C.fmt(info.dep0))) + "</b></div>"; // 10.12: data była sklejona z godziną („2026-12-1107:46”)
       var depTxt = r0 ? v3Time(r0.depPlan, r0.dDep) : C.fmt(info.leave);
       var dur = isBad ? '<div class="v3-dur v3-bad" title="' + esc(T("gzm.v3BadHint", null, "przesiadka zagrożona — czas podróży niepewny")) + '">' + esc(v2Total(x.final - info.leave)) + "<small style=\"display:block;font-size:11.5px;font-weight:700\">" + esc(T("gzm.v3IfMake", null, "jeśli zdążysz")) + "</small></div>" : '<div class="v3-dur">' + esc(v2Total(x.final - info.leave)) + "</div>";
       var tt = '<div class="v3-tt"><b>' + depTxt + "</b> → <b>" + v3Time(finPlan, lastD) + "</b>" + dur + "</div>";
