@@ -490,7 +490,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     {
       var tS=document.querySelector('.ptab[data-tab="search"]'),tG=$('tabGzm');
       tS.querySelector('.ptab-ico').textContent='🚆';var lS=tS.querySelector('.ptab-lbl');lS.setAttribute('data-i18n','planer.tabTrain');lS.textContent=T('planer.tabTrain');
-      tG.querySelector('.ptab-ico').textContent='🚆🚌';var lG=tG.querySelector('.ptab-lbl');var kG='planer.tabTrainCity';lG.setAttribute('data-i18n',kG);lG.textContent=T(kG); /* TODO 56 */
+      tG.querySelector('.ptab-ico').textContent='🚆🚌';var lG=tG.querySelector('.ptab-lbl');var kG='planer.tabTrainCity';try{if(localStorage.getItem('showVersionBadge')==='1')kG='planer.pv2.tabTrainCity'}catch(e){} /* 10.12 nowa nazwa — najpierw profil autora */lG.setAttribute('data-i18n',kG);lG.textContent=T(kG); /* TODO 56 */
       tS.after(tG);
       tS.parentNode.classList.add('names2');
     }
@@ -2123,7 +2123,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     // przełącznik Pociąg / Pociąg + miasto (Pilnowane — dolny pasek, Zapisane i Ostatnie — „wszystkie ›”)
     var seg=document.createElement('div');seg.className='pv2-seg';seg.id='pv2Seg';
     seg.innerHTML='<button type="button" data-tab="search">🚆 <span data-i18n="planer.tabTrain">'+escapeHtml(T('planer.tabTrain'))+'</span></button>'+
-      (gzmView?'<button type="button" data-tab="gzm">🚆🚌 <span data-i18n="planer.tabTrainCity">'+escapeHtml(T('planer.tabTrainCity'))+'</span></button>':'');
+      (gzmView?'<button type="button" data-tab="gzm">🚆🚌 <span data-i18n="planer.pv2.tabTrainCity">'+escapeHtml(T('planer.pv2.tabTrainCity'))+'</span></button>':'');
     tabs.after(seg);
     seg.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;showTab(b.dataset.tab);window.scrollTo({top:0,behavior:'smooth'})});
     var back=document.createElement('button');back.type='button';back.className='pv2-back';back.id='pv2Back';
