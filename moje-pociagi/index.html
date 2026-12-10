@@ -402,7 +402,8 @@ function mp2Arrange() {
     });
     let past = document.getElementById('mp2Past');
     const rm = typeof reorderMode !== 'undefined' && reorderMode;
-    const dim = rm ? [] : cards.filter(c => c.classList.contains('mp2-dim'));
+    // 10.12 decyzja: bez osobnej grupy — wszystkie karty w Twojej kolejności (dojechane tylko przygaszone)
+    const dim = (rm || true) ? [] : cards.filter(c => c.classList.contains('mp2-dim'));
     const main = cards.filter(c => !dim.includes(c));
     if (!dim.length) { if (past) { main.forEach(c => list.appendChild(c)); past.remove(); } }
     else {
