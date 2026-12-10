@@ -49,6 +49,9 @@
     '.gz .gz-dd-item{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;width:100%;border:0;border-bottom:1px solid rgba(255,255,255,.07);background:transparent;color:#fff;padding:10px 12px;text-align:left;cursor:pointer;font-family:inherit;font-size:14px}' +
     '.gz .gz-dd-item:hover,.gz .gz-dd-item.active{background:#223244}' +
     '.gz .gz-dd-name{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gz .gz-dd-kind{opacity:.65;font-size:12px}' +
+    '.gz .gz-dd-net{display:inline-block;opacity:1;font-size:11px;font-weight:800;border-radius:8px;padding:2px 7px;margin-left:8px;white-space:nowrap;background:#12352b;color:#34d399}.gz .gz-dd-net.k{background:#3b2a12;color:#fbbf24}' +
+    '.gz .gz-dd-none{padding:10px 12px;font-size:13.5px;color:#fde68a;background:#2a2412}.gz-auto{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px;color:#b8c6d6;background:#14202b;border:1px dashed #34495e;border-radius:12px;padding:8px 11px;margin:4px 2px 8px}' +
+    '.gz-auto b{color:#fff}.gz-auto button{margin-left:auto;background:none;border:0;color:#8fb8f5;font-weight:800;font-size:13.5px;cursor:pointer;min-height:32px}' +
     '.gz .gz-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:8px 0}' +
     '.gz .gz-bar label{font-size:12px;color:var(--muted);display:block;margin-bottom:3px}' +
     '.gz .gz-bar select,.gz .gz-bar input{width:auto;min-width:0;padding:9px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:#fff;font-size:15px;font-family:inherit}' +
@@ -202,7 +205,7 @@
     opts = opts || {};
     var krk = opts.city === "krk", mix = opts.city === "mix", gzm = !krk && !mix, sfx = krk ? "_krk" : mix ? "_mix" : "";
     var LS = "gzmViewV1" + sfx, FAV = "gzmFavLinesV1" + sfx, DEST = "gzmDestV1" + sfx;
-    var T = function (k, p, fb) { return opts.multi && k === "gzm.uTitle" ? "🚆🚌 " + T0("planer.tabTrainCity", null, "Pociąg + miasto") : (krk ? krkT : mix ? mixT : T0)(k, p, fb); };
+    var T = function (k, p, fb) { return opts.multi && k === "gzm.uTitle" ? "🚆🚌 " + (mldOn() ? T0("planer.pv2.tabTrainCity", null, "Pociąg + komunikacja miejska") : T0("planer.tabTrainCity", null, "Pociąg + miasto")) : (krk ? krkT : mix ? mixT : T0)(k, p, fb); };
     if (!document.getElementById("gzm-view-css")) { var s = document.createElement("style"); s.id = "gzm-view-css"; s.textContent = CSS; document.head.appendChild(s); }
     root.classList.add("gz");
     var st = load(LS, { windowMin: 60, mode: "line", types: [], onlyFavs: true });
@@ -999,11 +1002,21 @@
     var ddNames = null;
     function ddList() {
       if (ddNames) return Promise.resolve(ddNames);
-      return getNet(warsawNow().date).then(function (net) { return Object.keys(net.byName); }, function () { return []; }).then(function (stops) {
+      var netK = null;
+      return getNet(warsawNow().date).then(function (net) { netK = net; return Object.keys(net.byName); }, function () { return []; }).then(function (stops) {
         var stN = {}; (index.stations || []).forEach(function (x) { stN[x.n] = 1; });
         ddNames = Object.keys(stN).map(function (n) { return { n: n, k: "st" }; })
           .concat(stops.filter(function (n) { return !stN[n]; }).map(function (n) { return { n: n, k: "stop" }; }))
           .map(function (x) { x.f = normName(x.n); return x; });
+        // 10.12 (TODO 114, profil autora; makieta zatwierdzona 10.12): plakietka sieci przy podpowiedzi + przystanek ZTP i MLD o tej samej nazwie = jedna pozycja
+        if (mix && netK && netK.j && netK.j.kS != null) {
+          var kS = netK.j.kS, jst = netK.j.stops || [];
+          var isK = function (n) { var ii = netK.byName[n]; return !!(ii && ii.length && ii[0] >= kS); };
+          var isMld = function (n) { var ii = netK.byName[n] || []; return ii.length && ii.every(function (i) { return /^L[0-9]/.test((jst[i] || [])[3] || ""); }); };
+          var key = function (n) { return normName(n).replace(/ [(](mld|krakow)[)]$/, "").replace(/^krakow /, "").replace(/[\s.]+/g, ""); }, seen = {};
+          ddNames.forEach(function (x) { x.net = x.k === "st" ? (krkIds[(stationByName(x.n) || {}).id] ? "k" : "g") : isK(x.n) ? "k" : "g"; if (x.k === "stop" && x.net === "k" && !isMld(x.n)) seen[key(x.n)] = x; });
+          ddNames = ddNames.filter(function (x) { if (x.k !== "stop" || x.net !== "k" || !isMld(x.n)) return true; var z = seen[key(x.n)]; if (z) { z.mld = 1; return false; } return true; });
+        }
         return ddNames;
       });
     }
@@ -1018,7 +1031,7 @@
         var ws = x.f.split(/[\s\-–.,()]+/), ok = words.every(function (w) { return ws.some(function (z) { return z.indexOf(w) === 0; }); });
         if (!ok) return;
         var r = (x.f.indexOf(f0) === 0 ? 0 : 2) + (x.k === "st" ? 0 : 1);
-        out.push({ n: x.n, k: x.k, r: r });
+        out.push({ n: x.n, k: x.k, r: r, net: x.net, mld: x.mld });
       });
       return out.sort(function (a, b) { return a.r - b.r || a.n.length - b.n.length || a.n.localeCompare(b.n, "pl"); }).slice(0, 12);
     }
@@ -1044,6 +1057,7 @@
             if (!(m.length === 1 && m[0].n === q)) plkStations(q).then(function () {
               if (inp.value.trim() !== q || picked || document.activeElement !== inp) return;
               var ext = Object.keys(extSt).map(function (k) { return extSt[k]; }).filter(function (x) { return normName(x.n).indexOf(normName(q)) === 0; }).slice(0, 8);
+              if (!ext.length && mldOn() && !(m.length === 1 && m[0].n === q) && q.length >= 3) { dd.innerHTML = noneHtml(q); dd.classList.add("open"); return; }
               if (!ext.length || (ext.length === 1 && ext[0].n === q)) return;
               dd.innerHTML = nearOpt() + ext.map(function (x) { return '<button type="button" class="gz-dd-item" data-n="' + esc(x.n) + '"><span class="gz-dd-name">' + esc(x.n) + '</span><span class="gz-dd-kind">' + esc(KIND.st) + "</span></button>"; }).join("");
               dd.classList.add("open");
@@ -1058,11 +1072,19 @@
             dd.innerHTML = nearOpt() + m2.map(function (x) { return '<button type="button" class="gz-dd-item" data-n="' + esc(x.n) + '"><span class="gz-dd-name">' + esc(x.n) + '</span><span class="gz-dd-kind">' + esc(KIND[x.k] || "") + "</span></button>"; }).join("");
             dd.classList.add("open");
           });
-          dd.innerHTML = nearOpt() + m.map(function (x) { return '<button type="button" class="gz-dd-item" data-n="' + esc(x.n) + '"><span class="gz-dd-name">' + esc(x.n) + '</span><span class="gz-dd-kind">' + esc(KIND[x.k]) + "</span></button>"; }).join("");
+          dd.innerHTML = nearOpt() + m.map(function (x) { return '<button type="button" class="gz-dd-item" data-n="' + esc(x.n) + '"><span class="gz-dd-name">' + esc(x.n) + '</span><span class="gz-dd-kind">' + esc(KIND[x.k]) + (x.net ? '<span class="gz-dd-net ' + x.net + '">' + esc(x.net === "k" ? "Kraków" : "GZM") + "</span>" : "") + "</span></button>"; }).join("");
           dd.classList.add("open");
         });
       }
       var pickedVal = null, pickedAt = 0;
+      // 10.12: zamiast pustej listy — wyjaśnienie; w GZM / Krakowie wybranym ręcznie — przejście do wszystkich sieci
+      function noneHtml(q) {
+        var h = '<div class="gz-dd-none">' + esc(mix ? T0("gzm.auto.none", { q: q }, "Nie znam przystanku „{q}” w GZM ani w Krakowie (ZTP, MLD). Sprawdź pisownię albo wpisz adres — szukam też adresów.").replace("{q}", q)
+          : T0("gzm.auto.noneHere", { q: q, c: krk ? "Krakowie" : "GZM" }, "Nie znam przystanku „{q}” w {c}.").replace("{q}", q).replace("{c}", krk ? "Krakowie" : "GZM")) + "</div>";
+        if (!mix && opts.toAll) h += '<button type="button" class="gz-dd-item gz-dd-all" data-all="' + esc(q) + '"><span class="gz-dd-name">🧭 ' + esc(T0("gzm.auto.toAll", null, "Szukaj we wszystkich sieciach (GZM + Kraków)")) + "</span></button>";
+        return h;
+      }
+      dd.addEventListener("click", function (e) { var a = e.target.closest("[data-all]"); if (!a || !opts.toAll) return; e.preventDefault(); close(); opts.toAll(inp.id, a.getAttribute("data-all")); }, true);
       function pick(n) { clearTimeout(timer); inp.value = n; picked = true; pickedVal = n; pickedAt = Date.now(); close(); }
       inp._ddPick = pick;   // wybór z zewnątrz (🏠/🏢/📍 pod polami) — też zwija listę
       // notatka 20.11: klawiatura Androida po stuknięciu w podpowiedź zatwierdza jeszcze wpisywany tekst (zdarzenie „input”) — to nie jest nowe wpisywanie
@@ -3940,7 +3962,13 @@
     if (gzm && window.CityTransit) CityTransit.register({ id: "gzm", label: "GZM",
       covers: function (name) { return getIndex().then(function (ix) { var st = (ix.stations || []).find(function (x) { return normName(x.n) === normName(name); }); return !!st; }); },
       altJourney: altJourney });
+    function netOf(txt) {   // 10.12: „g” / „k” / null — dla linijki „Szukam w:”
+      txt = String(txt || "").trim(); if (!txt) return null;
+      var pk = placeKey(txt); if (pk) { var pl = load(PLACES, {})[pk]; return pl && pl.lon != null ? (pl.lon >= MIX_LON ? "k" : "g") : null; }
+      var n = normName(txt), x = (ddNames || []).find(function (y) { return y.f === n; }); return x && x.net ? x.net : null;
+    }
     return {
+      netOf: netOf, ddReady: function () { return ddList(); }, setField: function (id, v) { var e = root.querySelector("#" + id); if (e) { e.value = v; e.focus(); e.dispatchEvent(new Event("input", { bubbles: true })); } },
       altJourney: altJourney, platMap: platMap, tripBox: tripBox,
       start: function () { shown = true; ready.then(function () { if (file) getRt().then(function () { render(); }); schedule(); }); },
       stop: function () { shown = false; schedule(); },
@@ -3968,12 +3996,34 @@
   var CITY = "gzmCityV1";
   function mountCities(root, opts) {
     opts = opts || {};
-    var gz = mount(root, Object.assign({ multi: true }, opts)), views = { gzm: { v: gz, el: root } }, shown = false, cur = "gzm";
+    var gz = mount(root, Object.assign({ multi: true, toAll: mldOn() ? function (id, q) { toAll(id, q); } : null }, opts)), views = { gzm: { v: gz, el: root } }, shown = false, cur = "gzm";
     var bar = document.createElement("div"); bar.className = "gz"; bar.innerHTML = '<div class="gz-chips" role="group" aria-label="Komunikacja miejska" style="margin:4px 2px 8px"><button type="button" class="gz-chip" data-city="gzm">GZM</button><button type="button" class="gz-chip" data-city="krk">Kraków' + (mldOn() ? " + MLD" : "") + '</button><button type="button" class="gz-chip" data-city="mix">GZM + Kraków</button></div>';
     root.parentNode.insertBefore(bar, root);
+    // 10.12 (TODO 114, profil autora; makieta zatwierdzona 10.12): sieć dobiera się sama — widok „GZM + Kraków” zna obie sieci
+    // i układa każdą podróż (w GZM, w Krakowie i między nimi); ręczny wybór zostaje pod „zmień ▾”.
+    var auto = mldOn(), manual = false, autoBox = null;
+    function toAll(id, q) { manual = false; show("mix"); autoLbl(); view("mix").setField(id, q); }
     function view(c) {
-      if (!views[c]) { var el = document.createElement("div"); el.hidden = true; root.after(el); views[c] = { v: mount(el, { city: c, multi: true }), el: el }; }
+      if (!views[c]) { var el = document.createElement("div"); el.hidden = true; root.after(el); views[c] = { v: mount(el, { city: c, multi: true, toAll: auto ? toAll : null }), el: el }; if (auto && c === "mix") el.addEventListener("input", autoLater); el.addEventListener("click", autoLater); }
       return views[c].v;
+    }
+    var NAMES = { gzm: "GZM", krk: "Kraków + MLD", mix: "GZM + Kraków" }, autoT = null;
+    function autoLater() { clearTimeout(autoT); autoT = setTimeout(autoLbl, 250); }
+    function autoLbl() {
+      if (!autoBox) return;
+      var txt, b = autoBox.querySelector("b"), sub = autoBox.querySelector("small");
+      if (manual) { b.textContent = NAMES[cur]; sub.textContent = T0("gzm.auto.mine", null, "(Twój wybór)"); return; }
+      var v = view("mix"), el = views.mix.el, f = (el.querySelector("#gzCFrom") || {}).value, t = (el.querySelector("#gzCTo") || {}).value;
+      var a = v.netOf(f), z = v.netOf(t);
+      if (a && z && a === z) txt = a === "k" ? NAMES.krk : "GZM"; else txt = NAMES.mix;
+      b.textContent = txt; sub.textContent = a && z && a !== z ? T0("gzm.auto.cross", null, "(pociągiem między nimi)") : !(a && z) ? T0("gzm.auto.any", null, "(sieć dobiorę po wpisaniu skąd i dokąd)") : "";
+    }
+    if (auto) {
+      autoBox = document.createElement("div"); autoBox.className = "gz-auto";
+      autoBox.innerHTML = "🧭 " + esc(T0("gzm.auto.lbl", null, "Szukam w:")) + " <b></b> <small></small><button type=\"button\" aria-expanded=\"false\">" + esc(T0("gzm.auto.change", null, "zmień ▾")) + "</button>";
+      bar.querySelector(".gz-chips").insertAdjacentHTML("afterbegin", '<button type="button" class="gz-chip" data-city="auto">🧭 ' + esc(T0("gzm.auto.chip", null, "sama dobiorę")) + "</button>");
+      bar.hidden = true; bar.parentNode.insertBefore(autoBox, bar);
+      autoBox.querySelector("button").addEventListener("click", function () { bar.hidden = !bar.hidden; this.setAttribute("aria-expanded", bar.hidden ? "false" : "true"); });
     }
     function known(c) { return c === "krk" || c === "mix" ? c : "gzm"; }
     // Pilnowane: bieg kursu i mapka dojścia także dla odcinków krakowskich
@@ -3981,17 +4031,22 @@
     window.GzmPlatMap = function (s, n, code, to) { (/^([0-9]{1,4}-|L[0-9])/.test(code || "") ? view("krk") : gz).platMap(s, n, code, to); };
     function show(c) {
       view(c); cur = c; Object.keys(views).forEach(function (k) { views[k].el.hidden = k !== c; });
-      bar.querySelectorAll("[data-city]").forEach(function (b) { var on = b.dataset.city === c; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+      bar.querySelectorAll("[data-city]").forEach(function (b) { var on = auto && !manual ? b.dataset.city === "auto" : b.dataset.city === c; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
       if (shown) { Object.keys(views).forEach(function (k) { if (k !== c) views[k].v.stop(); }); view(c).start(); }
     }
-    bar.addEventListener("click", function (e) { var b = e.target.closest("[data-city]"); if (!b || b.dataset.city === cur) return; save(CITY, b.dataset.city); show(b.dataset.city); });
-    var first = opts.stationId ? "gzm" : known(load(CITY, "gzm")), opened = false;
+    bar.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-city]"); if (!b) return;
+      if (b.dataset.city === "auto") { manual = false; show("mix"); autoLbl(); return; }
+      if (auto) { manual = true; show(b.dataset.city); autoLbl(); return; }
+      if (b.dataset.city === cur) return; save(CITY, b.dataset.city); show(b.dataset.city);
+    });
+    var first = opts.stationId ? "gzm" : auto ? "mix" : known(load(CITY, "gzm")), opened = false;
     show("gzm");
     return {
       altJourney: gz.altJourney,
-      start: function () { shown = true; if (!opened) { opened = true; show(first); } else show(cur); },
+      start: function () { shown = true; if (!opened) { opened = true; show(first); } else show(cur); if (auto) { view("mix").ddReady().then(autoLbl); autoLbl(); } },
       stop: function () { shown = false; Object.keys(views).forEach(function (k) { views[k].v.stop(); }); },
-      rerun: function (q) { opened = true; var c = known(q.city); show(c); view(c).rerun(q); },
+      rerun: function (q) { opened = true; var c = auto && !manual ? "mix" : known(q.city); show(c); view(c).rerun(q); if (auto) setTimeout(autoLbl, 300); },
       open: function (o) { opened = true; show("gzm"); gz.open(o); }
     };
   }

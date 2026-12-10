@@ -1351,7 +1351,7 @@
     "liveArrFc": "Ankunft in {s} ca. {t}",
     "liveFcBlock": "der Bus beendet noch seine vorige Fahrt"
   },
-  "gzm": {
+  "gzm": {"auto": {"none": "Die Haltestelle „{q}“ kenne ich weder in GZM noch in Krakau (ZTP, MLD). Prüfe die Schreibweise oder gib eine Adresse ein — ich suche auch Adressen.", "noneHere": "Die Haltestelle „{q}“ kenne ich in {c} nicht.", "toAll": "In allen Netzen suchen (GZM + Krakau)", "mine": "(deine Wahl)", "cross": "(mit dem Zug dazwischen)", "any": "(Netz wähle ich nach Start und Ziel)", "lbl": "Suche in:", "change": "ändern ▾", "chip": "automatisch"}, 
     "title": "🚌 GZM-Anschlüsse",
     "subtitle": "Busse und Straßenbahnen, die du vom Bahnsteig aus erreichst",
     "pickStation": "Bahnhof wählen…",

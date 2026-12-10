@@ -1351,7 +1351,7 @@
     "liveArrFc": "przyjazd do: {s} ok. {t}",
     "liveFcBlock": "autobus kończy poprzedni kurs"
   },
-  "gzm": {
+  "gzm": {"auto": {"none": "Nie znam przystanku „{q}” w GZM ani w Krakowie (ZTP, MLD). Sprawdź pisownię albo wpisz adres — szukam też adresów.", "noneHere": "Nie znam przystanku „{q}” w {c}.", "toAll": "Szukaj we wszystkich sieciach (GZM + Kraków)", "mine": "(Twój wybór)", "cross": "(pociągiem między nimi)", "any": "(sieć dobiorę po wpisaniu skąd i dokąd)", "lbl": "Szukam w:", "change": "zmień ▾", "chip": "sama dobiorę"}, 
     "title": "🚌 Przesiadki GZM",
     "subtitle": "autobusy i tramwaje, na które zdążysz z peronu",
     "pickStation": "Wybierz stację…",

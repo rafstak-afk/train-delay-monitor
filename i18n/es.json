@@ -1351,7 +1351,7 @@
     "liveArrFc": "llegada a {s} aprox. {t}",
     "liveFcBlock": "el autobús está terminando su viaje anterior"
   },
-  "gzm": {
+  "gzm": {"auto": {"none": "No conozco la parada «{q}» ni en GZM ni en Cracovia (ZTP, MLD). Revisa la ortografía o escribe una dirección — también busco direcciones.", "noneHere": "No conozco la parada «{q}» en {c}.", "toAll": "Buscar en todas las redes (GZM + Cracovia)", "mine": "(tu elección)", "cross": "(en tren entre ellas)", "any": "(elegiré la red al indicar origen y destino)", "lbl": "Busco en:", "change": "cambiar ▾", "chip": "elegir sola"}, 
     "title": "🚌 Conexiones GZM",
     "subtitle": "autobuses y tranvías que alcanzas desde el andén",
     "pickStation": "Elige una estación…",

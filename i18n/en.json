@@ -1351,7 +1351,7 @@
     "liveArrFc": "arrival at {s} approx. {t}",
     "liveFcBlock": "the bus is finishing its previous trip"
   },
-  "gzm": {
+  "gzm": {"auto": {"none": "I don't know the stop “{q}” in GZM or Kraków (ZTP, MLD). Check the spelling or type an address — I search addresses too.", "noneHere": "I don't know the stop “{q}” in {c}.", "toAll": "Search all networks (GZM + Kraków)", "mine": "(your choice)", "cross": "(by train between them)", "any": "(I'll pick the network once you enter from and to)", "lbl": "Searching in:", "change": "change ▾", "chip": "pick automatically"}, 
     "title": "🚌 GZM connections",
     "subtitle": "buses and trams you can catch from the platform",
     "pickStation": "Choose a station…",
