@@ -871,6 +871,13 @@
       c.addEventListener("click", function (e) {
         var g = e.target.closest("[data-guard]"); if (g) { guardTrip(g); return; }
         var rb = e.target.closest("[data-remind]"); if (rb) { remindTrip(rb); return; }
+        var bn = e.target.closest("[data-bynow],[data-bytom]");
+        if (bn) {   // TODO 193: z komunikatu „godzina przyjazdu już minęła”
+          var fire = function (el) { if (el) { el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); } };
+          if (bn.dataset.bynow) { var bs = root.querySelector("#gzCBy"), tn = root.querySelector("#gzCTime"); if (bs) { bs.value = ""; fire(bs); } if (tn) { tn.value = C.fmt(Math.floor(warsawNow().min)); fire(tn); } }
+          else { var dn = root.querySelector("#gzCDate"); if (dn) { var dd = new Date(warsawNow().date + "T12:00:00"); dd.setDate(dd.getDate() + 1); dn.value = dd.toLocaleDateString("sv-SE"); fire(dn); } }
+          searchC(); return;
+        }
         var sh = e.target.closest("[data-shift]");
         if (sh) { var tm = +sh.dataset.shift; tm = Math.max(0, Math.min(1439, tm)); var ti = root.querySelector("#gzCTime"); if (ti) ti.value = C.fmt(tm); searchC(); return; }
         var mo = e.target.closest("[data-cmore]"); if (mo && cState) { cState.more[mo.dataset.cmore] = (cState.more[mo.dataset.cmore] || 0) + 1; renderC(); return; }
@@ -1832,7 +1839,8 @@
         depBoxes = groups.map(function (g) {
           var t0 = tmin + (g.walk || 0), all = stopDepsWin(net, g.name, t0 - 360, t0 + 480);
           var a = 0; while (a < all.length && all[a].real < t0 - 1) a++;
-          var b = a; while (b < all.length && b - a < 8 && all[b].plan <= t0 + 120) b++;
+          // TODO 198 (11.12): rzadkie linie (np. A53 z Suchej co 2–4 h) — zawsze co najmniej 3 najbliższe odjazdy, nie tylko z 2 h
+          var b = a; while (b < all.length && b - a < 8 && (all[b].plan <= t0 + 120 || b - a < 3)) b++;
           if (b > a) anyDep = true;
           return { g: g, all: all, a: a, b: b, date: date };
         });
@@ -3534,6 +3542,10 @@
         res.innerHTML = walkTop + (geo && geo.dist > NODE_M ? '<div class="gz-sub" style="margin:6px 2px">' + esc(T("gzm.v3NoTransit", null, "Komunikacją nie będzie szybciej albo brak połączeń w najbliższych godzinach — zmień godzinę, żeby zobaczyć późniejsze kursy.")) + "</div>" : "");
         cState.shown = []; return;
       }
+      // TODO 193 (11.12): „Przyjazd najpóźniej o” godzinie, która już minęła — mówimy wprost i dajemy dwa wyjścia
+      var byPast = S.by != null && S.date === warsawNow().date && S.by <= warsawNow().min;
+      if (!out.length && byPast) { res.innerHTML = '<div class="gz-empty">' + esc("⏰ Godzina przyjazdu " + C.fmt(S.by) + " już minęła — dziś nic już tam nie dojedzie na czas.") +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px"><button type="button" class="gz-btn" data-bynow="1">🚀 Najbliższy możliwy przyjazd</button><button type="button" class="gz-btn sec" data-bytom="1">📅 Jutro, przyjazd do ' + C.fmt(S.by) + "</button></div></div>"; return; }
       if (!out.length) { res.innerHTML = '<div class="gz-empty">' + esc(S.by != null && Date.now() - plFailAt >= 60000 ? T("gzm.byNone", { t: C.fmt(S.by) }, "Nie znalazłem podróży, która dowiezie Cię najpóźniej o {t}.") : noTripTxt()) + "</div>" + noResModes(); return; }
       // TODO 76 (lista, profil autora): kolejność jak w oficjalnych wyszukiwarkach — wg godziny wyjścia, przy remisie wcześniej na miejscu
       out.sort(function (a, b) { return a.start - b.start || a.final - b.final || walkSum(a) - walkSum(b); });
