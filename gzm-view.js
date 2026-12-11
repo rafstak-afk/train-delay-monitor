@@ -233,7 +233,7 @@
         var A = {}, add = {}; a.stations.forEach(function (x) { A[x.id] = x; });
         b.stations.forEach(function (x) { var g = A[x.id]; if (g) add[x.id] = (g.s || []).concat(x.s || []); if (!g || !(g.s || []).length) krkIds[x.id] = 1; });
         return Object.assign({}, a, { mld: b.mld, stations: a.stations.map(function (x) { return add[x.id] ? Object.assign({}, x, { s: add[x.id] }) : x; }).concat(b.stations.filter(function (x) { return !A[x.id]; })), range: [a.range[0] > b.range[0] ? a.range[0] : b.range[0], a.range[1] < b.range[1] ? a.range[1] : b.range[1]] });
-      }).then(function (j) { index = j; return j; }, function (e) { if (KD !== "mlp/") throw e; KD = "krk/"; return getIndex(); });   // brak zestawu z MLD → sam Kraków
+      }).then(function (j) { index = j; return j; }, function (e) { if (KD !== "mlp/" || e instanceof TypeError) throw e; KD = "krk/"; return getIndex(); });   // brak zestawu z MLD → sam Kraków (11.12: brak internetu to nie brak zestawu — MLD zostaje)
     }
     function getStation(id) {
       if (file && file.id === +id) return Promise.resolve(file);
@@ -1333,7 +1333,7 @@
           bState = { parts: parts.filter(Boolean), names: names, tmin: tmin, date: date };
           renderB();
         });
-      }).catch(function () { res.innerHTML = '<div class="gz-warn">' + esc(T("gzm.noIndex", null, "Dane GZM są chwilowo niedostępne.")) + "</div>"; });
+      }).catch(function () { res.innerHTML = '<div class="gz-warn">' + esc(noDataTxt()) + "</div>"; });
     }
     function renderB() {
       var res = root.querySelector("#gzBRes"); if (!res || !bState) return;
@@ -1830,7 +1830,7 @@
             '<div class="gz-fardeps" style="margin-left:0">' + depBoxInner(bx) + "</div></div>";
         }).join("") + (standOn() ? depsModesNote(anyDep) : "") + '<div class="gz-sub" style="margin:6px 2px">' + esc(T("gzm.fromOnlyHint", null, "Wpisz też „Dokąd”, żeby ułożyć całą podróż.")) + "</div>";
         scrollToFirst(res, ".gz-farbox");
-      }).catch(function (e) { res.innerHTML = /^gps/.test(String(e && e.message)) ? gpsErrHtml(e.message) : '<div class="gz-warn">' + esc(T("gzm.noIndex", null, "Dane GZM są chwilowo niedostępne.")) + "</div>"; });
+      }).catch(function (e) { res.innerHTML = /^gps/.test(String(e && e.message)) ? gpsErrHtml(e.message) : '<div class="gz-warn">' + esc(noDataTxt()) + "</div>"; });
     }
     var depBoxes = [];
     function depBoxInner(bx) {
@@ -3605,7 +3605,7 @@
           if (both[2]) cState.net = both[2];
           renderC(); trainLiveC();
         });
-      }).catch(function () { res.innerHTML = '<div class="gz-warn">' + esc(T("gzm.noIndex", null, "Dane GZM są chwilowo niedostępne.")) + "</div>"; });
+      }).catch(function () { res.innerHTML = '<div class="gz-warn">' + esc(noDataTxt()) + "</div>"; });
     }
     function rideHtml(r, cls) {
       var inMin = Math.round(r.dep - nowOn(cState.date));
@@ -3976,9 +3976,26 @@
       GuardStore.add(GuardCore.fromItinerary(x.it, q)).then(function () { btn.textContent = "🛡️ " + T("gzm.cGuarded", null, "Pilnowane"); });
     }
 
-    var ready = (window.I18n ? I18n.ready : Promise.resolve()).then(getIndex).then(function () { shell(); initModes(); load1(); }).catch(function () {
-      root.innerHTML = '<div class="gz-empty">' + esc(T("gzm.noIndex", null, "Dane GZM są chwilowo niedostępne.")) + "</div>";
-    });
+    // TODO 200 (11.12, profil autora): bez internetu zamiast samego „Dane GZM są chwilowo niedostępne” — jasny komunikat,
+    // przycisk „Spróbuj ponownie” i samo ponowne wczytanie, gdy wróci internet (ready czeka, więc wypełnianie pól itp. dzieje się potem).
+    function noDataTxt() {   // TODO 200: profil autora bez internetu — powiedz wprost, że to brak internetu
+      var au = false; try { au = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
+      return au && navigator.onLine === false ? "📵 Brak internetu — te dane potrzebują połączenia. Wrócą po włączeniu internetu." : T("gzm.noIndex", null, "Dane GZM są chwilowo niedostępne.");
+    }
+    function initView() { return (window.I18n ? I18n.ready : Promise.resolve()).then(getIndex).then(function () { shell(); initModes(); load1(); }); }
+    function initFail() {
+      var au = false; try { au = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
+      if (!au) { root.innerHTML = '<div class="gz-empty">' + esc(noDataTxt()) + "</div>"; return; }
+      var off = navigator.onLine === false;
+      root.innerHTML = '<div class="gz-empty">' + esc(off ? "📵 Brak internetu — wyszukiwanie z komunikacją miejską potrzebuje połączenia. Wczyta się samo, gdy wróci internet." : "Dane komunikacji miejskiej chwilowo nie dochodzą. Spróbuję jeszcze raz, gdy wróci internet.")
+        + '<div style="margin-top:12px"><button type="button" class="gz-btn" data-gz-retry>🔄 Spróbuj ponownie</button></div></div>';
+      return new Promise(function (res) {
+        var go = function () { window.removeEventListener("online", go); root.innerHTML = '<div class="gz-empty">⏳</div>'; res(initView().catch(initFail)); };
+        window.addEventListener("online", go);
+        var b = root.querySelector("[data-gz-retry]"); if (b) b.addEventListener("click", go);
+      });
+    }
+    var ready = initView().catch(initFail);
 
     // ===== TODO 136 etap 2 (27.11): alternatywa „samą komunikacją miejską” dla wyszukiwarki kolejowej.
     // Ze stacji A do stacji B od depMin (min od północy), dane na żywo ZTM (gzm-rt) — jak w Pociąg + GZM. Bez zapytań do PLK.

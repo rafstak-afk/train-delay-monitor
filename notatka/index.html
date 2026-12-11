@@ -47,6 +47,7 @@ textarea{width:100%;min-height:160px;padding:10px;border-radius:9px;border:1px s
 <div class="panel sent" id="sentBox" style="display:none"><b>Wysłane z tego telefonu</b><div id="sent"></div></div>
 </div>
 <script src="/profile-sync.js"></script>
+<script src="/offline-bar.js"></script>
 <script>
 (function () {
   var MAX = 6, images = [];
@@ -91,15 +92,27 @@ textarea{width:100%;min-height:160px;padding:10px;border-radius:9px;border:1px s
   ["dragleave", "drop"].forEach(function (ev) { document.addEventListener(ev, function () { document.body.style.outline = ""; }); });
   document.addEventListener("drop", function (e) { if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) { e.preventDefault(); addFiles(e.dataTransfer.files); } });
   function sentList() { try { return JSON.parse(localStorage.getItem("authorNotesSent") || "[]"); } catch (e) { return []; } }
+  // TODO 200 (11.12): notatki napisane bez internetu czekają w telefonie (offline-bar.js wyśle je same, gdy sieć wróci)
+  function waiting() { return window.OfflineBar ? OfflineBar.queued() : []; }
   function drawSent() {
-    var l = sentList(); $("sentBox").style.display = l.length ? "block" : "none";
-    $("sent").innerHTML = l.slice(-10).reverse().map(function (x) { return "<div>" + esc(new Date(x.at).toLocaleString("pl-PL")) + " · " + esc(x.text.slice(0, 80) || "—") + (x.images ? " · 📷 " + x.images : "") + "</div>"; }).join("");
+    var l = sentList(), w = waiting(); $("sentBox").style.display = l.length || w.length ? "block" : "none";
+    $("sent").innerHTML = w.map(function (x) { return "<div>⏳ czeka na internet · " + esc(new Date(x.at).toLocaleString("pl-PL")) + " · " + esc((x.text || "").slice(0, 80) || "—") + ((x.images || []).length ? " · 📷 " + x.images.length : "") + "</div>"; }).join("")
+      + l.slice(-10).reverse().map(function (x) { return "<div>" + esc(new Date(x.at).toLocaleString("pl-PL")) + " · " + esc(x.text.slice(0, 80) || "—") + (x.images ? " · 📷 " + x.images : "") + "</div>"; }).join("");
   }
   drawSent();
+  window.addEventListener("authornotes-flushed", function (e) { drawSent(); $("msg").textContent = "✅ Wysłano notatki, które czekały na internet (" + ((e.detail && e.detail.sent) || 0) + "). Napisz Claude: „dodałem notatkę”."; });
+  function toQueue(text) {
+    var r = window.OfflineBar ? OfflineBar.queueNote({ at: new Date().toISOString(), text: text, images: images.slice() }) : { ok: false };
+    if (!r.ok) return false;
+    $("text").value = ""; images = []; drawThumbs(); drawSent();
+    $("msg").textContent = "📵 Brak internetu — notatka czeka w telefonie i wyśle się sama, gdy wróci internet (wystarczy otworzyć dowolny ekran aplikacji)." + (r.noImages ? " ⚠️ Zdjęcia nie zmieściły się w pamięci — dołącz je jeszcze raz po powrocie internetu." : "");
+    return true;
+  }
   $("send").onclick = async function () {
     var text = $("text").value.trim(), b = this;
     if (!text && !images.length) { $("msg").textContent = "Napisz coś albo dodaj zdjęcie."; return; }
     b.disabled = true; $("msg").textContent = "Wysyłam…";
+    if (navigator.onLine === false && toQueue(text)) { b.disabled = false; return; }
     try {
       var r = await fetch("/api/author-note", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: token, text: text, images: images }) });
       var j = await r.json();
@@ -107,7 +120,10 @@ textarea{width:100%;min-height:160px;padding:10px;border-radius:9px;border:1px s
       var l = sentList(); l.push({ at: j.at, text: text, images: images.length }); localStorage.setItem("authorNotesSent", JSON.stringify(l.slice(-30)));
       $("text").value = ""; images = []; drawThumbs(); drawSent();
       $("msg").textContent = "✅ Wysłane. Napisz Claude: „dodałem notatkę”.";
-    } catch (e) { $("msg").textContent = "Nie udało się wysłać: " + e.message; }
+    } catch (e) {
+      // fetch odrzucony = brak sieci (TypeError) → do kolejki; błąd serwera (np. „Za duże zdjęcia”) → komunikat jak dotąd
+      if (!(e instanceof TypeError && toQueue(text))) $("msg").textContent = "Nie udało się wysłać: " + e.message;
+    }
     b.disabled = false;
   };
 })();
