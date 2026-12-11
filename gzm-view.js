@@ -1006,8 +1006,9 @@
     function ddList() {
       if (ddNames) return Promise.resolve(ddNames);
       var netK = null;
-      return getNet(warsawNow().date).then(function (net) { netK = net; return Object.keys(net.byName); }, function () { return []; }).then(function (stops) {
-        var stN = {}; (index.stations || []).forEach(function (x) { stN[x.n] = 1; });
+      // 11.12 (v10.04): najpierw spis stacji — przy pierwszym otwarciu zakładki index bywał jeszcze null (TypeError w konsoli)
+      return getIndex().then(null, function () { return null; }).then(function () { return getNet(warsawNow().date); }).then(function (net) { netK = net; return Object.keys(net.byName); }, function () { return []; }).then(function (stops) {
+        var stN = {}; ((index && index.stations) || []).forEach(function (x) { stN[x.n] = 1; });
         ddNames = Object.keys(stN).map(function (n) { return { n: n, k: "st" }; })
           .concat(stops.filter(function (n) { return !stN[n]; }).map(function (n) { return { n: n, k: "stop" }; }))
           .map(function (x) { x.f = normName(x.n); return x; });
