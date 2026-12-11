@@ -1741,7 +1741,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
       fut.forEach(function(e){var d=dk(e);if(d!==lastD){lastD=d;var n=fut.filter(function(x){return dk(x)===d}).length,lb=pv2DateLbl(d),wd='';try{wd=new Date(d+'T12:00:00').toLocaleDateString(dateLocale(),{weekday:'short',day:'numeric',month:'numeric'})}catch(er){}
         h+='<div class="pv2-day"><span>'+escapeHtml(lb===wd?lb:lb+' · '+wd)+'</span><span>'+n+'</span></div>'}h+=one(e)});
       // TODO 201 (11.12, profil autora): bez zwijanej sekcji „Minione” — wcześniejsze trasy na wierzchu, z „Szukaj dziś/jutro” od ręki
-      var auPast=false;try{auPast=localStorage.getItem('showVersionBadge')==='1'}catch(er){}
+      var auPast=true;   // TODO 201: 11.12 (v10.11): dla wszystkich
       if(past.length&&auPast)h+='<div class="pv2-day"><span>🔎 '+escapeHtml('Szukaj ponownie')+'</span><span>'+past.length+'</span></div>'+past.map(one).join('');
       else if(past.length)h+='<details class="pv2-pastgrp"'+(fut.length?'':' open')+'><summary class="pv2-day"><span>'+escapeHtml(TT('planer.pv2.past',null,'Minione'))+'</span><span>▸ '+past.length+'</span></summary>'+past.map(one).join('')+'</details>';
       el.innerHTML=h;
@@ -1861,7 +1861,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
   function byArr(){var s=$('byInput');return !!(s&&s.value&&$('timeInput').value)}
   function setBy(on){var s=$('byInput');if(s)s.value=on?'1':''}
   (window.I18n?I18n.ready:Promise.resolve()).then(function(){
-    try{if(localStorage.getItem('showVersionBadge')!=='1')return}catch(e){return}
+    // TODO 184: 11.12 (v10.11): dla wszystkich
     if($('byInput'))return;
     var l=document.querySelector('label[for=timeInput]'),s=document.createElement('select');s.id='byInput';s.setAttribute('aria-label',T('gzm.uWhen'));
     s.style.cssText='display:block;width:100%;margin:0 0 4px;padding:2px 0;border:0;background:transparent;color:inherit;font-size:13px';
@@ -2150,7 +2150,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
           if(window.ErrLog)ErrLog.report(refining?'planner-refine':'planner','net');   // TODO 130: brak odpowiedzi
           if(refining){refining=false;showPartialWarn();return}
           // TODO 200 (11.12, profil autora): bez internetu nie ponawiamy w kółko — mówimy wprost, że to brak internetu
-          var offAu=false;try{offAu=navigator.onLine===false&&localStorage.getItem('showVersionBadge')==='1'}catch(e){}
+          var offAu=navigator.onLine===false;   // TODO 200: 11.12 (v10.11): dla wszystkich
           if(offAu){btn.disabled=false;$('resultsStatus').className='status err';$('resultsStatus').textContent='📵 Brak internetu — wyszukiwanie pociągów potrzebuje połączenia. Spróbuj ponownie po włączeniu internetu.';scrollToResults();return}
           if(canRetry){$('resultsStatus').className='status searching';$('resultsStatus').textContent=T('planer.retrying');setTimeout(function(){attempt(n+1)},RETRY_DELAYS[n]);return}
           btn.disabled=false;
@@ -2197,7 +2197,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
   }
   function pv2Init(){
     var H=document.documentElement;H.classList.add('planer-v2');
-    try{if(localStorage.getItem('showVersionBadge')==='1')H.classList.add('saved-uni')}catch(e){}
+    H.classList.add('saved-uni');   // TODO 201: 11.12 (v10.11): dla wszystkich
     var wrap=document.querySelector('.wrap'),tabs=$('planTabs'),panel=document.querySelector('.pview[data-view="search"] .panel');
     // przełącznik Pociąg / Pociąg + miasto (Pilnowane — dolny pasek, Zapisane i Ostatnie — „wszystkie ›”)
     var seg=document.createElement('div');seg.className='pv2-seg';seg.id='pv2Seg';

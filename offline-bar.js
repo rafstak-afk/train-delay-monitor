@@ -6,7 +6,7 @@
   if (window.__offlineBar) return; window.__offlineBar = true;
   var author = false;
   try { author = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
-  if (!author) return;   // etap 1: tylko profil autora
+  // 11.12 (v10.11): dla wszystkich (wcześniej tylko profil autora)
 
   var lang = String((document.documentElement && document.documentElement.lang) || "pl").slice(0, 2);
   var TX = {

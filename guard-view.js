@@ -424,7 +424,7 @@
     }
     function t147On() { return true; }   // TODO 147/148: dla wszystkich od 3.12 ok. 22:15 (decyzja autora)
     function t153On() { if (Date.now() >= Date.parse('2026-12-07T17:00:00+01:00')) return true; try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }   // TODO 153: dla wszystkich od 7.12 17:00
-    function t141On() { try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }   // TODO 141: tylko profil autora
+    function t141On() { return true; }   // TODO 141: 11.12 (v10.11): dla wszystkich
     function hhmm(v) { var m = String(v || '').match(/(\d\d:\d\d)/); return m ? m[1] : ''; }
     // TODO 141 (3.12, profil autora): „⏱️ zwykle odrabia X min” z naszych tablic (data/odrabianie.json) — pociąg dziś
     // odjechał z A (stacja wsiadania albo ostatnio zaliczona) z opóźnieniem ≥ 2, a z A do stacji wysiadania zwykle nadrabia.

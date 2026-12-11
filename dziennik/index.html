@@ -1033,7 +1033,7 @@ function gzmKmFromPatterns(pats,board,alight){
   return best==null?null:Math.round(best*10)/10;
 }
 async function fillGzmKm(){
-  try{if(localStorage.getItem('showVersionBadge')!=='1')return}catch(e){return}
+  // TODO 190: 11.12 (v10.11): dla wszystkich
   const list=getJournalEntries(),todo=list.filter(e=>e&&e.mode==='gzm'&&(e.distanceKm==null||e.distanceKm==='')&&kmFileName(e.trainNumber)&&e.boardStation&&e.alightStation);
   if(!todo.length)return;
   const cache={};let n=0;

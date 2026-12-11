@@ -1159,7 +1159,7 @@
     }
     // TODO 199 (notatka 6lqd6n, 11.12, profil autora): pola jak w zakładce Pociąg — jeden rząd pigułek
     // (📅 Dziś ▾ · Odjazd od ▾ 10:06), białe Skąd/Dokąd i szeroki „🔎 Szukaj połączeń”. Pola i ich id bez zmian.
-    function chipFormOn() { return authorFlag(); }
+    function chipFormOn() { return true; }   // TODO 199: 11.12 (v10.11): dla wszystkich
     function chipForm(u, dWrap, dIn, tIn) {
       if (!document.getElementById("gzChipCss")) {
         var s = document.createElement("style"); s.id = "gzChipCss";
@@ -3979,12 +3979,12 @@
     // TODO 200 (11.12, profil autora): bez internetu zamiast samego „Dane GZM są chwilowo niedostępne” — jasny komunikat,
     // przycisk „Spróbuj ponownie” i samo ponowne wczytanie, gdy wróci internet (ready czeka, więc wypełnianie pól itp. dzieje się potem).
     function noDataTxt() {   // TODO 200: profil autora bez internetu — powiedz wprost, że to brak internetu
-      var au = false; try { au = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
+      var au = true;   // TODO 200: 11.12 (v10.11): dla wszystkich
       return au && navigator.onLine === false ? "📵 Brak internetu — te dane potrzebują połączenia. Wrócą po włączeniu internetu." : T("gzm.noIndex", null, "Dane GZM są chwilowo niedostępne.");
     }
     function initView() { return (window.I18n ? I18n.ready : Promise.resolve()).then(getIndex).then(function () { shell(); initModes(); load1(); }); }
     function initFail() {
-      var au = false; try { au = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
+      var au = true;   // TODO 200: 11.12 (v10.11): dla wszystkich
       if (!au) { root.innerHTML = '<div class="gz-empty">' + esc(noDataTxt()) + "</div>"; return; }
       var off = navigator.onLine === false;
       root.innerHTML = '<div class="gz-empty">' + esc(off ? "📵 Brak internetu — wyszukiwanie z komunikacją miejską potrzebuje połączenia. Wczyta się samo, gdy wróci internet." : "Dane komunikacji miejskiej chwilowo nie dochodzą. Spróbuję jeszcze raz, gdy wróci internet.")
@@ -4095,7 +4095,7 @@
     if (auto) {
       autoBox = document.createElement("div"); autoBox.className = "gz-auto";
       // TODO 199 (notatka e9j429, 11.12, profil autora): bez ramki i „Szukam w:” — dyskretnie „🧭 GZM + Kraków” i mały przycisk „zmień ▾”
-      var discreet = authorFlag();
+      var discreet = true;   // TODO 199: 11.12 (v10.11): dla wszystkich
       if (discreet) autoBox.classList.add("gz-auto-d");
       autoBox.innerHTML = "🧭 " + (discreet ? "" : esc(T0("gzm.auto.lbl", null, "Szukam w:")) + " ") + "<b></b> <small></small><button type=\"button\" aria-expanded=\"false\">" + esc(T0("gzm.auto.change", null, "zmień ▾")) + "</button>";
       bar.querySelector(".gz-chips").insertAdjacentHTML("afterbegin", '<button type="button" class="gz-chip" data-city="auto">🧭 ' + esc(T0("gzm.auto.chip", null, "sama dobiorę")) + "</button>");
