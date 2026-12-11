@@ -262,6 +262,20 @@ html.planer-v2 #savedList .itin-legs,html.planer-v2 #savedList [data-det77-route
 html.planer-v2 #savedList .entry:not(.pv2-open):not(.pv2-past) .itin-actions,html.planer-v2 #savedList .entry:not(.pv2-open) .saved-at,html.planer-v2 #savedList .saved-date:not(.past){display:none}
 html.planer-v2 #savedList .pv2-open .itin-actions{display:flex;flex-wrap:wrap;gap:6px}
 html.planer-v2 #resultsList .entry,html.planer-v2 #savedList .entry{cursor:pointer}
+/* TODO 201 (11.12, profil autora): jedna, zwarta karta dla każdej pozycji Zapisanych — 3 rzędy: godziny | pociągi/linie + trasa | stopka: data · szczegóły · przyciski */
+html.saved-uni #savedList .entry{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;padding:10px 12px;margin-bottom:8px}
+html.saved-uni #savedList .entry>*{flex:0 0 100%;order:0}
+html.saved-uni #savedList .entry::after{content:"";flex:0 0 100%;order:4;height:0}
+html.saved-uni #savedList .entry>.pv2-legs{flex:0 1 auto;margin-top:6px}
+html.saved-uni #savedList .entry>.saved-date{display:block!important;flex:1 1 auto;order:5;margin:8px 0 0;font-size:12.5px}
+html.saved-uni #savedList .entry>.pv2-more{flex:0 0 auto;order:6;margin:8px 0 0}
+html.saved-uni #savedList .entry:not(.pv2-open)>.pv2-more{display:none}
+html.saved-uni #savedList .entry>.pv2-more .itin-det-btn{min-height:32px;padding:4px 8px;font-size:12.5px}
+html.saved-uni #savedList .entry>.itin-actions{display:flex!important;flex:0 0 auto;order:7;margin:8px 0 0;gap:5px;flex-wrap:nowrap}
+html.saved-uni #savedList .entry>.itin-actions .btn-sm{min-height:32px;padding:4px 10px;font-size:12.5px}
+html.saved-uni #savedList .entry>.itin-actions .btn-sm.secondary:not(.itin-remove):not(.gzs-remove){display:none}
+html.saved-uni #savedList .entry.pv2-open>.itin-actions .btn-sm.secondary{display:inline-flex}
+html.saved-uni #savedList .entry>.itin-det77,html.saved-uni #savedList .entry>.saved-at{order:10}
 html.planer-v2 #savedList .pv2-more .itin-det-btn{background:transparent;color:#8fb8f5;font-size:13.5px;padding:6px 14px;min-height:36px}
 html.planer-v2 #savedList .sv .mark-btns{display:none}
 html.planer-v2 #savedList .sv .rrow:has(.mark-btns a){cursor:pointer}
@@ -1731,6 +1745,10 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
       if(past.length&&auPast)h+='<div class="pv2-day"><span>🔎 '+escapeHtml('Szukaj ponownie')+'</span><span>'+past.length+'</span></div>'+past.map(one).join('');
       else if(past.length)h+='<details class="pv2-pastgrp"'+(fut.length?'':' open')+'><summary class="pv2-day"><span>'+escapeHtml(TT('planer.pv2.past',null,'Minione'))+'</span><span>▸ '+past.length+'</span></summary>'+past.map(one).join('')+'</details>';
       el.innerHTML=h;
+      if(document.documentElement.classList.contains('saved-uni')){   // TODO 201: krótsza stopka — data bez „już minęło” (mówi to nagłówek), kosz bez napisu
+        [].forEach.call(el.querySelectorAll('.itin-remove,.gzs-remove'),function(b){var t=b.textContent.replace(/^\S+\s*/,'');b.textContent='🗑️';b.title=t;b.setAttribute('aria-label',t)});
+        [].forEach.call(el.querySelectorAll('.saved-date.past'),function(d){d.textContent=d.textContent.replace(/\s*·.*$/,'')});
+      }
       pv2Keep.forEach(function(k){det77Toggle(k,document.createElement('button'),true)});
     }else el.innerHTML=list.slice().reverse().map(one).join('');
     var today=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Warsaw'});
@@ -1763,6 +1781,14 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
         (e.rail?'<button type="button" class="btn-sm secondary gzs-plan" data-gzs="'+k+'">'+escapeHtml(T('planer.addPlan'))+'</button>':'')+
         (e.conn&&window.GuardStore&&GuardStore.enabled()?'<button type="button" class="btn-sm secondary gzs-guard" data-gzs="'+k+'">'+escapeHtml(T('planer.guard'))+'</button>':'')+
         '<button type="button" class="btn-sm secondary gzs-fresh" data-gzs="'+k+'">🔄 '+escapeHtml((function(){var v=T('gzm.gzsShow');return v==='gzm.gzsShow'?'Pokaż na żywo':v})())+'</button>';
+    }
+    if(document.documentElement.classList.contains('saved-uni')){   // TODO 201: ta sama karta co pociągi — plakietka, kafelki linii, trasa, stopka
+      var lns=(g.steps||[]).filter(function(st){return st.k!=='walk'}).map(function(st){return '<span class="pv2-ln">'+escapeHtml(((st.icon||'')+' '+(st.line||'')).trim())+'</span>'}).join('<span class="pv2-ar">→</span>');
+      return '<div class="entry'+(past?' pv2-past':'')+'">'+
+        '<div class="itin-head"><span class="itin-time">'+escapeHtml(g.leave||'')+'</span><span class="itin-arrow">→</span><span class="itin-time">'+escapeHtml(g.arr||'')+'</span><span class="itin-dur">'+escapeHtml(tot)+'</span><span class="itin-badge via">🚆🚌 GZM</span></div>'+
+        (lns?'<div class="pv2-legs">'+lns+'</div>':'')+
+        '<div class="pv2-legs"><span class="pv2-rt">'+escapeHtml((q.from||'')+(q.to?' → '+q.to:''))+'</span></div>'+
+        '<div class="itin-legs">'+rows+'</div>'+dateLine+savedLine+'<div class="itin-actions">'+acts+'</div></div>';
     }
     return '<div class="entry">'+
       '<div class="itin-head"><span class="itin-time">'+escapeHtml(g.leave||'')+'</span><span class="itin-arrow">→</span><span class="itin-time">'+escapeHtml(g.arr||'')+'</span><span class="itin-dur">'+escapeHtml(tot)+'</span><span style="margin-left:auto;font-size:12.5px;color:var(--muted)">🚆🚌 GZM</span></div>'+
@@ -2168,6 +2194,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
   }
   function pv2Init(){
     var H=document.documentElement;H.classList.add('planer-v2');
+    try{if(localStorage.getItem('showVersionBadge')==='1')H.classList.add('saved-uni')}catch(e){}
     var wrap=document.querySelector('.wrap'),tabs=$('planTabs'),panel=document.querySelector('.pview[data-view="search"] .panel');
     // przełącznik Pociąg / Pociąg + miasto (Pilnowane — dolny pasek, Zapisane i Ostatnie — „wszystkie ›”)
     var seg=document.createElement('div');seg.className='pv2-seg';seg.id='pv2Seg';
