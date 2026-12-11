@@ -22,12 +22,16 @@
     + "background:#1f2a44;border:1px solid #ffd400;color:#fff7d6;font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:left;box-sizing:border-box}"
     + ".tt27 .tt27-i{font-size:20px;line-height:1.1}.tt27 .tt27-t{flex:1}.tt27 a{display:inline-block;margin-top:6px;color:#ffd400;font-weight:800;text-decoration:none}"
     + ".tt27 button{flex:none;border:0;background:transparent;color:#cbd5e1;font-size:18px;line-height:1;padding:2px 4px;cursor:pointer;min-width:32px;min-height:32px}";
+  // 11.12: anonimowe liczniki (usage.js — ładuje go menu, więc bywa gotowy chwilę później; autor jest w statystykach osobno)
+  function hit(n, tries) { if (window.Usage) return window.Usage.hit(n); if ((tries || 0) < 20) setTimeout(function () { hit(n, (tries || 0) + 1); }, 500); }
   function mount() {
     var host = document.querySelector(onPlaner ? ".wrap" : ".container") || document.body;
     var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
     var b = document.createElement("div"); b.className = "tt27"; b.setAttribute("role", "note");
     b.innerHTML = '<span class="tt27-i" aria-hidden="true">🗓️</span><div class="tt27-t">' + L[phase] + '<br><a href="' + (onPlaner ? "#" : "/moje-pociagi/") + '">' + (onPlaner ? L.plan : L.mine) + '</a></div><button type="button" aria-label="' + L.close + '">✕</button>';
-    b.querySelector("button").addEventListener("click", function () { b.remove(); try { localStorage.setItem(KEY, "1"); } catch (e) {} });
+    hit("act.tt27Shown");
+    b.querySelector("a").addEventListener("click", function () { hit("act.tt27Link"); });
+    b.querySelector("button").addEventListener("click", function () { hit("act.tt27Close"); b.remove(); try { localStorage.setItem(KEY, "1"); } catch (e) {} });
     if (onPlaner) b.querySelector("a").addEventListener("click", function (ev) { ev.preventDefault(); var f = document.querySelector("#fromInput, input[type=text]"); if (f) { f.scrollIntoView({ block: "center" }); f.focus(); } });
     var h1 = host.querySelector("h1");
     if (h1 && h1.parentNode === host) h1.insertAdjacentElement("afterend", b); else host.insertBefore(b, host.firstChild);

@@ -319,6 +319,7 @@
 
     const prog = tr("tutorial.ui.progress", "Krok " + (index + 1) + " z " + currentSteps.length, { n: index + 1, total: currentSteps.length });
     tooltipEl.querySelector("#spotProgress").textContent = mode === "howto" ? tr("tutorial.ui.howto", "Jak to zrobić?") + " · " + prog : mode === "news" ? tr("tutorial.ui.whatsNew", "Co nowego") + " · " + prog : prog;
+    if (step.def.id === "tt27" && window.Usage) Usage.hit("act.tt27Tour");   // 11.12: ile razy pokazano zapowiedź nowego rozkładu
     tooltipEl.querySelector("#spotTitle").textContent = (mode === "news" && step.def.highlight ? "⭐ " : "") + tr(step.def.k + ".title", step.def.title);
     tooltipEl.querySelector("#spotText").style.whiteSpace = "pre-line";   // punkty instrukcji w osobnych liniach
     tooltipEl.querySelector("#spotText").textContent = tr(step.def.k + ".text", step.def.text);
