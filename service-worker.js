@@ -1,7 +1,7 @@
 // TODO 189 (9.12.2026): PWA — pliki aplikacji w pamięci podręcznej + strona offline.
 // Zasada bez zmian: najpierw SIEĆ (no-cache = sprawdzenie zmian na serwerze), pamięć tylko gdy sieci brak.
 // Dane o pociągach (/api/, /train, /resolve-link, /data/ i wszystko spoza naszej domeny) — ZAWSZE z sieci, nigdy z pamięci.
-const CACHE_NAME = "czy-zdaze-v2";
+const CACHE_NAME = "czy-zdaze-v3";
 const OFFLINE_URL = "/offline.html";
 
 const STATIC_FILES = [
@@ -12,10 +12,24 @@ const STATIC_FILES = [
   "/icons/icon-512.png"
 ];
 
+// TODO 200 (11.12.2026): główne ekrany i ich skrypty trafiają do pamięci od razu (nie dopiero po wejściu na każdy z internetem),
+// a przy pracy z internetem odświeżamy je w tle najwyżej raz na godzinę — bez internetu każdy ekran otwiera się w aktualnej wersji.
+// Nadal tylko pliki aplikacji; dane o pociągach i rozkłady (/api/, /data/…) — zawsze z sieci.
+const APP_PAGES = ["/planer/", "/moje-pociagi/", "/notatka/", "/dziennik/", "/profil/"];
+const APP_SCRIPTS = ["/offline-bar.js", "/i18n.js", "/i18n/pl.json", "/profile-sync.js", "/burger-menu.js", "/dostepnosc.js", "/pwa-install.js",
+  "/tutorial.js", "/profile-prompt.js", "/chat-assistant.js", "/alarm-sound.js", "/guard-core.js", "/guard-store.js", "/guard-view.js",
+  "/gzm-core.js", "/gzm-raptor.js", "/gzm-view.js", "/city-transit.js", "/stops-view.js", "/bikes-near.js", "/nearest-stations.js",
+  "/walk-measure.js", "/kursowanie.js", "/kursowanie-view.js", "/przenosiny.js", "/home-v2.js", "/home-v3.js", "/home-v4.js",
+  "/survey.js", "/timetable-change.js"];
+// pojedynczo (jeden brakujący plik nie psuje reszty), ze sprawdzeniem zmian na serwerze
+function refreshApp() {
+  return caches.open(CACHE_NAME).then(cache => Promise.all(STATIC_FILES.concat(APP_PAGES, APP_SCRIPTS).map(u =>
+    fetch(new Request(u, { cache: "no-cache" })).then(r => { if (r && r.ok && r.type === "basic") return cache.put(u, r); }).catch(() => {})
+  )));
+}
+let lastRefresh = 0;
 self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(STATIC_FILES)).catch(() => {})
-  );
+  event.waitUntil(refreshApp().then(() => { lastRefresh = Date.now(); }).catch(() => {}));
   self.skipWaiting();
 });
 
@@ -58,9 +72,14 @@ self.addEventListener("fetch", event => {
         const copy = res.clone();
         caches.open(CACHE_NAME).then(c => c.put(event.request, copy)).catch(() => {});
       }
+      if (event.request.mode === "navigate" && res && res.ok && Date.now() - lastRefresh > 3600000) {
+        lastRefresh = Date.now();
+        event.waitUntil(refreshApp().catch(() => {}));
+      }
       return res;
     }).catch(() =>
-      (keep ? caches.match(event.request, { ignoreSearch: false }) : Promise.resolve(null)).then(hit => {
+      // strona z parametrami w adresie (link, skrót PWA) — bez internetu ta sama strona z pamięci, bez parametrów
+      (keep ? caches.match(event.request, { ignoreSearch: false }) : event.request.mode === "navigate" && sameOrigin ? caches.match(url.origin + url.pathname) : Promise.resolve(null)).then(hit => {
         if (hit) return hit;
         if (event.request.mode === "navigate") return caches.match(OFFLINE_URL).then(o => o || Response.error());
         return Response.error();

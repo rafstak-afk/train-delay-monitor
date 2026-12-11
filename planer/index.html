@@ -2117,6 +2117,9 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
         .catch(function(){
           if(window.ErrLog)ErrLog.report(refining?'planner-refine':'planner','net');   // TODO 130: brak odpowiedzi
           if(refining){refining=false;showPartialWarn();return}
+          // TODO 200 (11.12, profil autora): bez internetu nie ponawiamy w kółko — mówimy wprost, że to brak internetu
+          var offAu=false;try{offAu=navigator.onLine===false&&localStorage.getItem('showVersionBadge')==='1'}catch(e){}
+          if(offAu){btn.disabled=false;$('resultsStatus').className='status err';$('resultsStatus').textContent='📵 Brak internetu — wyszukiwanie pociągów potrzebuje połączenia. Spróbuj ponownie po włączeniu internetu.';scrollToResults();return}
           if(canRetry){$('resultsStatus').className='status searching';$('resultsStatus').textContent=T('planer.retrying');setTimeout(function(){attempt(n+1)},RETRY_DELAYS[n]);return}
           btn.disabled=false;
           $('resultsStatus').className='status err';
