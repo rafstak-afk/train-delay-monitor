@@ -51,6 +51,7 @@
     '.gz .gz-dd-name{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gz .gz-dd-kind{opacity:.65;font-size:12px}' +
     '.gz .gz-dd-net{display:inline-block;opacity:1;font-size:11px;font-weight:800;border-radius:8px;padding:2px 7px;margin-left:8px;white-space:nowrap;background:#12352b;color:#34d399}.gz .gz-dd-net.k{background:#3b2a12;color:#fbbf24}' +
     '.gz .gz-dd-none{padding:10px 12px;font-size:13.5px;color:#fde68a;background:#2a2412}.gz-auto{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px;color:#b8c6d6;background:#14202b;border:1px dashed #34495e;border-radius:12px;padding:8px 11px;margin:4px 2px 8px}' +
+    '.gz-auto.gz-auto-d{background:none;border:0;padding:0 2px;margin:0 2px 6px;gap:6px;font-size:12.5px;color:var(--muted,#9fb0cf)}.gz-auto-d b{color:#c9d6e3;font-weight:700}.gz-auto-d small{display:none}.gz-auto-d button{margin-left:0;min-height:28px;padding:0 10px;border:1px solid #34495e;border-radius:14px;font-size:12px;font-weight:700}' +
     '.gz-auto b{color:#fff}.gz-auto button{margin-left:auto;background:none;border:0;color:#8fb8f5;font-weight:800;font-size:13.5px;cursor:pointer;min-height:32px}' +
     '.gz .gz-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:8px 0}' +
     '.gz .gz-bar label{font-size:12px;color:var(--muted);display:block;margin-bottom:3px}' +
@@ -200,6 +201,7 @@
     });
   }
   // TODO 178 (8.12, profil autora): widok „Kraków” razem z autobusami MLD — zestaw mlp/ zamiast krk/ (kursy „krkL:…”, słupki „L…”, sam rozkład)
+  function authorFlag() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }   // TODO 199: najpierw profil autora
   function mldOn() { /* 10.12.2026: dla wszystkich (decyzja autora „wypychamy wszystko”) */ return true; }
   function mount(root, opts) {
     opts = opts || {};
@@ -1156,13 +1158,14 @@
     }
     // TODO 199 (notatka 6lqd6n, 11.12, profil autora): pola jak w zakładce Pociąg — jeden rząd pigułek
     // (📅 Dziś ▾ · Odjazd od ▾ 10:06), białe Skąd/Dokąd i szeroki „🔎 Szukaj połączeń”. Pola i ich id bez zmian.
-    function chipFormOn() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+    function chipFormOn() { return authorFlag(); }
     function chipForm(u, dWrap, dIn, tIn) {
       if (!document.getElementById("gzChipCss")) {
         var s = document.createElement("style"); s.id = "gzChipCss";
         s.textContent =
           '.gz .gzc-on .gz-stack #gzCFrom,.gz .gzc-on .gz-stack #gzCTo{padding:14px 54px 14px 14px;border-radius:10px;border:0;background:#fff;color:#102027;font-size:16px}' +
           '.gz .gz-dt.gzc-row{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 4px}' +
+          '.gz .gz-bar label.gzc-chip{display:inline-flex;margin:0;font-size:14px;color:#fff}' +
           '.gz .gzc-chip{position:relative;display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:#fff;font:inherit;font-weight:700;font-size:14px;cursor:pointer;margin:0;white-space:nowrap}' +
           '.gz .gz-dt.gzc-row #gzcDate input{position:absolute!important;inset:0;opacity:0;width:100%!important;height:100%;cursor:pointer;border:0!important;padding:0!important;flex:none;min-width:0}' +
           '.gz #gzcTime{padding:0 6px 0 12px;gap:2px}' +
@@ -4073,7 +4076,10 @@
     }
     if (auto) {
       autoBox = document.createElement("div"); autoBox.className = "gz-auto";
-      autoBox.innerHTML = "🧭 " + esc(T0("gzm.auto.lbl", null, "Szukam w:")) + " <b></b> <small></small><button type=\"button\" aria-expanded=\"false\">" + esc(T0("gzm.auto.change", null, "zmień ▾")) + "</button>";
+      // TODO 199 (notatka e9j429, 11.12, profil autora): bez ramki i „Szukam w:” — dyskretnie „🧭 GZM + Kraków” i mały przycisk „zmień ▾”
+      var discreet = authorFlag();
+      if (discreet) autoBox.classList.add("gz-auto-d");
+      autoBox.innerHTML = "🧭 " + (discreet ? "" : esc(T0("gzm.auto.lbl", null, "Szukam w:")) + " ") + "<b></b> <small></small><button type=\"button\" aria-expanded=\"false\">" + esc(T0("gzm.auto.change", null, "zmień ▾")) + "</button>";
       bar.querySelector(".gz-chips").insertAdjacentHTML("afterbegin", '<button type="button" class="gz-chip" data-city="auto">🧭 ' + esc(T0("gzm.auto.chip", null, "sama dobiorę")) + "</button>");
       bar.hidden = true; bar.parentNode.insertBefore(autoBox, bar);
       autoBox.querySelector("button").addEventListener("click", function () { bar.hidden = !bar.hidden; this.setAttribute("aria-expanded", bar.hidden ? "false" : "true"); });
