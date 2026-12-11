@@ -893,7 +893,8 @@
     function initUni(tg, a, b, c) {
       tg.style.display = "none"; b.hidden = true; b.style.display = "none";
       var ph = root.parentNode && root.parentNode.querySelector(".pview-head");
-      if (ph) ph.innerHTML = "<b>" + esc(T("gzm.uTitle", null, "🚆🚌 Pociąg + GZM")) + "</b> · " + esc(T("gzm.uSub", null, "od drzwi do drzwi: pociąg, autobus, tramwaj, trolejbus i dojście pieszo"));
+      // TODO 199 (11.12, decyzja autora): bez linijki „🚆🚌 Pociąg + komunikacja miejska · od drzwi do drzwi…” — powtarzała nazwę zakładki
+      if (ph) { ph.innerHTML = ""; ph.hidden = true; ph.style.display = "none"; }
       var u = document.createElement("div"); u.id = "gzU";
       var form = c.querySelector(".gz-bar"), pl = c.querySelector("#gzPlaces");
       u.appendChild(form); if (pl) u.appendChild(pl);

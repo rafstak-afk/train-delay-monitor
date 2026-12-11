@@ -194,7 +194,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
 html.planer-v2 a.back,html.planer-v2 .subtitle,html.planer-v2 .site-foot,html.planer-v2 #planTabs,html.planer-v2 .date-time-row,html.planer-v2 #advToggle,html.planer-v2 #advPanel:not(.open){display:none!important}
 html.planer-v2 h1{font-size:20px;margin:6px 96px 12px;min-height:40px;display:flex;align-items:center;justify-content:center}
 .pv2-seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px;margin:0 0 12px}
-.pv2-seg[hidden],.pv2-back[hidden],.pv2-bar[hidden],#pv2Start[hidden],html.planer-v2 .panel[hidden]{display:none!important}
+.pv2-seg[hidden],.pv2-back[hidden],.pv2-bar[hidden],#pv2Start[hidden],#pv2StartG[hidden],html.planer-v2 .panel[hidden]{display:none!important}
 .pv2-seg button{flex:1;border:0;background:transparent;color:var(--muted);font:inherit;font-weight:800;font-size:14px;padding:10px 6px;border-radius:10px;cursor:pointer}
 .pv2-seg button.on{background:var(--yellow);color:#101820}
 .pv2-back{border:0;background:transparent;color:var(--muted);font:inherit;font-size:14px;padding:6px 2px;margin:0 0 6px;cursor:pointer}
@@ -2249,11 +2249,11 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     $('pv2Earlier').onclick=function(){var m=itinMinutes($('timeInput').value);if(m==null)return;m=Math.max(0,m-60);$('timeInput').value=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');search()};
     $('pv2Return').onclick=function(){$('swapBtn').click();search()};
     $('pv2Pin').onclick=pinToggle;
-    secs.addEventListener('click',function(e){
+    var onStart=function(e){
       var a=e.target.closest('[data-pv2="pinDel"]')||e.target.closest('[data-pv2]');if(!a)return;var k=a.dataset.pv2,i=Number(a.dataset.i);
       if(k==='allSaved'){showTab('saved');window.scrollTo({top:0});return}
       if(k==='allHist'){showTab('history');window.scrollTo({top:0});return}
-      if(k==='how'){var h=$('pv2How');if(h)h.hidden=!h.hidden;return}
+      if(k==='how'){var hb=a.closest('#pv2Start,#pv2StartG'),h=hb&&hb.querySelector('.pv2-howtxt');if(h)h.hidden=!h.hidden;return}
       if(k==='hist'){var he=getSearchHistory()[i];if(he)rerunHistoryEntry(i,isPastDate(he.query&&he.query.date));return}
       if(k==='pinDel'){e.stopPropagation();var pd=pinList()[i];if(pd&&confirm(TT('planer.pv2.pinDelQ',{r:pd.q.from+' → '+pd.q.to},'Usunąć trasę {r} z Moich tras?').replace('{r}',pd.q.from+' → '+pd.q.to))){var pl=pinList();pl.splice(i,1);pinSave(pl);pv2Start()}return}
       if(k==='pin'){var pe=pinList()[i];if(pe)rerunQuery(pe.q,pe.fromId,pe.toId,freshWhen(pe.q.time||''));return}
@@ -2263,7 +2263,8 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
       if(k==='saved'){var se=pv2Saved()[i];if(!se||!se.query)return;var q=se.query,tm=q.time||(se.snapshot&&se.snapshot.departureTime)||'';
         if(se.gzm){if(!gzmView)return;var wg=isPastDate(q.date)?freshWhen(q.time):null;showTab('gzm');gzmView.rerun({city:q.city,from:q.from,to:q.to,date:(wg&&wg.date)||q.date,time:(wg&&wg.time)||q.time});return}
         rerunQuery(q,'','',isPastDate(q.date)?freshWhen(tm):null)}
-    });
+    };
+    secs.addEventListener('click',onStart);
     // menu stacji w rozwiniętej trasie: 🚏 Tu wsiadam · 🏁 Tu wysiadam · 🚌 przesiadki GZM — z podpisami
     document.addEventListener('click',function(e){
       if(!document.documentElement.classList.contains('planer-v2'))return;
@@ -2273,7 +2274,19 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     });
     pv2Chips();setInterval(pv2Chips,2000);
     pv2Start();pv2Seg();
+    // TODO 199 (11.12): Moje trasy / Zapisane / Ostatnio szukane także w „Pociąg + komunikacja miejska” — pod formularzem, do pierwszego wyszukania
+    if(pv2GOn()){
+      var sg=document.createElement('div');sg.id='pv2StartG';sg.addEventListener('click',onStart);
+      // w widoku są dwa formularze (#gzmView ukryty + widoczny) — sekcje idą pod ten widoczny, wyniki = jego #gzCRes
+      var gv=document.querySelector('.pview[data-view="gzm"]'),resObs=null,curRes=null;
+      var placeG=function(){if(!gv)return;var u=[].slice.call(gv.querySelectorAll('#gzU')).filter(function(x){var g=x.closest('.gz');return g&&getComputedStyle(g).display!=='none'}).pop();if(!u)return;
+        if(sg.previousElementSibling!==u)u.after(sg);var r=u.parentNode.querySelector('#gzCRes');if(!r||r===curRes)return;curRes=r;
+        var sync=function(){sg.hidden=!!r.children.length};sync();if(resObs)resObs.disconnect();resObs=new MutationObserver(sync);resObs.observe(r,{childList:true});pv2Start()};
+      placeG();if(gv)new MutationObserver(function(){if(!sg.isConnected||!curRes||!curRes.isConnected)placeG()}).observe(gv,{childList:true,subtree:true});
+      window.addEventListener('hashchange',function(){setTimeout(placeG,50)});
+    }
   }
+  function pv2GOn(){try{return localStorage.getItem('showVersionBadge')==='1'}catch(e){return false}}   // TODO 199: najpierw profil autora
   function pv2Sheet(r,links){
     var old=$('pv2Sheet');if(old)old.remove();
     var w=r.closest('.pv2-svw');if(w&&DZ[w.getAttribute('data-dz')])return pv2DzSheet(r,w.getAttribute('data-dz'),links);
@@ -2416,6 +2429,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
         pv2Item(q0.gzm?'🚆🚌':'🚆',q0.from+(q0.to?' → '+q0.to:''),T('planer.historyWhen',{date:shortDate(q0.date),time:q0.time}),'data-pv2="hist" data-i="0"');
     }
     $('pv2Start').innerHTML=h;
+    var sg=$('pv2StartG');if(sg)sg.innerHTML=h.replace(' id="pv2How"','');
   }
   function pv2Seg(name){
     if(!PV2||!$('pv2Seg'))return;
