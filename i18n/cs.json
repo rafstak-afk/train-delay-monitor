@@ -564,6 +564,7 @@
       }
     },
     "index": {
+      "tt27": {"title":"🗓️ Od neděle 13. 12. nový jízdní řád","text":"Některé vlaky mění časy nebo čísla, nebo přestávají jezdit. V „Mých vlacích“ ukážu, co se mění u tvých vlaků, a navrhnu náhradu. Uložená a hlídaná spojení ze starého řádu označím 🗓️ a plánovač už hledá v novém řádu."},
       "install": {
         "title": "📲 Nainstalujte na obrazovku",
         "text": "📲 Přidejte „Czy zdążę?“ na obrazovku jako běžnou aplikaci — otevře se jedním klepnutím, bez lišty prohlížeče. Na iPhonu fungují upozornění na zpoždění až potom.\n• Android (Chrome): nabídka ⋮ → „Přidat na plochu“ nebo „Nainstalovat aplikaci“.\n• iPhone / iPad (Safari): Sdílet □↑ → „Přidat na plochu“ → Přidat.\n• Počítač (Chrome / Edge): ikona instalace ⊕ v adresním řádku nebo nabídka ⋮ → „Nainstalovat Czy zdążę?“ (v Edge: Aplikace → Nainstalovat tento web jako aplikaci)."
@@ -630,6 +631,7 @@
       }
     },
     "mojePociagi": {
+      "tt27": {"title":"🗓️ Od neděle 13. 12. nový jízdní řád","text":"Každý tvůj vlak kontroluji v novém řádu: změněný čas opravíš jedním klepnutím a za vlak, který zmizí, navrhnu náhradu. Od 13. 12. dostaneš upozornění, když vlak už nejede."},
       "s0": {
         "title": "Vaše vlaky",
         "text": "Zde vidíte stav každého sledovaného spoje: zpoždění, nástupiště/kolej a poslední potvrzenou stanici. Kliknutím na kartu zobrazíte celou jízdu."
@@ -714,6 +716,7 @@
       }
     },
     "planer": {
+      "tt27": {"title":"🗓️ Od neděle 13. 12. nový jízdní řád","text":"Hledání na dny od 13. 12. už používá nový řád. Dříve uložená nebo hlídaná spojení na dny po změně označím 🗓️ — vyhledáš je znovu jedním klepnutím."},
       "s0": {
         "title": "Plánovač cest (beta)",
         "text": "Zadejte odkud a kam — najde přímá spojení i spojení s přestupy (i několika) podle jízdního řádu PLK, pro celou síť, nejen pro vybrané stanice. Stále testujeme, takže se mohou objevit nedokonalosti. Návrhy rozumí čtvrtím i skloňování („Załęże“, „z Płaszowa“)."

@@ -36,6 +36,7 @@
       id: "index",
       match: function (p) { return p === "/" || p === "/index.html"; },
       steps: [
+        { id: "tt27", sel: ".tt27", news: "2026-12-11", highlight: true, newsOnly: true, title: "🗓️ Od niedzieli 13.12 nowy rozkład jazdy", text: "Część pociągów zmienia godziny, numery albo przestaje jeździć. W „Moich pociągach” pokażę, co zmienia się w Twoich pociągach, i podpowiem zastępstwo. Zapisane i pilnowane połączenia ze starego rozkładu oznaczę 🗓️, a Planer szuka już w nowym rozkładzie." },
         { id: "install", sel: "h1", title: "📲 Zainstaluj na ekranie", text: "📲 Dodaj „Czy zdążę?” do ekranu jak zwykłą aplikację — otworzysz ją jednym dotknięciem, bez paska przeglądarki. Na iPhonie dopiero wtedy działają powiadomienia o opóźnieniach.\n• Android (Chrome): menu ⋮ → „Dodaj do ekranu głównego” albo „Zainstaluj aplikację”.\n• iPhone / iPad (Safari): przycisk Udostępnij □↑ → „Do ekranu początkowego” → Dodaj.\n• Komputer (Chrome / Edge): ikona instalacji ⊕ w pasku adresu albo menu ⋮ → „Zainstaluj Czy zdążę?” (w Edge: Aplikacje → Zainstaluj tę witrynę jako aplikację)." },
         { sel: ".search-box", title: "Zacznij tutaj", text: "Wpisz nazwę dowolnej stacji, żeby sprawdzić jej odjazdy." },
         { sel: "#v2When, .btn-api", title: "Żywa tablica", text: "Kliknij „Pokaż z API”, żeby zobaczyć odjazdy z realnymi opóźnieniami, nie tylko planem." },
@@ -58,6 +59,7 @@
       id: "mojePociagi",
       match: function (p) { return p.indexOf("/moje-pociagi") === 0; },
       steps: [
+        { id: "tt27", sel: "#list", news: "2026-12-11", highlight: true, newsOnly: true, title: "🗓️ Od niedzieli 13.12 nowy rozkład jazdy", text: "Sprawdzam każdy Twój pociąg w nowym rozkładzie: zmienioną godzinę poprawisz jednym dotknięciem, a dla pociągu, który znika, podpowiem zastępstwo. Od 13.12, gdy pociągu już nie ma, dostaniesz o tym powiadomienie." },
         { sel: "#list", title: "Twoje pociągi", text: "Tu widzisz status każdego śledzonego kursu: opóźnienie, peron/tor i ostatnią potwierdzoną stację. Kliknij kartę, żeby zobaczyć cały bieg." },
         { sel: ".mt-star", title: "Gwiazdka i kolejność", text: "Gwiazdka ★ usuwa pociąg z listy (bez potwierdzenia) — kliknij ponownie taki sam na tablicy, żeby dodać go z powrotem. Strzałkami ▲▼ zmienisz kolejność kart." },
         { sel: "#alertButton", title: "Alarm w tle", text: "Włącz, żeby dostać powiadomienie push o opóźnieniu lub odwołaniu KTÓREGOKOLWIEK ze śledzonych tu pociągów — działa nawet przy zamkniętej aplikacji. Wymaga założonego profilu." },
@@ -101,6 +103,7 @@
       id: "planer",
       match: function (p) { return p.indexOf("/planer") === 0; },
       steps: [
+        { id: "tt27", sel: "#planTabs", news: "2026-12-11", highlight: true, newsOnly: true, title: "🗓️ Od niedzieli 13.12 nowy rozkład jazdy", text: "Wyszukiwanie na dni od 13.12 korzysta już z nowego rozkładu. Połączenia zapisane albo pilnowane wcześniej, a zaplanowane na dni po zmianie, oznaczę 🗓️ — wyszukasz je ponownie jednym dotknięciem." },
         { sel: ".station-stack", title: "Planer podróży (beta)", text: "Wpisz skąd i dokąd — znajdzie połączenia bezpośrednie i z przesiadkami (nawet kilkoma) na podstawie rozkładu PLK, dla całej sieci, nie tylko wybranych stacji. Jeszcze testujemy, więc zdarzają się niedoskonałości." },
         { id: "districts", sel: ".station-stack", news: "2026-10-27", newsOnly: true, title: "Szukaj też po dzielnicy", text: "Wpisz samo „Załęże”, „Ligota” albo „Płaszów” — podpowiem pełną nazwę stacji. ↑/↓ i Enter wybierają stację, a Enter w polu od razu szuka połączeń." },
         { id: "badges", sel: ".faster-hint", news: "2026-10-27", title: "⚡ i 🔁 — można szybciej", text: "Migająca plakietka ⚡ przy wyniku znaczy, że inny pociąg bezpośredni dojedzie szybciej, a 🔁 — że szybciej będzie z przesiadką. Kliknij plakietkę, żeby zobaczyć to połączenie." },
@@ -134,7 +137,7 @@
   // wyróżnione (highlight) na początku, z ⭐. Nowe wydanie: zmień NEWS_ID
   // (najwyżej raz w tygodniu; przy znaczących zmianach — po zgodzie autora).
   // 2.12: nowe „Co nowego” (TODO 138) od 22:00 — razem z wydaniem nowych kart (zgoda autora 2.12)
-  const NEWS_ID = "2026-12-08";
+  const NEWS_ID = "2026-12-11";   // 11.12: zmiana rozkładu 13.12 (zgoda autora 11.12)
   const NEWS_KEY = "tutorialNews:";
   let mode = "full";
   // „Jak to zrobić?” — krótkie samouczki uruchamiane z czatu 💬 (?jak=<temat>).

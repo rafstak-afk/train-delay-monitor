@@ -564,6 +564,7 @@
       }
     },
     "index": {
+      "tt27": {"title":"🗓️ Ab Sonntag, 13.12., neuer Fahrplan","text":"Manche Züge ändern Zeiten oder Nummern oder fahren nicht mehr. In „Meine Züge“ zeige ich, was sich bei deinen Zügen ändert, und schlage Ersatz vor. Gespeicherte und überwachte Verbindungen aus dem alten Fahrplan markiere ich mit 🗓️; der Planer sucht schon im neuen Fahrplan."},
       "install": {
         "title": "📲 Auf dem Bildschirm installieren",
         "text": "📲 Füge „Czy zdążę?“ wie eine normale App zum Bildschirm hinzu — mit einem Tippen geöffnet, ohne Browserleiste. Auf dem iPhone funktionieren Verspätungsbenachrichtigungen erst danach.\n• Android (Chrome): Menü ⋮ → „Zum Startbildschirm hinzufügen“ oder „App installieren“.\n• iPhone / iPad (Safari): Teilen □↑ → „Zum Home-Bildschirm“ → Hinzufügen.\n• Computer (Chrome / Edge): Installationssymbol ⊕ in der Adressleiste oder Menü ⋮ → „Czy zdążę? installieren“ (in Edge: Apps → Diese Website als App installieren)."
@@ -630,6 +631,7 @@
       }
     },
     "mojePociagi": {
+      "tt27": {"title":"🗓️ Ab Sonntag, 13.12., neuer Fahrplan","text":"Ich prüfe jeden deiner Züge im neuen Fahrplan: Eine geänderte Zeit korrigierst du mit einem Tippen, für einen wegfallenden Zug schlage ich Ersatz vor. Ab 13.12. bekommst du eine Benachrichtigung, wenn ein Zug nicht mehr fährt."},
       "s0": {
         "title": "Deine Züge",
         "text": "Hier siehst du den Status jedes verfolgten Zuges: Verspätung, Bahnsteig/Gleis und den zuletzt bestätigten Bahnhof. Klicke auf eine Karte, um den ganzen Zuglauf zu sehen."
@@ -714,6 +716,7 @@
       }
     },
     "planer": {
+      "tt27": {"title":"🗓️ Ab Sonntag, 13.12., neuer Fahrplan","text":"Suchen ab dem 13.12. nutzen schon den neuen Fahrplan. Früher gespeicherte oder überwachte Verbindungen für Tage nach der Umstellung markiere ich mit 🗓️ — such sie mit einem Tippen neu."},
       "s0": {
         "title": "Reiseplaner (Beta)",
         "text": "Gib Start und Ziel ein — er findet Direktverbindungen und Verbindungen mit Umstieg (auch mehreren) anhand des PLK-Fahrplans, für das ganze Netz, nicht nur ausgewählte Bahnhöfe. Wir testen noch, daher kann nicht alles perfekt sein. Die Vorschläge verstehen Stadtteile und gebeugte Formen („Załęże“, „z Płaszowa“)."

@@ -564,6 +564,7 @@
       }
     },
     "index": {
+      "tt27": {"title":"🗓️ Od niedzieli 13.12 nowy rozkład jazdy","text":"Część pociągów zmienia godziny, numery albo przestaje jeździć. W „Moich pociągach” pokażę, co zmienia się w Twoich pociągach, i podpowiem zastępstwo. Zapisane i pilnowane połączenia ze starego rozkładu oznaczę 🗓️, a Planer szuka już w nowym rozkładzie."},
       "install": {
         "title": "📲 Zainstaluj na ekranie",
         "text": "📲 Dodaj „Czy zdążę?” do ekranu jak zwykłą aplikację — otworzysz ją jednym dotknięciem, bez paska przeglądarki. Na iPhonie dopiero wtedy działają powiadomienia o opóźnieniach.\n• Android (Chrome): menu ⋮ → „Dodaj do ekranu głównego” albo „Zainstaluj aplikację”.\n• iPhone / iPad (Safari): przycisk Udostępnij □↑ → „Do ekranu początkowego” → Dodaj.\n• Komputer (Chrome / Edge): ikona instalacji ⊕ w pasku adresu albo menu ⋮ → „Zainstaluj Czy zdążę?” (w Edge: Aplikacje → Zainstaluj tę witrynę jako aplikację)."
@@ -630,6 +631,7 @@
       }
     },
     "mojePociagi": {
+      "tt27": {"title":"🗓️ Od niedzieli 13.12 nowy rozkład jazdy","text":"Sprawdzam każdy Twój pociąg w nowym rozkładzie: zmienioną godzinę poprawisz jednym dotknięciem, a dla pociągu, który znika, podpowiem zastępstwo. Od 13.12, gdy pociągu już nie ma, dostaniesz o tym powiadomienie."},
       "s0": {
         "title": "Twoje pociągi",
         "text": "Tu widzisz status każdego śledzonego kursu: opóźnienie, peron/tor i ostatnią potwierdzoną stację. Kliknij kartę, żeby zobaczyć cały bieg."
@@ -714,6 +716,7 @@
       }
     },
     "planer": {
+      "tt27": {"title":"🗓️ Od niedzieli 13.12 nowy rozkład jazdy","text":"Wyszukiwanie na dni od 13.12 korzysta już z nowego rozkładu. Połączenia zapisane albo pilnowane wcześniej, a zaplanowane na dni po zmianie, oznaczę 🗓️ — wyszukasz je ponownie jednym dotknięciem."},
       "s0": {
         "title": "Planer podróży (beta)",
         "text": "Wpisz skąd i dokąd — znajdzie połączenia bezpośrednie i z przesiadkami (nawet kilkoma) na podstawie rozkładu PLK, dla całej sieci, nie tylko wybranych stacji. Jeszcze testujemy, więc zdarzają się niedoskonałości. Podpowiedzi rozumieją dzielnice i odmianę („Załęże”, „z Płaszowa”)."

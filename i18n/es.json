@@ -564,6 +564,7 @@
       }
     },
     "index": {
+      "tt27": {"title":"🗓️ Nuevo horario desde el domingo 13/12","text":"Algunos trenes cambian de hora o de número, o dejan de circular. En «Mis trenes» te mostraré qué cambia en tus trenes y te sugeriré una alternativa. Las conexiones guardadas y vigiladas del horario antiguo llevarán 🗓️, y el Planificador ya busca en el nuevo horario."},
       "install": {
         "title": "📲 Instálala en tu pantalla",
         "text": "📲 Añade «Czy zdążę?» a tu pantalla como una app normal: se abre con un toque, sin barra del navegador. En iPhone, los avisos de retrasos solo funcionan después de esto.\n• Android (Chrome): menú ⋮ → «Añadir a pantalla de inicio» o «Instalar aplicación».\n• iPhone / iPad (Safari): Compartir □↑ → «Añadir a pantalla de inicio» → Añadir.\n• Ordenador (Chrome / Edge): icono de instalar ⊕ en la barra de direcciones o menú ⋮ → «Instalar Czy zdążę?» (en Edge: Aplicaciones → Instalar este sitio como aplicación)."
@@ -630,6 +631,7 @@
       }
     },
     "mojePociagi": {
+      "tt27": {"title":"🗓️ Nuevo horario desde el domingo 13/12","text":"Reviso cada uno de tus trenes en el nuevo horario: corriges una hora cambiada con un toque y, para un tren que desaparece, te sugiero una alternativa. Desde el 13/12 recibirás un aviso si un tren ya no circula."},
       "s0": {
         "title": "Tus trenes",
         "text": "Aquí ves el estado de cada servicio que sigues: retraso, andén/vía y la última estación confirmada. Pulsa una tarjeta para ver todo el recorrido."
@@ -714,6 +716,7 @@
       }
     },
     "planer": {
+      "tt27": {"title":"🗓️ Nuevo horario desde el domingo 13/12","text":"Las búsquedas desde el 13/12 ya usan el nuevo horario. Las conexiones guardadas o vigiladas antes para días posteriores al cambio llevarán 🗓️: búscalas de nuevo con un toque."},
       "s0": {
         "title": "Planificador de viajes (beta)",
         "text": "Indica el origen y el destino: encontrará conexiones directas y con transbordos (incluso varios) según el horario de PLK, para toda la red, no solo para estaciones seleccionadas. Aún lo estamos probando, así que puede haber imperfecciones. Las sugerencias entienden barrios y formas declinadas («Załęże», «z Płaszowa»)."

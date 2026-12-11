@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><script src="/offline-bar.js"></script>
+<head><script src="/offline-bar.js"></script><script src="/tt-banner.js" defer></script>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title data-i18n="planer.pageTitle">Planer podróży koleją i komunikacją GZM – Czy zdążę?</title>
@@ -1771,6 +1771,9 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
       return '<div class="gzs-r" style="padding:3px 0"><b>'+escapeHtml(st.dep)+'</b> '+escapeHtml(st.icon||'')+' <b>'+escapeHtml(st.line||'')+'</b> '+escapeHtml(st.from||'')+' → <b>'+escapeHtml(st.arr)+'</b> '+escapeHtml(st.to||'')+'</div>';
     }).join('');
     var dateLine=q.date?'<div class="saved-date'+(past?' past':'')+'">'+escapeHtml(T(past?'planer.savedPast':'planer.savedFor',{date:shortDate(q.date)}))+'</div>':'';
+    // 11.12 (zmiana rozkładu 13.12): odcinek kolejowy w zapisanym „Pociąg + komunikacja” ze starego rozkładu — to samo ostrzeżenie co przy pociągach
+    if(!past&&String(q.date||'')>='2026-12-13'&&((e.conn&&e.conn.legs)||[]).some(function(l){return l&&l.mode!=='gzm'&&l.scheduleId&&+l.scheduleId<2027}))
+      dateLine='<div class="itin-old-tt" style="margin:8px 0 0;padding:8px 10px;border:1px solid #f59e0b;border-radius:10px;color:#fbbf24;font-size:13px">🗓️ '+escapeHtml(T('planer.oldTt'))+'</div>'+dateLine;
     var savedLine=e.createdAt?'<div class="saved-at">'+escapeHtml(T('planer.savedAt',{date:new Date(e.createdAt).toLocaleString(dateLocale())}))+'</div>':'';
     var acts='';
     if(past){

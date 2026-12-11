@@ -564,6 +564,7 @@
       }
     },
     "index": {
+      "tt27": {"title":"🗓️ New timetable from Sunday 13 Dec","text":"Some trains change times or numbers, or stop running. In “My trains” I'll show what changes for your trains and suggest a replacement. Saved and guarded connections from the old timetable get a 🗓️ mark, and the Planner already searches the new timetable."},
       "install": {
         "title": "📲 Install on your screen",
         "text": "📲 Add “Czy zdążę?” to your screen like a regular app — one tap to open, no browser bar. On iPhone, delay notifications work only after this.\n• Android (Chrome): menu ⋮ → “Add to Home screen” or “Install app”.\n• iPhone / iPad (Safari): Share □↑ → “Add to Home Screen” → Add.\n• Computer (Chrome / Edge): the install icon ⊕ in the address bar or menu ⋮ → “Install Czy zdążę?” (in Edge: Apps → Install this site as an app)."
@@ -630,6 +631,7 @@
       }
     },
     "mojePociagi": {
+      "tt27": {"title":"🗓️ New timetable from Sunday 13 Dec","text":"I check each of your trains in the new timetable: fix a changed time with one tap, and for a train that disappears I'll suggest a replacement. From 13 Dec you'll get a notification if a train no longer runs."},
       "s0": {
         "title": "Your trains",
         "text": "Here you see the status of every tracked service: delay, platform/track and the last confirmed station. Click a card to see the whole run."
@@ -714,6 +716,7 @@
       }
     },
     "planer": {
+      "tt27": {"title":"🗓️ New timetable from Sunday 13 Dec","text":"Searches for 13 Dec onwards already use the new timetable. Connections saved or guarded earlier for days after the change get a 🗓️ mark — search them again with one tap."},
       "s0": {
         "title": "Journey planner (beta)",
         "text": "Enter where from and where to — it finds direct connections and ones with changes (even several) based on the PLK timetable, for the whole network, not just selected stations. We're still testing, so imperfections happen. Suggestions understand districts and inflected forms („Załęże”, „z Płaszowa”)."
