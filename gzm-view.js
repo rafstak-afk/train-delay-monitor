@@ -224,7 +224,10 @@
     var memAt = "";
     function dfetch(u) { return fetch(u, keepData() ? { headers: { "X-Cz-Keep": "1" } } : undefined); }
     function keepData() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
-    function memNote() { if (!memAt) return ""; var d = ""; try { d = new Date(memAt).toLocaleString("pl-PL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }); } catch (e) {}
+    function memNote() {
+      // bez sieci, a rozkład był już wczytany w tej karcie (bez nowego pobrania) — też mówimy, skąd wyniki
+      if (!memAt && keepData() && navigator.onLine === false) return '<div class="gz-warn" style="margin:4px 2px">📵 ' + esc("Brak internetu — rozkład wczytany wcześniej, bez opóźnień na żywo.") + "</div>";
+      if (!memAt) return ""; var d = ""; try { d = new Date(memAt).toLocaleString("pl-PL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }); } catch (e) {}
       return '<div class="gz-warn" style="margin:4px 2px">📵 ' + esc("Rozkład z pamięci telefonu" + (d ? " (zapisany " + d + ")" : "") + " — bez opóźnień na żywo.") + "</div>"; }
     function getJson(p, err, join) {
       // TODO 200 etap 2 (11.12, najpierw profil autora): rozkład do pamięci telefonu — nagłówek prosi Service Worker o zapis (dziś/jutro, max 10 MB),
