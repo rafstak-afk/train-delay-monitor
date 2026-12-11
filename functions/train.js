@@ -1227,7 +1227,9 @@ function isPlkDownErr(e){return !!(e&&(e.plkDown||e.name==='AbortError'||e.name=
 function showPlkDown(train,opts,err){
   if(plkRetryTimer)clearTimeout(plkRetryTimer);
   const is429=!!(err&&/429/.test(String(err.message||''))),soon=is429&&plkRetryN===0,give=plkRetryN>=20,downKey=soon?'train.plk429Soon':is429?'train.plk429':'train.plkDown';
-  document.getElementById('content').innerHTML='<div class="panel"><div class="loader"><div class="train-loader"><div class="track"></div><div class="train-dot">🚆</div></div><strong>'+esc(T(give?'train.plkGiveUp':downKey))+'</strong></div><div class="copy-note">'+esc(T(is429&&plkEco()?'train.plkLastTry429':'train.plkLastTry',{t:clockNow()}))+'</div><div style="margin-top:8px"><button type="button" class="btn-small" id="plkRetryNow">'+esc(T('train.plkRetryNow'))+'</button></div></div>';
+  // TODO 200 (11.12): brak internetu w telefonie ≠ awaria PLK
+  const netOff=!(err&&err.plkDown)&&(navigator.onLine===false||(window.OfflineBar&&OfflineBar.isOffline())||/Failed to fetch|NetworkError|Load failed/i.test(String(err&&err.message||'')));
+  document.getElementById('content').innerHTML='<div class="panel"><div class="loader"><div class="train-loader"><div class="track"></div><div class="train-dot">🚆</div></div><strong>'+esc(netOff?'📵 '+T('index.offline'):T(give?'train.plkGiveUp':downKey))+'</strong></div><div class="copy-note">'+(netOff?'':esc(T(is429&&plkEco()?'train.plkLastTry429':'train.plkLastTry',{t:clockNow()})))+'</div><div style="margin-top:8px"><button type="button" class="btn-small" id="plkRetryNow">'+esc(T('train.plkRetryNow'))+'</button></div></div>';
   setStatus(T(give?'train.plkGiveUp':downKey));
   const again=function(){
     if(plkRetryTimer)clearTimeout(plkRetryTimer);plkRetryTimer=null;plkRetryN++;loading(train);

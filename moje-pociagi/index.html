@@ -1026,6 +1026,8 @@ const notToday = new Set();
 function emptyMsg(idx, slow) {
   const it = currentTrains[idx];
   if (it && notToday.has(it.trainNum + "|" + it.station)) return I18n.t('mojePociagi.notToday');
+  // TODO 200 (11.12): bez internetu mówimy wprost, że to sieć telefonu
+  if (navigator.onLine === false || (window.OfflineBar && OfflineBar.isOffline())) return '📵 ' + I18n.t('index.offline');
   return I18n.t(slow ? 'mojePociagi.stillWaiting' : 'mojePociagi.unavailable');
 }
 async function fetchTrainByNumber(trainNum, station, _isRetry, ctx) {

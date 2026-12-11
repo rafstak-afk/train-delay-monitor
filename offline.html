@@ -17,6 +17,9 @@
   button{margin-top:18px;min-height:48px;padding:0 28px;border:0;border-radius:12px;background:#0b57d0;color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
   button:focus-visible{outline:3px solid #ffcc00;outline-offset:3px}
   .en{font-size:14px;margin-top:22px}
+  nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px;max-width:380px}
+  nav a{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:12px;background:#1f2937;color:#e5edf5;text-decoration:none;font-weight:600;font-size:15px}
+  nav a:focus-visible{outline:3px solid #ffcc00;outline-offset:3px}
 </style>
 </head>
 <body>
@@ -25,6 +28,8 @@
   <h1>Brak połączenia z internetem</h1>
   <p>„Czy zdążę?” pokazuje odjazdy i opóźnienia na żywo, więc potrzebuje internetu. Gdy połączenie wróci, stuknij „Spróbuj ponownie”.</p>
   <button type="button" onclick="location.reload()">↻ Spróbuj ponownie</button>
+  <p style="margin-top:22px">Bez internetu działają zapisane ekrany:</p>
+  <nav aria-label="Ekrany dostępne bez internetu"><a href="/">📋 Tablica</a><a href="/moje-pociagi/">🚆 Moje</a><a href="/planer/">🧭 Planer</a><a href="/dziennik/">📒 Dzienniczek</a></nav>
   <p class="en" lang="en">You are offline. Live departures need an internet connection — try again when you are back online.</p>
 </main>
 <script>window.addEventListener("online", function () { location.reload(); });</script>
