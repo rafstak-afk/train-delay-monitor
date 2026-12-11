@@ -122,12 +122,14 @@
     };
     return flushP = next().then(function () { return sent; }, function () { return sent; }).then(function (s) {
       flushing = false;
-      if (s) { show(t("sentQ", s), true); hide(5000); try { window.dispatchEvent(new CustomEvent("authornotes-flushed", { detail: { sent: s } })); } catch (e) {} }
+      if (s) { show(t("sentQ", s), true); hide(8000); try { sessionStorage.setItem("obFlushed", String(s)); } catch (e) {} /* strona zaraz się odświeży — potwierdzenie pokażemy jeszcze raz */ try { window.dispatchEvent(new CustomEvent("authornotes-flushed", { detail: { sent: s } })); } catch (e) {} }
       return s;
     });
   }
 
   function start() {
+    var fl = null; try { fl = sessionStorage.getItem("obFlushed"); sessionStorage.removeItem("obFlushed"); } catch (e) {}
+    if (fl && navigator.onLine !== false) { show(t("sentQ", fl), true); hide(8000); }
     if (navigator.onLine === false) goOffline("off");
     else if (queue().length) setTimeout(flushNotes, 1500);
   }

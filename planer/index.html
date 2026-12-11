@@ -1726,7 +1726,10 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
       var fut=list.filter(function(e){return dk(e)>=td}).sort(function(a,b){return (dk(a)+tk(a)).localeCompare(dk(b)+tk(b))}),past=list.filter(function(e){return dk(e)<td}).reverse(),h='',lastD=null;
       fut.forEach(function(e){var d=dk(e);if(d!==lastD){lastD=d;var n=fut.filter(function(x){return dk(x)===d}).length,lb=pv2DateLbl(d),wd='';try{wd=new Date(d+'T12:00:00').toLocaleDateString(dateLocale(),{weekday:'short',day:'numeric',month:'numeric'})}catch(er){}
         h+='<div class="pv2-day"><span>'+escapeHtml(lb===wd?lb:lb+' · '+wd)+'</span><span>'+n+'</span></div>'}h+=one(e)});
-      if(past.length)h+='<details class="pv2-pastgrp"'+(fut.length?'':' open')+'><summary class="pv2-day"><span>'+escapeHtml(TT('planer.pv2.past',null,'Minione'))+'</span><span>▸ '+past.length+'</span></summary>'+past.map(one).join('')+'</details>';
+      // TODO 201 (11.12, profil autora): bez zwijanej sekcji „Minione” — wcześniejsze trasy na wierzchu, z „Szukaj dziś/jutro” od ręki
+      var auPast=false;try{auPast=localStorage.getItem('showVersionBadge')==='1'}catch(er){}
+      if(past.length&&auPast)h+='<div class="pv2-day"><span>🔎 '+escapeHtml('Szukaj ponownie')+'</span><span>'+past.length+'</span></div>'+past.map(one).join('');
+      else if(past.length)h+='<details class="pv2-pastgrp"'+(fut.length?'':' open')+'><summary class="pv2-day"><span>'+escapeHtml(TT('planer.pv2.past',null,'Minione'))+'</span><span>▸ '+past.length+'</span></summary>'+past.map(one).join('')+'</details>';
       el.innerHTML=h;
       pv2Keep.forEach(function(k){det77Toggle(k,document.createElement('button'),true)});
     }else el.innerHTML=list.slice().reverse().map(one).join('');
