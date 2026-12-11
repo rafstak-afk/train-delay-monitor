@@ -977,6 +977,7 @@
       }
       var dIn = dWrap.querySelector("#gzCDate"); dIn.min = rg[0] > today ? rg[0] : today; dIn.max = rg[1] || today; dIn.value = today;
       tIn.setAttribute("autocomplete", "off"); tIn.value = C.fmt(warsawNow().min);
+      if (chipFormOn()) chipForm(u, dWrap, dIn, tIn);
       lbl("gzCFrom", T("gzm.uFrom", null, "Skąd")); lbl("gzCTo", T("gzm.uTo", null, "Dokąd (puste = odjazdy ze stacji)")); lbl("gzCTime", T("gzm.uWhen", null, "Kiedy"));
       u.querySelector("#gzCFrom").placeholder = T("gzm.uFromPh", null, "stacja, przystanek, adres, 🏠 Dom…");
       u.querySelector("#gzCTo").placeholder = T("gzm.uToPh", null, "przystanek, stacja albo adres");
@@ -1152,6 +1153,56 @@
         var d = root.querySelector("#gzCDate"), t = root.querySelector("#gzCTime");
         window.dispatchEvent(new CustomEvent("gzmsearch", { detail: { by: !!(to && (root.querySelector("#gzCBy") || {}).value), city: opts.city, from: from, to: to || "", date: (d && d.value) || warsawNow().date, time: (t && t.value) || C.fmt(warsawNow().min) } }));
       } catch (e) {}
+    }
+    // TODO 199 (notatka 6lqd6n, 11.12, profil autora): pola jak w zakładce Pociąg — jeden rząd pigułek
+    // (📅 Dziś ▾ · Odjazd od ▾ 10:06), białe Skąd/Dokąd i szeroki „🔎 Szukaj połączeń”. Pola i ich id bez zmian.
+    function chipFormOn() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+    function chipForm(u, dWrap, dIn, tIn) {
+      if (!document.getElementById("gzChipCss")) {
+        var s = document.createElement("style"); s.id = "gzChipCss";
+        s.textContent =
+          '.gz .gzc-on .gz-stack #gzCFrom,.gz .gzc-on .gz-stack #gzCTo{padding:14px 54px 14px 14px;border-radius:10px;border:0;background:#fff;color:#102027;font-size:16px}' +
+          '.gz .gz-dt.gzc-row{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 4px}' +
+          '.gz .gzc-chip{position:relative;display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:#fff;font:inherit;font-weight:700;font-size:14px;cursor:pointer;margin:0;white-space:nowrap}' +
+          '.gz .gz-dt.gzc-row #gzcDate input{position:absolute!important;inset:0;opacity:0;width:100%!important;height:100%;cursor:pointer;border:0!important;padding:0!important;flex:none;min-width:0}' +
+          '.gz #gzcTime{padding:0 6px 0 12px;gap:2px}' +
+          '.gz #gzcTime .gzc-by{position:relative;display:inline-flex;align-items:center;gap:4px;padding:0 4px;color:var(--muted)}' +
+          '.gz #gzcTime .gzc-by select{position:absolute!important;inset:0;opacity:0;width:100%!important;height:100%;margin:0!important;padding:0!important;cursor:pointer}' +
+          '.gz .gz-dt.gzc-row #gzcTime .gzc-t input{background:transparent!important;border:0!important;color:#fff!important;font:inherit;font-weight:800;font-size:15px!important;padding:6px 4px!important;width:auto;min-width:84px;flex:none;color-scheme:dark;cursor:pointer}' +
+          '.gz .gzc-on .gzc-gow{flex:1 1 100%;width:100%}' +
+          '.gz .gzc-on #gzCGo{width:100%;border:0;border-radius:10px;padding:13px 16px!important;background:var(--blue,#1565c0);color:#fff;font-weight:800;font-size:15px;cursor:pointer}';
+        document.head.appendChild(s);
+      }
+      u.classList.add("gzc-on");
+      dWrap.classList.add("gzc-row");
+      var dc = document.createElement("label"); dc.className = "gzc-chip"; dc.id = "gzcDate"; dc.innerHTML = "📅 <span></span> ▾";
+      dc.appendChild(dIn);
+      var tc = document.createElement("span"); tc.className = "gzc-chip"; tc.id = "gzcTime";
+      tc.innerHTML = '<span class="gzc-by"><span></span> ▾</span> <span class="gzc-t"></span>';
+      var by = u.querySelector("#gzCBy");
+      if (by) tc.querySelector(".gzc-by").appendChild(by); else tc.querySelector(".gzc-by").hidden = true;
+      tc.querySelector(".gzc-t").appendChild(tIn);
+      dWrap.appendChild(dc); dWrap.appendChild(tc);
+      var go = u.querySelector("#gzCGo");
+      if (go) { go.parentNode.classList.add("gzc-gow"); go.textContent = T("planer.searchBtn", null, "🔎 Szukaj połączeń"); }
+      var loc = function () { var l = window.I18n && I18n.getLang ? I18n.getLang() : "pl"; return { pl: "pl-PL", en: "en-GB", de: "de-DE", cs: "cs-CZ", es: "es-ES", uk: "uk-UA" }[l] || "pl-PL"; };
+      var refresh = function () {
+        var d = dIn.value, t = warsawNow().date, txt;
+        if (!d || d === t) txt = T("planer.pv2.today", null, "Dziś");
+        else {
+          var n = new Date(t + "T12:00:00"); n.setDate(n.getDate() + 1);
+          if (d === n.toLocaleDateString("sv-SE")) txt = T("planer.pv2.tomorrow", null, "Jutro");
+          else { try { txt = new Date(d + "T12:00:00").toLocaleDateString(loc(), { weekday: "short", day: "numeric", month: "numeric" }); } catch (e) { txt = d; } }
+        }
+        dc.querySelector("span").textContent = txt;
+        if (by) tc.querySelector(".gzc-by>span").textContent = (by.options[by.selectedIndex] || {}).text || "";
+      };
+      [dIn, tIn].forEach(function (i) {
+        i.addEventListener("click", function () { if (i.showPicker) { try { i.showPicker(); } catch (e) {} } });
+        i.addEventListener("change", refresh); i.addEventListener("input", refresh);
+      });
+      if (by) by.addEventListener("change", refresh);
+      refresh(); setInterval(refresh, 2000);   // wartości ustawiane z kodu (Częste, Zapisane) bez zdarzeń
     }
     function clearAll() {
       cState = null; tripOpen = {};
