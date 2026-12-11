@@ -221,8 +221,16 @@
     var KD = !gzm && mldOn() ? "mlp/" : "krk/";   // TODO 182: „GZM + Kraków” na profilu autora też z MLD
     function dataUrl(p) { var m = mix && /^stations[/](\d+)/.exec(p); return "/api/gzm-data/" + (krk || (m && krkIds[m[1]]) || p === "stopwalk/krk.json" ? KD : "") + p; }
     function swGroup(key) { return /^([0-9]{1,4}-|L[0-9])/.test(key) ? "krk" : key.slice(0, 7); }   // plik przebiegów przejść: Kraków — jeden, GZM — wg gminy
+    var memAt = "";
+    function dfetch(u) { return fetch(u, keepData() ? { headers: { "X-Cz-Keep": "1" } } : undefined); }
+    function keepData() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+    function memNote() { if (!memAt) return ""; var d = ""; try { d = new Date(memAt).toLocaleString("pl-PL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }); } catch (e) {}
+      return '<div class="gz-warn" style="margin:4px 2px">📵 ' + esc("Rozkład z pamięci telefonu" + (d ? " (zapisany " + d + ")" : "") + " — bez opóźnień na żywo.") + "</div>"; }
     function getJson(p, err, join) {
-      var one = function (u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(err + " " + r.status); return r.json(); }); };
+      // TODO 200 etap 2 (11.12, najpierw profil autora): rozkład do pamięci telefonu — nagłówek prosi Service Worker o zapis (dziś/jutro, max 10 MB),
+      // a bez sieci SW oddaje kopię z nagłówkiem X-Cz-From-Cache (data zapisu) → pod wynikami dopisek „rozkład z pamięci telefonu”.
+      var one = function (u) { return fetch(u, keepData() ? { headers: { "X-Cz-Keep": "1" } } : undefined).then(function (r) { if (!r.ok) throw new Error(err + " " + r.status);
+        var fc = r.headers.get("X-Cz-From-Cache"); if (fc) memAt = fc; else if (/network[/]/.test(u)) memAt = ""; return r.json(); }); };
       return mix ? Promise.all([one("/api/gzm-data/" + p), one("/api/gzm-data/" + KD + p)]).then(function (r) { return join(r[0], r[1]); }) : one(dataUrl(p));
     }
     function joinStops(a, b) { return { stops: Object.assign({}, b.stops, a.stops) }; }
@@ -237,7 +245,7 @@
     }
     function getStation(id) {
       if (file && file.id === +id) return Promise.resolve(file);
-      return fetch(dataUrl("stations/" + id + ".json")).then(function (r) { if (!r.ok) throw new Error("brak danych stacji"); return r.json(); }).then(function (j) { file = j; return j; });
+      return dfetch(dataUrl("stations/" + id + ".json")).then(function (r) { if (!r.ok) throw new Error("brak danych stacji"); return r.json(); }).then(function (j) { file = j; return j; });
     }
     var krkLast = {};
     function rtKrk() {
@@ -452,7 +460,7 @@
     function openWalkMap(code) {
       var sid = cfg.stationId, f0 = file, stop = f0 && (f0.stops || []).find(function (s) { return s.c === code; });
       if (!stop) return;
-      var get = walkFiles[sid] || (walkFiles[sid] = fetch(dataUrl("stations/" + sid + "-walk.json")).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }));
+      var get = walkFiles[sid] || (walkFiles[sid] = dfetch(dataUrl("stations/" + sid + "-walk.json")).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }));
       get.then(function (wj) {
         var pts = wj && wj.stops && wj.stops[code];
         drawWalkMap((f0.name || "") + " → " + stop.n + stTag(stop.c), pts, { lat: stop.lat, lon: stop.lon }, "🚆", "🚏",
@@ -498,7 +506,7 @@
     function openStopMap(ia, ib) {
       var net = cState && cState.net; if (!net) return;
       var ca = String(net.j.stops[ia][3] || ""), cb = String(net.j.stops[ib][3] || ""), key = ca < cb ? ca + "|" + cb : cb + "|" + ca, g = swGroup(key);
-      var get = swFiles[g] || (swFiles[g] = fetch(dataUrl("stopwalk/" + g + ".json")).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }));
+      var get = swFiles[g] || (swFiles[g] = dfetch(dataUrl("stopwalk/" + g + ".json")).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }));
       get.then(function (wj) {
         var p = wj && wj.w && wj.w[key], pts = p ? (ca < cb ? p : p.slice().reverse()) : [[net.lat[ia], net.lon[ia]], [net.lat[ib], net.lon[ib]]];
         drawWalkMap(net.name[ia] + stTag(ca) + " → " + net.name[ib] + stTag(cb), pts, { lat: net.lat[ib], lon: net.lon[ib] }, "🚏", "🚏",
@@ -509,7 +517,7 @@
     // droga między dwoma przystankami (z mapy albo linia prosta) — do sklejania z dojściem z peronu
     function stopPath(ia, ib) {
       var net = cState.net, ca = String(net.j.stops[ia][3] || ""), cb = String(net.j.stops[ib][3] || ""), key = ca < cb ? ca + "|" + cb : cb + "|" + ca, g = swGroup(key);
-      var get = swFiles[g] || (swFiles[g] = fetch(dataUrl("stopwalk/" + g + ".json")).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }));
+      var get = swFiles[g] || (swFiles[g] = dfetch(dataUrl("stopwalk/" + g + ".json")).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }));
       return get.then(function (wj) { var p = wj && wj.w && wj.w[key]; return p ? (ca < cb ? p : p.slice().reverse()) : [[net.lat[ia], net.lon[ia]], [net.lat[ib], net.lon[ib]]]; });
     }
     function openPlatMap(sid, sName, si, toStation, chain) {
@@ -518,7 +526,7 @@
       // TODO 66: scalony krok — jedna mapka: peron → przystanek przy stacji → kolejne przejścia
       if (chain && !toStation) {
         var segs = chain.split(",").map(function (q) { return q.split(">").map(Number); });
-        var gw = walkFiles[sid] || (walkFiles[sid] = fetch(dataUrl("stations/" + sid + "-walk.json")).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }));
+        var gw = walkFiles[sid] || (walkFiles[sid] = dfetch(dataUrl("stations/" + sid + "-walk.json")).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }));
         Promise.all([gw].concat(segs.map(function (q) { return stopPath(q[0], q[1]); }))).then(function (all) {
           var wj = all[0], p0 = wj && wj.stops && wj.stops[code], pts = (p0 || [[net.lat[si], net.lon[si]]]).slice();
           all.slice(1).forEach(function (p) { pts = pts.concat(p); });
@@ -528,7 +536,7 @@
         });
         return;
       }
-      var get = walkFiles[sid] || (walkFiles[sid] = fetch(dataUrl("stations/" + sid + "-walk.json")).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }));
+      var get = walkFiles[sid] || (walkFiles[sid] = dfetch(dataUrl("stations/" + sid + "-walk.json")).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }));
       get.then(function (wj) {
         var pts = wj && wj.stops && wj.stops[code], end = { lat: net.lat[si], lon: net.lon[si] };
         if (pts && toStation) { pts = pts.slice().reverse(); end = { lat: pts[pts.length - 1][0], lon: pts[pts.length - 1][1] }; }
@@ -541,7 +549,7 @@
         var st = (idx.stations || []).find(function (y) { return y.n === stName; }); if (!st) return;
         var cand = (st.s || []).filter(function (p) { return code ? p[0] === code : p[1] === stopName; }).sort(function (a, b) { return a[2] - b[2]; })[0]; if (!cand) return;
         var c = cand[0], sid = st.id;
-        var get = walkFiles[sid] || (walkFiles[sid] = fetch(dataUrl("stations/" + sid + "-walk.json")).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }));
+        var get = walkFiles[sid] || (walkFiles[sid] = dfetch(dataUrl("stations/" + sid + "-walk.json")).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }));
         get.then(function (wj) {
           var pts = wj && wj.stops && wj.stops[c];
           var end = pts ? { lat: pts[pts.length - 1][0], lon: pts[pts.length - 1][1] } : { lat: st.lat, lon: st.lon };
@@ -688,7 +696,7 @@
     var arrFiles = {};
     function getArr(id) {
       if (arrFiles[id]) return Promise.resolve(arrFiles[id]);
-      return fetch(dataUrl("stations/" + id + "-arr.json")).then(function (r) { if (!r.ok) throw new Error("arr"); return r.json(); }).then(function (j) { arrFiles[id] = j; return j; });
+      return dfetch(dataUrl("stations/" + id + "-arr.json")).then(function (r) { if (!r.ok) throw new Error("arr"); return r.json(); }).then(function (j) { arrFiles[id] = j; return j; });
     }
     function initModes() {
       var tg = document.createElement("div"); tg.className = "gz-chips"; tg.id = "gzModes";
@@ -1402,7 +1410,7 @@
     }
     function getDep(id) {
       if (depFiles[id]) return Promise.resolve(depFiles[id]);
-      return fetch(dataUrl("stations/" + id + ".json")).then(function (r) { if (!r.ok) throw new Error("dep"); return r.json(); }).then(function (j) { depFiles[id] = j; return j; });
+      return dfetch(dataUrl("stations/" + id + ".json")).then(function (r) { if (!r.ok) throw new Error("dep"); return r.json(); }).then(function (j) { depFiles[id] = j; return j; });
     }
     function stationByName(name) { var n = normName(name); return (index.stations || []).find(function (x) { return normName(x.n) === n; }) || extSt[n] || null; }
     // TODO 81 (profil autora): każda stacja PKP PLK — spoza GZM bez przystanków komunikacji (s: []), tylko pociąg na tym końcu
@@ -3529,7 +3537,7 @@
       var guardOk = !!(window.GuardStore && window.GuardCore && GuardStore.enabled && GuardStore.enabled());
       cState.shown = out;   // TODO 136: przed rysowaniem — karty widzą sąsiadów („➡️ Zamiast”)
       var goneH = v3On() && S.date === warsawNow().date ? v3Gone(S, out, now).map(function (x) { try { return v3Card(x, S, detKey(x), true); } catch (e) { return ""; } }).join("") : "";
-      res.innerHTML = gpsWarn(S) + aliasNote(S) + walkTop + (!gzm ? "" : bkWhole(S, geo, base, out)) + goneH + (S.date !== warsawNow().date ? '<div class="gz-live off" style="margin:4px 2px">📅 ' + esc(T("gzm.uSched", { d: S.date }, "{d} — godziny wg rozkładu")) + "</div>" : '<div class="gz-live ' + (rtOk ? "on" : "off") + '" style="margin:4px 2px">' + (rtOk ? "● " + esc(T("gzm.liveOn", null, "na żywo")) : "○ " + esc(T("gzm.liveOff", null, "dane na żywo niedostępne, pokazuję rozkład"))) + "</div>") +
+      res.innerHTML = memNote() + gpsWarn(S) + aliasNote(S) + walkTop + (!gzm ? "" : bkWhole(S, geo, base, out)) + goneH + (S.date !== warsawNow().date ? '<div class="gz-live off" style="margin:4px 2px">📅 ' + esc(T("gzm.uSched", { d: S.date }, "{d} — godziny wg rozkładu")) + "</div>" : '<div class="gz-live ' + (rtOk ? "on" : "off") + '" style="margin:4px 2px">' + (rtOk ? "● " + esc(T("gzm.liveOn", null, "na żywo")) : "○ " + esc(T("gzm.liveOff", null, "dane na żywo niedostępne, pokazuję rozkład"))) + "</div>") +
         out.map(function (x, i) {
           v2Cur[i] = x;
           // TODO 76 (profil autora): lista jak w oficjalnych wyszukiwarkach — 3 linijki, szczegóły po stuknięciu
@@ -3843,7 +3851,7 @@
       if (!out.length) { res.innerHTML = '<div class="gz-empty">' + esc(noTripTxt()) + "</div>" + noResModes(); return; }
       var guardOk = !!(window.GuardStore && window.GuardCore && GuardStore.enabled && GuardStore.enabled());
       cState.shown = out;   // TODO 136: przed rysowaniem — karty widzą sąsiadów („➡️ Zamiast”)
-      res.innerHTML = '<div class="gz-live ' + (rtOk ? "on" : "off") + '" style="margin:4px 2px">' + (rtOk ? "● " + esc(T("gzm.liveOn", null, "na żywo")) : "○ " + esc(T("gzm.liveOff", null, "dane na żywo niedostępne, pokazuję rozkład"))) + "</div>" +
+      res.innerHTML = memNote() + '<div class="gz-live ' + (rtOk ? "on" : "off") + '" style="margin:4px 2px">' + (rtOk ? "● " + esc(T("gzm.liveOn", null, "na żywo")) : "○ " + esc(T("gzm.liveOff", null, "dane na żywo niedostępne, pokazuję rozkład"))) + "</div>" +
         out.map(function (x, i) {
           if (x.hub) return hubCard(x);
           if (x.net) return netCard(x.net);

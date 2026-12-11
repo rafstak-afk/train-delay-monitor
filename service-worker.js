@@ -38,7 +38,7 @@ self.addEventListener("activate", event => {
     caches.keys().then(keys =>
       Promise.all(
         keys
-          .filter(key => key !== CACHE_NAME)
+          .filter(key => key !== CACHE_NAME && key !== DATA_CACHE)
           .map(key => caches.delete(key))
       )
     )
@@ -56,9 +56,47 @@ function isAppFile(url, request) {
   return /\.(js|css|png|svg|ico|webmanifest|woff2?|mp3|ogg|wav)$/.test(p) || /^\/i18n\/[a-z]{2}\.json$/.test(p);
 }
 
+// TODO 200 etap 2 (11.12): rozkłady komunikacji (/api/gzm-data/…) w pamięci telefonu — tylko gdy strona o to prosi (nagłówek X-Cz-Keep),
+// tylko to, co telefon i tak pobrał, sieć „na dziś i jutro”, razem najwyżej ok. 10 MB; najpierw zawsze sieć, pamięć tylko bez sieci.
+const DATA_CACHE = "czy-zdaze-dane-v1", DATA_MAX = 10 * 1048576, DATA_IX = "/__cz-dane-ix";
+function warsawDay(off) { return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Warsaw" }).format(new Date(Date.now() + (off || 0) * 864e5)); }
+function dataAllowed(p) {
+  const m = /\/network\/(\d{4}-\d{2}-\d{2})\.json$/.exec(p);
+  if (m) return m[1] === warsawDay(0) || m[1] === warsawDay(1);
+  return /^\/api\/gzm-data\/(krk\/|mlp\/)?(index|feeders|egress|stop-names)\.json$|^\/api\/gzm-data\/(krk\/|mlp\/)?(stations|stopwalk)\/[^/]+\.json$/.test(p);
+}
+async function dataPut(req, res) {
+  const c = await caches.open(DATA_CACHE), body = await res.arrayBuffer(), at = new Date().toISOString();
+  const key = new URL(req.url).pathname;
+  await c.put(key, new Response(body, { headers: { "Content-Type": "application/json", "X-Cz-Saved": at } }));
+  let ix = {}; try { const r = await c.match(DATA_IX); ix = r ? await r.json() : {}; } catch (e) {}
+  ix[key] = { n: body.byteLength, at: at };
+  // stare dni sieci precz; potem najstarsze pliki, aż zmieści się w limicie (sieć na dziś/jutro usuwamy na końcu)
+  const keep = [warsawDay(0), warsawDay(1)];
+  for (const k of Object.keys(ix)) { const m = /\/network\/(\d{4}-\d{2}-\d{2})\.json$/.exec(k); if (m && keep.indexOf(m[1]) < 0) { await c.delete(k); delete ix[k]; } }
+  let total = Object.keys(ix).reduce((a, k) => a + ix[k].n, 0);
+  const order = Object.keys(ix).filter(k => k !== key).sort((a, b) => (/\/network\//.test(a) - /\/network\//.test(b)) || ix[a].at.localeCompare(ix[b].at));
+  while (total > DATA_MAX && order.length) { const k = order.shift(); total -= ix[k].n; await c.delete(k); delete ix[k]; }
+  await c.put(DATA_IX, new Response(JSON.stringify(ix), { headers: { "Content-Type": "application/json" } }));
+}
+async function dataFromCache(req) {
+  const c = await caches.open(DATA_CACHE), hit = await c.match(new URL(req.url).pathname);
+  if (!hit) return Response.error();
+  const h = new Headers(hit.headers); h.set("X-Cz-From-Cache", hit.headers.get("X-Cz-Saved") || "1");
+  return new Response(await hit.arrayBuffer(), { status: 200, headers: h });
+}
+
 self.addEventListener("fetch", event => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
+  if (url.origin === self.location.origin && url.pathname.indexOf("/api/gzm-data/") === 0 && event.request.headers.get("X-Cz-Keep") === "1") {
+    const ok = dataAllowed(url.pathname);
+    event.respondWith(fetch(event.request).then(res => {
+      if (ok && res && res.ok) { const copy = res.clone(); event.waitUntil(dataPut(event.request, copy).catch(() => {})); }
+      return res;
+    }).catch(() => ok ? dataFromCache(event.request) : Response.error()));
+    return;
+  }
 
   // 24.11: własne pliki (.js, .json, strony) zawsze ze sprawdzeniem na serwerze („no-cache” = pytanie o zmianę,
   // przy braku zmian szybkie 304). Na czyzdaze.pl strefa Cloudflare dawała skryptom max-age 4 h, więc po aktualizacji

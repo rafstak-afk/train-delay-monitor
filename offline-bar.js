@@ -77,7 +77,10 @@
     var own = !/^https?:/i.test(u) || u.indexOf(location.origin) === 0;
     return of.apply(this, arguments).then(function (r) {
       // tylko odpowiedź serwera (/api/) dowodzi, że sieć jest — pliki mogą przyjść z pamięci telefonu (Service Worker)
-      if (own && /\/api\//.test(u)) { if (offline && navigator.onLine !== false) goOnline(); anyOk = true; }
+      // rozkład z pamięci telefonu (Service Worker, nagłówek X-Cz-From-Cache) to NIE dowód, że sieć wróciła — inaczej pętla przeładowań bez internetu
+      var mem = false; try { mem = !!(r && r.headers && r.headers.get("X-Cz-From-Cache")); } catch (e) {}
+      if (mem) goOffline(navigator.onLine === false ? "off" : "srv");
+      else if (own && /\/api\//.test(u)) { if (offline && navigator.onLine !== false) goOnline(); anyOk = true; }
       return r;
     }, function (e) {
       if (own && !(e && e.name === "AbortError")) goOffline(navigator.onLine === false ? "off" : "srv");
