@@ -2286,7 +2286,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
       window.addEventListener('hashchange',function(){setTimeout(placeG,50)});
     }
   }
-  function pv2GOn(){try{return localStorage.getItem('showVersionBadge')==='1'}catch(e){return false}}   // TODO 199: najpierw profil autora
+  function pv2GOn(){return true}   // TODO 199: 11.12 (v10.17) dla wszystkich
   function pv2Sheet(r,links){
     var old=$('pv2Sheet');if(old)old.remove();
     var w=r.closest('.pv2-svw');if(w&&DZ[w.getAttribute('data-dz')])return pv2DzSheet(r,w.getAttribute('data-dz'),links);
