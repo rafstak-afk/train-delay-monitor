@@ -223,7 +223,7 @@
     function swGroup(key) { return /^([0-9]{1,4}-|L[0-9])/.test(key) ? "krk" : key.slice(0, 7); }   // plik przebiegów przejść: Kraków — jeden, GZM — wg gminy
     var memAt = "";
     function dfetch(u) { return fetch(u, keepData() ? { headers: { "X-Cz-Keep": "1" } } : undefined); }
-    function keepData() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+    function keepData() { return true; }   // TODO 200 etap 2: 11.12 (v10.15) dla wszystkich
     function memNote() {
       // bez sieci, a rozkład był już wczytany w tej karcie (bez nowego pobrania) — też mówimy, skąd wyniki
       if (!memAt && keepData() && navigator.onLine === false) return '<div class="gz-warn" style="margin:4px 2px">📵 ' + esc("Brak internetu — rozkład wczytany wcześniej, bez opóźnień na żywo.") + "</div>";
