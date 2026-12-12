@@ -1792,7 +1792,20 @@
     "stop": "⏹ Bin an der Haltestelle",
     "namePh": "Name der Haltestelle",
     "cancel": "Abbrechen",
-    "send": "Letztes Ergebnis senden"
+    "send": "Letztes Ergebnis senden",
+    "k": {"peron-przystanek":"🚉 → 🚏 Bahnsteig → Haltestelle","dom-peron":"🏠 → 🚉 Zuhause → Bahnsteig","peron-dom":"🚉 → 🏠 Bahnsteig → Zuhause","praca-peron":"🏢 → 🚉 Arbeit → Bahnsteig","peron-praca":"🚉 → 🏢 Bahnsteig → Arbeit","inne":"✏️ andere"},
+    "s": {"peron":"▶ Start — steige aus","dom":"▶ Verlasse das Haus","praca":"▶ Verlasse die Arbeit","start":"▶ Start"},
+    "e": {"przystanek":"⏹ Bin an der Haltestelle","peron":"⏹ Bin am Bahnsteig","dom":"⏹ Bin zu Hause","praca":"⏹ Bin bei der Arbeit","meta":"⏹ Ziel"},
+    "ph": {"przystanek":"Name der Haltestelle (optional)","peron":"Bahnhof (optional)","dom":"Notiz (optional)","praca":"Notiz (optional)","meta":"Wohin (optional)"},
+    "intro2": "Wähle, was du misst, tippe am Anfang auf Start und am Ende auf Stopp. Gespeichert wird nur die Zeit, kein Standort.",
+    "introProf": "Die Ergebnisse sind in deinem Profil — auf jedem Gerät.",
+    "copy": "📋 Ergebnisse kopieren",
+    "copied": "✅ Kopiert",
+    "del": "Diese Messung löschen?",
+    "saving": "⏳ speichere…",
+    "howT": "❓ So misst du — Schritt für Schritt",
+    "how": "1. Öffne 🧭 Planer → Reiter „🚆🚌 Zug + Nahverkehr“. Oben steht „⏱️ Fußweg messen“ — tippe, um es aufzuklappen.\n2. Wähle, was du misst (z. B. 🚉 → 🚏 Bahnsteig → Haltestelle) und ggf. die Bahnsteignummer.\n3. Tippe genau dann auf Start, wenn du losgehst: beim Aussteigen, beim Verlassen von Zuhause oder Arbeit.\n4. Geh in deinem normalen Tempo, renn nicht. Warten an Ampeln zählt mit — es gehört zum Weg.\n5. Tippe auf Stopp, wenn du am Haltestellenmast, am Bahnsteig oder an der Tür stehst. Der Bildschirm darf ausgehen — die Stoppuhr läuft weiter.\n6. Gib den Namen der Haltestelle oder des Bahnhofs ein, am besten mit Steignummer (z. B. „Katowice Dworzec, Steig 02“).\n7. Tippe auf „📤 Letztes Ergebnis senden“ — ein Formular mit dem Ergebnis öffnet sich. Sende es, und ich korrigiere die Gehzeiten in der App.",
+    "tips": "Tipps: 2–3 Mal zu verschiedenen Zeiten messen. Ab der Zugtür zählen, nicht ab dem Halt. Treppe, Aufzug, Unterführung — im Namen ergänzen."
   },
   "near": {
     "samePlace": "Von und Nach sind derselbe Ort — wähle ein anderes Ziel.",

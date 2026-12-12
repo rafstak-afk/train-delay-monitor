@@ -1792,7 +1792,20 @@
     "stop": "⏹ I'm at the stop",
     "namePh": "Stop name",
     "cancel": "Cancel",
-    "send": "Send latest result"
+    "send": "Send latest result",
+    "k": {"peron-przystanek":"🚉 → 🚏 platform → stop","dom-peron":"🏠 → 🚉 home → platform","peron-dom":"🚉 → 🏠 platform → home","praca-peron":"🏢 → 🚉 work → platform","peron-praca":"🚉 → 🏢 platform → work","inne":"✏️ other"},
+    "s": {"peron":"▶ Start — getting off","dom":"▶ Leaving home","praca":"▶ Leaving work","start":"▶ Start"},
+    "e": {"przystanek":"⏹ I'm at the stop","peron":"⏹ I'm on the platform","dom":"⏹ I'm home","praca":"⏹ I'm at work","meta":"⏹ Finish"},
+    "ph": {"przystanek":"Stop name (optional)","peron":"Station (optional)","dom":"Note (optional)","praca":"Note (optional)","meta":"Where to (optional)"},
+    "intro2": "Choose what you measure, tap Start at the beginning and Stop at the end. Only the time is saved, no location.",
+    "introProf": "Results are in your profile — on every device.",
+    "copy": "📋 Copy results",
+    "copied": "✅ Copied",
+    "del": "Delete this measurement?",
+    "saving": "⏳ saving…",
+    "howT": "❓ How to measure — step by step",
+    "how": "1. Open 🧭 Planner → tab “🚆🚌 Train + public transport”. At the top there is “⏱️ Measure the walk” — tap to expand.\n2. Choose what you measure (e.g. 🚉 → 🚏 platform → stop) and, if needed, the platform number.\n3. Tap Start exactly when you start walking: getting off the train, leaving home or work.\n4. Walk at your usual pace, don't run. Waiting at traffic lights counts — it is part of the walk.\n5. Tap Stop when you stand at the stop pole, on the platform or at the door. The screen may turn off — the stopwatch keeps running.\n6. Type the stop or station name, ideally with the pole number (e.g. “Katowice Dworzec, stand 02”).\n7. Tap “📤 Send latest result” — a form opens with the result filled in. Send it and I will correct the walking times in the app.",
+    "tips": "Tips: measure 2–3 times at different times of day. Count from the train door, not from when the train stops. Stairs, lift, underpass — add it to the name."
   },
   "near": {
     "samePlace": "From and To are the same place — choose another destination.",

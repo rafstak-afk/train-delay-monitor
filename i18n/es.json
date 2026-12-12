@@ -1792,7 +1792,20 @@
     "stop": "⏹ Estoy en la parada",
     "namePh": "Nombre de la parada",
     "cancel": "Cancelar",
-    "send": "Enviar el último resultado"
+    "send": "Enviar el último resultado",
+    "k": {"peron-przystanek":"🚉 → 🚏 andén → parada","dom-peron":"🏠 → 🚉 casa → andén","peron-dom":"🚉 → 🏠 andén → casa","praca-peron":"🏢 → 🚉 trabajo → andén","peron-praca":"🚉 → 🏢 andén → trabajo","inne":"✏️ otro"},
+    "s": {"peron":"▶ Inicio — bajo del tren","dom":"▶ Salgo de casa","praca":"▶ Salgo del trabajo","start":"▶ Inicio"},
+    "e": {"przystanek":"⏹ Estoy en la parada","peron":"⏹ Estoy en el andén","dom":"⏹ Estoy en casa","praca":"⏹ Estoy en el trabajo","meta":"⏹ Llegada"},
+    "ph": {"przystanek":"Nombre de la parada (opcional)","peron":"Estación (opcional)","dom":"Nota (opcional)","praca":"Nota (opcional)","meta":"Adónde (opcional)"},
+    "intro2": "Elige qué mides, pulsa Inicio al empezar y Parar al final. Solo se guarda el tiempo, sin ubicación.",
+    "introProf": "Los resultados están en tu perfil, en todos tus dispositivos.",
+    "copy": "📋 Copiar resultados",
+    "copied": "✅ Copiado",
+    "del": "¿Eliminar esta medición?",
+    "saving": "⏳ guardando…",
+    "howT": "❓ Cómo medir, paso a paso",
+    "how": "1. Abre 🧭 Planificar → pestaña «🚆🚌 Tren + transporte urbano». Arriba está «⏱️ Medir el trayecto a pie»: tócalo para desplegarlo.\n2. Elige qué mides (p. ej. 🚉 → 🚏 andén → parada) y, si hace falta, el número de andén.\n3. Pulsa Inicio justo cuando empiezas a andar: al bajar del tren o al salir de casa o del trabajo.\n4. Camina a tu ritmo habitual, no corras. La espera en los semáforos cuenta: es parte del trayecto.\n5. Pulsa Parar cuando estés junto al poste de la parada, en el andén o en la puerta. La pantalla puede apagarse: el cronómetro sigue.\n6. Escribe el nombre de la parada o estación, mejor con el número de poste (p. ej. «Katowice Dworzec, poste 02»).\n7. Pulsa «📤 Enviar el último resultado»: se abre un formulario con el resultado. Envíalo y corregiré los tiempos a pie en la app.",
+    "tips": "Consejos: mide 2–3 veces a distintas horas. Cuenta desde la puerta del vagón, no desde que para el tren. Escaleras, ascensor, paso subterráneo: añádelo al nombre."
   },
   "near": {
     "samePlace": "Desde y Hasta son el mismo lugar — elige otro destino.",

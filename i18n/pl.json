@@ -1792,7 +1792,20 @@
     "stop": "⏹ Jestem na przystanku",
     "namePh": "Nazwa przystanku",
     "cancel": "Anuluj",
-    "send": "Wyślij ostatni wynik"
+    "send": "Wyślij ostatni wynik",
+    "k": {"peron-przystanek":"🚉 → 🚏 peron → przystanek","dom-peron":"🏠 → 🚉 dom → peron","peron-dom":"🚉 → 🏠 peron → dom","praca-peron":"🏢 → 🚉 praca → peron","peron-praca":"🚉 → 🏢 peron → praca","inne":"✏️ inne"},
+    "s": {"peron":"▶ Start — wysiadam","dom":"▶ Wychodzę z domu","praca":"▶ Wychodzę z pracy","start":"▶ Start"},
+    "e": {"przystanek":"⏹ Jestem na przystanku","peron":"⏹ Jestem na peronie","dom":"⏹ Jestem w domu","praca":"⏹ Jestem w pracy","meta":"⏹ Meta"},
+    "ph": {"przystanek":"Nazwa przystanku (opcjonalnie)","peron":"Stacja (opcjonalnie)","dom":"Notatka (opcjonalnie)","praca":"Notatka (opcjonalnie)","meta":"Dokąd (opcjonalnie)"},
+    "intro2": "Wybierz, co mierzysz, stuknij Start na początku i Stop na końcu. Zapisuję tylko czas, bez lokalizacji.",
+    "introProf": "Wyniki są w Twoim profilu — na każdym urządzeniu.",
+    "copy": "📋 Kopiuj wyniki",
+    "copied": "✅ Skopiowano",
+    "del": "Usunąć ten pomiar?",
+    "saving": "⏳ zapisuję…",
+    "howT": "❓ Jak mierzyć — krok po kroku",
+    "how": "1. Otwórz 🧭 Planer → zakładka „🚆🚌 Pociąg + komunikacja miejska”. Na górze jest „⏱️ Pomiar dojścia pieszo” — stuknij, żeby rozwinąć.\n2. Wybierz, co mierzysz (np. 🚉 → 🚏 peron → przystanek) i — jeśli trzeba — numer peronu.\n3. Stuknij Start dokładnie wtedy, gdy zaczynasz iść: wysiadasz z wagonu, wychodzisz z drzwi domu albo pracy.\n4. Idź swoim zwykłym tempem, nie biegnij. Czekanie na światłach liczy się do czasu — to też część dojścia.\n5. Stuknij Stop, gdy stoisz przy słupku przystanku, na peronie albo przy drzwiach. Ekran może zgasnąć — stoper liczy dalej.\n6. Wpisz nazwę przystanku albo stacji, najlepiej z numerem słupka (np. „Katowice Dworzec, stan. 02”).\n7. Stuknij „📤 Wyślij ostatni wynik” — otworzy się formularz z gotowym wynikiem. Wyślij, a poprawię czasy dojść w aplikacji.",
+    "tips": "Rady: zmierz 2–3 razy, o różnych porach. Licz od drzwi wagonu, nie od zatrzymania pociągu. Schody, winda, przejście podziemne — dopisz w nazwie."
   },
   "near": {
     "samePlace": "Skąd i Dokąd to to samo miejsce — wybierz inny cel.",

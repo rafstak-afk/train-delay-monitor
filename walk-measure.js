@@ -1,5 +1,5 @@
-// Pomiar dojścia pieszo: dla każdego z profilem (od v5.85) tylko peron → przystanek, bez GPS i bez zapisu w profilu;
-// pełne narzędzie (GPS, inne trasy, synchronizacja) — profil autora. Przeniesione z Moich pociągów do planera (zakładka 🚆🚌 Pociąg + GZM).
+// Pomiar dojścia pieszo — od 12.12.2026 (v10.23) DLA WSZYSTKICH: wszystkie rodzaje tras, instrukcja krok po kroku,
+// wyniki w profilu (gdy jest). GPS i wysyłka wyniku prosto do Claude — tylko profil autora. Przeniesione z Moich pociągów do planera (zakładka 🚆🚌 Pociąg + GZM).
 // Wymaga na stronie <div id="walkMeasure"></div>. Wyniki w localStorage walkMeasureV1 (te same co wcześniej).
 (function () {
 function wmEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]; }); }
@@ -21,16 +21,20 @@ const WM_START = { peron: '▶ Start — wysiadam', dom: '▶ Wychodzę z domu',
 const WM_STOP = { przystanek: '⏹ Jestem na przystanku', peron: '⏹ Jestem na peronie', dom: '⏹ Jestem w domu', praca: '⏹ Jestem w pracy', meta: '⏹ Meta' };
 const WM_NAMEPH = { przystanek: 'Nazwa przystanku (opcjonalnie)', peron: 'Stacja (opcjonalnie)', dom: 'Notatka (opcjonalnie)', praca: 'Notatka (opcjonalnie)', meta: 'Dokąd (opcjonalnie)' };
 function wmAuthor() { try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }
-function wmKinds() { return wmAuthor() ? WM_KINDS : WM_KINDS.slice(0, 1); }
+function wmKinds() { return WM_KINDS; }
+function wmKL(k) { return wmT('k.' + k.id, k.label); }               // nazwa rodzaju w języku strony
+function wmSL(from) { return wmT('s.' + from, WM_START[from]); }
+function wmEL(to) { return wmT('e.' + to, WM_STOP[to]); }
+function wmPL(to) { return wmT('ph.' + to, WM_NAMEPH[to]); }
 function wmT(key, def, params) { try { if (window.I18n && I18n.t) { const v = I18n.t('wm.' + key, params); if (v && v !== 'wm.' + key) return v; } } catch (e) {} return def; }
 function wmKind(id) { return WM_KINDS.find(k => k.id === id) || WM_KINDS[0]; }
-function wmShort(k) { return k.label.replace(/^\S+ → \S+ /, '').replace(/^✏️ /, ''); }
+function wmShort(k) { return wmKL(k).replace(/^\S+ → \S+ /, '').replace(/^✏️ /, ''); }
 function wmState() { try { return JSON.parse(localStorage.getItem(WM_KEY)) || {}; } catch (e) { return {}; } }
 function wmSave(st) { try { localStorage.setItem(WM_KEY, JSON.stringify(st)); } catch (e) {} }
 // Profil: lista pomiarów pod kluczem walkMeasures. Zmiana = świeży odczyt profilu, jedna operacja, zapis.
 function wmProf() { return !!(window.ProfileSync && ProfileSync.getToken && ProfileSync.getToken()); }
 function wmPullProfile() {
-  if (!wmProf() || !wmAuthor()) return Promise.resolve();
+  if (!wmProf()) return Promise.resolve();
   return ProfileSync.pull().then(d => {
     if (!d) return;
     const st = wmState();
@@ -40,7 +44,7 @@ function wmPullProfile() {
   }).catch(() => {});
 }
 function wmProfileOp(op) {
-  if (!wmProf() || !wmAuthor()) return;
+  if (!wmProf()) return;
   ProfileSync.pull().then(d => {
     const base = d && Array.isArray(d.walkMeasures) ? d.walkMeasures : (wmState().results || []);
     const list = op(base.slice());
@@ -48,7 +52,7 @@ function wmProfileOp(op) {
     return ProfileSync.push({ walkMeasures: list });
   }).catch(() => {});
 }
-function wmEnabled() { return wmAuthor() || wmProf(); }
+function wmEnabled() { return true; }
 function wmFmt(ms) { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0') + ' s'; }
 function wmGeo() {
   if (!wmAuthor()) return Promise.resolve(null);
@@ -82,25 +86,29 @@ function renderWalkMeasure() {
   if (open && st.running) {
     const K = wmKind(st.running.kind);
     body = '<div style="font-size:32px;font-weight:900;margin:6px 0" id="wmClock">' + wmFmt(Date.now() - st.running.start) + '</div>' +
-      '<div style="color:#b8c3cf;font-size:12.5px">' + wmEsc(wmAuthor() ? K.label : wmT('kind', K.label)) + (st.running.platform ? ' · ' + wmEsc(wmT('platform', 'peron {p}', { p: st.running.platform })) : '') + (wmAuthor() ? ' · start: ' + wmEsc(wmGeoTxt(st.running.from)) : '') + '</div>' +
-      '<input id="wmName" placeholder="' + wmEsc(wmAuthor() ? WM_NAMEPH[K.to] : wmT('namePh', WM_NAMEPH[K.to])) + '" list="wmNames" style="width:100%;margin-top:8px;padding:10px;border-radius:9px;border:1px solid #34495e;background:#223244;color:#fff;font-size:15px">' +
+      '<div style="color:#b8c3cf;font-size:12.5px">' + wmEsc(wmKL(K)) + (st.running.platform ? ' · ' + wmEsc(wmT('platform', 'peron {p}', { p: st.running.platform })) : '') + (wmAuthor() ? ' · start: ' + wmEsc(wmGeoTxt(st.running.from)) : '') + '</div>' +
+      '<input id="wmName" placeholder="' + wmEsc(wmPL(K.to)) + '" list="wmNames" style="width:100%;margin-top:8px;padding:10px;border-radius:9px;border:1px solid #34495e;background:#223244;color:#fff;font-size:15px">' +
       '<datalist id="wmNames">' + names.map(n => '<option value="' + wmEsc(n) + '">').join('') + '</datalist>' +
       (names.length ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">' + names.slice(0, 6).map(n => '<button type="button" class="wm-name" data-n="' + wmEsc(n) + '" style="' + WM_CHIP(false) + '">' + wmEsc(n) + '</button>').join('') + '</div>' : '') +
-      '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" id="wmStop" style="' + WM_BTN + 'background:#15803d;font-size:15px;padding:11px 14px">' + wmEsc(wmAuthor() ? WM_STOP[K.to] : wmT('stop', WM_STOP[K.to])) + '</button>' +
+      '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" id="wmStop" style="' + WM_BTN + 'background:#15803d;font-size:15px;padding:11px 14px">' + wmEsc(wmEL(K.to)) + '</button>' +
       '<button type="button" id="wmCancel" style="' + WM_BTN + 'background:#4b5563">' + wmEsc(wmT('cancel', 'Anuluj')) + '</button></div>';
   } else if (open) {
     const K = wmKind(st.kind), withPlat = K.from === 'peron' || K.to === 'peron';
-    body = '<div style="color:#d8e2ee;font-size:13px;line-height:1.45;margin-top:6px">' + (wmAuthor() ? 'Wybierz, co mierzysz, kliknij <b>Start</b> na początku i <b>Stop</b> na końcu. Zapiszę czas i położenie z GPS.' : wmEsc(wmT('intro', 'Wybierz peron, stuknij Start na peronie i Stop na przystanku. Zapisuję tylko czas, bez lokalizacji.'))) + '</div>' +
-      (wmKinds().length > 1 ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">' + wmKinds().map(k => '<button type="button" class="wm-kind" data-k="' + k.id + '" style="' + WM_CHIP(k.id === K.id) + '">' + wmEsc(k.label) + '</button>').join('') + '</div>' : '') +
+    body = '<div style="color:#d8e2ee;font-size:13px;line-height:1.45;margin-top:6px">' + (wmAuthor() ? 'Wybierz, co mierzysz, kliknij <b>Start</b> na początku i <b>Stop</b> na końcu. Zapiszę czas i położenie z GPS.' : wmEsc(wmT('intro2', 'Wybierz, co mierzysz, stuknij Start na początku i Stop na końcu. Zapisuję tylko czas, bez lokalizacji.')) + (wmProf() ? ' ' + wmEsc(wmT('introProf', '')) : '')) + '</div>' +
+      // instrukcja klik po kliku (6 języków)
+      '<details style="margin-top:8px;font-size:13px;line-height:1.5;color:#d8e2ee"><summary style="cursor:pointer;font-weight:800;color:#ffd400">' + wmEsc(wmT('howT', '❓ Jak mierzyć — krok po kroku')) + '</summary>' +
+      '<ol style="margin:6px 0 4px 18px;padding:0">' + String(wmT('how', '')).split('\n').filter(Boolean).map(x => '<li style="margin:3px 0">' + wmEsc(x.replace(/^\d+\.\s*/, '')) + '</li>').join('') + '</ol>' +
+      '<div style="color:#b8c3cf">' + wmEsc(wmT('tips', '')) + '</div></details>' +
+      (wmKinds().length > 1 ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">' + wmKinds().map(k => '<button type="button" class="wm-kind" data-k="' + k.id + '" style="' + WM_CHIP(k.id === K.id) + '">' + wmEsc(wmKL(k)) + '</button>').join('') + '</div>' : '') +
       (withPlat ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">' + ['', '1', '2', '3', '4', '5'].map(p => '<button type="button" class="wm-plat" data-p="' + p + '" style="' + WM_CHIP((st.platform || '') === p) + '">' + (p ? wmT('platform', 'peron {p}', { p: p }) : wmT('platformAny', 'peron ?')) + '</button>').join('') + '</div>' : '') +
-      '<div style="margin-top:10px"><button type="button" id="wmStart" style="' + WM_BTN + 'background:#0b57d0;font-size:15px;padding:11px 16px">' + wmEsc(wmAuthor() ? WM_START[K.from] : wmT('start', WM_START[K.from])) + '</button></div>';
+      '<div style="margin-top:10px"><button type="button" id="wmStart" style="' + WM_BTN + 'background:#0b57d0;font-size:15px;padding:11px 16px">' + wmEsc(wmSL(K.from)) + '</button></div>';
   }
   if (open && results.length) {
     body += '<div style="margin-top:10px;font-size:12.5px;line-height:1.5">' + results.slice().reverse().map((r, i) => '<div style="border-top:1px solid #2a3a4c;padding:4px 0">✅ ' + wmEsc(wmShort(wmKind(r.kind))) + (r.name ? ': <b>' + wmEsc(r.name) + '</b>' : '') + ' — <b>' + wmFmt(r.ms) + '</b>' + (r.platform ? ' · peron ' + wmEsc(r.platform) : '') + ' <span style="color:#b8c3cf">· ' + wmEsc(wmWhen(r.at)) + (r.from && r.to ? '' : ' · bez GPS') + '</span> <button type="button" class="wm-del" data-i="' + (results.length - 1 - i) + '" style="border:0;background:none;color:#ff4d4d;cursor:pointer">✕</button></div>').join('') + '</div>' +
       '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">' + (wmAuthor() && wmProf()
         // 21.11: na profilu autora wynik idzie prosto jako „notatka dla Claude” (wcześniej formularz → e-mail)
         ? '<button type="button" id="wmNote" style="' + WM_BTN + 'background:#0b57d0">📤 ' + wmEsc(wmT('sendNote', 'Wyślij ostatni wynik do Claude')) + '</button>'
-        : '<a href="' + wmEsc(wmSendUrl(results[results.length - 1])) + '" style="' + WM_BTN + 'background:#0b57d0;text-decoration:none">📤 ' + wmEsc(wmT('send', 'Wyślij ostatni wynik')) + '</a>') + (wmAuthor() ? '<button type="button" id="wmCopy" style="' + WM_BTN + 'background:#4b5563">📋 Kopiuj wyniki</button>' : '') + '</div>';
+        : '<a href="' + wmEsc(wmSendUrl(results[results.length - 1])) + '" style="' + WM_BTN + 'background:#0b57d0;text-decoration:none">📤 ' + wmEsc(wmT('send', 'Wyślij ostatni wynik')) + '</a>') + '<button type="button" id="wmCopy" style="' + WM_BTN + 'background:#4b5563">' + wmEsc(wmT('copy', '📋 Kopiuj wyniki')) + '</button>' + '</div>';
   }
   box.innerHTML = '<div style="background:rgba(255,212,0,.07);border:1px solid ' + (st.running ? '#ffd400' : '#6b5d1a') + ';border-radius:12px;padding:10px 12px;margin:0 0 12px">' + head + body + '</div>';
   if (st.running) wmTimer = setInterval(() => { const ms = Date.now() - (wmState().running || { start: Date.now() }).start; ['wmClock', 'wmClockMini'].forEach(id => { const c = document.getElementById(id); if (c) c.textContent = wmFmt(ms); }); }, 1000);
@@ -119,7 +127,7 @@ document.addEventListener('click', async e => {
   }
   else if (b.id === 'wmStop' && st.running) {
     const ms = Date.now() - st.running.start, name = ((document.getElementById('wmName') || {}).value || '').trim();
-    b.disabled = true; b.textContent = '⏳ zapisuję położenie…';
+    b.disabled = true; b.textContent = wmAuthor() ? '⏳ zapisuję położenie…' : wmT('saving', '⏳ zapisuję…');
     const g = await wmGeo();
     const s2 = wmState(); if (!s2.running) return;
     const item = { at: new Date().toISOString(), kind: s2.running.kind, ms, name, platform: s2.running.platform, from: s2.running.from, to: g };
@@ -129,7 +137,7 @@ document.addEventListener('click', async e => {
     s2.running = null; wmSave(s2);
   }
   else if (b.id === 'wmCancel') { st.running = null; wmSave(st); }
-  else if (b.classList.contains('wm-del')) { if (!confirm('Usunąć ten pomiar?')) return; const gone = (st.results || []).splice(+b.dataset.i, 1)[0]; wmSave(st); if (gone) wmProfileOp(list => list.filter(x => x.at !== gone.at)); }
+  else if (b.classList.contains('wm-del')) { if (!confirm(wmT('del', 'Usunąć ten pomiar?'))) return; const gone = (st.results || []).splice(+b.dataset.i, 1)[0]; wmSave(st); if (gone) wmProfileOp(list => list.filter(x => x.at !== gone.at)); }
   else if (b.id === 'wmNote') {
     const last = (st.results || [])[(st.results || []).length - 1]; if (!last) return;
     const extra = prompt('Dopisz (np. numer peronu i stanowiska) — albo zostaw puste:', '') || '';
@@ -143,7 +151,7 @@ document.addEventListener('click', async e => {
   }
   else if (b.id === 'wmCopy') {
     const txt = 'Pomiary dojścia pieszo:\n' + (st.results || []).map(wmLine).join('\n');
-    try { await navigator.clipboard.writeText(txt); b.textContent = '✅ Skopiowano'; setTimeout(renderWalkMeasure, 1500); return; } catch (err) { prompt('Skopiuj wyniki:', txt); }
+    try { await navigator.clipboard.writeText(txt); b.textContent = wmT('copied', '✅ Skopiowano'); setTimeout(renderWalkMeasure, 1500); return; } catch (err) { prompt('Skopiuj wyniki:', txt); }
   }
   renderWalkMeasure();
 });

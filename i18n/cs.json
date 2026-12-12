@@ -1792,7 +1792,20 @@
     "stop": "⏹ Jsem na zastávce",
     "namePh": "Název zastávky",
     "cancel": "Zrušit",
-    "send": "Odeslat poslední výsledek"
+    "send": "Odeslat poslední výsledek",
+    "k": {"peron-przystanek":"🚉 → 🚏 nástupiště → zastávka","dom-peron":"🏠 → 🚉 domov → nástupiště","peron-dom":"🚉 → 🏠 nástupiště → domov","praca-peron":"🏢 → 🚉 práce → nástupiště","peron-praca":"🚉 → 🏢 nástupiště → práce","inne":"✏️ jiné"},
+    "s": {"peron":"▶ Start — vystupuji","dom":"▶ Odcházím z domu","praca":"▶ Odcházím z práce","start":"▶ Start"},
+    "e": {"przystanek":"⏹ Jsem na zastávce","peron":"⏹ Jsem na nástupišti","dom":"⏹ Jsem doma","praca":"⏹ Jsem v práci","meta":"⏹ Cíl"},
+    "ph": {"przystanek":"Název zastávky (nepovinné)","peron":"Stanice (nepovinné)","dom":"Poznámka (nepovinné)","praca":"Poznámka (nepovinné)","meta":"Kam (nepovinné)"},
+    "intro2": "Vyber, co měříš, klepni na Start na začátku a na Stop na konci. Ukládá se jen čas, bez polohy.",
+    "introProf": "Výsledky jsou v tvém profilu — na každém zařízení.",
+    "copy": "📋 Kopírovat výsledky",
+    "copied": "✅ Zkopírováno",
+    "del": "Smazat toto měření?",
+    "saving": "⏳ ukládám…",
+    "howT": "❓ Jak měřit — krok za krokem",
+    "how": "1. Otevři 🧭 Plánovač → záložka „🚆🚌 Vlak + MHD“. Nahoře je „⏱️ Měření pěší cesty“ — klepni pro rozbalení.\n2. Vyber, co měříš (např. 🚉 → 🚏 nástupiště → zastávka) a případně číslo nástupiště.\n3. Klepni na Start přesně ve chvíli, kdy vyrážíš: vystupuješ z vlaku, odcházíš z domu nebo z práce.\n4. Jdi svým obvyklým tempem, neběž. Čekání na semaforech se počítá — je to součást cesty.\n5. Klepni na Stop, když stojíš u označníku zastávky, na nástupišti nebo u dveří. Displej může zhasnout — stopky běží dál.\n6. Napiš název zastávky nebo stanice, nejlépe s číslem stanoviště (např. „Katowice Dworzec, stan. 02“).\n7. Klepni na „📤 Odeslat poslední výsledek“ — otevře se formulář s vyplněným výsledkem. Odešli ho a opravím časy chůze v aplikaci.",
+    "tips": "Rady: měř 2–3krát v různou dobu. Počítej od dveří vagonu, ne od zastavení vlaku. Schody, výtah, podchod — připiš do názvu."
   },
   "near": {
     "samePlace": "Odkud a Kam je stejné místo — vyber jiný cíl.",
