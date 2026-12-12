@@ -212,6 +212,7 @@
           rotPend[c.id] = pend;
           rotP.then(function () { return waitStatsP(); }).then(function (ws) {
             delete rotPend[c.id];
+            rs = keepGzm(c, rs);
             var prevR = results[c.id], res2 = G.evaluate(c, rs, { minTransfer: set.minTransfer, waitStats: ws, xfer2: xfer2On() });
             res2.raw = rs; if (prevR && prevR.rising) res2.rising = prevR.rising;
             results[c.id] = res2; render();
@@ -220,7 +221,7 @@
         }).then(function (rs) {
           return waitStatsP().then(function (ws) { return { rs: rs, ws: ws }; });   // „czy poczeka” — dla wszystkich od 24.11
         }).then(function (o) {
-          var rs = o.rs;
+          var rs = keepGzm(c, o.rs);
           var res = G.evaluate(c, rs, { minTransfer: set.minTransfer, waitStats: o.ws, xfer2: xfer2On() });
           res.raw = rs;
           var t = res.transfers[res.worst];
@@ -248,6 +249,25 @@
 
     // TODO 168 (notatka 39gf62, profil autora): przesiadka OK, ale pociąg mocno spóźniony — szukamy szybszego (guard-core: fasterOrigin/fasterPick)
     var fast = {};   // id → { st, d, at, o, list }
+    // 12.12 (notatka fmdizv): autobus/tramwaj po dojeździe znika z danych na żywo GZM — bez tego dzienniczek
+    // i karta wracały do rozkładu (+27 min → 0). Pamiętamy ostatni odczyt na żywo odcinka (też po odświeżeniu strony).
+    function keepGzm(c, rs) {
+      if (!Array.isArray(rs) || !c || !c.legs) return rs;
+      var K = 'guardGzmLastV1', m = {}; try { m = JSON.parse(localStorage.getItem(K)) || {}; } catch (e) {}
+      var mine = m[c.id] || {}, dirty = false;
+      c.legs.forEach(function (l, i) {
+        if (l.mode !== 'gzm') return;
+        var d = rs[i];
+        if (d && d.t && d.t[5] !== 'fc') { if (JSON.stringify(mine[i]) !== JSON.stringify(d.t)) { mine[i] = d.t; dirty = true; } }
+        else if (mine[i] && !(d && d.t)) rs[i] = Object.assign({}, d || {}, { gzm: true, t: mine[i], kept: true });
+      });
+      if (dirty) {
+        m[c.id] = mine; m[c.id]._at = Date.now();
+        Object.keys(m).forEach(function (k) { if (!(Date.now() - (m[k]._at || 0) < 2 * 864e5)) delete m[k]; });
+        try { localStorage.setItem(K, JSON.stringify(m)); } catch (e) {}
+      }
+      return rs;
+    }
     function t168On() { try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }
     function findFaster(c, res) {
       if (!t168On()) return;
