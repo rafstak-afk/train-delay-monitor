@@ -1454,7 +1454,8 @@ function buildDetailsUrl(item, row, destStation) {
     if (row.category) params.set('category', row.category);
     if (row.name) params.set('name', row.name);
     if (destStation || row.destination) params.set('destination', destStation || row.destination);
-    if (row.date) params.set('date', row.date);
+    // TODO 185 (12.12): pociąg, który wyruszył przed północą, ma dzień kursu wg PLK (operatingDate) wcześniejszy niż dzień na tablicy (date)
+    if (row.operatingDate || row.date) params.set('date', row.operatingDate || row.date);
 
     const schedId = row.scheduleId || row.scheduledId || row.id;
     if (schedId) {

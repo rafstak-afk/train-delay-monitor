@@ -356,6 +356,8 @@ async function checkStation(origin, stationName, followUps = new Map()) {
     if (d.name) urlParams.set("name", d.name);
     if (d.scheduleId) { urlParams.set("scheduleId", d.scheduleId); urlParams.set("scheduledId", d.scheduleId); }
     if (d.orderId) { urlParams.set("orderId", d.orderId); urlParams.set("trainOrderId", d.orderId); }
+    // TODO 185 (12.12): link z powiadomienia na dzień kursu wg PLK — po północy pociąg wczorajszy ma operatingDate = wczoraj
+    if (d.operatingDate && d.operatingDate !== date) urlParams.set("date", d.operatingDate);
 
     items.push({
       label,

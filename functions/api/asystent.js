@@ -152,8 +152,8 @@ export async function solve(request, p, now, lang, author) {
   const date = p.date && /^\d{4}-\d{2}-\d{2}$/.test(p.date) ? p.date : now.date;
   const time = p.time && /^\d{1,2}:\d{2}$/.test(p.time) ? p.time.padStart(5, "0") : now.time;
   const out = [], notes = [];
-  // TODO 184 (9.12, profil autora): „na 12:00” — planer sam szuka ostatnich połączeń, które zdążą
-  let by = !!(author && p.arrive && hm(p.arrive) != null), base = by ? await planner(request, { from: A.name, to: B.name, date, time: date === now.date ? now.time : "00:00", arrive: p.arrive }) : null;
+  // TODO 184: „na 12:00” — planer sam szuka ostatnich połączeń, które zdążą (dla wszystkich od 12.12.2026, v10.22)
+  let by = !!(p.arrive && hm(p.arrive) != null), base = by ? await planner(request, { from: A.name, to: B.name, date, time: date === now.date ? now.time : "00:00", arrive: p.arrive }) : null;
   if (by && !itsOf(base).length) by = false;
   if (!by) base = await planner(request, { from: A.name, to: B.name, date, time });
   // TODO 134 (27.11): odwołane pociągi — sprawdzamy kursy pierwszych 6 połączeń (raz każdy) i pomijamy połączenia z odwołanym pociągiem
