@@ -505,7 +505,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
   var gzmOn=!!(window.GzmView&&window.GzmCore);
   var gzmView=null;
   if(gzmOn){
-    TAB_HASH.gzm='gzm';
+    TAB_HASH.gzm='gzm';HASH_ALIAS.stoper='gzm';/* 12.12: czyzdaze.pl/planer/#stoper — stoper dojść z rozwiniętą instrukcją (walk-measure.js) */
     $('tabGzm').hidden=false;
     var gq=new URLSearchParams(location.search);
     var gzmOpen=gq.get('gzm')?{stationId:gq.get('gzm'),arr:gq.get('arr')||null,date:gq.get('date')||null,train:gq.get('orderId')?{orderId:gq.get('orderId'),scheduleId:gq.get('scheduleId')||'',number:gq.get('train')||'',from:gq.get('from')||''}:null}:null;

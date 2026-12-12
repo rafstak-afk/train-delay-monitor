@@ -72,6 +72,14 @@ function wmLine(r) {
 // Formularz kontaktu z gotowym szablonem; bez GPS — użytkownik sam decyduje o wysłaniu.
 function wmSendUrl(r) { return '/kontakt/?' + new URLSearchParams({ kind: 'place', station: '', stop: r.name || '', res: wmFmt(r.ms) + (r.platform ? ', ' + wmT('platform', 'peron {p}', { p: r.platform }) : '') + (r.at ? ', ' + new Date(r.at).toLocaleString('pl-PL', { timeZone: 'Europe/Warsaw', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '') }).toString(); }
 let wmTimer = null;
+// Link czyzdaze.pl/planer/#stoper (post na sociale): rozwinięty stoper i instrukcja „Jak mierzyć”, przewinięte do widoku.
+let wmHashOpen = false;
+function wmFromHash() {
+  if (location.hash !== '#stoper') return;
+  wmHashOpen = true; const st = wmState(); st.open = true; wmSave(st); renderWalkMeasure();
+  setTimeout(() => { const b = document.getElementById('walkMeasure'); if (b && b.scrollIntoView) b.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 300);
+}
+window.addEventListener('hashchange', wmFromHash);
 const WM_BTN = 'border:0;border-radius:10px;color:#fff;font-weight:800;padding:9px 12px;font-size:13.5px;cursor:pointer;';
 const WM_CHIP = on => 'border:1px solid ' + (on ? '#0b57d0' : '#34495e') + ';background:' + (on ? '#173055' : '#223244') + ';color:#fff;border-radius:16px;padding:6px 11px;font-size:12.5px;cursor:pointer';
 function renderWalkMeasure() {
@@ -96,7 +104,7 @@ function renderWalkMeasure() {
     const K = wmKind(st.kind), withPlat = K.from === 'peron' || K.to === 'peron';
     body = '<div style="color:#d8e2ee;font-size:13px;line-height:1.45;margin-top:6px">' + (wmAuthor() ? 'Wybierz, co mierzysz, kliknij <b>Start</b> na początku i <b>Stop</b> na końcu. Zapiszę czas i położenie z GPS.' : wmEsc(wmT('intro2', 'Wybierz, co mierzysz, stuknij Start na początku i Stop na końcu. Zapisuję tylko czas, bez lokalizacji.')) + (wmProf() ? ' ' + wmEsc(wmT('introProf', '')) : '')) + '</div>' +
       // instrukcja klik po kliku (6 języków)
-      '<details style="margin-top:8px;font-size:13px;line-height:1.5;color:#d8e2ee"><summary style="cursor:pointer;font-weight:800;color:#ffd400">' + wmEsc(wmT('howT', '❓ Jak mierzyć — krok po kroku')) + '</summary>' +
+      '<details id="wmHow"' + (wmHashOpen ? ' open' : '') + ' style="margin-top:8px;font-size:13px;line-height:1.5;color:#d8e2ee"><summary style="cursor:pointer;font-weight:800;color:#ffd400">' + wmEsc(wmT('howT', '❓ Jak mierzyć — krok po kroku')) + '</summary>' +
       '<ol style="margin:6px 0 4px 18px;padding:0">' + String(wmT('how', '')).split('\n').filter(Boolean).map(x => '<li style="margin:3px 0">' + wmEsc(x.replace(/^\d+\.\s*/, '')) + '</li>').join('') + '</ol>' +
       '<div style="color:#b8c3cf">' + wmEsc(wmT('tips', '')) + '</div></details>' +
       (wmKinds().length > 1 ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">' + wmKinds().map(k => '<button type="button" class="wm-kind" data-k="' + k.id + '" style="' + WM_CHIP(k.id === K.id) + '">' + wmEsc(wmKL(k)) + '</button>').join('') + '</div>' : '') +
@@ -156,5 +164,5 @@ document.addEventListener('click', async e => {
   renderWalkMeasure();
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { renderWalkMeasure(); wmPullProfile(); } });
-setTimeout(() => { renderWalkMeasure(); wmPullProfile(); }, 0);
+setTimeout(() => { renderWalkMeasure(); wmPullProfile(); wmFromHash(); }, 0);
 })();
