@@ -22,6 +22,7 @@
     if (push && window.ProfileSync && ProfileSync.getToken()) ProfileSync.push({ alarmVolume: Math.round(v * 100) / 100 });
   }
   let audio = null;
+  let lastOnceAt = 0; // ten sam alarm najwyżej raz na 20 s (tablica + push naraz)
 
   function isEnabled() {
     try { return localStorage.getItem(KEY) !== "0"; } catch (e) { return true; }
@@ -31,18 +32,27 @@
     try { return window.I18n ? I18n.t(key) : fallback; } catch (e) { return fallback; }
   }
 
+  // TODO 207 (12.12.2026): telefon (np. A56) blokuje dźwięk, dopóki użytkownik nie dotknie strony —
+  // tablica wczytana zaraz po otwarciu „grała” w ciszy i alarm przepadał. Teraz zablokowany alarm
+  // czeka i zagra przy pierwszym dotknięciu ekranu (jeśli od alarmu minęły najwyżej 3 min).
+  let pendingAt = 0;
   function play() {
     if (!isEnabled()) return;
+    lastOnceAt = Date.now();
     try {
-      if (!audio) audio = new Audio(SRC);
+      if (!audio) { audio = new Audio(SRC); audio.preload = "auto"; }
       audio.volume = volume();
       audio.currentTime = 0;
-      // Przeglądarka może zablokować dźwięk, dopóki użytkownik nie kliknie
-      // niczego na stronie — wtedy po prostu nic nie gra, bez błędu.
       const p = audio.play();
-      if (p && p.catch) p.catch(function () {});
-    } catch (e) {}
+      if (p && p.then) p.then(function () { pendingAt = 0; }, function () { pendingAt = Date.now(); });
+    } catch (e) { pendingAt = Date.now(); }
   }
+  function onGesture() {
+    if (!audio) { try { audio = new Audio(SRC); audio.preload = "auto"; } catch (e) {} }
+    if (pendingAt && Date.now() - pendingAt < 180000) { pendingAt = 0; play(); }
+    else pendingAt = 0;
+  }
+  ["pointerdown", "touchend", "keydown"].forEach(function (ev) { document.addEventListener(ev, onGesture, { capture: true, passive: true }); });
 
   function renderButton() {
     const btn = document.getElementById("alarmSoundButton");
@@ -84,7 +94,6 @@
   else injectButton();
 
   // Ten sam alarm najwyżej raz na 20 s (np. push i strona strażnika naraz).
-  let lastOnceAt = 0;
   function playOnce() {
     if (Date.now() - lastOnceAt < 20000) return;
     lastOnceAt = Date.now();

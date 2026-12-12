@@ -20,7 +20,7 @@ const APP_SCRIPTS = ["/offline-bar.js", "/tt-banner.js", "/i18n.js", "/i18n/pl.j
   "/tutorial.js", "/profile-prompt.js", "/chat-assistant.js", "/alarm-sound.js", "/guard-core.js", "/guard-store.js", "/guard-view.js",
   "/gzm-core.js", "/gzm-raptor.js", "/gzm-view.js", "/city-transit.js", "/stops-view.js", "/bikes-near.js", "/nearest-stations.js",
   "/walk-measure.js", "/kursowanie.js", "/kursowanie-view.js", "/przenosiny.js", "/home-v2.js", "/home-v3.js", "/home-v4.js",
-  "/survey.js", "/timetable-change.js"];
+  "/survey.js", "/timetable-change.js", "/sounds/alarm-rp1.mp3"];
 // pojedynczo (jeden brakujący plik nie psuje reszty), ze sprawdzeniem zmian na serwerze
 function refreshApp() {
   return caches.open(CACHE_NAME).then(cache => Promise.all(STATIC_FILES.concat(APP_PAGES, APP_SCRIPTS).map(u =>
@@ -169,8 +169,10 @@ self.addEventListener("push", event => {
       : data.kind === "remind"
       ? { body, vibrate: [500, 200, 500, 200, 500, 600, 900], requireInteraction: true, data: { url }, tag: data.tag || "remind", renotify: true }
       : { body, vibrate: [120,80,120,400,120,80,120], data: { url }, tag: data.tag || data.kind || "alarm", renotify: true })
-      // Strażnik i przypomnienia: otwarta aplikacja zagra Rp1 (alarm-sound.js), przypomnienie pokaże też duży baner.
-      .then(() => !late && (data.kind === "guard" || data.kind === "remind") ? self.clients.matchAll({ type: "window", includeUncontrolled: true }) : [])
+      // Alarmy (opóźnienia ze stacji i Moich pociągów, strażnik, przypomnienia): otwarta i widoczna aplikacja zagra Rp1
+      // (alarm-sound.js), przypomnienie pokaże też duży baner. TODO 207: wcześniej tylko strażnik i przypomnienia.
+      // Komunikaty informacyjne (zmiana rozkładu, poranny skrót, nowe typy utrudnień) — bez Rp1.
+      .then(() => !late && (data.kind === "guard" || data.kind === "remind" || /^alarm-/.test(data.tag || "")) ? self.clients.matchAll({ type: "window", includeUncontrolled: true }) : [])
       .then(list => { (list || []).forEach(c => { try { c.postMessage(data.kind === "remind" ? { type: "remindBanner", title, body, url } : { type: "playAlarm" }); } catch (e) {} }); })
   );
 });
