@@ -10,6 +10,7 @@
 //                                — TODO 161: prognoza startu kursu, gdy autobus (ta sama brygada) jeszcze kończy poprzedni
 //                                kurs; brygady z plików blocks/<dzień>/<h>.json (gałąź gzm-data, build GZM)
 import GzmRtCoreMod from "../../gzm-rt-core.js";
+import { shared, jsonCached, warsawParts } from "../_rt-memo.js";
 const GzmRtCore = (GzmRtCoreMod && GzmRtCoreMod.decodeFeed) ? GzmRtCoreMod : globalThis.GzmRtCore;
 
 const FEED_URL = "https://gtfsrt.transportgzm.pl:5443/gtfsrt/gzm/all";
@@ -31,16 +32,18 @@ async function fetchFeed() {
 // do 2 h naprzód (długie trasy). Pliki z GitHuba w pamięci Cloudflare 10 min, jak /api/gzm-data.
 const RAW = "https://raw.githubusercontent.com/rafstak-afk/train-delay-monitor/gzm-data/";
 function warsawNow() {
-  const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Warsaw", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).formatToParts(new Date());
-  const g = t => (p.find(x => x.type === t) || {}).value;
-  return { date: g("year") + "-" + g("month") + "-" + g("day"), min: (+g("hour") % 24) * 60 + +g("minute") + (+g("second")) / 60 };
+  const p = warsawParts(Date.now());
+  return { date: p.date, min: p.hour * 60 + p.minute + p.second / 60 };
 }
+// TODO 194: pliki brygad parsowane i scalane raz na 10 min w instancji (wcześniej przy każdym chybieniu pamięci 20 s)
 async function forecast(trips) {
-  const now = warsawNow(), h0 = Math.floor(now.min / 60), blocks = {};
-  const hours = []; for (let h = Math.max(0, h0 - 2); h <= h0 + 2; h++) hours.push(h);
-  const files = await Promise.all(hours.map(h => fetch(RAW + "blocks/" + now.date + "/" + h + ".json", { cf: { cacheTtl: 600, cacheEverything: true } })
-    .then(r => r.ok ? r.json() : null).catch(() => null)));
-  for (const f of files) if (f && f.t) Object.assign(blocks, f.t);
+  const now = warsawNow(), h0 = Math.floor(now.min / 60);
+  const blocks = await shared("gzm-blocks|" + now.date + "|" + h0, 600, async () => {
+    const hours = []; for (let h = Math.max(0, h0 - 2); h <= h0 + 2; h++) hours.push(h);
+    const files = await Promise.all(hours.map(h => jsonCached(RAW + "blocks/" + now.date + "/" + h + ".json", 600)));
+    const all = {}; for (const f of files) if (f && f.t) Object.assign(all, f.t);
+    return all;
+  });
   return GzmRtCore.blockForecast(trips, blocks, now.min);
 }
 
@@ -64,8 +67,26 @@ export async function onRequestGet(context) {
   const hit = await cache.match(key);
   if (hit) return hit;
   try {
+    // TODO 194: jedno dekodowanie feedu na 20 s w instancji — wspólne dla ?fc=1 i bez; gotowy JSON też raz
+    const text = await shared("gzm-body|" + (withFc ? 1 : 0), 10, async () => {
+      const base = await shared("gzm-base", 10, decodeBase);
+      const body = Object.assign({}, base, { age: base.ts ? Math.round(Date.now() / 1000 - base.ts) : null });
+      if (withFc) {
+        try { body.fc = await forecast(base.trips); } catch (e) { body.fc = {}; body.fcError = String(e && e.message || e); }
+      }
+      return JSON.stringify(body);
+    });
+    const out = new Response(text, { status: 200, headers: Object.assign({ "Cache-Control": "public, max-age=" + CACHE_S }, HEADERS) });
+    context.waitUntil(cache.put(key, out.clone()));
+    return out;
+  } catch (e) {
+    return json({ ok: false, error: String(e && e.message || e) }, 502);
+  }
+}
+
+async function decodeBase() {
     const r = await fetchFeed();
-    if (r.status !== 200) return json({ ok: false, error: "feed HTTP " + r.status }, 502);
+    if (r.status !== 200) throw new Error("feed HTTP " + r.status);
     const feed = GzmRtCore.decodeFeed(r.buf);
     const trips = {}, alerts = [];
     for (const e of feed.entities) {
@@ -90,14 +111,5 @@ export async function onRequestGet(context) {
         t[4] = v.timestamp || null;
       }
     }
-    const body = { ok: true, ts: feed.timestamp, age: feed.timestamp ? Math.round(Date.now() / 1000 - feed.timestamp) : null, trips, alerts };
-    if (withFc) {
-      try { body.fc = await forecast(trips); } catch (e) { body.fc = {}; body.fcError = String(e && e.message || e); }
-    }
-    const out = json(body, 200, CACHE_S);
-    context.waitUntil(cache.put(key, out.clone()));
-    return out;
-  } catch (e) {
-    return json({ ok: false, error: String(e && e.message || e) }, 502);
-  }
+    return { ok: true, ts: feed.timestamp, trips, alerts };
 }

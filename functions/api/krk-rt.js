@@ -3,6 +3,7 @@
 // ZTP podaje godziny, nie opóźnienia, więc porównujemy je z rozkładem (krk/plan/<dzień>/<plik>-<godzina startu>.json, build-krk.mjs).
 // Kurs, który jeszcze nie ruszył, trafia tu tylko z prognozą co najmniej +1 min („fc” — pojazd kończy poprzedni kurs).
 // Każdy plik osobno (limit czasu procesora Cloudflare); czytamy tylko potrzebne pola protobuf. Pamięć podręczna 20 s.
+import { shared, jsonCached, warsawParts } from "../_rt-memo.js";
 const BASE = "https://gtfs.ztp.krakow.pl/", RAW = "https://raw.githubusercontent.com/rafstak-afk/train-delay-monitor/gzm-data/krk/plan/", CACHE_S = 20;
 const json = (d, s, ttl) => new Response(JSON.stringify(d), { status: s || 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": ttl ? "public, max-age=" + ttl : "no-store" } });
 
@@ -55,14 +56,18 @@ export function decodeVehicles(buf) {
   return out;
 }
 // plans: pliki { s: [stop_id], p: [[indeksy s], [odjazdy od startu, min]], t: { kurs: [[start min, wzór, dzień], …] } }; mid = północ (Warszawa) w sekundach
+// TODO 194: indeks przystanek → numer w pliku planu, raz na plik (porównujemy liczby zamiast napisów)
+const STOP_IX = new WeakMap();
+function stopIx(pl) { let m = STOP_IX.get(pl); if (!m) { m = new Map(); pl.s.forEach((id, i) => m.set(id, i)); STOP_IX.set(pl, m); } return m; }
 export function buildTrips(f, upd, veh, plans, now, mid) {
   const trips = {};
   for (const [id, stop, at, rel] of upd) {
     let best = null;
     for (const pl of plans) for (const [t0, pi, day] of (pl.t[id] || [])) {
-      const [ss, off] = pl.p[pi];
+      const [ss, off] = pl.p[pi], si = stopIx(pl).get(stop);
+      if (si === undefined) continue;
       for (let i = 0; i < ss.length; i++) {
-        if (pl.s[ss[i]] !== stop) continue;
+        if (ss[i] !== si) continue;
         const d = at - mid - (t0 + off[i]) * 60;
         if (!best || Math.abs(d) < Math.abs(best.d)) best = { d, i, t0, day };
       }
@@ -82,14 +87,18 @@ export async function onRequestGet(context) {
   const cache = caches.default, key = new Request(url.origin + "/api/krk-rt?v=1&f=" + f), hit = await cache.match(key);
   if (hit) return hit;
   try {
-    const now = Math.floor(Date.now() / 1000), p = {};
-    for (const x of new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Warsaw", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).formatToParts(new Date(now * 1000))) p[x.type] = x.value;
-    const h0 = +p.hour % 24, date = p.year + "-" + p.month + "-" + p.day, mid = now - h0 * 3600 - +p.minute * 60 - +p.second;
-    const get = n => fetch(BASE + n + "_" + f + ".pb", { cf: { cacheTtl: CACHE_S, cacheEverything: true } }).then(async r => { if (!r.ok) throw new Error("ZTP HTTP " + r.status); return new Uint8Array(await r.arrayBuffer()); });
-    const hours = []; for (let h = Math.max(0, h0 - 3); h <= h0 + 1; h++) hours.push(h);
-    const [u, v, ...plans] = await Promise.all([get("TripUpdates"), get("VehiclePositions"), ...hours.map(h => fetch(RAW + date + "/" + f + "-" + h + ".json", { cf: { cacheTtl: 600, cacheEverything: true } }).then(r => r.ok ? r.json() : null).catch(() => null))]);
-    const pl = plans.filter(Boolean); if (!pl.length) throw new Error("brak planu " + date);
-    const up = decodeUpdates(u, now), out = json({ ok: true, ts: up.ts, age: up.ts ? now - up.ts : null, trips: buildTrips(f, up.list, decodeVehicles(v), pl, now, mid) }, 200, CACHE_S);
+    // TODO 194: liczone najwyżej raz na 10 s w instancji (równoległe zapytania czekają na ten sam wynik); plany z pamięci instancji (10 min)
+    const text = await shared("krk|" + f, 10, async () => {
+      const now = Math.floor(Date.now() / 1000), p = warsawParts(now * 1000);
+      const h0 = p.hour, date = p.date, mid = now - h0 * 3600 - p.minute * 60 - p.second;
+      const get = n => fetch(BASE + n + "_" + f + ".pb", { cf: { cacheTtl: CACHE_S, cacheEverything: true } }).then(async r => { if (!r.ok) throw new Error("ZTP HTTP " + r.status); return new Uint8Array(await r.arrayBuffer()); });
+      const hours = []; for (let h = Math.max(0, h0 - 3); h <= h0 + 1; h++) hours.push(h);
+      const [u, v, ...plans] = await Promise.all([get("TripUpdates"), get("VehiclePositions"), ...hours.map(h => jsonCached(RAW + date + "/" + f + "-" + h + ".json", 600))]);
+      const pl = plans.filter(Boolean); if (!pl.length) throw new Error("brak planu " + date);
+      const up = decodeUpdates(u, now);
+      return JSON.stringify({ ok: true, ts: up.ts, age: up.ts ? now - up.ts : null, trips: buildTrips(f, up.list, decodeVehicles(v), pl, now, mid) });
+    });
+    const out = new Response(text, { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=" + CACHE_S } });
     context.waitUntil(cache.put(key, out.clone()));
     return out;
   } catch (e) { return json({ ok: false, error: String(e && e.message || e) }, 502); }
