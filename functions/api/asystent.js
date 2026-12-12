@@ -166,10 +166,12 @@ export async function solve(request, p, now, lang, author) {
   }));
   const isCx = it => (it.legs || []).some(l => cxO.has(l.orderId));
   const cxNote = cxO.size ? X.cxl([...new Set(cxO.values())].join(", ")) : "";
-  if (itsOf(base).length && itsOf(base).every(isCx)) return { ok: true, text: X.cxlAll(A.name, B.name, [...new Set(cxO.values())].join(", ")) };
+  // 12.12 (notatka txn5um): trasa wraca do czatu, żeby „a teraz powrót” wiedział, skąd i dokąd
+  const q = { from: { id: A.id, name: A.name }, to: { id: B.id, name: B.name }, date };
+  if (itsOf(base).length && itsOf(base).every(isCx)) return { ok: true, q, text: X.cxlAll(A.name, B.name, [...new Set(cxO.values())].join(", ")) };
   if (base && Array.isArray(base.itineraries)) base.itineraries = base.itineraries.filter(x => !isCx(x));
   const its = itsOf(base).sort((a, b) => hm(a.arrivalTime) - hm(b.arrivalTime) || hm(b.departureTime) - hm(a.departureTime));
-  if (!its.length) return { ok: true, text: X.none(A.name, B.name, time, date) };
+  if (!its.length) return { ok: true, q, text: X.none(A.name, B.name, time, date) };
   let best = its[0];
   let arrPick = null;
   // 24.11: „muszę być na 8:00” — najpierw ostatnie połączenie, które zdąży (najdłużej w domu), potem najszybsze
@@ -220,7 +222,7 @@ export async function solve(request, p, now, lang, author) {
   }
   if (wait > 0 && date === now.date && time === now.time && !(p.flexible && wait >= 20)) notes.push(X.wait(wait));
   if (cxNote) notes.unshift(cxNote);
-  return { ok: true, text: `${A.name} → ${B.name}, ${date === now.date ? X.today : date} ${X.from} ${time}\n\n` + out.join("\n\n") + (notes.length ? "\n\n" + notes.join("\n") : "") + "\n\n" + X.src };
+  return { ok: true, q, text: `${A.name} → ${B.name}, ${date === now.date ? X.today : date} ${X.from} ${time}\n\n` + out.join("\n\n") + (notes.length ? "\n\n" + notes.join("\n") : "") + "\n\n" + X.src };
 }
 
 export async function onRequestPost({ request, env }) {

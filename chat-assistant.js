@@ -1056,7 +1056,12 @@
       .then(function (r) { return r.json().catch(function () { return null; }); })
       .then(function (j) {
         if (tm) clearTimeout(tm); w.remove();
-        if (j && j.ok && j.text) { addMsg(j.text, "bot"); return; }
+        if (j && j.ok && j.text) {
+          addMsg(j.text, "bot");
+          // 12.12: trasa z odpowiedzi serwera → stan rozmowy („a teraz sprawdź powrót”)
+          if (j.q && j.q.from && j.q.to && st) { st.from = j.q.from; st.to = j.q.to; st.via = null; if (j.q.date) st.date = j.q.date; st.time = null; st.pending = null; saveCtxSoon(); }
+          return;
+        }
         if (j && j.error && !j.reason) { addMsg("🧠 " + j.error, "bot"); }
         fallback();
       })
