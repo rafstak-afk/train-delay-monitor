@@ -2114,12 +2114,12 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
       n=n||0;
       var canRetry=n<RETRY_DELAYS.length;
       fetch('/api/planner?'+params.toString(),{headers:{Accept:'application/json'}})
-        .then(function(r){return r.json().catch(function(){return {}}).then(function(data){return {ok:r.ok,status:r.status,data:data}}) })
+        .then(function(r){return r.text().catch(function(){return ''}).then(function(raw){var data;try{data=JSON.parse(raw)||{}}catch(e){data={}}return {ok:r.ok,status:r.status,data:data,raw:raw}}) })
         .then(function(res){
           if(refining&&(!res.ok||!res.data.ok)){refining=false;showPartialWarn();return}
           if(!res.ok||!res.data.ok){
             // TODO 130 (27.11): awaria serwera wyszukiwania → rejestr awarii (miejsce + kod, raz na 10 min), także gdy ponowienie się uda
-            if(!res.data.code&&!res.data.error&&window.ErrLog)ErrLog.report(refining?'planner-refine':'planner','http_'+res.status);
+            if(!res.data.code&&!res.data.error&&window.ErrLog)ErrLog.report(refining?'planner-refine':'planner',ErrLog.cfCode?ErrLog.cfCode(res.status,res.raw):'http_'+res.status);
             if(!res.data.error&&canRetry){
               $('resultsStatus').className='status searching';
               $('resultsStatus').textContent=T('planer.retrying');

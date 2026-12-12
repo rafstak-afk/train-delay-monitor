@@ -152,12 +152,18 @@
       } catch (e) {}
     }
   };
+  // TODO 194 (12.12): strona błędu Cloudflare (nie nasza odpowiedź JSON) ma numer błędu, np. 1102 = limit procesora,
+  // 1101 = wyjątek, 1027 = dzienny limit — dopisujemy go do kodu w rejestrze: http_503_cf1102
+  ErrLog.cfCode = function (status, text) {
+    const m = /(?:error code:?|error)\s*(1\d{3})\b/i.exec(String(text || "").slice(0, 4000));
+    return "http_" + status + (m ? "_cf" + m[1] : "");
+  };
   if (typeof window !== "undefined") window.ErrLog = ErrLog;
   // ===== TODO 112: zapis profilu przy chwilowej awarii serwera — ponowienia, a gdy nie wyjdzie, zmiana czeka w telefonie
   const PENDING_KEY = "profilePendingPatchV1";
   function savePending(patch) { try { const cur = JSON.parse(localStorage.getItem(PENDING_KEY) || "null") || {}; localStorage.setItem(PENDING_KEY, JSON.stringify(Object.assign(cur, patch))); } catch (e) {} }
   function takePending() { try { const p = JSON.parse(localStorage.getItem(PENDING_KEY) || "null"); localStorage.removeItem(PENDING_KEY); return p && typeof p === "object" && Object.keys(p).length ? p : null; } catch (e) { return null; } }
-  const transient = code => code === "network" || /^http_(5\d\d|429)$/.test(String(code || ""));
+  const transient = code => code === "network" || /^http_(5\d\d|429)(_cf\d+)?$/.test(String(code || ""));
   async function putOnce(token, patch, create) {
     try {
       const body = JSON.stringify({ token, patch, create: !!create });
@@ -168,14 +174,15 @@
         // keepalive: zapis dokończy się także po przejściu na inną stronę (limit przeglądarki ~64 KB)
         keepalive: body.length < 60000
       });
-      let code = null;
+      let code = null, raw = "";
       if (!res.ok) {
         try {
-          const j = await res.json();
+          raw = await res.text();
+          const j = JSON.parse(raw);
           code = j && j.code ? j.code : null;
         } catch (e) {}
       }
-      return { ok: res.ok, code: code || (res.ok ? null : "http_" + res.status) };
+      return { ok: res.ok, code: code || (res.ok ? null : ErrLog.cfCode(res.status, raw)) };
     } catch (e) {
       return { ok: false, code: "network" };
     }
