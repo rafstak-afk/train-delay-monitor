@@ -229,6 +229,31 @@ export async function onRequestGet(context) {
       const segmentResults = await Promise.all(segmentPromises);
       segmentResults.forEach((s) => apiLimitsList.push(...s.apiLimitsList));
       requestBudgetUsed += segmentResults.length * 9;
+      // 13.12 (TODO 219, notatka vfgmmb): odcinek bez połączenia z ≤ 1 przesiadką (Gliwice → Cieszyn wymaga dwóch) —
+      // drugie podejście pełnym wyszukiwaniem (CSA, jak bez „przez”). Tylko dla pustych odcinków, więc zwykle nic nie kosztuje.
+      for (let i = 0; i < segmentResults.length; i++) {
+        if (segmentResults[i].itineraries.length) continue;
+        const viaIdx = i - 1;
+        const override = viaIdx >= 0 ? viaOverrides[viaIdx] : null;
+        const csaSeg = await searchWithCSA({
+          from: resolvedWaypoints[i],
+          to: resolvedWaypoints[i + 1],
+          date,
+          time,
+          transferMinutes,
+          maxTransfers,
+          excludeCarrierSet: override && override.excludeCarrierSet.size ? new Set([...excludeCarrierSet, ...override.excludeCarrierSet]) : excludeCarrierSet,
+          headers,
+          scheduleTtl,
+          stationNames,
+          maxResults: 30,
+          budgetUsedSoFar: requestBudgetUsed
+        });
+        apiLimitsList.push(...csaSeg.apiLimitsList);
+        requestBudgetUsed += csaSeg.fetchedCount * 3;
+        if (csaSeg.failedFetches > 0) plkError = true;
+        segmentResults[i] = { ...segmentResults[i], itineraries: pruneDominated(dedupItineraries(csaSeg.itineraries)) };
+      }
       cacheInfo = { ...cacheInfo, segments: segmentResults.map((s) => s.cache) };
 
       const timeFloor = minutesFromTime(time) ?? 0;

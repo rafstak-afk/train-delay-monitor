@@ -2093,8 +2093,9 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
 
     var params=new URLSearchParams({from:from,to:to,date:$('dateInput').value,time:$('timeInput').value,transferMinutes:$('transferMinutesSelect').value});
     // 13.12 (profil autora): Czechy / Słowacja — gdy któraś ze stacji jest tylko w rozkładzie CZ/SK, liczy przeglądarka (zagranica.js)
-    if(window.Zagranica&&Zagranica.on()&&!viaRows.some(function(r){return r.name.trim()})){
-      var zq={from:from,fromId:selected.from.id||'',to:to,toId:selected.to.id||'',date:$('dateInput').value,time:$('timeInput').value,transferMinutes:$('transferMinutesSelect').value};
+    if(window.Zagranica&&Zagranica.on()){
+      var zq={from:from,fromId:selected.from.id||'',to:to,toId:selected.to.id||'',date:$('dateInput').value,time:$('timeInput').value,transferMinutes:$('transferMinutesSelect').value,
+        via:viaRows.filter(function(r){return r.name.trim()}).map(function(r){return {name:r.name.trim(),id:r.id||'',transferMinutes:r.transferMinutes}})};/* 13.12 (TODO 219): „przez” także w planerze CZ/SK */
       if(byArr()){zq.arrive=$('timeInput').value;zq.time=$('dateInput').value===todayYYYYMMDD()?new Date().toLocaleTimeString('sv-SE',{timeZone:'Europe/Warsaw',hour:'2-digit',minute:'2-digit'}):'00:00'}
       var zgPick=/^zg:/.test(zq.fromId)||/^zg:/.test(zq.toId)?Promise.resolve(true):Promise.all([Zagranica.find(from),Zagranica.find(to)]).then(function(r){return !!(r[0]||r[1])});/* 13.12 (notatki 9kiaj7, c81afv): także stacje CZ/SK znane PLK (Bohumín, Olomouc) — PLK nie ma Leo Expressu ani RegioJetu po czeskiej stronie */
       zgPick.then(function(use){
