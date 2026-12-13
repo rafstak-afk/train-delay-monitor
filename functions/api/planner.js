@@ -775,13 +775,20 @@ function stitchViaChain(segmentResults, waypoints, transferMinutes, timeFloor, t
   // 13.12 (TODO 219, notatka vfgmmb): rzadki dalszy odcinek (Gliwice → Cieszyn, pierwszy kurs 8:55) przy wyszukiwaniu „od 00:00” —
   // okno VIA_SCAN_WINDOW najwcześniejszych kursów pierwszego odcinka kończyło się przed nim (czekanie > MAX_TRANSFER_WAIT_MINUTES).
   // Gdy nic się nie złożyło, przesuwamy okno pierwszego odcinka na kolejne kursy (najwyżej 8 razy).
+  // Po znalezieniu czegoś szukamy dalej, dopóki późniejszy odjazd może jeszcze dać wcześniejszy przyjazd
+  // (bez tego wychodziło 06:12 → 15:42 przez Częstochowę zamiast późniejszego, krótszego wyjazdu).
+  const comboArr = (chosen) => { let t = -Infinity; for (const c of chosen) { let d = minutesFromTime(c.departureTime); while (d < t) d += 1440; t = d + c.durationMinutes; } return t; };
   let floor0 = timeFloor;
   for (let tries = 0; tries < 8; tries++) {
+    const had = combos.length;
     dfs(0, floor0, Infinity, []);
-    if (combos.length) break;
     const c = candidatesAt(0, floor0, Infinity);
     if (!c.length) break;
     floor0 = minutesFromTime(c[c.length - 1].departureTime) + 1;
+    if (combos.length) {
+      const best = Math.min(...combos.map(comboArr));
+      if (floor0 >= best || (had && combos.length === had)) break;
+    }
   }
 
   let failedAt = null;
