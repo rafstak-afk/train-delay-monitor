@@ -461,7 +461,7 @@
     "ambiguousVia": "Se encontró más de una estación llamada «{name}» para el punto «por»: se muestran resultados para la más probable.",
     "noConnVia": "No se encontró ninguna conexión por «{station}»: prueba otra fecha/hora o quita este punto.",
     "noConnLastToday": "Hoy la última conexión válida entre «{from}» y «{to}» (con estos ajustes) ya salió a las {time}. Elige la fecha de mañana o cambia los ajustes en «Avanzado».",
-    "noConn": "No se encontró ninguna conexión hoy entre «{from}» y «{to}». Prueba otra fecha u hora, o cambia los ajustes en «Avanzado».",
+    "noConn": "No se encontró ninguna conexión entre «{from}» y «{to}». Prueba otra fecha u hora, o cambia los ajustes en «Avanzado».",
     "found": "Encontrado: {list}.",
     "countDirect": {
       "one": "{n} directo",
@@ -470,7 +470,7 @@
       "other": "{n} directos"
     },
     "countTransfer": "{n} con 1 transbordo",
-    "countMulti": "{n} con 2 transbordos",
+    "countMulti": "{n} con 2+ transbordos",
     "countVia": "{n} por las estaciones elegidas",
     "loadMore": "⬇️ Cargar {count} más (quedan {remaining})",
     "enterStations": "Escribe la estación de origen y la de destino.",

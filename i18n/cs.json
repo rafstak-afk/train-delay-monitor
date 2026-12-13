@@ -461,7 +461,7 @@
     "ambiguousVia": "Pro bod „přes“ bylo nalezeno více stanic s názvem „{name}“ — zobrazeny jsou výsledky pro nejpravděpodobnější.",
     "noConnVia": "Spojení přes „{station}“ nebylo nalezeno — zkuste jiné datum/čas nebo tento bod odeberte.",
     "noConnLastToday": "Poslední vyhovující spojení mezi „{from}“ a „{to}“ (s tímto nastavením) dnes už odjelo v {time}. Zvolte zítřejší datum nebo změňte nastavení v „Pokročilé“.",
-    "noConn": "Dnes nebylo nalezeno spojení mezi „{from}“ a „{to}“. Zkuste jiné datum, čas nebo změňte nastavení v „Pokročilé“.",
+    "noConn": "Nebylo nalezeno spojení mezi „{from}“ a „{to}“. Zkuste jiné datum, čas nebo změňte nastavení v „Pokročilé“.",
     "found": "Nalezeno: {list}.",
     "countDirect": {
       "one": "{n} přímé",
@@ -470,7 +470,7 @@
       "other": "{n} přímých"
     },
     "countTransfer": "{n} s 1 přestupem",
-    "countMulti": "{n} se 2 přestupy",
+    "countMulti": "{n} se 2+ přestupy",
     "countVia": "{n} přes zvolené stanice",
     "loadMore": "⬇️ Načíst dalších {count} (zbývá {remaining})",
     "enterStations": "Zadejte výchozí a cílovou stanici.",

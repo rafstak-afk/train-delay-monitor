@@ -461,7 +461,7 @@
     "ambiguousVia": "More than one station named “{name}” was found for the “via” point — showing results for the most likely one.",
     "noConnVia": "No connection found via “{station}” — try another date/time or remove this point.",
     "noConnLastToday": "Today the last matching connection between “{from}” and “{to}” (with these settings) already left at {time}. Choose tomorrow's date or change the “Advanced” settings.",
-    "noConn": "No connection found today between “{from}” and “{to}”. Try another date or time, or change the “Advanced” settings.",
+    "noConn": "No connection found between “{from}” and “{to}”. Try another date or time, or change the “Advanced” settings.",
     "found": "Found: {list}.",
     "countDirect": {
       "one": "{n} direct",
@@ -470,7 +470,7 @@
       "other": "{n} direct"
     },
     "countTransfer": "{n} with 1 change",
-    "countMulti": "{n} with 2 changes",
+    "countMulti": "{n} with 2+ changes",
     "countVia": "{n} via the chosen stations",
     "loadMore": "⬇️ Load {count} more ({remaining} remaining)",
     "enterStations": "Enter the departure and destination stations.",

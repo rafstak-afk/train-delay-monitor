@@ -461,7 +461,7 @@
     "ambiguousVia": "Znaleziono więcej niż jedną stację o nazwie „{name}” dla punktu „przez” — pokazano wyniki dla najbardziej prawdopodobnej.",
     "noConnVia": "Nie znaleziono połączenia przez „{station}” — spróbuj innej daty/godziny albo usuń ten punkt.",
     "noConnLastToday": "Dziś między „{from}” a „{to}” (przy tych ustawieniach) ostatnie pasujące połączenie odjechało już o {time}. Wybierz jutrzejszą datę albo zmień ustawienia w „Zaawansowane”.",
-    "noConn": "Nie znaleziono dziś połączenia między „{from}” a „{to}”. Spróbuj innej daty, godziny albo zmień ustawienia w „Zaawansowane”.",
+    "noConn": "Nie znaleziono połączenia między „{from}” a „{to}”. Spróbuj innej daty, godziny albo zmień ustawienia w „Zaawansowane”.",
     "found": "Znaleziono: {list}.",
     "countDirect": {
       "one": "{n} bezpośrednie",
@@ -470,7 +470,7 @@
       "other": "{n} bezpośrednich"
     },
     "countTransfer": "{n} z 1 przesiadką",
-    "countMulti": "{n} z 2 przesiadkami",
+    "countMulti": "{n} z 2+ przesiadkami",
     "countVia": "{n} przez wskazane stacje",
     "loadMore": "⬇️ Pobierz kolejne {count} ({remaining} więcej)",
     "enterStations": "Wpisz stację początkową i docelową.",

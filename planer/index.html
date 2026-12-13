@@ -2096,7 +2096,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     if(window.Zagranica&&Zagranica.on()&&!viaRows.some(function(r){return r.name.trim()})){
       var zq={from:from,fromId:selected.from.id||'',to:to,toId:selected.to.id||'',date:$('dateInput').value,time:$('timeInput').value,transferMinutes:$('transferMinutesSelect').value};
       if(byArr()){zq.arrive=$('timeInput').value;zq.time=$('dateInput').value===todayYYYYMMDD()?new Date().toLocaleTimeString('sv-SE',{timeZone:'Europe/Warsaw',hour:'2-digit',minute:'2-digit'}):'00:00'}
-      var zgPick=/^zg:/.test(zq.fromId)||/^zg:/.test(zq.toId)?Promise.resolve(true):Promise.all([Zagranica.find(from),Zagranica.find(to)]).then(function(r){return !!((r[0]&&!r[0].plk&&!zq.fromId)||(r[1]&&!r[1].plk&&!zq.toId))});
+      var zgPick=/^zg:/.test(zq.fromId)||/^zg:/.test(zq.toId)?Promise.resolve(true):Promise.all([Zagranica.find(from),Zagranica.find(to)]).then(function(r){return !!(r[0]||r[1])});/* 13.12 (notatki 9kiaj7, c81afv): także stacje CZ/SK znane PLK (Bohumín, Olomouc) — PLK nie ma Leo Expressu ani RegioJetu po czeskiej stronie */
       zgPick.then(function(use){
         if(!use)return plkSearch();
         return Zagranica.plan(zq).then(function(data){btn.disabled=false;renderResults(data);if(!data.noConnectionFound)$('resultsStatus').insertAdjacentHTML('beforeend','<div class="muted-note" style="margin-top:4px">🇨🇿🇸🇰 '+escapeHtml(TT('planer.zgNote',null,'Pociągi w Czechach i na Słowacji — z rozkładu (CIS JŘ, ŽSR), bez opóźnień na żywo.'))+'</div>');scrollToResults()});

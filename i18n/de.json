@@ -461,7 +461,7 @@
     "ambiguousVia": "Für den „Über“-Punkt wurde mehr als ein Bahnhof namens „{name}“ gefunden — Ergebnisse für den wahrscheinlichsten werden angezeigt.",
     "noConnVia": "Keine Verbindung über „{station}“ gefunden — versuche ein anderes Datum/eine andere Uhrzeit oder entferne diesen Punkt.",
     "noConnLastToday": "Heute ist die letzte passende Verbindung zwischen „{from}“ und „{to}“ (mit diesen Einstellungen) bereits um {time} abgefahren. Wähle das morgige Datum oder ändere die Einstellungen unter „Erweitert“.",
-    "noConn": "Heute wurde keine Verbindung zwischen „{from}“ und „{to}“ gefunden. Versuche ein anderes Datum, eine andere Uhrzeit oder ändere die Einstellungen unter „Erweitert“.",
+    "noConn": "Es wurde keine Verbindung zwischen „{from}“ und „{to}“ gefunden. Versuche ein anderes Datum, eine andere Uhrzeit oder ändere die Einstellungen unter „Erweitert“.",
     "found": "Gefunden: {list}.",
     "countDirect": {
       "one": "{n} direkt",
@@ -470,7 +470,7 @@
       "other": "{n} direkt"
     },
     "countTransfer": "{n} mit 1 Umstieg",
-    "countMulti": "{n} mit 2 Umstiegen",
+    "countMulti": "{n} mit 2+ Umstiegen",
     "countVia": "{n} über die gewählten Bahnhöfe",
     "loadMore": "⬇️ {count} weitere laden (noch {remaining})",
     "enterStations": "Gib Start- und Zielbahnhof ein.",

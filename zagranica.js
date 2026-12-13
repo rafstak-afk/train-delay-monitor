@@ -23,12 +23,16 @@
   function index() {
     if (IDX) return IDX;
     IDX = getJson(BASE + "index.json").then(function (j) {
-      var by = {}, byN = {};
+      var by = {}, byN = {}, byP = {};
       j.stations.forEach(function (s) {
         var o = { code: s[0], name: s[1], cc: s[2], lat: s[3], lon: s[4], plk: s[5] || 0, plkName: s[6] || "" };
         by[o.code] = o; var k = norm(o.name); (byN[k] = byN[k] || []).push(o);
+        if (o.plk) (byP[o.plk] = byP[o.plk] || []).push(o);
       });
-      j.by = by; j.byN = byN; j.list = Object.keys(by).map(function (k) { return by[k]; });
+      // 13.12 (notatka c81afv): nazwa z listy PLK („Olomouc Hlavni Nadrazi”) też trafia w stację CZ/SK („Olomouc hl. n.”)
+      j.list0 = Object.keys(by).map(function (k) { return by[k]; });
+      j.list0.forEach(function (o) { if (o.cc === "PL" || !o.plkName) return; var k = norm(o.plkName); if (k === norm(o.name)) return; (byN[k] = byN[k] || []).push(o); });
+      j.by = by; j.byN = byN; j.byP = byP; j.list = j.list0;
       // stacja w Polsce jako miejsce przesiadki tylko przy granicy (≤ 12 km od stacji CZ/SK) — Pszczyna z Leo Expressem nie
       var abroad = j.list.filter(function (s) { return s.cc !== "PL" && s.lat; });
       j.list.forEach(function (s) { s.gate = !!s.plk && !!s.lat && (s.cc !== "PL" || abroad.some(function (o) { return hav(s.lat, s.lon, o.lat, o.lon) <= 12; })); });
@@ -62,6 +66,7 @@
   function find(x, any) {
     return index().then(function (ix) {
       var m = /^zg:(.+)$/.exec(String(x || "")); if (m) return ix.by[m[1]] || null;
+      if (/^\d+$/.test(String(x || ""))) return (ix.byP[x] || []).filter(function (s) { return any || s.cc !== "PL"; })[0] || null;   // id stacji PLK
       var l = ix.byN[norm(x)]; return l ? l.filter(function (s) { return any || s.cc !== "PL"; })[0] || null : null;
     }).catch(function () { return null; });
   }
@@ -92,6 +97,12 @@
     });
   }
   function stopsOf(nt, code) { return nt.code[code] || []; }
+  // wszystkie kody jednej stacji (np. Ostrava hl. n. ma w CIS JŘ dwa) — po id PLK albo nazwie
+  function stopsAll(nt, ix, st) {
+    var l = st.plk ? ix.byP[st.plk] || [st] : (ix.byN[norm(st.name)] || [st]).filter(function (o) { return o.cc === st.cc; }), out = [], seen = {};
+    l.forEach(function (o) { stopsOf(nt, o.code).forEach(function (s) { if (!seen[s]) { seen[s] = 1; out.push(s); } }); });
+    return out;
+  }
   function planner(p) {
     return fetch("/api/planner?" + new URLSearchParams(p).toString(), { headers: { Accept: "application/json" } }).then(function (r) { return r.json(); }).then(function (j) { return j && j.ok && !j.noConnectionFound ? j.itineraries || [] : []; }).catch(function () { return []; });
   }
@@ -112,7 +123,7 @@
       // stacja w Polsce, na którą dojeżdża pociąg CZ/SK (np. Zwardoń → Žilina) — też prosto w sieci CZ/SK
       var also = toZ && !fromZ && fromA ? fromA : fromZ && !toZ && toA ? toA : null;
       var plkPt = function (id, name) { var g = (id && G.id[id]) || G.name[norm(name)]; return g ? { lat: g[2], lon: g[3] } : null; };
-      var direct = function (a, b, dep) { return GzmRaptor.search(nt, { from: [], fromStops: stopsOf(nt, a.code).map(function (s) { return { s: s, t: dep }; }), toStops: stopsOf(nt, b.code), dep: dep, maxTransfers: 3, count: 6 }); };
+      var direct = function (a, b, dep) { return GzmRaptor.search(nt, { from: [], fromStops: stopsAll(nt, ix, a).map(function (s) { return { s: s, t: dep }; }), toStops: stopsAll(nt, ix, b), dep: dep, maxTransfers: 3, count: 6 }); };
       var job;
       if (fromZ && toZ) {
         job = Promise.resolve(direct(fromZ, toZ, t0).map(function (x) { return itin(journey(nt, x, date)); }));
@@ -120,6 +131,8 @@
         var a = plkPt(q.fromId, q.from); if (!a) return { err: "geo" };
         job = Promise.all((also && also.gate ? [] : gates(ix, a, toZ, 2)).filter(function (g) { return !also || g.plk !== also.plk; }).map(function (g) {
           return planner({ from: q.from, fromId: q.fromId || "", to: g.plkName, toId: String(g.plk), date: date, time: q.time, transferMinutes: q.transferMinutes || "" }).then(function (its) {
+            // 13.12 (notatka 9kiaj7): cel zna też PLK (Bohumín) — pociągi PLK dojeżdżające wprost, bez dokładania odcinka CZ/SK
+            if (g.plk === toZ.plk) return its;
             return its.slice(0, 8).map(function (it) {
               var L = plkLegs(it), arr = L[L.length - 1]._arr; if (arr + chg >= 1440) return null;
               var z = direct(g, toZ, arr + chg)[0]; if (!z) return null;
@@ -130,6 +143,7 @@
       } else if (fromZ) {   // CZ/SK → Polska
         var b = plkPt(q.toId, q.to); if (!b) return { err: "geo" };
         job = Promise.all((also && also.gate ? [] : gates(ix, fromZ, b, 2)).filter(function (g) { return !also || g.plk !== also.plk; }).map(function (g) {
+          if (g.plk === fromZ.plk) return planner({ from: g.plkName, fromId: String(g.plk), to: q.to, toId: q.toId || "", date: date, time: q.time, transferMinutes: q.transferMinutes || "" });
           var zs = direct(fromZ, g, t0); if (!zs.length) return [];
           var first = Math.min.apply(null, zs.map(function (x) { return x.arr; }));
           return planner({ from: g.plkName, fromId: String(g.plk), to: q.to, toId: q.toId || "", date: date, time: hm(first + chg), transferMinutes: q.transferMinutes || "" }).then(function (its) {
