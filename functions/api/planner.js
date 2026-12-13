@@ -772,7 +772,17 @@ function stitchViaChain(segmentResults, waypoints, transferMinutes, timeFloor, t
     }
   }
 
-  dfs(0, timeFloor, Infinity, []);
+  // 13.12 (TODO 219, notatka vfgmmb): rzadki dalszy odcinek (Gliwice → Cieszyn, pierwszy kurs 8:55) przy wyszukiwaniu „od 00:00” —
+  // okno VIA_SCAN_WINDOW najwcześniejszych kursów pierwszego odcinka kończyło się przed nim (czekanie > MAX_TRANSFER_WAIT_MINUTES).
+  // Gdy nic się nie złożyło, przesuwamy okno pierwszego odcinka na kolejne kursy (najwyżej 8 razy).
+  let floor0 = timeFloor;
+  for (let tries = 0; tries < 8; tries++) {
+    dfs(0, floor0, Infinity, []);
+    if (combos.length) break;
+    const c = candidatesAt(0, floor0, Infinity);
+    if (!c.length) break;
+    floor0 = minutesFromTime(c[c.length - 1].departureTime) + 1;
+  }
 
   let failedAt = null;
   if (!combos.length) {
