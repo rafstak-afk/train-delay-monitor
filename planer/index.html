@@ -423,6 +423,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
 <script src="/guard-view.js"></script>
 <script src="/gzm-core.js"></script>
 <script src="/gzm-raptor.js"></script>
+<script src="/zagranica.js"></script>
 <script src="/nearest-stations.js"></script>
 <script src="/gzm-view.js"></script>
 <script src="/walk-measure.js"></script>
@@ -670,7 +671,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     // Lista z lokalnej wyszukiwarki (StationSuggest) ma już własną kolejność.
     if(!keepOrder)stations=stations.map(function(s,i){return{s:s,i:i,t:tier(s.name||'')}}).sort(function(a,b){return a.t-b.t||a.i-b.i}).map(function(x){return x.s});
     el.innerHTML=(window.NearestStations?NearestStations.optionHtml('station-dd-item'):'')+stations.map(function(s){
-      return '<button type="button" class="station-dd-item" data-id="'+escapeHtml(s.id)+'" data-name="'+escapeHtml(s.name)+'"><span class="station-dd-name">'+escapeHtml(s.name)+'</span><span class="station-dd-id">'+escapeHtml(s.id)+'</span></button>';
+      return '<button type="button" class="station-dd-item" data-id="'+escapeHtml(s.id)+'" data-name="'+escapeHtml(s.name)+'"><span class="station-dd-name">'+escapeHtml(s.name)+'</span><span class="station-dd-id">'+escapeHtml(s.flag?s.flag:s.id)+'</span></button>';
     }).join('');
     el.classList.add('open');
   }
@@ -729,13 +730,22 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
   // rozumie dzielnice („Załęże” → Katowice Załęże) i odmianę, czego
   // wyszukiwarka PLK (tylko początek pełnej nazwy) nie umie. Gdy lokalnie
   // nic nie ma (np. nowa stacja spoza słownika) — pytamy PLK jak dotąd.
+  // 13.12 (profil autora): stacje w Czechach i na Słowacji (zagranica.js) dopisane na końcu listy podpowiedzi, z flagą
+  function zgMerge(side,query,list){
+    if(!window.Zagranica||!Zagranica.on())return Promise.resolve(list);
+    return Zagranica.suggest(query,6).then(function(z){
+      if(String(($(side+'Input')||{}).value||'').trim()!==query)return list;
+      var have={};list.forEach(function(s){have[String(s.name||'').toLowerCase()]=1});
+      return list.concat(z.filter(function(x){return !have[x.name.toLowerCase()]}).map(function(x){return {id:x.id,name:x.name,flag:x.flag}}));
+    });
+  }
   function fetchStations(side,query){
     if(!query||query.length<2){hideDropdown(side);return}
     if(window.StationSuggest){
       StationSuggest.ready().then(function(){
         if(($(side+'Input')||{}).value!==undefined&&String($(side+'Input').value).trim()!==query)return;
         var loc=StationSuggest.suggest(query,12);
-        if(loc.length)renderDropdown(side,loc,null,true);else fetchStationsPlk(side,query);
+        if(loc.length)zgMerge(side,query,loc).then(function(l){renderDropdown(side,l,null,true)});else fetchStationsPlk(side,query);
       }).catch(function(){fetchStationsPlk(side,query)});
       return;
     }
@@ -744,8 +754,9 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
   function fetchStationsPlk(side,query){
     fetch('/api/dictionaries/stations?search='+encodeURIComponent(query)+'&pageSize=12',{headers:{Accept:'application/json'}})
       .then(function(r){return r.json()})
-      .then(function(data){renderDropdown(side,Array.isArray(data.stations)?data.stations:[])})
-      .catch(function(){hideDropdown(side)});
+      .then(function(data){return zgMerge(side,query,Array.isArray(data.stations)?data.stations:[])})
+      .then(function(l){renderDropdown(side,l)})
+      .catch(function(){zgMerge(side,query,[]).then(function(l){if(l.length)renderDropdown(side,l);else hideDropdown(side)})});
   }
 
   ['from','to'].forEach(function(side){
@@ -1257,6 +1268,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     return '<div class="cxl-t">'+escapeHtml(cx.map(function(c){return '⚫ '+c.label+' '+T(c.likely?'gzm.cxlLikely':'gzm.cxlYes')}).join(' · '))+' <span>— '+escapeHtml(T('gzm.cxlHint'))+'</span>'+alt+'</div>';
   }
   function det77Train(leg,date){
+    if(leg&&leg.zg)return window.Zagranica?Zagranica.details(leg):Promise.resolve(null);   // 13.12: pociąg CZ/SK — trasa z rozkładu, bez PLK
     var k=leg.scheduleId+'|'+leg.orderId+'|'+date;
     if(!det77Cache[k])det77Cache[k]=fetch('/api/train-details?'+new URLSearchParams({scheduleId:leg.scheduleId||'',orderId:leg.orderId||'',operatingDate:date||'',train:(leg.train&&leg.train.number)||'',station:leg.board.stationName}).toString()).then(function(r){return r.ok?r.json():null}).catch(function(){return null});
     return det77Cache[k];
@@ -1430,7 +1442,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     var guardHtml='';
     var savedQ=opts.savedKey?((getSavedResults().find(function(x){return x._key===opts.savedKey})||{}).query||null):null;
     var savedPast=!!(savedQ&&isPastDate(savedQ.date));
-    if(!savedPast&&window.GuardCore&&window.GuardStore&&GuardStore.enabled()){
+    if(!savedPast&&!it.zg&&window.GuardCore&&window.GuardStore&&GuardStore.enabled()){
       var gq=opts.savedKey?((getSavedResults().find(function(x){return x._key===opts.savedKey})||{}).query):lastQuery;
       if(gq&&gq.date){
         var gid=GuardCore.fromItinerary(it,gq).id;
@@ -2080,6 +2092,19 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     scrollToResults();
 
     var params=new URLSearchParams({from:from,to:to,date:$('dateInput').value,time:$('timeInput').value,transferMinutes:$('transferMinutesSelect').value});
+    // 13.12 (profil autora): Czechy / Słowacja — gdy któraś ze stacji jest tylko w rozkładzie CZ/SK, liczy przeglądarka (zagranica.js)
+    if(window.Zagranica&&Zagranica.on()&&!viaRows.some(function(r){return r.name.trim()})){
+      var zq={from:from,fromId:selected.from.id||'',to:to,toId:selected.to.id||'',date:$('dateInput').value,time:$('timeInput').value,transferMinutes:$('transferMinutesSelect').value};
+      if(byArr()){zq.arrive=$('timeInput').value;zq.time=$('dateInput').value===todayYYYYMMDD()?new Date().toLocaleTimeString('sv-SE',{timeZone:'Europe/Warsaw',hour:'2-digit',minute:'2-digit'}):'00:00'}
+      var zgPick=/^zg:/.test(zq.fromId)||/^zg:/.test(zq.toId)?Promise.resolve(true):Promise.all([Zagranica.find(from),Zagranica.find(to)]).then(function(r){return !!((r[0]&&!r[0].plk&&!zq.fromId)||(r[1]&&!r[1].plk&&!zq.toId))});
+      zgPick.then(function(use){
+        if(!use)return plkSearch();
+        return Zagranica.plan(zq).then(function(data){btn.disabled=false;renderResults(data);if(!data.noConnectionFound)$('resultsStatus').insertAdjacentHTML('beforeend','<div class="muted-note" style="margin-top:4px">🇨🇿🇸🇰 '+escapeHtml(TT('planer.zgNote',null,'Pociągi w Czechach i na Słowacji — z rozkładu (CIS JŘ, ŽSR), bez opóźnień na żywo.'))+'</div>');scrollToResults()});
+      }).catch(function(){btn.disabled=false;$('resultsStatus').className='status err';$('resultsStatus').textContent=T('planer.apiFail')});
+      return;
+    }
+    plkSearch();
+    function plkSearch(){
     if(selected.from.id)params.set('fromId',selected.from.id);
     if(selected.to.id)params.set('toId',selected.to.id);
 
@@ -2160,6 +2185,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
         });
     }
     attempt(0);
+    }
   }
   window.search=search;
   // ===== TODO 114 (9.12, profil autora): przebudowa planera wg zatwierdzonej makiety — przełącznik Pociąg / Pociąg + miasto,

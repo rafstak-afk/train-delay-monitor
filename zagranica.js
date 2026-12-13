@@ -1,0 +1,205 @@
+// ===== 13.12.2026 (prośba autora): pociągi w Czechach i na Słowacji — rozkład (CIS JŘ, GTFS ŽSR) w przeglądarce =====
+// Dane: /api/gzm-data/zg/index.json + network/<data>.json (tools/zagranica/build.mjs) — ten sam układ co GZM, liczone GzmRaptor.
+//   Zagranica.on()                      → czy włączone (najpierw profil autora)
+//   Zagranica.suggest(q, n)             → Promise [{ id: "zg:<kod>", name, cc, flag }] — stacje CZ/SK do list podpowiedzi
+//   Zagranica.find(name | "zg:<kod>")   → Promise stacja | null
+//   Zagranica.plan(q)                   → Promise odpowiedź w układzie /api/planner (itineraries, counts, query…) — PL ⇄ CZ/SK i wewnątrz
+//   Zagranica.details(leg)              → Promise { route: [...] } jak /api/train-details (do „▼ Trasa” w planerze)
+//   Zagranica.departures(code, date, fromMin, n) / Zagranica.run(trip, date) → dla strony /zagranica/
+// Przesiadka PL ⇄ CZ/SK: na stacji, którą zna i PLK, i rozkład zagraniczny (Zwardoń, Skalité, Bohumín, Český Těšín, Petrovice, Plaveč…).
+// Na jedno wyszukiwanie najwyżej 2 zapytania /api/planner (2 najlepiej położone stacje graniczne). Bez opóźnień na żywo.
+(function () {
+  "use strict";
+  var BASE = "/api/gzm-data/zg/", IDX = null, NETS = {}, GEO = null;
+  var FLAG = { CZ: "🇨🇿", SK: "🇸🇰", PL: "🇵🇱", AT: "🇦🇹", DE: "🇩🇪", HU: "🇭🇺" };
+  function on() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  function norm(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ł/g, "l").replace(/[^a-z0-9]+/g, " ").trim(); }
+  function hm(m) { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }
+  function toMin(t) { var m = /(\d{1,2}):(\d{2})/.exec(String(t || "")); return m ? +m[1] * 60 + +m[2] : null; }
+  function addDay(d, n) { var x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
+  function hav(a, b, c, d) { var t = Math.PI / 180, x = Math.pow(Math.sin((c - a) * t / 2), 2) + Math.cos(a * t) * Math.cos(c * t) * Math.pow(Math.sin((d - b) * t / 2), 2); return 12742 * Math.asin(Math.sqrt(x)); }
+  function getJson(u) { return fetch(u, { headers: { "X-Cz-Keep": "1" } }).then(function (r) { if (!r.ok) throw new Error("zg " + r.status); return r.json(); }); }
+
+  function index() {
+    if (IDX) return IDX;
+    IDX = getJson(BASE + "index.json").then(function (j) {
+      var by = {}, byN = {};
+      j.stations.forEach(function (s) {
+        var o = { code: s[0], name: s[1], cc: s[2], lat: s[3], lon: s[4], plk: s[5] || 0, plkName: s[6] || "" };
+        by[o.code] = o; var k = norm(o.name); (byN[k] = byN[k] || []).push(o);
+      });
+      j.by = by; j.byN = byN; j.list = Object.keys(by).map(function (k) { return by[k]; });
+      // stacja w Polsce jako miejsce przesiadki tylko przy granicy (≤ 12 km od stacji CZ/SK) — Pszczyna z Leo Expressem nie
+      var abroad = j.list.filter(function (s) { return s.cc !== "PL" && s.lat; });
+      j.list.forEach(function (s) { s.gate = !!s.plk && !!s.lat && (s.cc !== "PL" || abroad.some(function (o) { return hav(s.lat, s.lon, o.lat, o.lon) <= 12; })); });
+      return j;
+    });
+    IDX.catch(function () { IDX = null; });
+    return IDX;
+  }
+  function geo() {   // położenie stacji PLK (do wyboru stacji granicznej)
+    if (GEO) return GEO;
+    GEO = fetch("/data/stations-geo.json").then(function (r) { return r.json(); }).then(function (j) { var m = {}, n = {}; j.stations.forEach(function (s) { m[s[0]] = s; n[norm(s[1])] = s; }); return { id: m, name: n }; });
+    GEO.catch(function () { GEO = null; });
+    return GEO;
+  }
+  function net(date, chg) {
+    if (!NETS[date]) { NETS[date] = getJson(BASE + "network/" + date + ".json").then(function (j) { var n = GzmRaptor.prepare(j); n.trip = {}; j.trips.forEach(function (t, i) { n.trip[t[2]] = i; }); n.code = {}; j.stops.forEach(function (s, i) { (n.code[s[3]] = n.code[s[3]] || []).push(i); }); return n; }); NETS[date].catch(function () { delete NETS[date]; }); }
+    return NETS[date].then(function (n) { n._chg = chg == null ? 4 : chg; return n; });
+  }
+
+  // ---- podpowiedzi i rozpoznanie stacji ----
+  function rank(s) { return /hl\. ?n\.|hl\. ?st\.|hlavn/i.test(s.name) ? 0 : s.name.indexOf(" ") < 0 ? 1 : 2; }
+  function suggest(q, n) {
+    var k = norm(q); if (k.length < 2) return Promise.resolve([]);
+    return index().then(function (ix) {
+      var out = ix.list.filter(function (s) { if (s.cc === "PL") return false; var x = norm(s.name); return x.indexOf(k) === 0 || x.indexOf(" " + k) >= 0; });
+      out.sort(function (a, b) { var pa = norm(a.name).indexOf(k) === 0 ? 0 : 1, pb = norm(b.name).indexOf(k) === 0 ? 0 : 1; return pa - pb || rank(a) - rank(b) || a.name.length - b.name.length; });
+      return out.slice(0, n || 8).map(function (s) { return { id: "zg:" + s.code, name: s.name, cc: s.cc, flag: FLAG[s.cc] || "" }; });
+    }).catch(function () { return []; });
+  }
+  // any: także stacje w Polsce, do których dojeżdżają pociągi CZ/SK (Zwardoń, Zebrzydowice, Chałupki…)
+  function find(x, any) {
+    return index().then(function (ix) {
+      var m = /^zg:(.+)$/.exec(String(x || "")); if (m) return ix.by[m[1]] || null;
+      var l = ix.byN[norm(x)]; return l ? l.filter(function (s) { return any || s.cc !== "PL"; })[0] || null : null;
+    }).catch(function () { return null; });
+  }
+
+  // ---- odcinek planera z przejazdu RAPTOR ----
+  function lineOf(nt, tid) { var t = nt.j.trips[nt.trip[tid]], p = nt.j.pats[t[0]]; return nt.j.lines[p[0]]; }
+  function legOf(nt, r, date, ix) {
+    var ln = lineOf(nt, r.trip), lab = String(ln[0]).split(" "), fc = nt.j.stops[r.from][3], tc = nt.j.stops[r.to][3];
+    var url = "/zagranica/?" + new URLSearchParams({ trip: r.trip, date: date, b: fc, a: tc }).toString();
+    return { train: { category: lab[0] || "", number: lab.slice(1).join(" "), name: ln[5] || "", carrier: ln[4] || "" }, scheduleId: "", orderId: "", trainOrderId: "",
+      zg: { trip: r.trip, date: date, b: fc, a: tc, head: ln[2] }, board: { stationId: "zg:" + fc, stationName: nt.name[r.from], time: hm(r.dep) },
+      alight: { stationId: "zg:" + tc, stationName: nt.name[r.to], time: hm(r.arr), nextDay: r.arr >= 1440 }, trainUrl: url, _dep: r.dep, _arr: r.arr };
+  }
+  function journey(nt, x, date) { return x.legs.filter(function (l) { return l.type === "ride"; }).map(function (r) { return legOf(nt, r, date); }); }
+  function itin(legs) {
+    var d = legs[0]._dep, a = legs[legs.length - 1]._arr, tr = [];
+    for (var i = 1; i < legs.length; i++) tr.push({ stationId: legs[i].board.stationId, stationName: legs[i].board.stationName, bufferMinutes: legs[i]._dep - legs[i - 1]._arr, ok: true });
+    legs.forEach(function (l) { delete l._dep; delete l._arr; });
+    return { type: legs.length === 1 ? "direct" : legs.length === 2 ? "transfer" : "multi-transfer", departureTime: hm(d), arrivalTime: hm(a), arrivalNextDay: a >= 1440, durationMinutes: a - d, legs: legs, transfers: tr, transfer: tr[0] || null, zg: true };
+  }
+  // odcinki PLK z /api/planner → minuty od północy dnia wyszukiwania
+  function plkLegs(it) {
+    var prev = null, day = 0;
+    return it.legs.map(function (l) {
+      var d = toMin(l.board.time) + day * 1440; if (prev != null && d < prev) { day++; d += 1440; }
+      var a = toMin(l.alight.time) + day * 1440; if (a < d) { day++; a += 1440; } prev = a;
+      return Object.assign({}, l, { _dep: d, _arr: a });
+    });
+  }
+  function stopsOf(nt, code) { return nt.code[code] || []; }
+  function planner(p) {
+    return fetch("/api/planner?" + new URLSearchParams(p).toString(), { headers: { Accept: "application/json" } }).then(function (r) { return r.json(); }).then(function (j) { return j && j.ok && !j.noConnectionFound ? j.itineraries || [] : []; }).catch(function () { return []; });
+  }
+  // stacje graniczne: najmniejsze „nadłożenie drogi” (z → granica → do), po jednej na stację PLK
+  function gates(ix, a, b, n) {
+    var seen = {}, l = ix.list.filter(function (s) { return s.gate; }).map(function (s) { return { s: s, d: hav(a.lat, a.lon, s.lat, s.lon) + hav(s.lat, s.lon, b.lat, b.lon) }; }).sort(function (x, y) { return x.d - y.d; });
+    // druga stacja z innego przejścia granicznego (≥ 15 km od wybranych) — np. Skalité i Český Těšín, nie Skalité i Skalité-Kudlov
+    var pick = [];
+    l.forEach(function (x) { if (pick.length >= (n || 2) || seen[x.s.plk]) return; if (pick.some(function (p) { return hav(p.lat, p.lon, x.s.lat, x.s.lon) < 15; })) return; seen[x.s.plk] = 1; pick.push(x.s); });
+    return pick;
+  }
+
+  function plan(q) {
+    var date = q.date, t0 = toMin(q.time) || 0, chg = q.transferMinutes != null && q.transferMinutes !== "" ? Math.max(2, +q.transferMinutes) : 4;
+    var arriveBy = q.arrive ? toMin(q.arrive) : null;
+    return Promise.all([index(), find(q.toId && /^zg:/.test(q.toId) ? q.toId : q.to), find(q.fromId && /^zg:/.test(q.fromId) ? q.fromId : q.from), net(date, chg), geo(), find(q.to, true), find(q.from, true)]).then(function (r) {
+      var ix = r[0], toZ = r[1], fromZ = r[2], nt = r[3], G = r[4], toA = r[5], fromA = r[6], res = [];
+      // stacja w Polsce, na którą dojeżdża pociąg CZ/SK (np. Zwardoń → Žilina) — też prosto w sieci CZ/SK
+      var also = toZ && !fromZ && fromA ? fromA : fromZ && !toZ && toA ? toA : null;
+      var plkPt = function (id, name) { var g = (id && G.id[id]) || G.name[norm(name)]; return g ? { lat: g[2], lon: g[3] } : null; };
+      var direct = function (a, b, dep) { return GzmRaptor.search(nt, { from: [], fromStops: stopsOf(nt, a.code).map(function (s) { return { s: s, t: dep }; }), toStops: stopsOf(nt, b.code), dep: dep, maxTransfers: 3, count: 6 }); };
+      var job;
+      if (fromZ && toZ) {
+        job = Promise.resolve(direct(fromZ, toZ, t0).map(function (x) { return itin(journey(nt, x, date)); }));
+      } else if (toZ) {   // Polska → CZ/SK
+        var a = plkPt(q.fromId, q.from); if (!a) return { err: "geo" };
+        job = Promise.all((also && also.gate ? [] : gates(ix, a, toZ, 2)).filter(function (g) { return !also || g.plk !== also.plk; }).map(function (g) {
+          return planner({ from: q.from, fromId: q.fromId || "", to: g.plkName, toId: String(g.plk), date: date, time: q.time, transferMinutes: q.transferMinutes || "" }).then(function (its) {
+            return its.slice(0, 8).map(function (it) {
+              var L = plkLegs(it), arr = L[L.length - 1]._arr; if (arr + chg >= 1440) return null;
+              var z = direct(g, toZ, arr + chg)[0]; if (!z) return null;
+              return itin(L.concat(journey(nt, z, date)));
+            }).filter(Boolean);
+          });
+        })).then(function (l) { return [].concat.apply([], l); });
+      } else if (fromZ) {   // CZ/SK → Polska
+        var b = plkPt(q.toId, q.to); if (!b) return { err: "geo" };
+        job = Promise.all((also && also.gate ? [] : gates(ix, fromZ, b, 2)).filter(function (g) { return !also || g.plk !== also.plk; }).map(function (g) {
+          var zs = direct(fromZ, g, t0); if (!zs.length) return [];
+          var first = Math.min.apply(null, zs.map(function (x) { return x.arr; }));
+          return planner({ from: g.plkName, fromId: String(g.plk), to: q.to, toId: q.toId || "", date: date, time: hm(first + chg), transferMinutes: q.transferMinutes || "" }).then(function (its) {
+            return its.slice(0, 8).map(function (it) {
+              var L = plkLegs(it), dep = L[0]._dep, pick = null;
+              zs.forEach(function (x) { if (x.arr + chg <= dep && (!pick || x.dep > pick.dep)) pick = x; });
+              return pick ? itin(journey(nt, pick, date).concat(L)) : null;
+            }).filter(Boolean);
+          });
+        })).then(function (l) { return [].concat.apply([], l); });
+      } else return { err: "none" };
+      return job.then(function (list) {
+        if (also) direct(toZ ? also : fromZ, toZ || also, t0).forEach(function (x) { list.push(itin(journey(nt, x, date))); });
+        return list;
+      });
+    }).then(function (list) {
+      if (!Array.isArray(list)) list = [];
+      // bez powtórek i bez podróży „gorszych” (później start i nie wcześniej na miejscu)
+      var key = function (it) { return it.legs.map(function (l) { return (l.train.category || "") + l.train.number + "@" + l.board.stationName; }).join(">"); }, seen = {};
+      list = list.filter(function (it) { var k = key(it); if (seen[k]) return false; seen[k] = 1; return true; });
+      var m = function (it) { return toMin(it.departureTime); }, e = function (it) { return m(it) + it.durationMinutes; };
+      list = list.filter(function (x) { return !list.some(function (y) { return y !== x && m(y) >= m(x) && e(y) <= e(x) && (m(y) > m(x) || e(y) < e(x)); }); });
+      if (arriveBy != null) list = list.filter(function (x) { return e(x) <= arriveBy; });
+      list.sort(function (a, b) { return m(a) - m(b) || e(a) - e(b); });
+      var counts = { direct: 0, transfer: 0, multiTransfer: 0, via: 0 };
+      list.forEach(function (it) { counts[it.type === "direct" ? "direct" : it.type === "transfer" ? "transfer" : "multiTransfer"]++; });
+      return { ok: true, zg: true, query: { from: q.from, to: q.to, via: [], date: date, time: q.time, arrive: q.arrive || undefined, transferMinutes: q.transferMinutes, maxTransfers: q.maxTransfers, excludeCarriers: [] },
+        resolvedFrom: { name: q.from }, resolvedTo: { name: q.to }, resolvedVia: [], counts: counts, noConnectionFound: !list.length, itineraries: list, generatedAt: new Date().toISOString() };
+    });
+  }
+
+  // ---- bieg pociągu z rozkładu ----
+  function run(trip, date) {
+    return net(date).then(function (nt) {
+      var i = nt.trip[trip]; if (i == null) return null;
+      var t = nt.j.trips[i], p = nt.j.pats[t[0]], ln = nt.j.lines[p[0]], lab = String(ln[0]).split(" ");
+      return { trip: trip, date: date, category: lab[0], number: lab.slice(1).join(" "), name: ln[5] || "", carrier: ln[4] || "", head: ln[2],
+        stops: p[1].map(function (s, k) { return { code: nt.j.stops[s][3], name: nt.name[s], arr: k ? t[1] + p[2][2 * k] : null, dep: k < p[1].length - 1 ? t[1] + p[2][2 * k + 1] : null, fl: +p[3][k] || 0 }; }) };
+    });
+  }
+  function details(leg) {
+    var z = leg && leg.zg; if (!z) return Promise.resolve(null);
+    return run(z.trip, z.date).then(function (r) {
+      if (!r) return null;
+      return { name: r.name, carrier: r.carrier, zg: true, route: r.stops.filter(function (s) { return true; }).map(function (s) {
+        var a = s.arr != null ? hm(s.arr) : "", d = s.dep != null ? hm(s.dep) : "";
+        return { stationName: s.name, plannedArrival: a, plannedDeparture: d, plannedTime: d || a, status: "planned", platform: "" };
+      }) };
+    }).catch(function () { return null; });
+  }
+  function departures(code, date, fromMin, n) {
+    return net(date).then(function (nt) {
+      var out = [], ss = stopsOf(nt, code), j = nt.j;
+      ss.forEach(function (s) {
+        var sp = nt.stopPats[s];
+        for (var q = 0; q < sp.length; q += 2) {
+          var p = sp[q], k = sp[q + 1], pat = j.pats[p]; if (k >= pat[1].length - 1 || (+pat[3][k] & 1)) continue;
+          var ln = j.lines[pat[0]], lab = String(ln[0]).split(" ");
+          nt.patTrips[p].forEach(function (ti) {
+            var t = j.trips[ti], d = t[1] + pat[2][2 * k + 1]; if (d < fromMin || d >= 1440) return;
+            var via = []; for (var u = k + 1; u < pat[1].length - 1 && via.length < 4; u++) if (!(+pat[3][u] & 2)) via.push(nt.name[pat[1][u]]);
+            out.push({ trip: t[2], dep: d, time: hm(d), category: lab[0], number: lab.slice(1).join(" "), name: ln[5] || "", carrier: ln[4] || "", head: ln[2], via: via });
+          });
+        }
+      });
+      out.sort(function (a, b) { return a.dep - b.dep; });
+      var seen = {}; out = out.filter(function (x) { if (seen[x.trip]) return false; seen[x.trip] = 1; return true; });
+      return out.slice(0, n || 40);
+    });
+  }
+
+  window.Zagranica = { on: on, suggest: suggest, find: find, plan: plan, details: details, run: run, departures: departures, index: index, flag: function (cc) { return FLAG[cc] || ""; }, hm: hm };
+})();

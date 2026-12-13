@@ -22,3 +22,10 @@ Czasy w `station-overrides.json` to pomiary w terenie autora aplikacji i zgłosz
 ## Rozkłady jazdy w Krakowie — CC BY 4.0
 
 Pliki w katalogu `krk/` na gałęzi `gzm-data`. Źródło: ZTP w Krakowie – www.ztp.krakow.pl. Licencja: CC BY 4.0. Dane przetworzone (złączone trzy pliki GTFS). Przejścia piesze w `krk/` i w `krk-walk-cache.json` są wyliczone z OpenStreetMap — ODbL 1.0, jak wyżej.
+
+## Pociągi w Czechach i na Słowacji (od 13.12.2026)
+
+Pliki w katalogu `zg/` na gałęzi `gzm-data` (skrypt `tools/zagranica/build.mjs`). Dane przetworzone: oba źródła złączone w jedną sieć, bez zmian w samych rozkładach.
+- Czechy: celostátní jízdní řády CIS JŘ – Ministerstvo dopravy ČR / Správa železnic (portal.cisjr.cz), dane otwarte.
+- Słowacja: Grafikon vlakovej dopravy vo formáte GTFS – Železnice Slovenskej republiky, Národný katalóg otvorených dát (data.slovensko.sk).
+- Współrzędne stacji czeskich (`tools/zagranica/geo-cz.json`): © OpenStreetMap contributors — ODbL 1.0.

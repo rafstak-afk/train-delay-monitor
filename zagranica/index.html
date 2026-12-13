@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head><script src="/offline-bar.js"></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Pociągi w Czechach i na Słowacji — Czy zdążę?</title>
+<style>
+:root{--bg:#101820;--panel:#1c2833;--card:#223244;--line:#34495e;--muted:#b8c3cf;--blue:#0b57d0;--ok:#16a34a;--warn:#f59e0b;--yel:#ffd400}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:#fff;padding:14px}
+.wrap{max-width:760px;margin:0 auto}
+a{color:#8ab4f8}
+a.back{display:inline-block;margin-bottom:8px;color:var(--muted);text-decoration:none;font-size:14px}
+h1{font-size:23px;margin:4px 0}
+.sub{color:var(--muted);font-size:13px;line-height:1.4;margin-bottom:10px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;position:relative}
+input{padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:#fff;font-size:16px}
+#q{flex:1;min-width:180px}
+.btn{border:0;border-radius:10px;padding:9px 13px;font-size:14px;font-weight:800;cursor:pointer;color:#fff;background:var(--blue)}
+.btn.sec{background:#4b5563}
+.dd{position:absolute;left:0;right:0;top:46px;background:var(--card);border:1px solid var(--line);border-radius:10px;z-index:5;max-height:320px;overflow:auto}
+.dd button{display:flex;justify-content:space-between;width:100%;background:none;border:0;color:#fff;padding:10px 12px;font-size:15px;text-align:left;cursor:pointer;border-bottom:1px solid #2b3b4c}
+.dd button:hover,.dd button:focus{background:#2d4258}
+.row{display:grid;grid-template-columns:58px 1fr;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:7px 0;color:#fff;text-decoration:none}
+.row .t{font-size:20px;font-weight:900;color:var(--yel)}
+.row .n{font-weight:800}
+.row .h{font-size:15px;margin-top:2px}
+.row .v{font-size:12.5px;color:var(--muted);margin-top:3px}
+.row.past{opacity:.5}
+.st{display:grid;grid-template-columns:52px 52px 1fr;gap:8px;padding:6px 4px;border-bottom:1px solid #2b3b4c;font-size:15px}
+.st.my{background:#2d4258;border-radius:8px;font-weight:800}
+.st.out{opacity:.55}
+.st .m{color:var(--muted);font-size:12px}
+.note{font-size:12.5px;color:var(--muted);line-height:1.45}
+.warn{color:var(--warn);font-weight:700}
+</style>
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png"><meta name="application-name" content="Czy zdążę?">
+</head>
+<body>
+<div class="wrap" role="main">
+<a class="back" href="/planer/">← Planer</a>
+<h1 id="h1">🇨🇿🇸🇰 Pociągi w Czechach i na Słowacji</h1>
+<div class="sub" id="sub">Odjazdy i bieg pociągu z oficjalnego rozkładu. Bez opóźnień na żywo.</div>
+<div id="off" class="panel" hidden>Ta strona jest na razie dostępna tylko w profilu autora.</div>
+<div id="app" hidden>
+  <div class="panel bar" id="searchBar">
+    <input type="search" id="q" placeholder="Stacja, np. Žilina, Ostrava, Praha" autocomplete="off" aria-label="Stacja w Czechach albo na Słowacji">
+    <input type="date" id="d" aria-label="Data"><input type="time" id="t" aria-label="Godzina">
+    <div class="dd" id="dd" hidden></div>
+  </div>
+  <div id="out"></div>
+  <div class="panel note" id="lic"></div>
+</div>
+</div>
+<script src="/gzm-raptor.js"></script>
+<script src="/zagranica.js"></script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)},Z=window.Zagranica;
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  if(!Z||!Z.on()){$('off').hidden=false;return}
+  $('app').hidden=false;
+  var now=new Date(),today=now.toLocaleDateString('sv-SE',{timeZone:'Europe/Warsaw'}),nowT=now.toLocaleTimeString('sv-SE',{timeZone:'Europe/Warsaw',hour:'2-digit',minute:'2-digit'});
+  var P=new URLSearchParams(location.search),date=P.get('date')||today;
+  $('d').value=date;$('t').value=P.get('time')||nowT;
+  Z.index().then(function(ix){
+    $('lic').innerHTML='Źródła: '+esc(ix.license)+'. Rozkład '+esc(ix.range[0])+' – '+esc(ix.range[1])+'. Opóźnień na żywo tu nie ma — sprawdź też u przewoźnika (ČD, ZSSK, RegioJet, Leo Express).';
+    $('d').min=ix.range[0];$('d').max=ix.range[1];
+    if(date<ix.range[0]||date>ix.range[1]){$('out').innerHTML='<div class="panel warn">Rozkład obejmuje '+esc(ix.range[0])+' – '+esc(ix.range[1])+'.</div>';return}
+    if(P.get('trip'))return showRun(P.get('trip'),date,P.get('b'),P.get('a'));
+    if(P.get('station'))return showBoard(P.get('station'));
+  }).catch(function(){$('out').innerHTML='<div class="panel warn">Nie udało się wczytać rozkładu. Spróbuj za chwilę.</div>'});
+
+  // ---- wyszukiwarka stacji ----
+  var tmr=null;
+  $('q').addEventListener('input',function(){var q=this.value.trim();clearTimeout(tmr);tmr=setTimeout(function(){
+    Z.suggest(q,10).then(function(l){if($('q').value.trim()!==q)return;var dd=$('dd');if(!l.length){dd.hidden=true;return}
+      dd.innerHTML=l.map(function(s){return '<button type="button" data-c="'+esc(s.id.slice(3))+'"><span>'+esc(s.name)+'</span><span>'+s.flag+'</span></button>'}).join('');dd.hidden=false})},200)});
+  $('dd').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;$('dd').hidden=true;go({station:b.dataset.c})});
+  document.addEventListener('click',function(e){if(!e.target.closest('#searchBar'))$('dd').hidden=true});
+  $('d').addEventListener('change',function(){var p=new URLSearchParams(location.search);p.set('date',this.value);location.search=p.toString()});
+  $('t').addEventListener('change',function(){if(P.get('station'))go({station:P.get('station')})});
+  function go(o){var p=new URLSearchParams();if(o.station)p.set('station',o.station);p.set('date',$('d').value||today);if($('t').value)p.set('time',$('t').value);location.search=p.toString()}
+
+  function toMin(t){var m=/(\d{1,2}):(\d{2})/.exec(t||'');return m?+m[1]*60+ +m[2]:0}
+  function label(x){return [x.category,x.number].filter(Boolean).join(' ')}
+  function showBoard(code){
+    Z.find('zg:'+code).then(function(s){
+      if(!s){$('out').innerHTML='<div class="panel warn">Nie znam tej stacji.</div>';return}
+      $('h1').textContent=Z.flag(s.cc)+' '+s.name;$('q').value=s.name;document.title=s.name+' — odjazdy';
+      $('sub').innerHTML='Odjazdy z rozkładu · '+esc(date===today?'dziś':date)+(s.plk?' · <a href="/?station='+encodeURIComponent(s.plkName)+'">🇵🇱 tablica PLK tej stacji</a>':'');
+      var from=Math.max(0,toMin($('t').value)-5);
+      return Z.departures(code,date,from,40).then(function(l){
+        if(!l.length){$('out').innerHTML='<div class="panel">Brak odjazdów od tej godziny w rozkładzie.</div>';return}
+        var nowM=date===today?toMin(nowT):-1;
+        $('out').innerHTML=l.map(function(x){
+          var u='/zagranica/?'+new URLSearchParams({trip:x.trip,date:date,b:code}).toString();
+          return '<a class="row'+(x.dep<nowM?' past':'')+'" href="'+esc(u)+'"><div class="t">'+esc(x.time)+'</div><div><div class="n">'+esc(label(x))+(x.name?' <span style="font-weight:400">'+esc(x.name)+'</span>':'')+'</div><div class="h">→ '+esc(x.head)+'</div><div class="v">'+esc((x.via.length?'przez '+x.via.join(', '):'')+(x.carrier?(x.via.length?' · ':'')+x.carrier:''))+'</div></div></a>'}).join('');
+      });
+    });
+  }
+  function showRun(trip,date,b,a){
+    $('searchBar').hidden=true;
+    Z.run(trip,date).then(function(r){
+      if(!r){$('out').innerHTML='<div class="panel warn">Nie znalazłem tego pociągu w rozkładzie na ten dzień.</div>';return}
+      $('h1').textContent='🚆 '+label(r)+(r.name?' '+r.name:'');document.title=label(r)+' — bieg pociągu';
+      $('sub').innerHTML='→ '+esc(r.head)+(r.carrier?' · '+esc(r.carrier):'')+' · '+esc(date)+' · z rozkładu, bez opóźnień na żywo';
+      var bi=-1,ai=-1;r.stops.forEach(function(s,i){if(s.code===b&&bi<0)bi=i;if(s.code===a&&i>bi)ai=i});
+      $('out').innerHTML='<div class="panel">'+r.stops.map(function(s,i){
+        var out=(bi>=0&&i<bi)||(ai>=0&&i>ai),my=i===bi||i===ai;
+        return '<div class="st'+(my?' my':'')+(out?' out':'')+'"><span>'+esc(s.arr!=null?Z.hm(s.arr):'')+'</span><span>'+esc(s.dep!=null?Z.hm(s.dep):'')+'</span><span><a href="/zagranica/?station='+encodeURIComponent(s.code)+'&date='+date+'" style="color:inherit;text-decoration:none">'+esc(s.name)+'</a>'+(s.fl&1&&i<r.stops.length-1?' <span class="m">tylko wysiadanie</span>':'')+(s.fl&2&&i>0?' <span class="m">tylko wsiadanie</span>':'')+'</span></div>'}).join('')+
+        '<div class="note" style="margin-top:8px">przyjazd · odjazd · stacja (dotknij stacji — jej odjazdy)</div></div>';
+      if(bi>0){var el=document.querySelectorAll('.st')[Math.max(0,bi-1)];if(el)el.scrollIntoView({block:'start'})}
+    });
+  }
+})();
+</script>
+</body>
+</html>

@@ -34,9 +34,9 @@
     for (var t = 0; t < j.trips.length; t++) net.patTrips[j.trips[t][0]].push(t);   // kursy już posortowane po starcie
     // przejścia piesze: siatka ~300 m
     var cell = 0.003, grid = {};
-    for (i = 0; i < n; i++) { var key = Math.floor(net.lat[i] / cell) + "," + Math.floor(net.lon[i] / (cell * 1.6)); (grid[key] = grid[key] || []).push(i); }
+    for (i = 0; i < n; i++) { if (!net.lat[i] && !net.lon[i]) continue; var key = Math.floor(net.lat[i] / cell) + "," + Math.floor(net.lon[i] / (cell * 1.6)); (grid[key] = grid[key] || []).push(i); }
     for (i = 0; i < n; i++) {
-      var gy = Math.floor(net.lat[i] / cell), gx = Math.floor(net.lon[i] / (cell * 1.6));
+      if (!net.lat[i] && !net.lon[i]) continue; var gy = Math.floor(net.lat[i] / cell), gx = Math.floor(net.lon[i] / (cell * 1.6));
       for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
         var c = grid[(gy + dy) + "," + (gx + dx)]; if (!c) continue;
         for (var q = 0; q < c.length; q++) {
@@ -98,7 +98,7 @@
           var prev = tau[k - 1][s];
           if (prev < INF && i < seq.length - 1 && !(+fl[i] & 1)) {
             var pw = walkL[k - 1][s] && par[k - 1][s], same = !walkL[k - 1][s] || (pw && pw.walk != null && sameNo(j, pw.walk, s));
-            var need = prev + (k > 1 && !same ? CHANGE : 0);   // TODO 69: zapas także po przejściu pieszo (1 min); to samo stanowisko / zintegrowany przystanek — 0 min
+            var need = prev + (k > 1 ? (net._chg != null ? net._chg : !same ? CHANGE : 0) : 0);   // 13.12: net._chg — stały czas przesiadki (pociągi CZ/SK)   // TODO 69: zapas także po przejściu pieszo (1 min); to samo stanowisko / zintegrowany przystanek — 0 min
             if (trip < 0 || need <= t0 + dl + off[2 * i + 1]) {
               // najwcześniejszy kurs tego wzoru odjeżdżający z i-tego przystanku nie wcześniej niż `need`
               var lo = 0, hi = trips.length, target = need - off[2 * i + 1] - 30;
@@ -180,7 +180,7 @@
           if (sv === su) w = 0;
           else { var f = net.foot[su]; for (var q = 0; q < f.length; q += 2) if (f[q] === sv) { w = f[q + 1]; break; } }
           if (w < 0 || w > maxW) continue;
-          var need = sv === su || sameNo(j, su, sv) ? 0 : CHANGE, depB = tB + oB[2 * v + 1], slack = depB - arr - w;
+          var need = net._chg != null ? net._chg : sv === su || sameNo(j, su, sv) ? 0 : CHANGE, depB = tB + oB[2 * v + 1], slack = depB - arr - w;
           if (slack < need) continue;
           cands.push({ u: u, v: v, w: w, arr: arr, dep: depB, slack: slack });
         }

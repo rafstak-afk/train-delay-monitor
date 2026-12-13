@@ -56,6 +56,7 @@
   }
   // adres „Biegu pociągu” (jak w Pilnowanych); mb/ma = stacje do zaznaczenia w dzienniczku
   function trainUrl(l, date) {
+    if (l && l.zg && l.trainUrl) return l.trainUrl;   // 13.12: pociąg CZ/SK — strona /zagranica/ (rozkład)
     var p = new URLSearchParams(); p.set("train", (l.train && l.train.number) || "");
     if (l.train && l.train.category) p.set("category", l.train.category);
     if (l.train && l.train.name) p.set("name", l.train.name);

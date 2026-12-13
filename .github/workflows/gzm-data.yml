@@ -122,6 +122,15 @@ jobs:
           if git fetch --depth 1 origin gzm-data; then git archive FETCH_HEAD mlp 2>/dev/null | tar -x -C "$P" || true; fi
           node tools/gzm/build-krk.mjs --mld=tools/gzm/out/krk --out=tools/gzm/out/mlp --prev="$P/mlp"
 
+      # 13.12.2026: pociągi w Czechach (CIS JŘ) i na Słowacji (GTFS ŽSR) — katalog zg/; przy błędzie zostają poprzednie dane
+      - name: Dane Czechy + Słowacja
+        continue-on-error: true
+        timeout-minutes: 30
+        run: |
+          P=$(mktemp -d)
+          if git fetch --depth 1 origin gzm-data; then git archive FETCH_HEAD zg 2>/dev/null | tar -x -C "$P" || true; fi
+          NODE_OPTIONS=--max-old-space-size=6000 node tools/zagranica/build.mjs --out=tools/gzm/out/zg --prev="$P/zg"
+
       - name: Publikacja na gałęzi gzm-data (jeden commit, bez historii)
         run: |
           cp tools/gzm/LICENCJE.md tools/gzm/out/LICENCJE.md   # ODbL (OpenStreetMap) i CC BY 4.0 (ZTM GZM)
