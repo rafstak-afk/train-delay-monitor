@@ -66,7 +66,7 @@ input{padding:10px;border-radius:9px;border:1px solid var(--line);background:var
   var P=new URLSearchParams(location.search),date=P.get('date')||today;
   $('d').value=date;$('t').value=P.get('time')||nowT;
   Z.index().then(function(ix){
-    $('lic').innerHTML='Źródła: '+esc(ix.license)+'. Rozkład '+esc(ix.range[0])+' – '+esc(ix.range[1])+'. Opóźnień na żywo tu nie ma — sprawdź też u przewoźnika (ČD, ZSSK, RegioJet, Leo Express).';
+    $('lic').innerHTML='Źródła: '+esc(ix.license)+'. Rozkład '+esc(ix.range[0])+' – '+esc(ix.range[1])+'. Opóźnień na żywo tu nie ma — w biegu pociągu są odnośniki do oficjalnych map (GRAPP, Vlakoradar ŽSR); sprawdź też u przewoźnika (ČD, ZSSK, RegioJet, Leo Express).';
     $('d').min=ix.range[0];$('d').max=ix.range[1];
     if(date<ix.range[0]||date>ix.range[1]){$('out').innerHTML='<div class="panel warn">Rozkład obejmuje '+esc(ix.range[0])+' – '+esc(ix.range[1])+'.</div>';return}
     if(P.get('trip'))return showRun(P.get('trip'),date,P.get('b'),P.get('a'));
@@ -113,7 +113,26 @@ input{padding:10px;border-radius:9px;border:1px solid var(--line);background:var
         return '<div class="st'+(my?' my':'')+(out?' out':'')+'"><span>'+esc(s.arr!=null?Z.hm(s.arr):'')+'</span><span>'+esc(s.dep!=null?Z.hm(s.dep):'')+'</span><span><a href="/zagranica/?station='+encodeURIComponent(s.code)+'&date='+date+'" style="color:inherit;text-decoration:none">'+esc(s.name)+'</a>'+(s.fl&1&&i<r.stops.length-1?' <span class="m">tylko wysiadanie</span>':'')+(s.fl&2&&i>0?' <span class="m">tylko wsiadanie</span>':'')+'</span></div>'}).join('')+
         '<div class="note" style="margin-top:8px">przyjazd · odjazd · stacja (dotknij stacji — jej odjazdy)</div></div>';
       if(bi>0){var el=document.querySelectorAll('.st')[Math.max(0,bi-1)];if(el)el.scrollIntoView({block:'start'})}
+      livePanel(r);
     });
+  }
+  // TODO 218 (13.12): opóźnienie na żywo u źródła — tylko odnośniki do oficjalnych stron (nic nie pobieramy: ŽSR zakazuje
+  // automatycznego pobierania bez zgody, Správa železnic nie podaje warunków; prośby o dostęp — notatki/pisma/2026-12-13-*)
+  var LIVE={CZ:[['🗺️ Mapa pociągów GRAPP (Správa železnic)','https://grapp.spravazeleznic.cz/'],['🔎 IDOS — rozkład z opóźnieniami','https://idos.cz/vlaky/spojeni/']],
+    SK:[['🗺️ Vlakoradar ŽSR','https://mapa.zsr.sk/'],['🔎 ZSSK — meškanie vlakov','https://www.zssk.sk/']]};
+  function livePanel(r){
+    Z.index().then(function(ix){
+      var cc={};r.stops.forEach(function(s){var o=ix.by[s.code];if(o&&LIVE[o.cc])cc[o.cc]=1});
+      var l=[];['CZ','SK'].forEach(function(c){if(cc[c])l=l.concat(LIVE[c].map(function(x){return [Z.flag(c)+' '+x[0],x[1]]}))});
+      if(!l.length)return;
+      var p=document.createElement('div');p.className='panel';
+      p.innerHTML='<div style="font-weight:800;margin-bottom:6px">📡 Opóźnienie na żywo — u źródła</div>'+
+        '<div class="note" style="margin-bottom:8px">Tu pokazujemy sam rozkład. Aktualne opóźnienie zobaczysz na oficjalnej stronie — wpisz tam numer pociągu <b>'+esc(r.number)+'</b>.</div>'+
+        '<div style="display:flex;flex-wrap:wrap;gap:8px">'+l.map(function(x){return '<a class="btn sec" style="text-decoration:none" target="_blank" rel="noopener" href="'+esc(x[1])+'">'+esc(x[0])+'</a>'}).join('')+
+        '<button type="button" class="btn" id="cpNr">📋 Kopiuj numer '+esc(r.number)+'</button></div>';
+      $('out').appendChild(p);
+      $('cpNr').onclick=function(){var b=this;(navigator.clipboard?navigator.clipboard.writeText(String(r.number)):Promise.reject()).then(function(){b.textContent='✅ Skopiowano '+r.number},function(){b.textContent='Numer: '+r.number})};
+    }).catch(function(){});
   }
 })();
 </script>
