@@ -106,8 +106,11 @@
     l.forEach(function (o) { stopsOf(nt, o.code).forEach(function (s) { if (!seen[s]) { seen[s] = 1; out.push(s); } }); });
     return out;
   }
+  // 13.12 v10.43: 503 = limit procesora Cloudflare (TODO 194) przy długich trasach (Katowice → Praha) — jedna ponowna próba;
+  // część rozkładów PLK jest już wtedy w cache, więc druga zwykle się mieści
   function planner(p) {
-    return fetch("/api/planner?" + new URLSearchParams(p).toString(), { headers: { Accept: "application/json" } }).then(function (r) { return r.json(); }).then(function (j) { return j && j.ok && !j.noConnectionFound ? j.itineraries || [] : []; }).catch(function () { return []; });
+    var u = "/api/planner?" + new URLSearchParams(p).toString(), h = { headers: { Accept: "application/json" } };
+    return fetch(u, h).then(function (r) { return r.status === 503 ? new Promise(function (ok) { setTimeout(ok, 1200); }).then(function () { return fetch(u, h); }) : r; }).then(function (r) { return r.json(); }).then(function (j) { return j && j.ok && !j.noConnectionFound ? j.itineraries || [] : []; }).catch(function () { return []; });
   }
   // stacje graniczne: najmniejsze „nadłożenie drogi” (z → granica → do), po jednej na stację PLK
   // 13.12 (notatka n50q6l): stacja po stronie CZ/SK przed polską tuż przy granicy (Bohumín, nie Chałupki) — pociąg PLK i tak tam dojeżdża,
