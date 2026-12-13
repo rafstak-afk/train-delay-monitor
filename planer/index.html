@@ -596,9 +596,10 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     for(var k in TAB_HASH)if(TAB_HASH[k]===h){showTab(k);return true}
     return false;
   }
-  // Start: zakładka z adresu; bez niej — pilnowane, gdy któreś połączenie jest
-  // teraz pilnowane (a nie przyszliśmy tu z gotowym wyszukiwaniem).
-  if(!tabFromHash()&&guardView&&!new URLSearchParams(location.search).get('from')&&guardView.anyActive())showTab(GUARD_TAB);
+  // Start: zakładka z adresu (np. #pilnowane z powiadomienia); bez niej — zawsze Szukaj.
+  // 13.12 v10.44 (TODO 223, notatka aj93e4): bez samoczynnego przeskoku na Pilnowane, gdy połączenie jest teraz pilnowane —
+  // kliknięcie „Planer” ma otwierać planer.
+  tabFromHash();
   window.addEventListener('hashchange',tabFromHash);
   // Z czatu „Zapytaj, jak dojechać”: /planer/?gzFrom=…&gzTo=…[&date=&time=] → zakładka 🚆🚌 i od razu szukaj.
   (function(){var q=new URLSearchParams(location.search),gf=q.get('gzFrom'),gt=q.get('gzTo');if(!gzmView||!(gf||gt))return;
