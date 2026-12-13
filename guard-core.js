@@ -304,6 +304,10 @@
   // Z wyniku planera ({legs, …} + zapytanie) — tylko to, co potrzebne do pilnowania.
   function fromItinerary(it, query) {
     var legs = (it.legs || []).map(function (l) {
+      // 13.12 (TODO 221): pociąg w Czechach/na Słowacji (zagranica.js) — sam rozkład, jak MLD („zgL:” obok „krkL:”)
+      if (l.zg) return { mode: "gzm", trip: "zgL:" + l.zg.trip, kind: "rail", zg: { trip: l.zg.trip, date: l.zg.date, b: l.zg.b, a: l.zg.a },
+        train: { category: (l.train && l.train.category) || "", number: (l.train && l.train.number) || "", name: (l.train && l.train.name) || "", carrier: (l.train && l.train.carrier) || undefined },
+        board: { stationName: l.board.stationName, time: l.board.time, code: l.zg.b }, alight: { stationName: l.alight.stationName, time: l.alight.time, code: l.zg.a, nextDay: !!l.alight.nextDay } };
       return {
         train: { category: (l.train && l.train.category) || "", number: (l.train && l.train.number) || "", name: (l.train && l.train.name) || "", carrier: (l.train && l.train.carrier) || undefined },
         scheduleId: String(l.scheduleId || ""), orderId: String(l.orderId || ""), trainOrderId: String(l.trainOrderId || ""),

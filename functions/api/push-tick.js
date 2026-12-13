@@ -802,7 +802,7 @@ function guardTrainFetcher(origin) {
   const krkRt = {};   // TODO 56: Kraków — jw., osobno A / M / T
   return (leg, date) => {
     if (leg.mode === "gzm") {
-      if (/^krkL:/.test(leg.trip || "")) return Promise.resolve({ gzm: true, ok: false, t: null, f: null });   // TODO 178: MLD — sam rozkład
+      if (/^(krkL|zgL):/.test(leg.trip || "")) return Promise.resolve({ gzm: true, ok: false, t: null, f: null });   // TODO 178: MLD, TODO 221: CZ/SK — sam rozkład
       const kf = (/^krk([AMT]):/.exec(leg.trip || "") || [])[1];
       if (kf) {
         if (!krkRt[kf]) krkRt[kf] = fetchJson(origin, "/api/krk-rt?f=" + kf);

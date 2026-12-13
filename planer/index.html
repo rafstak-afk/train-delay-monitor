@@ -1442,7 +1442,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     var guardHtml='';
     var savedQ=opts.savedKey?((getSavedResults().find(function(x){return x._key===opts.savedKey})||{}).query||null):null;
     var savedPast=!!(savedQ&&isPastDate(savedQ.date));
-    if(!savedPast&&!it.zg&&window.GuardCore&&window.GuardStore&&GuardStore.enabled()){
+    if(!savedPast&&window.GuardCore&&window.GuardStore&&GuardStore.enabled()){
       var gq=opts.savedKey?((getSavedResults().find(function(x){return x._key===opts.savedKey})||{}).query):lastQuery;
       if(gq&&gq.date){
         var gid=GuardCore.fromItinerary(it,gq).id;
@@ -1714,6 +1714,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
         tripLabel:typical?typical.name:genericLabel,
         legNumber:typical?typical.legNumber:(it.legs.length===2?idx+1:null),
         distanceKm:typical?typical.distanceKm:null,
+        zg:leg.zg?{trip:leg.zg.trip,date:leg.zg.date,b:leg.zg.b,a:leg.zg.a}:undefined,carrier:leg.zg&&leg.train?leg.train.carrier||undefined:undefined,
         createdAt:new Date().toISOString()
       };
       if(journal.some(function(j){return sameJourneyPlan(j,entry)}))return;

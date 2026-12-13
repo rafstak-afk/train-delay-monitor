@@ -326,6 +326,21 @@ async function findCurrentRunIds(e){
   }catch(err){return null}
 }
 async function tryConfirmPlanEntry(e){
+  // 13.12 (TODO 221): pociąg w Czechach/na Słowacji — brak danych na żywo; po planowym przyjeździe wpis z rozkładu
+  if(e.zg){
+    if(!planArrivalPassed(e))return{ok:false,reason:'not-arrived'};
+    const je={date:e.date,trainNumber:e.trainNumber||'',category:e.category||'',boardStation:e.boardStation,alightStation:e.alightStation,
+      plannedDeparture:e.plannedDeparture,actualDeparture:e.plannedDeparture,plannedArrival:e.plannedArrival,actualArrival:e.plannedArrival,
+      delayMinutes:0,plannedDurationMin:durationMinJ(e.plannedDeparture,e.plannedArrival),actualDurationMin:durationMinJ(e.plannedDeparture,e.plannedArrival),
+      tripType:'inna',tripLabel:e.tripLabel||'',legNumber:e.legNumber||null,distanceKm:e.distanceKm!=null?e.distanceKm:null,
+      scheduleId:'',orderId:'',zg:e.zg,carrier:e.carrier||undefined,fromTimetable:true,_key:e._key,createdAt:new Date().toISOString()};
+    const journal=getJournalEntries();
+    const ns=s=>String(s||'').trim().toLowerCase();
+    const di=journal.findIndex(x=>x._key===je._key||(x.date===je.date&&String(x.trainNumber||'')===String(je.trainNumber||'')&&ns(x.boardStation)===ns(je.boardStation)&&ns(x.alightStation)===ns(je.alightStation)));
+    if(di>=0){je._key=journal[di]._key;journal[di]=je}else journal.push(je);
+    saveJournalEntries(journal);markPlanEntryRemoved(e._key);savePlannedTrips(getPlannedTrips().filter(x=>x._key!==e._key));
+    return{ok:true};
+  }
   try{
     let data=await fetchPlanRoute(e.scheduleId,e.orderId,e.date);
     const norm=s=>String(s||'').trim().toLowerCase();

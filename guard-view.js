@@ -150,7 +150,7 @@
     var krkRt = {};   // TODO 56: odcinki krakowskie („krkA:…”) — /api/krk-rt, osobno autobusy MPK, Mobilis i tramwaje
     function fetchTrain(leg, date) {
       if (leg.mode === "gzm") {
-        if (/^krkL:/.test(leg.trip || "")) return Promise.resolve({ gzm: true, t: null });   // TODO 178: MLD — sam rozkład
+        if (/^(krkL|zgL):/.test(leg.trip || "")) return Promise.resolve({ gzm: true, t: null });   // TODO 178: MLD, TODO 221: Czechy/Słowacja — sam rozkład
         var kf = (/^krk([AMT]):/.exec(leg.trip || "") || [])[1];
         if (kf) {
           if (!krkRt[kf] || Date.now() - krkRt[kf].at > 20000) krkRt[kf] = { at: Date.now(), p: fetch('/api/krk-rt?f=' + kf).then(function (r) { return r.json(); }).catch(function () { return null; }) };
@@ -831,6 +831,9 @@
       if (gl && !e.target.closest('button:not([data-legkb]),a,summary,details')) {
         var nx = gl.nextElementSibling;
         if (nx && nx.classList.contains('gv-gztrip')) { nx.remove(); return; }
+        // 13.12 (TODO 221): pociąg CZ/SK — bieg z rozkładu na /zagranica/
+        var zc = /^zgL:/.test(gl.dataset.gtrip || "") ? S.all().reduce(function (f, c) { return f || (c.legs || []).filter(function (l) { return l.trip === gl.dataset.gtrip && l.zg; })[0]; }, null) : null;
+        if (zc) { location.href = "/zagranica/?" + new URLSearchParams({ trip: zc.zg.trip, date: zc.zg.date, b: zc.zg.b, a: zc.zg.a }).toString(); return; }
         if (!window.GzmTripHtml) return;
         var box = document.createElement('div'); box.className = 'gv-gztrip'; box.textContent = '…'; gl.insertAdjacentElement('afterend', box);
         window.GzmTripHtml(gl.dataset.gtrip, gl.dataset.gdate, gl.dataset.gb, gl.dataset.ga).then(function (h) { box.innerHTML = h; }).catch(function () { box.remove(); });
