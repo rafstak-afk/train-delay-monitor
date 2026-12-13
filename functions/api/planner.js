@@ -229,10 +229,10 @@ export async function onRequestGet(context) {
       const segmentResults = await Promise.all(segmentPromises);
       segmentResults.forEach((s) => apiLimitsList.push(...s.apiLimitsList));
       requestBudgetUsed += segmentResults.length * 9;
-      // 13.12 (TODO 219, notatka vfgmmb): odcinek bez połączenia z ≤ 1 przesiadką (Gliwice → Cieszyn wymaga dwóch) —
-      // drugie podejście pełnym wyszukiwaniem (CSA, jak bez „przez”). Tylko dla pustych odcinków, więc zwykle nic nie kosztuje.
+      // 13.12 (TODO 219, notatka vfgmmb): odcinek z małą liczbą połączeń z ≤ 1 przesiadką (Gliwice → Cieszyn: z jedną tylko 11:23 → 15:42,
+      // a z dwiema 8:55 → 11:19) — dokładamy pełne wyszukiwanie (CSA, jak bez „przez”). Gęste odcinki (≥ 6 połączeń) bez zmian.
       for (let i = 0; i < segmentResults.length; i++) {
-        if (segmentResults[i].itineraries.length) continue;
+        if (segmentResults[i].itineraries.length >= 6) continue;
         const viaIdx = i - 1;
         const override = viaIdx >= 0 ? viaOverrides[viaIdx] : null;
         const csaSeg = await searchWithCSA({
@@ -252,7 +252,7 @@ export async function onRequestGet(context) {
         apiLimitsList.push(...csaSeg.apiLimitsList);
         requestBudgetUsed += csaSeg.fetchedCount * 3;
         if (csaSeg.failedFetches > 0) plkError = true;
-        segmentResults[i] = { ...segmentResults[i], itineraries: pruneDominated(dedupItineraries(csaSeg.itineraries)) };
+        segmentResults[i] = { ...segmentResults[i], itineraries: pruneDominated(dedupItineraries([...segmentResults[i].itineraries, ...csaSeg.itineraries])).sort((a, b) => a.departureTime.localeCompare(b.departureTime)) };
       }
       cacheInfo = { ...cacheInfo, segments: segmentResults.map((s) => s.cache) };
 
