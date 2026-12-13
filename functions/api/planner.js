@@ -230,9 +230,10 @@ export async function onRequestGet(context) {
       segmentResults.forEach((s) => apiLimitsList.push(...s.apiLimitsList));
       requestBudgetUsed += segmentResults.length * 9;
       // 13.12 (TODO 219, notatka vfgmmb): odcinek z małą liczbą połączeń z ≤ 1 przesiadką (Gliwice → Cieszyn: z jedną tylko 11:23 → 15:42,
-      // a z dwiema 8:55 → 11:19) — dokładamy pełne wyszukiwanie (CSA, jak bez „przez”). Gęste odcinki (≥ 6 połączeń) bez zmian.
+      // a z dwiema 8:55 → 11:19) — dokładamy pełne wyszukiwanie (CSA, jak bez „przez”). Gęste odcinki (≥ 8 różnych godzin przyjazdu) bez zmian.
       for (let i = 0; i < segmentResults.length; i++) {
-        if (segmentResults[i].itineraries.length >= 6) continue;
+        // liczymy różne godziny przyjazdu — kilka wariantów tego samego dojazdu (inny pociąg do Katowic, ten sam przyjazd) to nadal rzadki odcinek
+        if (new Set(segmentResults[i].itineraries.map((it) => it.arrivalTime)).size >= 8) continue;
         const viaIdx = i - 1;
         const override = viaIdx >= 0 ? viaOverrides[viaIdx] : null;
         const csaSeg = await searchWithCSA({
