@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><script src="/offline-bar.js"></script>
+<head><script src="/i18n.js"></script><script src="/offline-bar.js"></script>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="robots" content="noindex, nofollow" />
@@ -40,14 +40,14 @@ input{padding:10px;border-radius:9px;border:1px solid var(--line);background:var
 </head>
 <body>
 <div class="wrap" role="main">
-<a class="back" href="/planer/">← Planer</a>
-<h1 id="h1">🇨🇿🇸🇰 Pociągi w Czechach i na Słowacji</h1>
-<div class="sub" id="sub">Odjazdy i bieg pociągu z oficjalnego rozkładu. Bez opóźnień na żywo.</div>
-<div id="off" class="panel" hidden>Ta strona jest na razie dostępna tylko w profilu autora.</div>
+<a class="back" href="/planer/" data-i18n="zg.back">← Planer</a>
+<h1 id="h1">🇨🇿🇸🇰 <span data-i18n="zg.title">Pociągi w Czechach i na Słowacji</span></h1>
+<div class="sub" id="sub" data-i18n="zg.sub">Odjazdy i bieg pociągu z oficjalnego rozkładu. Bez opóźnień na żywo.</div>
+<div id="off" class="panel" hidden data-i18n="zg.off">Ta strona jest na razie dostępna tylko w profilu autora.</div>
 <div id="app" hidden>
   <div class="panel bar" id="searchBar">
-    <input type="search" id="q" placeholder="Stacja, np. Žilina, Ostrava, Praha" autocomplete="off" aria-label="Stacja w Czechach albo na Słowacji">
-    <input type="date" id="d" aria-label="Data"><input type="time" id="t" aria-label="Godzina">
+    <input type="search" id="q" placeholder="Stacja, np. Žilina, Ostrava, Praha" autocomplete="off" aria-label="Stacja w Czechach albo na Słowacji" data-i18n-attr="placeholder:zg.ph,aria-label:zg.stAria">
+    <input type="date" id="d" aria-label="Data" data-i18n-attr="aria-label:zg.dateAria"><input type="time" id="t" aria-label="Godzina" data-i18n-attr="aria-label:zg.timeAria">
     <div class="dd" id="dd" hidden></div>
   </div>
   <div id="out"></div>
@@ -57,7 +57,10 @@ input{padding:10px;border-radius:9px;border:1px solid var(--line);background:var
 <script src="/gzm-raptor.js"></script>
 <script src="/zagranica.js"></script>
 <script>
-(function(){
+(window.I18n?I18n.ready:Promise.resolve()).then(function(){
+  // 13.12: napisy w 6 językach (i18n/*.json → „zg”)
+  if(window.I18n){I18n.applyDom();document.documentElement.lang=I18n.getLang();document.title=L('title')+' — Czy zdążę?'}
+  function L(k,p){if(!window.I18n)return k;var v=I18n.t('zg.'+k,p);return v==='zg.'+k?k:v}
   var $=function(i){return document.getElementById(i)},Z=window.Zagranica;
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   if(!Z||!Z.on()){$('off').hidden=false;return}
@@ -66,12 +69,12 @@ input{padding:10px;border-radius:9px;border:1px solid var(--line);background:var
   var P=new URLSearchParams(location.search),date=P.get('date')||today;
   $('d').value=date;$('t').value=P.get('time')||nowT;
   Z.index().then(function(ix){
-    $('lic').innerHTML='Źródła: '+esc(ix.license)+'. Rozkład '+esc(ix.range[0])+' – '+esc(ix.range[1])+'. Opóźnień na żywo tu nie ma — w biegu pociągu są odnośniki do oficjalnych map (GRAPP, Vlakoradar ŽSR); sprawdź też u przewoźnika (ČD, ZSSK, RegioJet, Leo Express).';
+    $('lic').textContent=L('lic',{src:L('src'),a:ix.range[0],b:ix.range[1]});
     $('d').min=ix.range[0];$('d').max=ix.range[1];
-    if(date<ix.range[0]||date>ix.range[1]){$('out').innerHTML='<div class="panel warn">Rozkład obejmuje '+esc(ix.range[0])+' – '+esc(ix.range[1])+'.</div>';return}
+    if(date<ix.range[0]||date>ix.range[1]){$('out').innerHTML='<div class="panel warn">'+esc(L('range',{a:ix.range[0],b:ix.range[1]}))+'</div>';return}
     if(P.get('trip'))return showRun(P.get('trip'),date,P.get('b'),P.get('a'));
     if(P.get('station'))return showBoard(P.get('station'));
-  }).catch(function(){$('out').innerHTML='<div class="panel warn">Nie udało się wczytać rozkładu. Spróbuj za chwilę.</div>'});
+  }).catch(function(){$('out').innerHTML='<div class="panel warn">'+esc(L('loadFail'))+'</div>'});
 
   // ---- wyszukiwarka stacji ----
   var tmr=null;
@@ -88,53 +91,53 @@ input{padding:10px;border-radius:9px;border:1px solid var(--line);background:var
   function label(x){return [x.category,x.number].filter(Boolean).join(' ')}
   function showBoard(code){
     Z.find('zg:'+code).then(function(s){
-      if(!s){$('out').innerHTML='<div class="panel warn">Nie znam tej stacji.</div>';return}
-      $('h1').textContent=Z.flag(s.cc)+' '+s.name;$('q').value=s.name;document.title=s.name+' — odjazdy';
-      $('sub').innerHTML='Odjazdy z rozkładu · '+esc(date===today?'dziś':date)+(s.plk?' · <a href="/?station='+encodeURIComponent(s.plkName)+'">🇵🇱 tablica PLK tej stacji</a>':'');
+      if(!s){$('out').innerHTML='<div class="panel warn">'+esc(L('unknown'))+'</div>';return}
+      $('h1').textContent=Z.flag(s.cc)+' '+s.name;$('q').value=s.name;document.title=L('boardTitle',{s:s.name});
+      $('sub').innerHTML=esc(L('boardSub',{d:date===today?L('today'):date}))+(s.plk?' · <a href="/?station='+encodeURIComponent(s.plkName)+'">'+esc(L('plkBoard'))+'</a>':'');
       var from=Math.max(0,toMin($('t').value)-5);
       return Z.departures(code,date,from,40).then(function(l){
-        if(!l.length){$('out').innerHTML='<div class="panel">Brak odjazdów od tej godziny w rozkładzie.</div>';return}
+        if(!l.length){$('out').innerHTML='<div class="panel">'+esc(L('noDep'))+'</div>';return}
         var nowM=date===today?toMin(nowT):-1;
         $('out').innerHTML=l.map(function(x){
           var u='/zagranica/?'+new URLSearchParams({trip:x.trip,date:date,b:code}).toString();
-          return '<a class="row'+(x.dep<nowM?' past':'')+'" href="'+esc(u)+'"><div class="t">'+esc(x.time)+'</div><div><div class="n">'+esc(label(x))+(x.name?' <span style="font-weight:400">'+esc(x.name)+'</span>':'')+'</div><div class="h">→ '+esc(x.head)+'</div><div class="v">'+esc((x.via.length?'przez '+x.via.join(', '):'')+(x.carrier?(x.via.length?' · ':'')+x.carrier:''))+'</div></div></a>'}).join('');
+          return '<a class="row'+(x.dep<nowM?' past':'')+'" href="'+esc(u)+'"><div class="t">'+esc(x.time)+'</div><div><div class="n">'+esc(label(x))+(x.name?' <span style="font-weight:400">'+esc(x.name)+'</span>':'')+'</div><div class="h">→ '+esc(x.head)+'</div><div class="v">'+esc((x.via.length?L('via',{l:x.via.join(', ')}):'')+(x.carrier?(x.via.length?' · ':'')+x.carrier:''))+'</div></div></a>'}).join('');
       });
     });
   }
   function showRun(trip,date,b,a){
     $('searchBar').hidden=true;
     Z.run(trip,date).then(function(r){
-      if(!r){$('out').innerHTML='<div class="panel warn">Nie znalazłem tego pociągu w rozkładzie na ten dzień.</div>';return}
-      $('h1').textContent='🚆 '+label(r)+(r.name?' '+r.name:'');document.title=label(r)+' — bieg pociągu';
-      $('sub').innerHTML='→ '+esc(r.head)+(r.carrier?' · '+esc(r.carrier):'')+' · '+esc(date)+' · z rozkładu, bez opóźnień na żywo';
+      if(!r){$('out').innerHTML='<div class="panel warn">'+esc(L('noTrain'))+'</div>';return}
+      $('h1').textContent='🚆 '+label(r)+(r.name?' '+r.name:'');document.title=L('runTitle',{t:label(r)});
+      $('sub').innerHTML='→ '+esc(r.head)+(r.carrier?' · '+esc(r.carrier):'')+' · '+esc(date)+' · '+esc(L('runSub'));
       var bi=-1,ai=-1;r.stops.forEach(function(s,i){if(s.code===b&&bi<0)bi=i;if(s.code===a&&i>bi)ai=i});
       $('out').innerHTML='<div class="panel">'+r.stops.map(function(s,i){
         var out=(bi>=0&&i<bi)||(ai>=0&&i>ai),my=i===bi||i===ai;
-        return '<div class="st'+(my?' my':'')+(out?' out':'')+'"><span>'+esc(s.arr!=null?Z.hm(s.arr):'')+'</span><span>'+esc(s.dep!=null?Z.hm(s.dep):'')+'</span><span><a href="/zagranica/?station='+encodeURIComponent(s.code)+'&date='+date+'" style="color:inherit;text-decoration:none">'+esc(s.name)+'</a>'+(s.fl&1&&i<r.stops.length-1?' <span class="m">tylko wysiadanie</span>':'')+(s.fl&2&&i>0?' <span class="m">tylko wsiadanie</span>':'')+'</span></div>'}).join('')+
-        '<div class="note" style="margin-top:8px">przyjazd · odjazd · stacja (dotknij stacji — jej odjazdy)</div></div>';
+        return '<div class="st'+(my?' my':'')+(out?' out':'')+'"><span>'+esc(s.arr!=null?Z.hm(s.arr):'')+'</span><span>'+esc(s.dep!=null?Z.hm(s.dep):'')+'</span><span><a href="/zagranica/?station='+encodeURIComponent(s.code)+'&date='+date+'" style="color:inherit;text-decoration:none">'+esc(s.name)+'</a>'+(s.fl&1&&i<r.stops.length-1?' <span class="m">'+esc(L('onlyOff'))+'</span>':'')+(s.fl&2&&i>0?' <span class="m">'+esc(L('onlyOn'))+'</span>':'')+'</span></div>'}).join('')+
+        '<div class="note" style="margin-top:8px">'+esc(L('legend'))+'</div></div>';
       if(bi>0){var el=document.querySelectorAll('.st')[Math.max(0,bi-1)];if(el)el.scrollIntoView({block:'start'})}
       livePanel(r);
     });
   }
   // TODO 218 (13.12): opóźnienie na żywo u źródła — tylko odnośniki do oficjalnych stron (nic nie pobieramy: ŽSR zakazuje
   // automatycznego pobierania bez zgody, Správa železnic nie podaje warunków; prośby o dostęp — notatki/pisma/2026-12-13-*)
-  var LIVE={CZ:[['🗺️ Mapa pociągów GRAPP (Správa železnic)','https://grapp.spravazeleznic.cz/'],['🔎 IDOS — rozkład z opóźnieniami','https://idos.cz/vlaky/spojeni/']],
-    SK:[['🗺️ Vlakoradar ŽSR','https://mapa.zsr.sk/'],['🔎 ZSSK — meškanie vlakov','https://www.zssk.sk/']]};
+  var LIVE={CZ:[[L('grapp'),'https://grapp.spravazeleznic.cz/'],[L('idos'),'https://idos.cz/vlaky/spojeni/']],
+    SK:[[L('vlak'),'https://mapa.zsr.sk/'],[L('zssk'),'https://www.zssk.sk/']]};
   function livePanel(r){
     Z.index().then(function(ix){
       var cc={};r.stops.forEach(function(s){var o=ix.by[s.code];if(o&&LIVE[o.cc])cc[o.cc]=1});
       var l=[];['CZ','SK'].forEach(function(c){if(cc[c])l=l.concat(LIVE[c].map(function(x){return [Z.flag(c)+' '+x[0],x[1]]}))});
       if(!l.length)return;
       var p=document.createElement('div');p.className='panel';
-      p.innerHTML='<div style="font-weight:800;margin-bottom:6px">📡 Opóźnienie na żywo — u źródła</div>'+
-        '<div class="note" style="margin-bottom:8px">Tu pokazujemy sam rozkład. Aktualne opóźnienie zobaczysz na oficjalnej stronie — wpisz tam numer pociągu <b>'+esc(r.number)+'</b>.</div>'+
+      p.innerHTML='<div style="font-weight:800;margin-bottom:6px">'+esc(L('liveHead'))+'</div>'+
+        '<div class="note" style="margin-bottom:8px">'+L('liveNote',{n:esc(r.number)})+'</div>'+
         '<div style="display:flex;flex-wrap:wrap;gap:8px">'+l.map(function(x){return '<a class="btn sec" style="text-decoration:none" target="_blank" rel="noopener" href="'+esc(x[1])+'">'+esc(x[0])+'</a>'}).join('')+
-        '<button type="button" class="btn" id="cpNr">📋 Kopiuj numer '+esc(r.number)+'</button></div>';
+        '<button type="button" class="btn" id="cpNr">'+esc(L('copy',{n:r.number}))+'</button></div>';
       $('out').appendChild(p);
-      $('cpNr').onclick=function(){var b=this;(navigator.clipboard?navigator.clipboard.writeText(String(r.number)):Promise.reject()).then(function(){b.textContent='✅ Skopiowano '+r.number},function(){b.textContent='Numer: '+r.number})};
+      $('cpNr').onclick=function(){var b=this;(navigator.clipboard?navigator.clipboard.writeText(String(r.number)):Promise.reject()).then(function(){b.textContent=L('copied',{n:r.number})},function(){b.textContent=L('number',{n:r.number})})};
     }).catch(function(){});
   }
-})();
+});
 </script>
 </body>
 </html>
