@@ -68,7 +68,9 @@
     return index().then(function (ix) {
       var m = /^zg:(.+)$/.exec(String(x || "")); if (m) return ix.by[m[1]] || null;
       if (/^\d+$/.test(String(x || ""))) return (ix.byP[x] || []).filter(function (s) { return any || s.cc !== "PL"; })[0] || null;   // id stacji PLK
-      var l = ix.byN[norm(x)]; return l ? l.filter(function (s) { return any || s.cc !== "PL"; })[0] || null : null;
+      // 13.12 v10.42: wpisana nazwa bez znaków nie może trafić na czeską wioskę (Rybnik → Rybník) — stacja CZ/SK nieznana PLK tylko przy dokładnej nazwie
+      var q = String(x || "").trim().toLowerCase();
+      var l = ix.byN[norm(x)]; return l ? l.filter(function (s) { return (any || s.cc !== "PL") && (s.plk || s.cc === "PL" || s.name.toLowerCase() === q); })[0] || null : null;
     }).catch(function () { return null; });
   }
 
@@ -197,7 +199,8 @@
         var viaTo = function (g) {
           return P({ from: q.from, fromId: q.fromId || "", to: g.plkName, toId: String(g.plk), date: date, time: q.time, transferMinutes: q.transferMinutes || "" }).then(function (its) {
             // 13.12 (notatka 9kiaj7): cel zna też PLK (Bohumín) — pociągi PLK dojeżdżające wprost, bez dokładania odcinka CZ/SK
-            if (g.plk === toZ.plk) return its;
+            // nazwa jak na miejscu (Praha hl. n., nie „Praha Hlavni Nadrazi” z PLK)
+            if (g.plk === toZ.plk) return its.map(function (it) { var L = it.legs.slice(), x = L[L.length - 1]; L[L.length - 1] = Object.assign({}, x, { alight: Object.assign({}, x.alight, { stationName: toZ.name }) }); return Object.assign({}, it, { legs: L }); });
             return its.slice(0, 8).map(function (it) {
               var L = plkLegs(it), arr = L[L.length - 1]._arr; if (arr + chg >= 1440) return null;
               // 13.12 (TODO 219): odcinek PLK przez granicę (Zwardoń → Skalite, Cieszyn → Cesky Tesin) PLK podaje bez numeru i bez znaków,
