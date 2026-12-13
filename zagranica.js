@@ -180,6 +180,8 @@
       var also = pv ? null : toZ && !fromZ && fromA ? fromA : fromZ && !toZ && toA ? toA : null;
       var P = function (o) { return planner(pv ? Object.assign(o, pv) : o); };
       var plkPt = function (id, name) { var g = (id && G.id[id]) || G.name[norm(name)]; return g ? { lat: g[2], lon: g[3] } : null; };
+      // stacja z sieci CZ/SK po nazwie z PLK (także polska przy granicy: Zwardoń, Cieszyn)
+      var zgSt = function (name) { var l = ix.byN[norm(name)]; return l && l.length ? l[0] : null; };
       var direct = function (a, b, dep) { return GzmRaptor.search(nt, { from: [], fromStops: stopsAll(nt, ix, a).map(function (s) { return { s: s, t: dep }; }), toStops: stopsAll(nt, ix, b), dep: dep, maxTransfers: 3, count: 6 }); };
       var job;
       var viaGates = function (gs, fn) {
@@ -197,6 +199,10 @@
             if (g.plk === toZ.plk) return its;
             return its.slice(0, 8).map(function (it) {
               var L = plkLegs(it), arr = L[L.length - 1]._arr; if (arr + chg >= 1440) return null;
+              // 13.12 (TODO 219): odcinek PLK przez granicę (Zwardoń → Skalite, Cieszyn → Cesky Tesin) PLK podaje bez numeru i bez znaków,
+              // a w rozkładzie CZ/SK to ten sam pociąg jadący dalej — liczymy go stamtąd (numer, nazwy, bez fałszywej „przesiadki 0 min”)
+              var lst = L[L.length - 1], bz = g.cc !== "PL" ? zgSt(lst.board.stationName) : null;
+              if (bz && bz.code !== g.code) { var z2 = direct(bz, toZ, lst._dep)[0]; if (z2) return itin(L.slice(0, -1).concat(journey(nt, z2, date))); }
               var z = direct(g, toZ, arr + chg)[0]; if (!z) return null;
               return itin(L.concat(journey(nt, z, date)));
             }).filter(Boolean);
@@ -212,6 +218,12 @@
           return P({ from: g.plkName, fromId: String(g.plk), to: q.to, toId: q.toId || "", date: date, time: hm(first + chg), transferMinutes: q.transferMinutes || "" }).then(function (its) {
             return its.slice(0, 8).map(function (it) {
               var L = plkLegs(it), dep = L[0]._dep, pick = null;
+              // jw. w drugą stronę: pierwszy odcinek PLK z bramy przez granicę (Skalite → Zwardoń) — z rozkładu CZ/SK aż do stacji w Polsce
+              var az = g.cc !== "PL" && L.length > 1 ? zgSt(L[0].alight.stationName) : null;
+              if (az && az.code !== g.code) {
+                var p2 = null; direct(fromZ, az, t0).forEach(function (x) { if (x.arr + chg <= L[1]._dep && (!p2 || x.dep > p2.dep)) p2 = x; });
+                if (p2) return itin(journey(nt, p2, date).concat(L.slice(1)));
+              }
               zs.forEach(function (x) { if (x.arr + chg <= dep && (!pick || x.dep > pick.dep)) pick = x; });
               return pick ? itin(journey(nt, pick, date).concat(L)) : null;
             }).filter(Boolean);
