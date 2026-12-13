@@ -232,6 +232,8 @@
       var key = function (it) { return it.legs.map(function (l) { return (l.train.category || "") + l.train.number + "@" + l.board.stationName; }).join(">"); }, seen = {};
       list = list.filter(function (it) { var k = key(it); if (seen[k]) return false; seen[k] = 1; return true; });
       var m = function (it) { return toMin(it.departureTime); }, e = function (it) { return m(it) + it.durationMinutes; };
+      // te same godziny i tyle samo przesiadek (np. przez Bytom albo Chorzów Batory) — jedna karta zamiast kilku prawie identycznych
+      var same = {}; list = list.filter(function (it) { var k = it.departureTime + "|" + it.arrivalTime + "|" + it.legs.length; if (same[k]) return false; same[k] = 1; return true; });
       // takie same godziny — zostaje wariant z mniejszą liczbą przesiadek (TODO 219: 05:24 → 11:23 z 6 i z 7 przesiadkami)
       list = list.filter(function (x) { return !list.some(function (y) { return y !== x && m(y) >= m(x) && e(y) <= e(x) && (m(y) > m(x) || e(y) < e(x) || y.legs.length < x.legs.length); }); });
       if (arriveBy != null) list = list.filter(function (x) { return e(x) <= arriveBy; });
