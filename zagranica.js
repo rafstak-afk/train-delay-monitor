@@ -107,12 +107,18 @@
     return fetch("/api/planner?" + new URLSearchParams(p).toString(), { headers: { Accept: "application/json" } }).then(function (r) { return r.json(); }).then(function (j) { return j && j.ok && !j.noConnectionFound ? j.itineraries || [] : []; }).catch(function () { return []; });
   }
   // stacje graniczne: najmniejsze „nadłożenie drogi” (z → granica → do), po jednej na stację PLK
+  // 13.12 (notatka n50q6l): stacja po stronie CZ/SK przed polską tuż przy granicy (Bohumín, nie Chałupki) — pociąg PLK i tak tam dojeżdża,
+  // a nie trzeba przesiadki na krótki odcinek. Polska stacja z tego samego przejścia zostaje „w zapasie” (alt) — pytamy o nią tylko,
+  // gdy przez stację CZ/SK nic nie wyszło (np. Zwardoń, gdy PLK nie ma pociągów do Skalitégo). → [{ g, alt }]
   function gates(ix, a, b, n) {
-    var seen = {}, l = ix.list.filter(function (s) { return s.gate; }).map(function (s) { return { s: s, d: hav(a.lat, a.lon, s.lat, s.lon) + hav(s.lat, s.lon, b.lat, b.lon) }; }).sort(function (x, y) { return x.d - y.d; });
+    var seen = {}, l = ix.list.filter(function (s) { return s.gate; }).map(function (s) { return { s: s, d: hav(a.lat, a.lon, s.lat, s.lon) + hav(s.lat, s.lon, b.lat, b.lon) + (s.cc === "PL" ? 20 : 0) }; }).sort(function (x, y) { return x.d - y.d; });
     // druga stacja z innego przejścia granicznego (≥ 15 km od wybranych) — np. Skalité i Český Těšín, nie Skalité i Skalité-Kudlov
     var pick = [];
     l.forEach(function (x) { if (pick.length >= (n || 2) || seen[x.s.plk]) return; if (pick.some(function (p) { return hav(p.lat, p.lon, x.s.lat, x.s.lon) < 15; })) return; seen[x.s.plk] = 1; pick.push(x.s); });
-    return pick;
+    return pick.map(function (g) {
+      var alt = null; if (g.cc !== "PL") l.forEach(function (x) { if (!alt && x.s.cc === "PL" && x.s.plk !== g.plk && hav(g.lat, g.lon, x.s.lat, x.s.lon) < 15) alt = x.s; });
+      return { g: g, alt: alt };
+    });
   }
 
   function plan(q) {
@@ -125,11 +131,16 @@
       var plkPt = function (id, name) { var g = (id && G.id[id]) || G.name[norm(name)]; return g ? { lat: g[2], lon: g[3] } : null; };
       var direct = function (a, b, dep) { return GzmRaptor.search(nt, { from: [], fromStops: stopsAll(nt, ix, a).map(function (s) { return { s: s, t: dep }; }), toStops: stopsAll(nt, ix, b), dep: dep, maxTransfers: 3, count: 6 }); };
       var job;
+      var viaGates = function (gs, fn) {
+        return Promise.all(gs.filter(function (x) { return !also || x.g.plk !== also.plk; }).map(function (x) {
+          return Promise.resolve(fn(x.g)).then(function (l) { return l.length || !x.alt || (also && x.alt.plk === also.plk) ? l : fn(x.alt); });
+        })).then(function (l) { return [].concat.apply([], l); });
+      };
       if (fromZ && toZ) {
         job = Promise.resolve(direct(fromZ, toZ, t0).map(function (x) { return itin(journey(nt, x, date)); }));
       } else if (toZ) {   // Polska → CZ/SK
         var a = plkPt(q.fromId, q.from); if (!a) return { err: "geo" };
-        job = Promise.all((also && also.gate ? [] : gates(ix, a, toZ, 2)).filter(function (g) { return !also || g.plk !== also.plk; }).map(function (g) {
+        var viaTo = function (g) {
           return planner({ from: q.from, fromId: q.fromId || "", to: g.plkName, toId: String(g.plk), date: date, time: q.time, transferMinutes: q.transferMinutes || "" }).then(function (its) {
             // 13.12 (notatka 9kiaj7): cel zna też PLK (Bohumín) — pociągi PLK dojeżdżające wprost, bez dokładania odcinka CZ/SK
             if (g.plk === toZ.plk) return its;
@@ -139,10 +150,11 @@
               return itin(L.concat(journey(nt, z, date)));
             }).filter(Boolean);
           });
-        })).then(function (l) { return [].concat.apply([], l); });
+        };
+        job = viaGates(also && also.gate ? [] : gates(ix, a, toZ, 2), viaTo);
       } else if (fromZ) {   // CZ/SK → Polska
         var b = plkPt(q.toId, q.to); if (!b) return { err: "geo" };
-        job = Promise.all((also && also.gate ? [] : gates(ix, fromZ, b, 2)).filter(function (g) { return !also || g.plk !== also.plk; }).map(function (g) {
+        var viaFrom = function (g) {
           if (g.plk === fromZ.plk) return planner({ from: g.plkName, fromId: String(g.plk), to: q.to, toId: q.toId || "", date: date, time: q.time, transferMinutes: q.transferMinutes || "" });
           var zs = direct(fromZ, g, t0); if (!zs.length) return [];
           var first = Math.min.apply(null, zs.map(function (x) { return x.arr; }));
@@ -153,7 +165,8 @@
               return pick ? itin(journey(nt, pick, date).concat(L)) : null;
             }).filter(Boolean);
           });
-        })).then(function (l) { return [].concat.apply([], l); });
+        };
+        job = viaGates(also && also.gate ? [] : gates(ix, fromZ, b, 2), viaFrom);
       } else return { err: "none" };
       return job.then(function (list) {
         if (also) direct(toZ ? also : fromZ, toZ || also, t0).forEach(function (x) { list.push(itin(journey(nt, x, date))); });
