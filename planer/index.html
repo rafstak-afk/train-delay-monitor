@@ -68,6 +68,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
 @media(prefers-reduced-motion:reduce){.trips-body,.trips-chevron{transition:none}}
 .btn{border:0;border-radius:10px;padding:13px 16px;background:var(--blue);color:#fff;font-weight:800;cursor:pointer;font-size:15px;width:100%}
 #searchBtn{box-shadow:0 4px 16px rgba(11,87,208,.45);font-size:16px}
+html.planer-uni h1 .uni-sub{display:block;font-size:14px;font-weight:400;color:#b8c3cf;margin-top:2px}
 .btn:hover{background:#084298}
 .btn:disabled{opacity:.6;cursor:default}
 .btn-sm{border:0;border-radius:8px;padding:8px 12px;background:var(--blue);color:#fff;font-weight:700;cursor:pointer;font-size:12.5px}
@@ -687,7 +688,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
       var nm=function(x){return x.net==='k'?TT('planer.pv2.netK',null,'Kraków'):'GZM'};
       el.innerHTML='<div class="rail-stop-hint">🚏 '+escapeHtml(TT('planer.pv2.stopHint',{q:q},'„{q}” to przystanek komunikacji miejskiej, nie stacja kolejowa.').replace('{q}',q))+'</div>'+m.map(function(x){
         return '<button type="button" class="station-dd-item rail-stop-go" data-stop="'+escapeHtml(x.n)+'"><span class="station-dd-name">🚆🚌 '+escapeHtml(x.n)+'</span><span class="station-dd-id">'+escapeHtml(nm(x))+'</span></button>'}).join('')+
-        '<div class="rail-stop-sub">'+escapeHtml(TT('planer.pv2.stopGo',null,'Dotknij, by szukać w „🚆🚌 Pociąg + komunikacja miejska”'))+'</div>';
+        '<div class="rail-stop-sub">'+escapeHtml(uniOn()?TT('planer.uni.pickStop',null,'Dotknij, by wybrać ten przystanek — znajdę połączenie z komunikacją miejską'):TT('planer.pv2.stopGo',null,'Dotknij, by szukać w „🚆🚌 Pociąg + komunikacja miejska”'))+'</div>';
       el.classList.add('open');
     }).catch(function(){});
   }
@@ -695,6 +696,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     var b=e.target.closest('.rail-stop-go');if(!b)return;
     e.preventDefault();e.stopPropagation();
     var dd=b.closest('.station-dropdown'),side=dd&&dd.id==='toDropdown'?'to':'from',other=side==='from'?'to':'from';
+    if(uniOn()){$(side+'Input').value=b.getAttribute('data-stop');selected[side]={id:'',name:''};hideDropdown(side);if(window.Usage)Usage.hit('act.railStopHint');return}
     var ov=selected[other].name||$(other+'Input').value.trim(),q={};q[side]=b.getAttribute('data-stop');q[other]=ov||'';
     hideDropdown(side);showTab('gzm');gzmView.fill(q);
     if(window.Usage)Usage.hit('act.railStopHint');
@@ -2079,6 +2081,15 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     if(from&&!to){var bq=new URLSearchParams({station:from});if($('dateInput').value)bq.set('date',$('dateInput').value);if($('timeInput').value)bq.set('time',$('timeInput').value);location.href='/?'+bq.toString();return}
     if(!from||!to){$('resultsStatus').className='status err';$('resultsStatus').textContent=T('planer.enterStations');return}
     if(from.trim().toLowerCase()===to.trim().toLowerCase()){$('resultsStatus').className='status err';$('resultsStatus').textContent=T('near.samePlace');return}
+    // TODO 230 etap 2: przystanek komunikacji w Skąd/Dokąd → szukanie z komunikacją miejską (pociągi + tramwaje/autobusy)
+    if(uniOn()&&!uniPass){
+      $('resultsStatus').className='status searching';$('resultsStatus').textContent=T('planer.searching');
+      uniCity(from,to).then(function(city){
+        if(city){$('resultsStatus').className='status';$('resultsStatus').textContent='';showTab('gzm');gzmView.rerun({from:from,to:to,date:$('dateInput').value||null,time:$('timeInput').value||null,by:byArr()});if(window.Usage)Usage.hit('act.uniCity');return}
+        uniPass=true;try{search()}finally{uniPass=false}
+      });
+      return;
+    }
 
     hideDropdown('from');hideDropdown('to');
     viaRows.forEach(function(r){hideDropdown(r.key)});
@@ -2224,14 +2235,30 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     if(d===n.toLocaleDateString('sv-SE'))return TT('planer.pv2.tomorrow',null,'Jutro');
     try{return new Date(d+'T12:00:00').toLocaleDateString(dateLocale(),{weekday:'short',day:'numeric',month:'numeric'})}catch(e){return shortDate(d)}
   }
+  // TODO 230 etap 2 (14.12.2026, makieta zatwierdzona przez autora): jedno wyszukiwanie „Połączenia” zamiast „Pociąg” i „Pociąg + komunikacja”.
+  // Na razie autor i testerzy. Dolny pasek bez zmian. Wpisany przystanek komunikacji (nie stacja PLK) → szukanie z komunikacją miejską,
+  // stacje kolejowe → planer kolejowy jak dotąd.
+  function uniOn(){try{return PV2&&(localStorage.getItem('showVersionBadge')==='1'||localStorage.getItem('earlyTester')==='1')}catch(e){return false}}
+  var plkNamesP=null,uniPass=false;
+  function uniFold(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').replace(/\s+/g,' ').trim()}
+  function plkNames(){return plkNamesP||(plkNamesP=fetch('/data/stations-pl.json').then(function(r){return r.json()}).then(function(d){var s={};(d.stations||[]).forEach(function(x){s[uniFold(x[1])]=1});return s}).catch(function(){return {}}))}
+  function uniCity(f,t){
+    if(!gzmView||!gzmView.stopHint)return Promise.resolve(false);
+    return plkNames().then(function(P){
+      var need=[];[['from',f],['to',t]].forEach(function(p){if(!selected[p[0]].id&&!P[uniFold(p[1])])need.push(p[1])});
+      if(!need.length)return false;
+      return Promise.all(need.map(function(n){return gzmView.stopHint(n).then(function(m){return !!(m&&m.length)}).catch(function(){return false})})).then(function(r){return r.some(Boolean)});
+    });
+  }
   function pv2Init(){
     var H=document.documentElement;H.classList.add('planer-v2');
+    if(uniOn()){H.classList.add('planer-uni');var h1=document.querySelector('h1');if(h1){h1.removeAttribute('data-i18n');h1.innerHTML='🧭 Czy zdążę? <span class="uni-sub">'+escapeHtml(TT('planer.uni.sub',null,'zaplanuj podróż'))+'</span>'}}
     H.classList.add('saved-uni');   // TODO 201: 11.12 (v10.11): dla wszystkich
     var wrap=document.querySelector('.wrap'),tabs=$('planTabs'),panel=document.querySelector('.pview[data-view="search"] .panel');
     // przełącznik Pociąg / Pociąg + miasto (Pilnowane — dolny pasek, Zapisane i Ostatnie — „wszystkie ›”)
     var seg=document.createElement('div');seg.className='pv2-seg';seg.id='pv2Seg';
-    seg.innerHTML='<button type="button" data-tab="search">🚆 <span data-i18n="planer.tabTrain">'+escapeHtml(T('planer.tabTrain'))+'</span></button>'+
-      (gzmView?'<button type="button" data-tab="gzm">🚆🚌 <span data-i18n="planer.pv2.tabTrainCity">'+escapeHtml(T('planer.pv2.tabTrainCity'))+'</span></button>':'')+
+    seg.innerHTML=(uniOn()?'<button type="button" data-tab="search">🧭 <span data-i18n="planer.uni.tab">'+escapeHtml(TT('planer.uni.tab',null,'Połączenia'))+'</span></button>':'<button type="button" data-tab="search">🚆 <span data-i18n="planer.tabTrain">'+escapeHtml(T('planer.tabTrain'))+'</span></button>')+
+      (gzmView&&!uniOn()?'<button type="button" data-tab="gzm">🚆🚌 <span data-i18n="planer.pv2.tabTrainCity">'+escapeHtml(T('planer.pv2.tabTrainCity'))+'</span></button>':'')+
       // TODO 225 (profil autora): „Linia” — rozkład linii komunikacji miejskiej (/linie/)
       (gzmView&&(localStorage.getItem('showVersionBadge')==='1'||localStorage.getItem('earlyTester')==='1')?'<button type="button" data-href="/rozklady/">🕒 <span data-i18n="common.burger.linesShort">'+escapeHtml(TT('common.burger.linesShort',null,'Rozkłady'))+'</span></button>':'');
     tabs.after(seg);
@@ -2465,7 +2492,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
   function pv2Seg(name){
     if(!PV2||!$('pv2Seg'))return;
     name=name||(document.querySelector('.pview:not([hidden])')||{dataset:{}}).dataset.view||'search';
-    $('pv2Seg').querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.dataset.tab===name)});
+    $('pv2Seg').querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.dataset.tab===name||(name==='gzm'&&b.dataset.tab==='search'&&uniOn()))});
     var my=name==='guard'||name==='saved';
     $('pv2Back').hidden=name==='search'||name==='gzm'||(my&&!!$('pv2Seg2'));
     $('pv2Seg').hidden=!(name==='search'||name==='gzm');

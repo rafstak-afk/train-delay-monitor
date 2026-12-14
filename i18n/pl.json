@@ -364,6 +364,7 @@
     "fetchFailedSimple": "Nie udało się pobrać danych. Spróbuj ponownie."
   },
   "planer": {
+    "uni": {"tab":"Połączenia","sub":"zaplanuj podróż","pickStop":"Dotknij, by wybrać ten przystanek — znajdę połączenie z komunikacją miejską"},
     "deNote": "Pociągi w Niemczech — z rozkładu (DELFI), bez opóźnień na żywo.",
     "crossNote": "Podróży między Czechami lub Słowacją a Niemcami planer jeszcze nie łączy — wyszukaj ją w dwóch częściach, np. do Pragi i z Pragi.",
     "zgNote": "Pociągi w Czechach i na Słowacji — z rozkładu (CIS JŘ, ŽSR), bez opóźnień na żywo.",

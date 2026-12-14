@@ -364,6 +364,7 @@
     "fetchFailedSimple": "Daten konnten nicht geladen werden. Bitte erneut versuchen."
   },
   "planer": {
+    "uni": {"tab":"Verbindungen","sub":"Reise planen","pickStop":"Tippen, um diese Haltestelle zu wählen — ich suche eine Verbindung mit Nahverkehr"},
     "deNote": "Züge in Deutschland — laut Fahrplan (DELFI), ohne Echtzeit-Verspätungen.",
     "crossNote": "Reisen zwischen Tschechien bzw. der Slowakei und Deutschland kann der Planer noch nicht verbinden — suche in zwei Teilen, z. B. nach Prag und ab Prag.",
     "zgNote": "Züge in Tschechien und der Slowakei — laut Fahrplan (CIS JŘ, ŽSR), ohne Echtzeit-Verspätungen.",
