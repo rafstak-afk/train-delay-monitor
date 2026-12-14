@@ -21,7 +21,7 @@
   var FLAG = { CZ: "🇨🇿", SK: "🇸🇰", PL: "🇵🇱", AT: "🇦🇹", DE: "🇩🇪", HU: "🇭🇺", CH: "🇨🇭", NL: "🇳🇱", BE: "🇧🇪", FR: "🇫🇷", LU: "🇱🇺", IT: "🇮🇹", DK: "🇩🇰", SE: "🇸🇪", SI: "🇸🇮", HR: "🇭🇷" };
   // 13.12 v10.41: udostępnione wszystkim (wcześniej tylko profil autora: showVersionBadge === "1")
   function on() { return true; }
-  // 14.12 (TODO 222): Niemcy — najpierw profil autora
+  // 14.12 (TODO 222): Niemcy — najpierw profil autora (przy udostępnieniu wszystkim: return true; oraz jak-dziala/index.html, #srcAbroad)
   function deOn() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
   function srcs() { return deOn() ? ["zg", "de"] : ["zg"]; }
   function srcOfTrip(t) { return /^de:/.test(String(t || "")) ? "de" : "zg"; }
@@ -115,6 +115,14 @@
   }
   function journey(nt, x, date) { return x.legs.filter(function (l) { return l.type === "ride"; }).map(function (r) { return legOf(nt, r, date); }); }
   function itin(legs) {
+    // 14.12 (TODO 222): ten sam numer jedzie dalej na granicy (RJ 178 → ICE 178 w Děčínie — DELFI dzieli pociąg na dwa kursy) — jeden odcinek, bez „przesiadki”
+    legs = legs.reduce(function (o, l) {
+      var p = o[o.length - 1];
+      if (p && p.zg && l.zg && l.train.number && p.train.number === l.train.number && p.alight.stationName === l.board.stationName && l._dep - p._arr <= 15) {
+        o[o.length - 1] = Object.assign({}, p, { alight: l.alight, _arr: l._arr, zg: Object.assign({}, p.zg, { next: l.zg }) }); return o;
+      }
+      o.push(l); return o;
+    }, []);
     var d = legs[0]._dep, a = legs[legs.length - 1]._arr, tr = [];
     for (var i = 1; i < legs.length; i++) tr.push({ stationId: legs[i].board.stationId, stationName: legs[i].board.stationName, bufferMinutes: legs[i]._dep - legs[i - 1]._arr, ok: true });
     legs.forEach(function (l) { delete l._dep; delete l._arr; });
@@ -166,10 +174,29 @@
   function plan(q) {
     if (q.src) return planS(q);
     var ids = [q.fromId, q.toId].map(function (x) { return /^(zg|de):/.test(String(x || "")) ? parseId(x).src : null; }).filter(Boolean);
-    var pick = ids.length ? Promise.resolve(ids) : Promise.all([find(q.from), find(q.to)]).then(function (r) { return r.filter(Boolean).map(function (s) { return s.src; }); });
+    var ends = [find(q.fromId && /^(zg|de):/.test(q.fromId) ? q.fromId : q.from), find(q.toId && /^(zg|de):/.test(q.toId) ? q.toId : q.to)];
+    var pick = Promise.all(ends).then(function (r) { return ids.length > 1 ? ids : r.filter(Boolean).map(function (s) { return s.src; }); });
     var chosen = "zg";
     return pick.then(function (l) {
-      if (l.length > 1 && l[0] !== l[1]) return finish([], q, []);   // Czechy ⇄ Niemcy — jeszcze nie
+      // Czechy/Słowacja ⇄ Niemcy: liczymy w tej sieci, która ma OBIE stacje (Praha hl. n. jest też w rozkładzie DELFI — EC Berlin–Praha;
+      // Dresden Hbf w CIS JŘ); gdy żadna — pusty wynik z cross: true (planer podpowiada podział podróży)
+      // stacja z drugiej sieci — po położeniu (≤ 600 m, ten sam kraj), bo nazwy się różnią („Praha hl. n.” / „Praha hl.n.”)
+      if (l.length > 1 && l[0] !== l[1]) return Promise.all([ends[0], ends[1], index("de"), index("zg")]).then(function (r) {
+        var A = r[0], B = r[1], ix = { de: r[2], zg: r[3] };
+        var map = function (st, sr) { if (!st) return null; if (st.src === sr) return st; var best = null, bd = 0.6; ix[sr].list.forEach(function (o) { if (o.cc !== st.cc || !o.lat) return; var d = hav(st.lat, st.lon, o.lat, o.lon); if (d < bd) { bd = d; best = o; } }); return best; };
+        var cand = ["de", "zg"].filter(function (sr) { return map(A, sr) && map(B, sr); });
+        var x = finish([], q, []); x.cross = true; chosen = "de";
+        // pierwsza sieć, która coś znajdzie (Ostrava → Dresden: Ostrava jest w DELFI, ale pociągi do Drezna liczy CIS JŘ)
+        var next = function (i) {
+          if (i >= cand.length) return x;
+          var a = map(A, cand[i]), b = map(B, cand[i]);
+          return planS(Object.assign({}, q, { src: cand[i], from: a.name, fromId: a.id, to: b.name, toId: b.id })).then(function (res) {
+            if (res.noConnectionFound) return next(i + 1);
+            chosen = cand[i]; res.query.from = q.from; res.query.to = q.to; return res;
+          });
+        };
+        return next(0);
+      });
       chosen = l[0] || "zg";
       return planS(Object.assign({}, q, { src: chosen }));
     }).then(function (r) { r.src = chosen; return r; });
@@ -319,8 +346,10 @@
   }
   function details(leg) {
     var z = leg && leg.zg; if (!z) return Promise.resolve(null);
-    return run(z.trip, z.date).then(function (r) {
-      if (!r) return null;
+    // odcinek złożony z dwóch kursów tego samego pociągu (RJ 178 → ICE 178) — trasa obu, bez powtórzonej stacji granicznej
+    return Promise.all([run(z.trip, z.date), z.next ? run(z.next.trip, z.next.date) : null]).then(function (rr) {
+      var r = rr[0]; if (!r) return null;
+      if (rr[1]) { var nx = rr[1].stops.slice(1); r = Object.assign({}, r, { stops: r.stops.slice(0, -1).concat([Object.assign({}, r.stops[r.stops.length - 1], { dep: rr[1].stops[0].dep })], nx) }); }
       return { name: r.name, carrier: r.carrier, zg: true, route: r.stops.filter(function (s) { return true; }).map(function (s) {
         var a = s.arr != null ? hm(s.arr) : "", d = s.dep != null ? hm(s.dep) : "";
         return { stationName: s.name, plannedArrival: a, plannedDeparture: d, plannedTime: d || a, status: "planned", platform: "" };

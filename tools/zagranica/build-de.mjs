@@ -150,6 +150,8 @@ async function fresh() {
     const nk = norm(n), near = (byName.get(nk) || []).find(k => { const o = st.get(k); return hav(o.lat, o.lon, s.lat, s.lon) <= 500; });
     if (near) { key.set(pid, near); continue; }
     const cc = ccOf(sid), p = plkOf(n, s.lat, s.lon);
+    // za granicą (CZ, AT, NL…) DELFI ma tę samą stację pod dwiema nazwami: „Praha hl.n.” i „Praha-hlavni nadrazi” (140 m) — jedna stacja ≤ 400 m
+    if (cc !== "DE" && cc !== "PL") { let f = null; for (const [k2, o] of st) if (o.cc === cc && hav(o.lat, o.lon, s.lat, s.lon) <= 400) { f = k2; break; } if (f) { key.set(pid, f); continue; } }
     const k = cc === "PL" && p ? "PL" + p : sid; key.set(pid, k);
     if (!st.has(k)) { const g = cc === "PL" && p ? plkGeo.get(p) : null; st.set(k, { n: cc === "PL" && p ? plkName.get(p) : n, lat: g ? g[2] : s.lat, lon: g ? g[3] : s.lon, cc, plk: p }); }
     if (!byName.has(nk)) byName.set(nk, []); byName.get(nk).push(k);
