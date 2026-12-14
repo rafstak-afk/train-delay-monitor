@@ -1064,7 +1064,7 @@
     addMsg(text, "user"); lastUserText = text;
     var rules = function () { Promise.all([loadStations(), loadStops()]).then(function () { handle(text); }).catch(function () { addMsg("Nie udało się wczytać listy stacji. Spróbuj ponownie za chwilę.", "bot"); }); };
     if (trainQ(text) || (st && st.pending && st.pending.kind === "trainStation")) { rules(); return; }   // TODO 125 (d): bez modelu AI
-    if (navHit(fold(text))) { rules(); return; }   // TODO 228: „gdzie co jest” — od razu, bez modelu AI (nie zużywa limitu)
+    if (navHit(fold(text)) || lineDelayQ(text) || (st && st.pending && st.pending.kind === "lineStation")) { rules(); return; }   // TODO 228: „gdzie co jest” — od razu, bez modelu AI (nie zużywa limitu)
     if (aiOn() && by184()) { Promise.all([loadStations(), loadStops()]).then(function () { if (stops184(text)) handle(text); else askAi(text, rules); }).catch(function () { askAi(text, rules); }); return; }
     if (aiOn()) { askAi(text, rules); return; }
     rules();
@@ -1337,6 +1337,89 @@
       });
     }).catch(function () { w.remove(); addMsg("Nie udało się sprawdzić pociągu — spróbuj za chwilę.", "bot"); });
   }
+  // ===== TODO 232 (14.12, prośba autora): „ile spóźnia się dziś S1 do Gliwic?”, „jak jeździ tramwaj 6?” — opóźnienia LINII po nazwie.
+  // Pociągi: jedna tablica odjazdów stacji (PLK) → najbliższe kursy linii w danym kierunku. Komunikacja GZM: dane ZTM na żywo
+  // (bez PLK) → wszystkie kursy linii teraz na trasie. Autor i testerzy.
+  var LD_WORDS = / (opozn\w*|spozn\w*|spoznia\w*|punktual\w*|jak jezdzi|jak jedzie|jak jada|jakie opozn\w*|ile ma|delay\w*|late) /;
+  function lineDelayQ(text) {
+    if (!betaChat()) return null;
+    var f = " " + fold(text) + " ";
+    if (!LD_WORDS.test(f) || /\b\d{1,2}[:.]\d{2}\b/.test(text) || /(?:^|[^\d:.])\d{4,6}(?![\d:.])/.test(text)) return null;   // godzina albo numer pociągu → stara ścieżka
+    var tl = (String(text).match(/\b(S ?\d{1,2}|RE ?\d{1,3}|KS ?\d{1,3})\b/i) || [])[1];
+    if (tl) return { kind: "train", line: tl.replace(/\s/g, "").toUpperCase() };
+    var m = / (tramwaj\w*|autobus\w*|trolejbus\w*|lini\w*|bus\w*) (nr |numer )?([a-z]{0,2}\d{1,3}[a-z]?) /.exec(f) || / (t\d{1,2}|m\d{1,2}|[a-z]{1,2}\d{1,3}|\d{1,3}) (tramwaj\w*|autobus\w*) /.exec(f);
+    if (!m) return null;
+    var kindW = m[1] && /^(t\d|m\d|[a-z]{1,2}\d|\d)/.test(m[1]) ? m[2] : m[1], lab = (m[1] && /^(t\d|m\d|[a-z]{1,2}\d|\d)/.test(m[1]) ? m[1] : m[3]).toUpperCase();
+    return { kind: "city", line: lab, tram: /^tramwaj/.test(kindW), bus: /^(autobus|bus)/.test(kindW), trolley: /^trolejbus/.test(kindW) };
+  }
+  function ldDir(text) { var p = parse(text), d = p.to ? matchStation(p.to) : null; return { dir: d && d.exact ? (d.exact.name || d.exact) : (p.to || null), from: p.from || null }; }
+  function lineDelayFlow(q, text) {
+    var d = ldDir(text);
+    if (q.kind === "city") return cityLineDelay(q, d);
+    var sm = d.from ? matchStation(d.from) : null, station = sm && sm.exact ? (sm.exact.name || sm.exact) : null;
+    if (!station) { var m2 = String(text).match(/(?:\bw|\bna|\bze|\bz)\s+(.+?)(?:\?|$| do | w stron)/i); if (m2) { var s2 = matchStation(m2[1]); if (s2 && s2.exact) station = s2.exact.name || s2.exact; } }
+    if (station) { trainLineDelay(q, station, d.dir); return true; }
+    st.pending = { kind: "lineStation", q: q, dir: d.dir };
+    var mine = myStations().slice(0, 5);
+    addMsg("Z której stacji sprawdzić " + q.line + (d.dir ? " w stronę: " + d.dir : "") + "? Napisz nazwę stacji.", "bot");
+    if (mine.length) addOptions(mine.map(function (x) { return { label: x.name || x, onClick: function () { addMsg(x.name || x, "user"); st.pending = null; trainLineDelay(q, x.name || x, d.dir); } }; }));
+    return true;
+  }
+  function trainLineDelay(q, station, dir) {
+    var w = addMsg("🚆 Sprawdzam " + q.line + "…", "bot", true); w.classList.add("ca-wait");
+    var now = new Date(), nm = (+now.toLocaleTimeString("sv-SE", { timeZone: "Europe/Warsaw", hour: "2-digit" })) * 60 + (+now.toLocaleTimeString("sv-SE", { timeZone: "Europe/Warsaw", minute: "2-digit" }).slice(-2)), t0 = Math.max(0, nm - 20);
+    fetch("/api/departures?" + new URLSearchParams({ station: station, date: iso(today()), time: pad(Math.floor(t0 / 60)) + ":" + pad(t0 % 60), limit: "40" }).toString()).then(function (r) { return r.json(); }).then(function (j) {
+      w.remove();
+      var fd = dir ? fold(dir) : null;
+      var all = (j && j.departures || []).filter(function (x) { return String(x.name || "").toUpperCase().replace(/\s/g, "").indexOf(q.line) === 0 && !x.terminates; });
+      var list = fd ? all.filter(function (x) { return fold((x.destination || "") + " " + (x.via || "")).indexOf(fd) >= 0; }) : all;
+      if (!list.length) { addMsg("Nie widzę teraz kursów " + q.line + " ze stacji " + station + (dir ? " w stronę: " + dir : "") + " (dziś, od " + pad(Math.floor(t0 / 60)) + ":" + pad(t0 % 60) + ")." + (fd && all.length ? " Są kursy " + q.line + " w inne strony — napisz kierunek inaczej albo bez kierunku." : " Sprawdź nazwę linii albo stację."), "bot"); return; }
+      var lines = ["🚆 " + q.line + " — stacja " + station + (dir ? ", w stronę: " + dir : "") + " (wg PKP PLK):"];
+      list.slice(0, 5).forEach(function (x) {
+        var dl = +x.delay || 0, cx = String(x.status || "").toUpperCase() === "X";
+        lines.push("• " + x.plannedTime + " → " + (x.destination || "?") + " (" + ((x.category || "") + " " + (x.train || "")).trim() + "): " + (cx ? "⚫ odwołany" : dl > 0 ? "🟡 +" + dl + " min" + (x.departureSource === "forecast" ? " (prognoza)" : "") : dl < 0 ? dl + " min" : "punktualnie") + (x.lastConfirmedStation ? " · ostatnio: " + x.lastConfirmedStation + " " + (x.lastConfirmedTime || "") : ""));
+      });
+      var ds = list.slice(0, 5).map(function (x) { return +x.delay || 0; }), mx = Math.max.apply(null, ds);
+      lines.push(mx > 0 ? "Najwięcej teraz: +" + mx + " min." : "Na razie bez opóźnień.");
+      addMsg(lines.join("\n"), "bot");
+      addOptions([{ label: "🚉 Tablica: " + station, primary: true, onClick: function () { closePanel(); location.href = "/?station=" + encodeURIComponent(station); } }]);
+    }).catch(function () { w.remove(); addMsg("Nie udało się pobrać odjazdów — spróbuj za chwilę.", "bot"); });
+  }
+  var ldNetP = null;
+  function cityLineDelay(q, d) {
+    var w = addMsg("🚋 Sprawdzam linię " + q.line + "…", "bot", true); w.classList.add("ca-wait");
+    if (!ldNetP) { ldNetP = fetch("/api/gzm-data/network/" + iso(today()) + ".json").then(function (r) { if (!r.ok) throw 0; return r.json(); }); ldNetP.catch(function () { ldNetP = null; }); }
+    Promise.all([ldNetP, fetch("/api/gzm-rt", { cache: "no-store" }).then(function (r) { return r.json(); })]).then(function (v) {
+      w.remove();
+      var j = v[0], rt = v[1] && v[1].ok ? v[1].trips || {} : {}, L = j.lines, want = {};
+      L.forEach(function (l, i) {
+        var lab = String(l[0]).toUpperCase(), ty = +l[1];
+        var ok = lab === q.line || (q.tram && lab === "T" + q.line) || (!q.bus && !q.trolley && !q.tram && /^\d+$/.test(q.line) && lab === "T" + q.line);
+        if (ok && (!q.tram || ty === 0) && (!q.bus || ty === 3) && (!q.trolley || ty === 11)) want[i] = 1;
+      });
+      if (!Object.keys(want).length) { addMsg("Nie znam linii " + q.line + " w komunikacji GZM (Śląsk). Sprawdź numer — tramwaje mają w GZM literę T (np. T6).", "bot"); return; }
+      var byLine = {}, fd = d.dir ? fold(d.dir) : null, n0 = 0;
+      j.trips.forEach(function (tr) {
+        var x = rt[tr[2]]; if (!x) return;
+        var pat = j.pats[tr[0]], li = pat[0]; if (!want[li]) return;
+        var head = L[li][2] || "", key = String(L[li][0]) + "|" + head;
+        if (fd && fold(head).indexOf(fd.split(" ")[0]) < 0) { n0++; return; }
+        var g = byLine[key] || (byLine[key] = { lab: L[li][0], head: head, d: [], x: 0 });
+        if (x[1] === "X") g.x++; else g.d.push(Math.round((x[1] || 0) / 60));
+      });
+      var keys = Object.keys(byLine);
+      if (!keys.length) { addMsg("🚋 " + q.line + ": teraz nie widzę kursów na trasie z danymi na żywo" + (fd && n0 ? " w stronę: " + d.dir + " (są w inne strony)" : "") + ". Może linia o tej porze nie kursuje.", "bot"); return; }
+      var out = ["🚋 Linia " + keys.map(function (k) { return byLine[k].lab; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join(", ") + " — teraz na trasie (na żywo, ZTM):"];
+      keys.sort().forEach(function (k) {
+        var g = byLine[k], n = g.d.length, avg = n ? Math.round(g.d.reduce(function (a, b) { return a + b; }, 0) / n) : 0, mx = n ? Math.max.apply(null, g.d) : 0;
+        out.push("• → " + g.head + ": " + n + " kurs" + (n === 1 ? "" : n < 5 ? "y" : "ów") + (n ? ", średnio " + (avg > 0 ? "+" + avg : avg) + " min, najwięcej " + (mx > 0 ? "+" + mx : mx) + " min" : "") + (g.x ? " · ⚫ odwołane: " + g.x : ""));
+      });
+      out.push("Opóźnienie liczę z pozycji pojazdów; kursy bez danych na żywo pomijam.");
+      addMsg(out.join("\n"), "bot");
+      if (betaChat()) addOptions([{ label: "🕒 Rozkład linii " + keys.map(function (k) { return byLine[k].lab; })[0], primary: true, onClick: function () { closePanel(); location.href = "/rozklady/?linia=" + encodeURIComponent(byLine[keys[0]].lab) + "&obszar=gzm"; } }]);
+    }).catch(function () { w.remove(); addMsg("Nie udało się pobrać danych na żywo — spróbuj za chwilę.", "bot"); });
+    return true;
+  }
   function trainFlow(q, text) {
     var station = stationFromText(text) || (q.num ? myTrainStation(q.num) : null);
     if (station) { trainAnswer(q, station); return true; }
@@ -1355,6 +1438,12 @@
       if (sn) return trainAnswer(tq, sn);
       addMsg("Nie rozpoznałem stacji „" + text + "”. Napisz pełną nazwę, np. „Chorzów Batory”.", "bot"); st.pending = { kind: "trainStation", q: tq }; return;
     }
+    if (st.pending && st.pending.kind === "lineStation") {   // TODO 232
+      var lq = st.pending, lsm = matchStation(text); st.pending = null;
+      if (lsm && lsm.exact) return trainLineDelay(lq.q, lsm.exact.name || lsm.exact, lq.dir);
+    }
+    var ldq = !st.pending && lineDelayQ(text);
+    if (ldq) return lineDelayFlow(ldq, text);
     var tqq = !st.pending && trainQ(text);
     if (tqq) { var pp = parse(text); if (!(pp.from && pp.to)) return trainFlow(tqq, text); }
     if (!st.pending && navAnswer(text, f)) return;   // TODO 228
