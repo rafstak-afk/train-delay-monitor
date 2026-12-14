@@ -182,12 +182,8 @@ export async function onRequestGet(context) {
     }
 
     const stationsDictionaryUrl = `${PLK_BASE}/dictionaries/stations?pageSize=20000`;
-    const stationsDictionaryResult = await getJsonCached(
-      stationsDictionaryUrl,
-      headers,
-      CACHE_TTL.STATIONS_DICTIONARY
-    );
-    const stationNames = buildStationNameMap(stationsDictionaryResult.data);
+    const stationsDictionaryResult = await getStationNames(stationsDictionaryUrl, headers);
+    const stationNames = stationsDictionaryResult.map;
 
     const apiLimitsList = [stationsDictionaryResult.apiLimits];
     let requestBudgetUsed = 3; // słownik stacji, ~1 getJsonCached
@@ -1534,6 +1530,31 @@ function memoPut(url, data, ttlSeconds) {
   while (MEMO.size > MEMO_MAX) MEMO.delete(MEMO.keys().next().value);
 }
 const NAME_MAPS = new WeakMap();
+
+// TODO 194 (14.12): słownik stacji PLK (20 tys. pozycji z wieloma polami) parsowany na każdej „zimnej” instancji zjadał
+// sporą część limitu 10 ms procesora. Raz na dobę odkładamy w pamięci Cloudflare zwięzłą wersję [[id, nazwa], …]
+// i nowe instancje czytają już ją. Wynik planera identyczny (ta sama mapa id → nazwa).
+const NAMES_KEY = new Request("https://cache.local/planner-station-names-v1", { method: "GET" });
+async function getStationNames(dictUrl, headers) {
+  const noLimits = { available: false, limit: null, remaining: null, reset: null };
+  const mem = memoGet("names:" + dictUrl);
+  if (mem) return { map: mem, apiLimits: noLimits, cache: "HIT" };
+  try {
+    const hit = await caches.default.match(NAMES_KEY);
+    if (hit) {
+      const map = new Map(await hit.json());
+      if (map.size > 1000) { memoPut("names:" + dictUrl, map, CACHE_TTL.STATIONS_DICTIONARY); return { map, apiLimits: noLimits, cache: "HIT-compact" }; }
+    }
+  } catch (e) {}
+  const full = await getJsonCached(dictUrl, headers, CACHE_TTL.STATIONS_DICTIONARY);
+  const map = buildStationNameMap(full.data);
+  if (map.size > 1000) {
+    memoPut("names:" + dictUrl, map, CACHE_TTL.STATIONS_DICTIONARY);
+    MEMO.delete(dictUrl);   // pełny słownik nie jest już potrzebny w pamięci instancji
+    try { await caches.default.put(NAMES_KEY, new Response(JSON.stringify([...map]), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=" + CACHE_TTL.STATIONS_DICTIONARY } })); } catch (e) {}
+  }
+  return { map, apiLimits: full.apiLimits, cache: full.cache };
+}
 
 async function getJsonCached(url, headers, ttlSeconds) {
   const mem = memoGet(url);
