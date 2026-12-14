@@ -836,7 +836,7 @@
   function clearHistory() {
     clearTimeout(saveTimer);
     memLog = [];
-    try { localStorage.removeItem(CTX_KEY); } catch (e) {}
+    try { localStorage.removeItem(CTX_KEY); localStorage.removeItem(RZ_KEY); } catch (e) {}
     ctxDirty = false;
     if (window.ProfileSync && ProfileSync.getToken()) ProfileSync.push({ chatContext: null });
     logEl.innerHTML = "";
@@ -1058,10 +1058,60 @@
   }
 
   // ---------- logika rozmowy ----------
+  // ===== TODO 233 (14.12.2026, decyzja autora): 💬 rozmówca — model Claude prowadzi rozmowę i dopytuje, liczą nasze narzędzia
+  // (/api/rozmowa). Tylko autor i testerzy. Bez klucza API na serwerze (reason no_key) — dotychczasowy asystent.
+  var RZ_KEY = "rzHistV1", rzNoKey = false, rzBusy = false;
+  function rzOn() { return betaChat() && !rzNoKey; }
+  function rzLoad() { try { return JSON.parse(localStorage.getItem(RZ_KEY) || "[]") || []; } catch (e) { return []; } }
+  function rzSave(h) { try { localStorage.setItem(RZ_KEY, JSON.stringify(h)); } catch (e) { try { localStorage.removeItem(RZ_KEY); } catch (e2) {} } }
+  function rzClientTool(u) {
+    var i = u.input || {};
+    if (u.name === "pokaz_przycisk") {
+      var href = String(i.adres || "/"); if (href.charAt(0) !== "/" || href.charAt(1) === "/") return Promise.resolve("Odrzucono adres.");
+      addOptions([{ label: String(i.etykieta || "Otwórz").slice(0, 60), primary: true, onClick: function () { closePanel(); location.href = href; } }]);
+      return Promise.resolve("Przycisk pokazany.");
+    }
+    if (u.name === "planer_komunikacja") {
+      var url = "/planer/?" + new URLSearchParams({ gzFrom: String(i.skad || ""), gzTo: String(i.dokad || ""), city: i.obszar === "krk" ? "krk" : "gzm" }).toString() + "#gzm";
+      addOptions([{ label: "🧭 Pokaż połączenia: " + String(i.skad || "").slice(0, 25) + " → " + String(i.dokad || "").slice(0, 25), primary: true, onClick: function () { closePanel(); location.href = url; } }]);
+      return Promise.resolve("Przycisk do wyszukiwania pokazany. Godzin z tego wyszukiwania nie znasz — pasażer zobaczy je po stuknięciu.");
+    }
+    if (u.name === "opoznienia_linii_miejskiej") {
+      var q = { line: String(i.linia || "").toUpperCase().replace(/\s/g, ""), tram: i.rodzaj === "tramwaj", bus: i.rodzaj === "autobus", trolley: i.rodzaj === "trolejbus" };
+      return cityLineText(q, i.kierunek || null, i.obszar === "krk" ? "krk" : "gzm").catch(function () { return "Nie udało się pobrać danych na żywo."; });
+    }
+    return Promise.resolve("Nieznane narzędzie.");
+  }
+  function rozmowa(text, fallback) {
+    var hist = rzLoad(); if (hist.length > 100) { hist = []; addMsg("(Rozmowa była bardzo długa — zaczynam nową.)", "bot", true); }
+    hist.push({ role: "user", content: text });
+    var w = addMsg("💭 Myślę…", "bot", true); w.classList.add("ca-wait"); rzBusy = true;
+    var token = (window.ProfileSync && ProfileSync.getToken && ProfileSync.getToken()) || "";
+    var done = function () { w.remove(); rzBusy = false; };
+    var call = function (msgs) {
+      return fetch("/api/rozmowa", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: token, messages: msgs }) })
+        .then(function (r) { return r.json().catch(function () { return null; }); })
+        .then(function (j) {
+          if (j && !j.ok && (j.reason === "no_key" || j.reason === "not_beta")) { rzNoKey = true; done(); fallback(); return; }
+          if (!j || !j.ok) { done(); addMsg("💬 " + ((j && j.error) || "Coś poszło nie tak — spróbuj ponownie."), "bot"); return; }
+          if (j.pending && j.pending.length) {
+            return Promise.all(j.pending.map(function (u) { return rzClientTool(u).then(function (res) { return { type: "tool_result", tool_use_id: u.id, content: String(res) }; }); }))
+              .then(function (rs) { return call(j.messages.concat([{ role: "user", content: (j.partial || []).concat(rs) }])); });
+          }
+          done(); rzSave(j.messages);
+          addMsg(j.text, "bot");
+        });
+    };
+    call(hist).catch(function () { done(); addMsg("Brak połączenia — spróbuj za chwilę.", "bot"); });
+  }
   function onUser(text) {
     // Stare przyciski wyboru (z poprzednich pytań) przestają obowiązywać.
     logEl.querySelectorAll(".ca-opts").forEach(function (b) { b.remove(); });
     addMsg(text, "user"); lastUserText = text;
+    if (rzOn()) { if (rzBusy) return; rozmowa(text, function () { onUserOld(text); }); return; }
+    onUserOld(text);
+  }
+  function onUserOld(text) {
     var rules = function () { Promise.all([loadStations(), loadStops()]).then(function () { handle(text); }).catch(function () { addMsg("Nie udało się wczytać listy stacji. Spróbuj ponownie za chwilę.", "bot"); }); };
     if (trainQ(text) || (st && st.pending && st.pending.kind === "trainStation")) { rules(); return; }   // TODO 125 (d): bez modelu AI
     if (navHit(fold(text)) || lineDelayQ(text) || (st && st.pending && st.pending.kind === "lineStation")) { rules(); return; }   // TODO 228: „gdzie co jest” — od razu, bez modelu AI (nie zużywa limitu)
@@ -1345,7 +1395,7 @@
     if (!betaChat()) return null;
     var f = " " + fold(text) + " ";
     if (!LD_WORDS.test(f) || /\b\d{1,2}[:.]\d{2}\b/.test(text) || /(?:^|[^\d:.])\d{4,6}(?![\d:.])/.test(text)) return null;   // godzina albo numer pociągu → stara ścieżka
-    var tl = (String(text).match(/\b(S ?\d{1,2}|RE ?\d{1,3}|KS ?\d{1,3})\b/i) || [])[1];
+    var tl = (String(text).match(/\b(SKA ?\d|S ?\d{1,2}|RE ?\d{1,3}|KS ?\d{1,3})\b/i) || [])[1];
     if (tl) return { kind: "train", line: tl.replace(/\s/g, "").toUpperCase() };
     var m = / (tramwaj\w*|autobus\w*|trolejbus\w*|lini\w*|bus\w*) (nr |numer )?([a-z]{0,2}\d{1,3}[a-z]?) /.exec(f) || / (t\d{1,2}|m\d{1,2}|[a-z]{1,2}\d{1,3}|\d{1,3}) (tramwaj\w*|autobus\w*) /.exec(f);
     if (!m) return null;
@@ -1355,7 +1405,7 @@
   function ldDir(text) { var p = parse(text), d = p.to ? matchStation(p.to) : null; return { dir: d && d.exact ? (d.exact.name || d.exact) : (p.to || null), from: p.from || null }; }
   function lineDelayFlow(q, text) {
     var d = ldDir(text);
-    if (q.kind === "city") return cityLineDelay(q, d);
+    if (q.kind === "city") return cityLineDelay(q, d, text);
     var sm = d.from ? matchStation(d.from) : null, station = sm && sm.exact ? (sm.exact.name || sm.exact) : null;
     if (!station) { var m2 = String(text).match(/(?:\bw|\bna|\bze|\bz)\s+(.+?)(?:\?|$| do | w stron)/i); if (m2) { var s2 = matchStation(m2[1]); if (s2 && s2.exact) station = s2.exact.name || s2.exact; } }
     if (station) { trainLineDelay(q, station, d.dir); return true; }
@@ -1385,38 +1435,61 @@
       addOptions([{ label: "🚉 Tablica: " + station, primary: true, onClick: function () { closePanel(); location.href = "/?station=" + encodeURIComponent(station); } }]);
     }).catch(function () { w.remove(); addMsg("Nie udało się pobrać odjazdów — spróbuj za chwilę.", "bot"); });
   }
-  var ldNetP = null;
-  function cityLineDelay(q, d) {
-    var w = addMsg("🚋 Sprawdzam linię " + q.line + "…", "bot", true); w.classList.add("ca-wait");
-    if (!ldNetP) { ldNetP = fetch("/api/gzm-data/network/" + iso(today()) + ".json").then(function (r) { if (!r.ok) throw 0; return r.json(); }); ldNetP.catch(function () { ldNetP = null; }); }
-    Promise.all([ldNetP, fetch("/api/gzm-rt", { cache: "no-store" }).then(function (r) { return r.json(); })]).then(function (v) {
-      w.remove();
-      var j = v[0], rt = v[1] && v[1].ok ? v[1].trips || {} : {}, L = j.lines, want = {};
+  var ldNetP = {};
+  function ldArea(text) { try { if (/ (krakow\w*|mpk|nowa huta|nowej hucie|bronowic\w*|wieliczk\w*|skawin\w*) /.test(" " + fold(text) + " ")) return "krk"; if (/ (katowic\w*|gzm|ztm|sosnowc\w*|gliwic\w*|bytom\w*|chorzow\w*|zabrz\w*|tych\w*) /.test(" " + fold(text) + " ")) return "gzm"; return localStorage.getItem("linieObszar") === "krk" ? "krk" : "gzm"; } catch (e) { return "gzm"; } }
+  function ldNet(area) {
+    var k = area + iso(today()); if (ldNetP[k]) return ldNetP[k];
+    var j1 = function (u) { return fetch(u).then(function (r) { if (!r.ok) throw 0; return r.json(); }); };
+    ldNetP[k] = area === "krk" ? j1("/api/gzm-data/mlp/network/" + iso(today()) + ".json").catch(function () { return j1("/api/gzm-data/krk/network/" + iso(today()) + ".json"); }) : j1("/api/gzm-data/network/" + iso(today()) + ".json");
+    ldNetP[k].catch(function () { delete ldNetP[k]; });
+    return ldNetP[k];
+  }
+  function ldRt(area) {
+    var g = function (u) { return fetch(u, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) { return j && j.ok ? j.trips || {} : {}; }).catch(function () { return {}; }); };
+    if (area !== "krk") return g("/api/gzm-rt");
+    return Promise.all([g("/api/krk-rt?f=A"), g("/api/krk-rt?f=T"), g("/api/krk-rt?f=M")]).then(function (v) { return Object.assign({}, v[0], v[1], v[2]); });
+  }
+  // TODO 232: tekst o opóźnieniach linii miejskiej (GZM albo Kraków + Małopolska); używa go zwykły czat i rozmówca (TODO 233)
+  function cityLineText(q, dirName, area) {
+    return Promise.all([ldNet(area), ldRt(area)]).then(function (v) {
+      var j = v[0], rt = v[1], L = j.lines, want = {}, ql = String(q.line).toUpperCase();
       L.forEach(function (l, i) {
         var lab = String(l[0]).toUpperCase(), ty = +l[1];
-        var ok = lab === q.line || (q.tram && lab === "T" + q.line) || (!q.bus && !q.trolley && !q.tram && /^\d+$/.test(q.line) && lab === "T" + q.line);
+        var ok = lab === ql || (area === "gzm" && (q.tram || (!q.bus && !q.trolley)) && /^\d+$/.test(ql) && lab === "T" + ql);
         if (ok && (!q.tram || ty === 0) && (!q.bus || ty === 3) && (!q.trolley || ty === 11)) want[i] = 1;
       });
-      if (!Object.keys(want).length) { addMsg("Nie znam linii " + q.line + " w komunikacji GZM (Śląsk). Sprawdź numer — tramwaje mają w GZM literę T (np. T6).", "bot"); return; }
-      var byLine = {}, fd = d.dir ? fold(d.dir) : null, n0 = 0;
+      var where = area === "krk" ? "w Krakowie i Małopolsce" : "w komunikacji GZM (Śląsk)";
+      if (!Object.keys(want).length) return "Nie znam linii " + q.line + " " + where + "." + (area === "gzm" ? " Tramwaje mają w GZM literę T (np. T6)." : "");
+      var byLine = {}, fd = dirName ? fold(dirName).split(" ")[0] : null, n0 = 0, bad = 0, noLive = 0;
       j.trips.forEach(function (tr) {
-        var x = rt[tr[2]]; if (!x) return;
         var pat = j.pats[tr[0]], li = pat[0]; if (!want[li]) return;
+        var x = rt[tr[2]];
+        if (!x) { if (/^krkL:/.test(tr[2] || "")) noLive++; return; }
         var head = L[li][2] || "", key = String(L[li][0]) + "|" + head;
-        if (fd && fold(head).indexOf(fd.split(" ")[0]) < 0) { n0++; return; }
+        if (fd && fold(head).indexOf(fd) < 0) { n0++; return; }
         var g = byLine[key] || (byLine[key] = { lab: L[li][0], head: head, d: [], x: 0 });
-        if (x[1] === "X") g.x++; else g.d.push(Math.round((x[1] || 0) / 60));
+        if (x[1] === "X") { g.x++; return; }
+        var m = Math.round((x[1] || 0) / 60);
+        if (Math.abs(m) > 45) { bad++; return; }   // niewiarygodne (np. tramwaje krakowskie wieczorem: ±60–100 min)
+        g.d.push(m);
       });
-      var keys = Object.keys(byLine);
-      if (!keys.length) { addMsg("🚋 " + q.line + ": teraz nie widzę kursów na trasie z danymi na żywo" + (fd && n0 ? " w stronę: " + d.dir + " (są w inne strony)" : "") + ". Może linia o tej porze nie kursuje.", "bot"); return; }
-      var out = ["🚋 Linia " + keys.map(function (k) { return byLine[k].lab; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join(", ") + " — teraz na trasie (na żywo, ZTM):"];
+      var keys = Object.keys(byLine).filter(function (k) { return byLine[k].d.length || byLine[k].x; });
+      if (!keys.length) return "Linia " + q.line + ": teraz nie widzę kursów na trasie z danymi na żywo" + (fd && n0 ? " w stronę: " + dirName + " (są w inne strony)" : "") + (noLive ? " — dla tej linii mamy tylko rozkład (bez danych na żywo)" : "") + (bad ? " (" + bad + " z niewiarygodnymi danymi pominąłem)" : "") + ".";
+      var out = ["Linia " + keys.map(function (k) { return byLine[k].lab; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join(", ") + " " + where + " — teraz na trasie (na żywo):"];
       keys.sort().forEach(function (k) {
         var g = byLine[k], n = g.d.length, avg = n ? Math.round(g.d.reduce(function (a, b) { return a + b; }, 0) / n) : 0, mx = n ? Math.max.apply(null, g.d) : 0;
         out.push("• → " + g.head + ": " + n + " kurs" + (n === 1 ? "" : n < 5 ? "y" : "ów") + (n ? ", średnio " + (avg > 0 ? "+" + avg : avg) + " min, najwięcej " + (mx > 0 ? "+" + mx : mx) + " min" : "") + (g.x ? " · ⚫ odwołane: " + g.x : ""));
       });
+      if (bad) out.push("Pominąłem " + bad + " kurs" + (bad === 1 ? "" : bad < 5 ? "y" : "ów") + " z niewiarygodnymi danymi.");
       out.push("Opóźnienie liczę z pozycji pojazdów; kursy bez danych na żywo pomijam.");
-      addMsg(out.join("\n"), "bot");
-      if (betaChat()) addOptions([{ label: "🕒 Rozkład linii " + keys.map(function (k) { return byLine[k].lab; })[0], primary: true, onClick: function () { closePanel(); location.href = "/rozklady/?linia=" + encodeURIComponent(byLine[keys[0]].lab) + "&obszar=gzm"; } }]);
+      return out.join("\n");
+    });
+  }
+  function cityLineDelay(q, d, text) {
+    var area = ldArea(text || ""), w = addMsg("🚋 Sprawdzam linię " + q.line + "…", "bot", true); w.classList.add("ca-wait");
+    cityLineText(q, d.dir, area).then(function (t) {
+      w.remove(); addMsg("🚋 " + t, "bot");
+      if (!/^Nie znam/.test(t)) addOptions([{ label: "🕒 Rozkład linii " + q.line, primary: true, onClick: function () { closePanel(); location.href = "/rozklady/?linia=" + encodeURIComponent(area === "gzm" && q.tram && /^\d+$/.test(q.line) ? "T" + q.line : q.line) + "&obszar=" + area; } }]);
     }).catch(function () { w.remove(); addMsg("Nie udało się pobrać danych na żywo — spróbuj za chwilę.", "bot"); });
     return true;
   }

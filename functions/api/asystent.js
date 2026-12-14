@@ -9,7 +9,7 @@ function json(d, s = 200) { return new Response(JSON.stringify(d), { status: s, 
 function normalizeToken(raw) { return String(raw || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase(); }
 
 let authorHashes = null, authorHashesAt = 0;
-async function isAuthor(env, token) {
+export async function isAuthor(env, token) {
   if (!token) return false;
   if (!authorHashes || Date.now() - authorHashesAt > 300000) {
     try { authorHashes = JSON.parse((await env.USER_PROFILES.get("author:hashes")) || "[]"); } catch (e) { authorHashes = []; }
@@ -99,14 +99,14 @@ export async function understand(env, text, now) {
 }
 
 // ---------- 2. narzędzia: nasze API ----------
-async function api(request, path) {
+export async function api(request, path) {
   for (let i = 0; i < 3; i++) {
     try { const r = await fetch(new URL(path, request.url)); const tx = await r.text(); if (tx.startsWith("{")) return JSON.parse(tx); } catch (e) {}
     await new Promise(r => setTimeout(r, 1200 * (i + 1)));
   }
   return null;
 }
-async function station(request, name) {
+export async function station(request, name) {
   if (!name) return null;
   // nazwa może przyjść odmieniona („z Zawiercia”, „do Tarnowskich Gór”) — szukamy po rdzeniu i wybieramy najlepiej pasującą
   const words = norm(name).split(/\s+/).filter(Boolean), stem = w => w.slice(0, Math.max(4, w.length - 3));
@@ -228,7 +228,7 @@ export async function solve(request, p, now, lang, author) {
 // ---------- 4. TODO 231 (a): rozmowa — autor i testerzy ----------
 // Gdy to NIE prośba o połączenie, model odpowiada pełnym zdaniem na pytania o aplikację i podróżowanie,
 // wyłącznie na podstawie poniższej ściągi. Godzin, opóźnień, peronów i cen NIE podaje — od tego są nasze algorytmy.
-const KNOW = `Aplikacja „Czy zdążę?” (czyzdaze.pl, zapasowy adres train-delay-monitor1.pages.dev) — darmowa, działa w przeglądarce, można ją zainstalować jak aplikację (Android Chrome: menu ⋮ → Zainstaluj aplikację; iPhone Safari: Udostępnij → Do ekranu początkowego).
+export const KNOW = `Aplikacja „Czy zdążę?” (czyzdaze.pl, zapasowy adres train-delay-monitor1.pages.dev) — darmowa, działa w przeglądarce, można ją zainstalować jak aplikację (Android Chrome: menu ⋮ → Zainstaluj aplikację; iPhone Safari: Udostępnij → Do ekranu początkowego).
 Nawigacja: dolny pasek: 🚉 Tablica (odjazdy i przyjazdy pociągów ze stacji), 🚆 Moje (ulubione stacje i pociągi), 🧭 Planer (wyszukiwanie połączeń; zakładki Szukaj / 🛡️ Pilnowane / Ostatnie), 📓 Dziennik (dziennik podróży), Menu ☰ (prawy dolny róg).
 Menu ☰: 👤 Profil, 🚋 TGZM (opóźnienia tramwajów), 🎫 Dobierz bilet, 🛡️ Pilnowane połączenia, 📖 Jak działa aplikacja, 💬 Uwagi i kontakt, 🔒 RODO i prywatność. Testerzy mają też 🕒 Odjazdy i rozkłady (jedno pole: stacja, przystanek albo numer linii). Język: przycisk 🌐 w prawym górnym rogu (polski, angielski, niemiecki, czeski, hiszpański, ukraiński).
 Profil: anonimowy token (bez imienia i e-maila); z profilem ulubione, miejsca, pilnowane połączenia i ustawienia są na każdym urządzeniu. Bez profilu wszystko zostaje w tej przeglądarce. W profilu można wybrać ekran startowy.
@@ -247,7 +247,7 @@ Zasady:
 - Bez porad prawnych, medycznych i finansowych. Nie proś o dane osobowe.
 Ściąga:
 ${KNOW}`;
-async function isTester(env, token) {
+export async function isTester(env, token) {
   if (!TOKEN_RE.test(token)) return false;
   try { const raw = await env.USER_PROFILES.get(token); return !!(raw && JSON.parse(raw).tester === true); } catch (e) { return false; }
 }
