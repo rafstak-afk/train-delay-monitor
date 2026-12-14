@@ -169,8 +169,10 @@
 
   function applyDom(root) {
     root = root || document;
+    // 14.12: brak klucza (np. stary słownik z pamięci zaraz po wdrożeniu) → zostaje tekst ze strony, nie surowy klucz
     root.querySelectorAll("[data-i18n]").forEach(function (el) {
-      el.textContent = t(el.getAttribute("data-i18n"));
+      var k = el.getAttribute("data-i18n"), v = t(k);
+      if (v !== k || !el.textContent.trim()) el.textContent = v;
     });
     // Teksty z linkiem (np. „załóż <a>profil</a>”) — słownik jest nasz,
     // więc innerHTML jest tu bezpieczne.
@@ -183,7 +185,7 @@
         var bits = pair.split(":");
         var attr = bits[0] && bits[0].trim();
         var key = bits[1] && bits[1].trim();
-        if (attr && key) el.setAttribute(attr, t(key));
+        if (attr && key) { var v = t(key); if (v !== key || !el.getAttribute(attr)) el.setAttribute(attr, v); }
       });
     });
     document.documentElement.lang = currentLang;

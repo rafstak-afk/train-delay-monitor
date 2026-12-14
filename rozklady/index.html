@@ -184,7 +184,8 @@ input{flex:1;min-width:0;padding:10px;border-radius:9px;border:1px solid var(--l
       n.labels.filter(function (l) { return l.toUpperCase() === lq || (lq.length >= 1 && l.toUpperCase().indexOf(lq) === 0); }).slice(0, 4).forEach(function (l) {
         var li = n.byLabel[l][0]; out.push({ k: "line", v: l, t: l + " → " + n.lines[li][2], type: n.lines[li][1] });
       });
-      var words = qn.split(/\s+/), st = stopNames(n).filter(function (nm) { var x = nrm(nm); return words.every(function (w) { return x.indexOf(w) >= 0; }); });
+      // każde wpisane słowo = początek któregoś słowa nazwy („chorzów ry” → Chorzów Rynek, nie Chorzów Batory)
+      var words = qn.split(/\s+/), st = stopNames(n).filter(function (nm) { var ws = nrm(nm).split(/[\s\-\/.,()]+/); return words.every(function (w) { return ws.some(function (x) { return x.indexOf(w) === 0; }); }); });
       st.sort(function (a, b) { var x = nrm(a).indexOf(qn) === 0 ? 0 : 1, y = nrm(b).indexOf(qn) === 0 ? 0 : 1; return x - y || a.length - b.length; });
       st.slice(0, 7).forEach(function (nm) { out.push({ k: "stop", v: nm, t: nm }); });
     }
