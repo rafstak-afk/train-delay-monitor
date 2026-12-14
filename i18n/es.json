@@ -364,7 +364,7 @@
     "fetchFailedSimple": "No se pudieron cargar los datos. Inténtalo de nuevo."
   },
   "planer": {
-    "uni": {"tab":"Conexiones","sub":"planifica tu viaje","pickStop":"Toca para elegir esta parada: buscaré una conexión con transporte urbano"},
+    "uni": {"tab":"Conexiones","sub":"planifica tu viaje","pickStop":"Toca para elegir esta parada: buscaré una conexión con transporte urbano","plat":"andén {p}","xfer":"transbordo: {s}","fAll":"Todas","fTrain":"Solo tren","fFew":"Menos transbordos","kTrain":"Tren","kMix":"Tren + transporte urbano","kCity":"Transporte urbano"},
     "deNote": "Trenes en Alemania — según el horario (DELFI), sin retrasos en tiempo real.",
     "crossNote": "El planificador aún no combina viajes entre Chequia o Eslovaquia y Alemania — búscalo en dos partes, p. ej. hasta Praga y desde Praga.",
     "zgNote": "Trenes en Chequia y Eslovaquia — según el horario (CIS JŘ, ŽSR), sin retrasos en tiempo real.",

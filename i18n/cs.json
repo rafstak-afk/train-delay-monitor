@@ -364,7 +364,7 @@
     "fetchFailedSimple": "Data se nepodařilo načíst. Zkus to znovu."
   },
   "planer": {
-    "uni": {"tab":"Spojení","sub":"naplánuj cestu","pickStop":"Klepni a vyber tuto zastávku — najdu spojení s MHD"},
+    "uni": {"tab":"Spojení","sub":"naplánuj cestu","pickStop":"Klepni a vyber tuto zastávku — najdu spojení s MHD","plat":"nástupiště {p}","xfer":"přestup: {s}","fAll":"Vše","fTrain":"Jen vlak","fFew":"Nejméně přestupů","kTrain":"Vlak","kMix":"Vlak + MHD","kCity":"MHD"},
     "deNote": "Vlaky v Německu — podle jízdního řádu (DELFI), bez zpoždění v reálném čase.",
     "crossNote": "Cesty mezi Českem nebo Slovenskem a Německem plánovač zatím nespojuje — vyhledejte je ve dvou částech, např. do Prahy a z Prahy.",
     "zgNote": "Vlaky v Česku a na Slovensku — podle jízdního řádu (CIS JŘ, ŽSR), bez zpoždění v reálném čase.",

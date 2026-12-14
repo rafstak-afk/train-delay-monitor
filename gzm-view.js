@@ -3993,6 +3993,7 @@
       if (!out.length) { res.innerHTML = '<div class="gz-empty">' + esc(noTripTxt()) + "</div>" + noResModes(); return; }
       var guardOk = !!(window.GuardStore && window.GuardCore && GuardStore.enabled && GuardStore.enabled());
       cState.shown = out;   // TODO 136: przed rysowaniem — karty widzą sąsiadów („➡️ Zamiast”)
+      setTimeout(function () { try { window.dispatchEvent(new CustomEvent("gzmrendered", { detail: { res: res } })); } catch (e) {} }, 0);   // TODO 230: wspólna lista w planerze
       res.innerHTML = memNote() + '<div class="gz-live ' + (rtOk ? "on" : "off") + '" style="margin:4px 2px">' + (rtOk ? "● " + esc(T("gzm.liveOn", null, "na żywo")) : "○ " + esc(T("gzm.liveOff", null, "dane na żywo niedostępne, pokazuję rozkład"))) + "</div>" +
         out.map(function (x, i) {
           if (x.hub) return hubCard(x);
@@ -4275,6 +4276,8 @@
       stop: function () { shown = false; Object.keys(views).forEach(function (k) { views[k].v.stop(); }); },
       // 10.12: z zakładki „🚆 Pociąg” — przystanek zamiast stacji: wpisane pola trafiają tu, bez szukania
       stopHint: function (q) { return auto ? view("mix").stopMatch(q) : Promise.resolve([]); },
+      // TODO 230: czy nazwa leży w sieci komunikacji (GZM / Kraków) — do wspólnej listy w planerze
+      netOf: function (q) { if (!auto) return Promise.resolve(null); var v = view("mix"); return v.ddReady().then(function () { return v.netOf(q); }); },
       fill: function (q) { opened = true; manual = false; show(auto ? "mix" : cur); view(auto ? "mix" : cur).fill(q); if (auto) setTimeout(autoLbl, 300); },
       rerun: function (q) { opened = true; var c = auto && !manual ? "mix" : known(q.city); show(c); view(c).rerun(q); if (auto) setTimeout(autoLbl, 300); },
       open: function (o) { opened = true; show("gzm"); gz.open(o); }

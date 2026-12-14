@@ -68,6 +68,11 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
 @media(prefers-reduced-motion:reduce){.trips-body,.trips-chevron{transition:none}}
 .btn{border:0;border-radius:10px;padding:13px 16px;background:var(--blue);color:#fff;font-weight:800;cursor:pointer;font-size:15px;width:100%}
 #searchBtn{box-shadow:0 4px 16px rgba(11,87,208,.45);font-size:16px}
+.uni-list{display:flex;flex-direction:column}.uni-list>#gzCRes,.uni-list>#resultsList{display:contents}
+.uni-list .uni-off,.uni-list .uni-dup,.uni-list #resultsList>.empty{display:none!important}
+.uni-chips{order:-20;display:flex;gap:8px;flex-wrap:wrap;margin:6px 2px 10px}.uni-chips button{border:1px solid #34495e;border-radius:999px;padding:7px 13px;background:#223244;color:#d8e2ee;font:700 13px Arial,sans-serif;cursor:pointer}.uni-chips button.on{background:#ffcc00;color:#101820;border-color:#ffcc00}
+.uni-kind{display:inline-block;margin:0 0 6px;border-radius:6px;padding:2px 8px;font-size:11.5px;font-weight:800;background:#0b57d0;color:#fff}.uni-kind[data-k=mix]{background:#b45309}.uni-kind[data-k=city]{background:#34495e}
+.uni-legs{display:flex;flex-direction:column;gap:6px;border-top:1px solid #34495e;margin-top:8px;padding-top:8px}.uni-leg{display:flex;gap:9px;align-items:flex-start;font-size:13px;line-height:1.4;color:#d8e2ee}.uni-leg b{color:#fff}.uni-t{width:42px;flex:none}.uni-x{color:#b8c3cf;font-size:12px}.uni-lab{flex:none;border-radius:6px;padding:2px 7px;background:#0b57d0;color:#fff;font-size:12px;font-weight:800}.uni-lab.ic{background:#8a1c1c}.uni-lab.bus{background:#b45309}.uni-tx small{color:#b8c3cf}
 html.planer-uni h1{flex-wrap:wrap}html.planer-uni h1 .uni-sub{display:block;flex-basis:100%;text-align:center;font-size:14px;font-weight:400;color:#b8c3cf;margin-top:2px}
 .btn:hover{background:#084298}
 .btn:disabled{opacity:.6;cursor:default}
@@ -545,6 +550,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
   }
   function showTab(name){
     if(!TAB_HASH.hasOwnProperty(name))name='search';
+    if(name!=='gzm'&&typeof uniM!=='undefined'&&uniM&&uniM.w)uniUnmerge();
     if(window.Usage)Usage.hit('tab.'+name);   // TODO 107
     if(guardView){if(name===GUARD_TAB)guardView.start();else guardView.stop()}
     if(gzmView){if(name==='gzm')gzmView.start();else gzmView.stop()}
@@ -1476,7 +1482,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
         '<span class="itin-dur">'+shortDur(it.durationMinutes)+'</span>'+
         badgeHtml(it)+(PV2&&(opts.index!=null||opts.savedKey)?'':detBtn)+
       '</div>'+
-      '<div class="itin-legs">'+legsHtml+'</div>'+(PV2&&(opts.index!=null||opts.savedKey)?pv2LegsLine(it)+(savedQ?'<div class="pv2-legs"><span class="pv2-rt">'+escapeHtml(savedQ.from+' → '+savedQ.to)+'</span>'+(guardHtml.indexOf('itin-guarded')>=0?'<span class="pv2-tag">🛡️ '+escapeHtml(TT('planer.pv2.guarded',null,'pilnowane'))+'</span>':'')+'</div>':'')+'<div class="pv2-more">'+detBtn+'</div>':'')+'<div class="itin-det77" hidden></div>'+
+      '<div class="itin-legs">'+legsHtml+'</div>'+(opts.index!=null&&uniOn()?uniLegs(it):'')+(PV2&&(opts.index!=null||opts.savedKey)&&!(opts.index!=null&&uniOn())?pv2LegsLine(it)+(savedQ?'<div class="pv2-legs"><span class="pv2-rt">'+escapeHtml(savedQ.from+' → '+savedQ.to)+'</span>'+(guardHtml.indexOf('itin-guarded')>=0?'<span class="pv2-tag">🛡️ '+escapeHtml(TT('planer.pv2.guarded',null,'pilnowane'))+'</span>':'')+'</div>':'')+'<div class="pv2-more">'+detBtn+'</div>':'')+'<div class="itin-det77" hidden></div>'+
       (opts.index!=null?fasterHintHtml(opts.index)+transferHintHtml(opts.index):'')+
       dateLine+savedLine+
       (actionHtml?'<div class="itin-actions">'+actionHtml+'</div>':'')+
@@ -2086,7 +2092,9 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
       $('resultsStatus').className='status searching';$('resultsStatus').textContent=T('planer.searching');
       uniCity(from,to).then(function(city){
         if(city){$('resultsStatus').className='status';$('resultsStatus').textContent='';showTab('gzm');gzmView.rerun({from:from,to:to,date:$('dateInput').value||null,time:$('timeInput').value||null,by:byArr()});if(window.Usage)Usage.hit('act.uniCity');return}
-        uniPass=true;try{search()}finally{uniPass=false}
+        uniUnmerge();uniPass=true;try{search()}finally{uniPass=false}
+        // obie stacje w sieci komunikacji (GZM / Kraków) → do pociągów dokładam połączenia z komunikacją: jedna wspólna lista
+        Promise.all([gzmView.netOf(from),gzmView.netOf(to)]).then(function(n){if(!(n[0]&&n[1]))return;uniM={q:{from:from,to:to,date:$('dateInput').value||null,time:$('timeInput').value||null,by:byArr()},own:1};gzmView.rerun(uniM.q)}).catch(function(){});
       });
       return;
     }
@@ -2250,6 +2258,66 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
       return Promise.all(need.map(function(n){return gzmView.stopHint(n).then(function(m){return !!(m&&m.length)}).catch(function(){return false})})).then(function(r){return r.some(Boolean)});
     });
   }
+  // ===== TODO 230 (14.12): wspólna lista — karty pociągów (#resultsList, obsługa kliknięć na document) trafiają do listy komunikacji
+  // (obsługa na korzeniu widoku GZM), obie listy w jednym pojemniku flex z display:contents; kolejność kart przez CSS order.
+  var uniM=null,uniF='all',uniHome=null,uniObs=null;
+  function uniMin(t,nd){var m=/(\d{1,2}):(\d{2})/.exec(t||'');if(!m)return 1e5;var v=+m[1]*60+ +m[2];var now=new Date();var n=now.getHours()*60+now.getMinutes();if(nd||v<n-240)v+=1440;return v}
+  function uniLegs(it){
+    var L=it.legs||[];if(!L.length)return '';
+    return '<div class="uni-legs">'+L.map(function(l,i){
+      var b=l.board||{},a=l.alight||{},tr=l.train||{},p=b.platform&&b.platform!=='-'?b.platform:'';
+      var lab=l.bus?'BUS':((tr.name&&/^(S|SKA|K|RE|KS|R)\s?\d/i.test(tr.name)?tr.name.split(' ')[0]:'')||tr.category||'');
+      var row='<div class="uni-leg"><b class="uni-t">'+escapeHtml(b.time||'')+'</b><span class="uni-lab'+(/^(IC|EIP|EIC|EC|TLK|EN)/.test(tr.category||'')?' ic':l.bus?' bus':'')+'">'+escapeHtml(lab)+'</span><span class="uni-tx"><b>'+escapeHtml(b.stationName||'')+'</b>'+(p?', '+escapeHtml(/^BUS/i.test(p)?'BUS':TT('planer.uni.plat',{p:p},'peron {p}').replace('{p}',p)):'')+' → <b>'+escapeHtml(a.stationName||'')+'</b> '+escapeHtml(a.time||'')+'<br><small>'+escapeHtml([dzTrain(l),tr.carrier].filter(Boolean).join(' · '))+'</small></span></div>';
+      var x=(it.transfers||[])[i];
+      if(i<L.length-1)row+='<div class="uni-leg uni-x"><span class="uni-t">'+(x&&x.bufferMinutes!=null?x.bufferMinutes+' min':'')+'</span><span class="uni-tx">'+escapeHtml(TT('planer.uni.xfer',{s:(L[i+1].board||{}).stationName||''},'przesiadka: {s}').replace('{s}',(L[i+1].board||{}).stationName||''))+'</span></div>';
+      return row}).join('')+'</div>';
+  }
+  function uniKind(el){
+    if(el.classList.contains('entry')){var i=+String(el.id).replace('itin-',''),it=lastItineraries[i];if(!it)return null;
+      var nums=[];(it.legs||[]).forEach(function(l){if(l.train&&l.train.number)nums.push(String(l.train.number))});
+      return {k:(it.legs||[]).some(function(l){return l.bus})?'mix':'train',arr:uniMin(it.arrivalTime,it.arrivalNextDay),x:Math.max(0,(it.legs||[]).length-1),nums:nums.sort().join(',')}}
+    var t=el.innerText||'';var m=/(\d{1,2}:\d{2})(?:\s+\d{1,2}:\d{2}\s*[+−-]\d+)?\s*→\s*(\d{1,2}:\d{2})(?:\s+(\d{1,2}:\d{2})\s*[+−-]\d+)?/.exec(t);if(!m)return null;
+    var tr=/bez przesiad/i.test(t)?0:((/(\d+)\s*przesiad/i.exec(t)||[])[1]|0);
+    var rail=/🚆/.test(t),city=/[🚌🚋🚎]/u.test(t);
+    return {k:rail&&city?'mix':rail?'train':'city',arr:uniMin(m[3]||m[2]),x:tr,nums:(t.match(/\b\d{4,6}\b/g)||[]).sort().join(',')};
+  }
+  var UNI_K={train:['planer.uni.kTrain','Pociąg'],mix:['planer.uni.kMix','Pociąg + komunikacja'],city:['planer.uni.kCity','Komunikacja miejska']};
+  function uniApply(){
+    if(!uniM||!uniM.w)return;var w=uniM.w,res=uniM.res,rl=$('resultsList');if(!rl||!res)return;
+    var cards=[],gzNums={};
+    [].slice.call(res.children).forEach(function(el){var k=el.classList.contains('gz-live')?null:uniKind(el);if(k){cards.push({el:el,k:k});if(k.nums)gzNums[k.nums]=1}else el.style.order=el.classList.contains('gz-live')?-10:100000});
+    [].slice.call(rl.children).forEach(function(el){var k=el.classList.contains('entry')?uniKind(el):null;if(k){if(k.nums&&gzNums[k.nums]){el.classList.add('uni-dup');return}el.classList.remove('uni-dup');cards.push({el:el,k:k})}else el.style.order=100001});
+    cards.sort(function(a,b){return uniF==='few'?(a.k.x-b.k.x||a.k.arr-b.k.arr):(a.k.arr-b.k.arr)});
+    cards.forEach(function(c,i){c.el.style.order=i;c.el.classList.toggle('uni-off',uniF==='train'&&c.k.k!=='train');
+      var bd=c.el.querySelector(':scope > .uni-kind'),txt=TT(UNI_K[c.k.k][0],null,UNI_K[c.k.k][1]);
+      if(!bd){bd=document.createElement('div');bd.className='uni-kind';c.el.insertBefore(bd,c.el.firstChild)}
+      if(bd.textContent!==txt){bd.textContent=txt;bd.dataset.k=c.k.k}});
+    w.querySelectorAll('.uni-chips button').forEach(function(b){b.classList.toggle('on',b.dataset.f===uniF)});
+  }
+  function uniMerge(res){
+    if(!uniM)return;
+    if(uniM.res!==res||!uniM.w){
+      uniUnmerge(true);var rl=$('resultsList');if(!rl)return;
+      uniHome={p:rl.parentNode,n:rl.nextSibling};
+      var w=document.createElement('div');w.className='uni-list';res.parentNode.insertBefore(w,res);
+      w.innerHTML='<div class="uni-chips" role="group"><button type="button" data-f="all">'+escapeHtml(TT('planer.uni.fAll',null,'Wszystkie'))+'</button><button type="button" data-f="train">'+escapeHtml(TT('planer.uni.fTrain',null,'Tylko pociąg'))+'</button><button type="button" data-f="few">'+escapeHtml(TT('planer.uni.fFew',null,'Najmniej przesiadek'))+'</button></div>';
+      w.appendChild(res);w.appendChild(rl);
+      w.querySelector('.uni-chips').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;uniF=b.dataset.f;uniApply();if(window.Usage)Usage.hit('act.uniF.'+uniF)});
+      uniM.w=w;uniM.res=res;
+      var t=null;uniObs=new MutationObserver(function(){clearTimeout(t);t=setTimeout(uniApply,30)});
+      uniObs.observe(res,{childList:true});uniObs.observe(rl,{childList:true});
+    }
+    showTab('gzm');uniApply();
+  }
+  function uniUnmerge(keep){
+    if(uniObs){uniObs.disconnect();uniObs=null}
+    var m=uniM;if(!keep)uniM=null;if(!m||!m.w)return;
+    var rl=$('resultsList');if(rl&&uniHome&&uniHome.p){uniHome.p.insertBefore(rl,uniHome.n&&uniHome.n.parentNode===uniHome.p?uniHome.n:null);[].slice.call(rl.children).forEach(function(el){el.style.order='';el.classList.remove('uni-off','uni-dup');var bd=el.querySelector(':scope > .uni-kind');if(bd)bd.remove()})}
+    if(m.res&&m.w.parentNode){m.w.parentNode.insertBefore(m.res,m.w);[].slice.call(m.res.children).forEach(function(el){el.style.order='';el.classList.remove('uni-off');var bd=el.querySelector(':scope > .uni-kind');if(bd)bd.remove()})}
+    if(m.w.parentNode)m.w.remove();m.w=null;m.res=null;
+  }
+  window.addEventListener('gzmrendered',function(e){if(uniM&&uniOn())uniMerge(e.detail&&e.detail.res)});
+  window.addEventListener('gzmsearch',function(){if(!uniM)return;if(uniM.own){uniM.own=0;return}uniUnmerge()});   // nowe szukanie w formularzu komunikacji — już bez pociągów z planera
   function pv2Init(){
     var H=document.documentElement;H.classList.add('planer-v2');
     if(uniOn()){H.classList.add('planer-uni');var h1=document.querySelector('h1');if(h1){h1.removeAttribute('data-i18n');h1.innerHTML='🧭 Czy zdążę? <span class="uni-sub">'+escapeHtml(TT('planer.uni.sub',null,'zaplanuj podróż'))+'</span>'}}

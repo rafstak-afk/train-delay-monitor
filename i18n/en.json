@@ -364,7 +364,7 @@
     "fetchFailedSimple": "Couldn't load the data. Please try again."
   },
   "planer": {
-    "uni": {"tab":"Connections","sub":"plan your journey","pickStop":"Tap to pick this stop — I'll find a connection with city transport"},
+    "uni": {"tab":"Connections","sub":"plan your journey","pickStop":"Tap to pick this stop — I'll find a connection with city transport","plat":"platform {p}","xfer":"change at {s}","fAll":"All","fTrain":"Train only","fFew":"Fewest changes","kTrain":"Train","kMix":"Train + city transport","kCity":"City transport"},
     "deNote": "Trains in Germany — timetable only (DELFI), no live delays.",
     "crossNote": "The planner can't yet combine journeys between Czechia or Slovakia and Germany — search in two parts, e.g. to Prague and from Prague.",
     "zgNote": "Trains in Czechia and Slovakia — timetable only (CIS JŘ, ŽSR), no live delays.",
