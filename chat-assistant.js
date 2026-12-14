@@ -748,6 +748,7 @@
       ".ca-panel{position:fixed;right:12px;bottom:12px;z-index:100001;width:min(420px,calc(100vw - 24px));height:min(600px,calc(100vh - 24px));background:#1c2833;color:#fff;border:1px solid #0b57d0;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.6);display:none;flex-direction:column;font-family:Arial,sans-serif;overflow:hidden}" +
       ".ca-panel.open{display:flex}" +
       ".ca-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #34495e;font-weight:800}" +
+      ".ca-head .ca-voice{background:transparent;border:1px solid #48627c;border-radius:999px;font-size:14px;padding:3px 8px;cursor:pointer;flex:none}" +
       ".ca-head .ca-x{background:transparent;border:0;color:#b8c3cf;font-size:18px;cursor:pointer}" +
       ".ca-head .ca-clear{margin-left:auto;background:transparent;border:1px solid #48627c;border-radius:999px;color:#b8c3cf;font-size:12px;padding:4px 10px;cursor:pointer}" +
       ".ca-head .ca-clear:hover{color:#fff;border-color:#ff4d4d}" +
@@ -771,8 +772,23 @@
     document.head.appendChild(s);
   }
 
+  // TODO 231 (b), autor i testerzy: odpowiedzi czytane na głos — darmowa synteza mowy w przeglądarce (bez serwera)
+  function voiceOn() { try { return betaChat() && !!window.speechSynthesis && localStorage.getItem("chatVoice") === "1"; } catch (e) { return false; } }
+  function speak(text) {
+    try {
+      var lang = (window.I18n && I18n.getLang && I18n.getLang()) || "pl", tag = { pl: "pl-PL", en: "en-GB", de: "de-DE", cs: "cs-CZ", es: "es-ES", uk: "uk-UA" }[lang] || "pl-PL";
+      var t = String(text || "").replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, "").replace(/→/g, ", ").replace(/›/g, ", ").replace(/\s*\n\s*/g, ". ").replace(/\s{2,}/g, " ").trim();
+      if (!t) return;
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(t.slice(0, 900)); u.lang = tag;
+      var v = (speechSynthesis.getVoices() || []).filter(function (x) { return x.lang && x.lang.replace("_", "-").indexOf(tag.slice(0, 2)) === 0; });
+      if (v.length) u.voice = v.filter(function (x) { return x.lang.replace("_", "-") === tag; })[0] || v[0];
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
   function addMsg(text, who, noSave) {
     if (!noSave) { memLog.push({ w: who === "user" ? "u" : "b", t: text }); saveCtxSoon(); }
+    if (!noSave && who !== "user" && voiceOn()) speak(text);
     var d = document.createElement("div");
     d.className = "ca-msg " + (who === "user" ? "ca-user" : "ca-bot");
     d.textContent = text;
@@ -848,7 +864,7 @@
     panel.setAttribute("role", "dialog");
     panel.setAttribute("aria-label", T("chat.title"));
     panel.innerHTML =
-      '<div class="ca-head">💬 <span>' + esc(T("chat.title")) + '</span><button type="button" class="ca-clear" title="' + esc(T("chat.clear")) + '" aria-label="' + esc(T("chat.clear")) + '">🗑️<span class="ca-clear-txt"> ' + esc(T("chat.clear")) + '</span></button><button type="button" class="ca-x" aria-label="' + esc(T("chat.close")) + '">✕</button></div>' +
+      '<div class="ca-head">💬 <span>' + esc(T("chat.title")) + '</span><button type="button" class="ca-clear" title="' + esc(T("chat.clear")) + '" aria-label="' + esc(T("chat.clear")) + '">🗑️<span class="ca-clear-txt"> ' + esc(T("chat.clear")) + '</span></button>' + (betaChat() && window.speechSynthesis ? '<button type="button" class="ca-voice" title="' + esc(T("chat.voice", null, "Czytaj odpowiedzi na głos")) + '" aria-label="' + esc(T("chat.voice", null, "Czytaj odpowiedzi na głos")) + '" aria-pressed="' + (voiceOn() ? "true" : "false") + '">' + (voiceOn() ? "🔊" : "🔇") + '</button>' : '') + '<button type="button" class="ca-x" aria-label="' + esc(T("chat.close")) + '">✕</button></div>' +
       '<div class="ca-log" aria-live="polite"></div>' +
       '<div class="ca-suggest" role="listbox"></div>' +
       '<form class="ca-form"><input type="text" autocomplete="off" placeholder="' + esc(T("chat.placeholder")) + '">' +
@@ -859,6 +875,12 @@
     inputEl = panel.querySelector("input");
     micBtn = panel.querySelector(".ca-mic");
     panel.querySelector(".ca-x").addEventListener("click", closePanel);
+    var vb = panel.querySelector(".ca-voice");
+    if (vb) vb.addEventListener("click", function () {
+      var on = !voiceOn(); try { localStorage.setItem("chatVoice", on ? "1" : "0"); } catch (e) {}
+      vb.textContent = on ? "🔊" : "🔇"; vb.setAttribute("aria-pressed", on ? "true" : "false");
+      if (on) speak(T("chat.voiceOn", null, "Dobrze, będę czytać odpowiedzi na głos.")); else try { speechSynthesis.cancel(); } catch (e) {}
+    });
     panel.querySelector(".ca-clear").addEventListener("click", askClear);
     panel.querySelector("form").addEventListener("submit", function (e) {
       e.preventDefault();
@@ -1042,6 +1064,7 @@
     addMsg(text, "user"); lastUserText = text;
     var rules = function () { Promise.all([loadStations(), loadStops()]).then(function () { handle(text); }).catch(function () { addMsg("Nie udało się wczytać listy stacji. Spróbuj ponownie za chwilę.", "bot"); }); };
     if (trainQ(text) || (st && st.pending && st.pending.kind === "trainStation")) { rules(); return; }   // TODO 125 (d): bez modelu AI
+    if (navHit(fold(text))) { rules(); return; }   // TODO 228: „gdzie co jest” — od razu, bez modelu AI (nie zużywa limitu)
     if (aiOn() && by184()) { Promise.all([loadStations(), loadStops()]).then(function () { if (stops184(text)) handle(text); else askAi(text, rules); }).catch(function () { askAi(text, rules); }); return; }
     if (aiOn()) { askAi(text, rules); return; }
     rules();
@@ -1052,12 +1075,13 @@
   function askAi(text, fallback) {
     var w = addMsg("🧠 Sprawdzam połączenia, objazdy i rozkład…", "bot", true); w.classList.add("ca-wait");
     var ctl = typeof AbortController === "function" ? new AbortController() : null, tm = ctl ? setTimeout(function () { ctl.abort(); }, 90000) : null;
-    fetch("/api/asystent", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: (window.ProfileSync && ProfileSync.getToken && ProfileSync.getToken()) || "", text: text, lang: chatLang(text) }), signal: ctl ? ctl.signal : undefined })
+    fetch("/api/asystent", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: (window.ProfileSync && ProfileSync.getToken && ProfileSync.getToken()) || "", text: text, lang: chatLang(text), chat: betaChat() ? 1 : 0, hist: betaChat() ? memLog.slice(-7, -1).map(function (m) { return { w: m.w, t: String(m.t || "").slice(0, 300) }; }) : undefined }), signal: ctl ? ctl.signal : undefined })
       .then(function (r) { return r.json().catch(function () { return null; }); })
       .then(function (j) {
         if (tm) clearTimeout(tm); w.remove();
         if (j && j.ok && j.text) {
           addMsg(j.text, "bot");
+          if (j.chat) return;   // TODO 231 (a): odpowiedź rozmowy — bez dalszych kroków
           // 12.12: trasa z odpowiedzi serwera → stan rozmowy („a teraz sprawdź powrót”)
           if (j.q && j.q.from && j.q.to && st) { st.from = j.q.from; st.to = j.q.to; st.via = null; if (j.q.date) st.date = j.q.date; st.time = null; st.pending = null; saveCtxSoon(); }
           return;
@@ -1098,6 +1122,38 @@
     closePanel();
     if (window.showHowTo) window.showHowTo(topic);
     else location.href = (topic === "pilnuj" ? "/planer/" : "/") + "?jak=" + topic;
+  }
+  // ---------- 🧭 TODO 228 (notatka 14.12 tnwsmf): „gdzie kliknąć, żeby wejść w profil?” — pytania o to, gdzie co jest
+  // w aplikacji, zamiast szukania stacji. Odpowiedź + przycisk „Otwórz”. Autor i testerzy (wczesne funkcje).
+  function betaChat() { try { return localStorage.getItem("showVersionBadge") === "1" || localStorage.getItem("earlyTester") === "1"; } catch (e) { return false; } }
+  var NAV_ASK_RE = / (jak|gdzie|gdzies|co (kliknac|klikn\w*|nacisn\w*)|klik\w*|wejsc|wejde|wchodz\w*|otworz\w*|znajd\w*|znalezc|przejsc|przejde|jest|ustawic|ustawi\w*|zmienic|zmieni\w*|wlaczyc|wlacz\w*|wylacz\w*|dodac|pokaz\w*) /;
+  var NAV = [
+    { re: / (profil\w*|token\w*|konto|konta|koncie|zaloguj\w*|logowan\w*|ustawien\w*) /, a: "👤 Profil: stuknij Menu ☰ (prawy dolny róg ekranu) → 👤 Profil. Tam jest Twój token (ten sam na każdym urządzeniu), ustawienia i ekran startowy.", href: "/profil/", lbl: "👤 Otwórz Profil" },
+    { re: / (startow\w*|na start\w*|pierwsz\w* (zakladk\w*|ekran\w*|stron\w*)|otwiera\w* (sie )?(na|jako)) /, a: "🏁 Ekran startowy wybierasz w Profilu: Menu ☰ → 👤 Profil → „Ekran startowy”.", href: "/profil/", lbl: "👤 Otwórz Profil" },
+    { re: / (jezyk\w*|language|angielsk\w*|niemieck\w*|czesk\w*|ukrainsk\w*|hiszpansk\w*) /, a: "🌐 Język zmieniasz przyciskiem 🌐 w prawym górnym rogu ekranu.", href: null },
+    { re: / (dziennik\w*|historia podrozy|moje podroze) /, a: "📓 Dziennik podróży: dolny pasek → 📓 Dziennik (albo Menu ☰ → 📓 Dziennik).", href: "/dziennik/", lbl: "📓 Otwórz Dziennik" },
+    { re: / (planer\w*|wyszukiwark\w*|zaplanowac|zaplanuj\w*) /, a: "🧭 Planer: dolny pasek → 🧭 Planer. Wpisujesz skąd i dokąd — pociągi, autobusy i tramwaje dobieram sam.", href: "/planer/", lbl: "🧭 Otwórz Planer" },
+    { re: / (rozklad\w*|odjazd\w* z przystank\w*|lini\w* (autobus|tramwaj)\w*|numer\w* lini\w*|przystank\w*) /, a: "🕒 Odjazdy i rozkłady: Menu ☰ → 🕒 Odjazdy i rozkłady (albo w Planerze przycisk 🕒 Rozkłady). Jedno pole: wpisz stację, przystanek albo numer linii.", href: "/rozklady/", lbl: "🕒 Otwórz Rozkłady", beta: true },
+    { re: / (tablic\w*|odjazd\w* ze stacji) /, a: "🚉 Tablica odjazdów: dolny pasek → 🚉 Tablica, potem wpisz stację.", href: "/", lbl: "🚉 Otwórz Tablicę" },
+    { re: / (powiadomien\w*|notyfikac\w*|alarm\w*) /, a: "🔔 Powiadomienia włączasz w 🛡️ Pilnowane (Planer → zakładka Pilnowane) — przycisk nad listą pilnowanych połączeń. Telefon zapyta o zgodę.", href: "/planer/#pilnowane", lbl: "🛡️ Otwórz Pilnowane" },
+    { re: / (zainstal\w*|instalac\w*|ekran\w* (glown\w*|poczatkow\w*)|ikon\w* (na|aplikac)\w*|jako aplikac\w*) /, a: "📲 Instalacja: Android (Chrome) — menu ⋮ → „Zainstaluj aplikację”. iPhone (Safari) — Udostępnij ⬆️ → „Do ekranu początkowego”, potem otwieraj z ikony.", href: null },
+    { re: / (kontakt\w*|zglos\w*|uwag\w*|napisac do (was|autora|tworcy)|blad\w* w aplikac\w*) /, a: "💬 Uwagi i kontakt: Menu ☰ → 💬 Uwagi i kontakt.", href: "/kontakt/", lbl: "💬 Otwórz Kontakt" },
+    { re: / (moje pociagi|moich pociag\w*|moje stacje) /, a: "🚆 Moje pociągi i stacje: dolny pasek → 🚆 Moje.", href: "/moje-pociagi/", lbl: "🚆 Otwórz Moje" },
+    { re: / (rodo|prywatnos\w*|usunac (dane|profil)) /, a: "🔒 RODO i prywatność: Menu ☰ → 🔒 RODO i prywatność.", href: "/kontakt/#rodo", lbl: "🔒 Otwórz" }
+  ];
+  function navHit(f) {
+    var s = " " + f + " ";
+    if (!betaChat() || !NAV_ASK_RE.test(s)) return null;
+    for (var i = 0; i < NAV.length; i++) if (NAV[i].re.test(s)) return NAV[i];
+    return null;
+  }
+  function navAnswer(text, f) {
+    var n = navHit(f); if (!n) return false;
+    var p = parse(text), known = function (x) { return x && (matchStation(x).exact || matchStop(x).exact); };
+    if ((p.from && p.to) || known(p.to) || known(p.from)) return false;   // to jednak trasa („jak dojść do przystanku Rynek”)
+    addMsg(n.a, "bot");
+    if (n.href && location.pathname + location.hash !== n.href) addOptions([{ label: n.lbl, primary: true, onClick: function () { closePanel(); location.href = n.href; } }]);
+    return true;
   }
   // ---------- 💡 Jak to działa? — pytania o serwis (dla wszystkich od v5.65) ----------
   function faqOn() { return true; }
@@ -1301,6 +1357,7 @@
     }
     var tqq = !st.pending && trainQ(text);
     if (tqq) { var pp = parse(text); if (!(pp.from && pp.to)) return trainFlow(tqq, text); }
+    if (!st.pending && navAnswer(text, f)) return;   // TODO 228
     if (!st.pending && !/ (ulubion\w*|gwiazdk\w*|pilnow\w*|pilnuj\w*|adres\w*) /.test(" " + f + " ") && faq(text, f)) return;
     if (!st.pending && howto(f)) return;
     if (RETURN_RE.test(" " + f + " ")) return returnTrip(text);

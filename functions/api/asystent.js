@@ -225,6 +225,44 @@ export async function solve(request, p, now, lang, author) {
   return { ok: true, q, text: `${A.name} → ${B.name}, ${date === now.date ? X.today : date} ${X.from} ${time}\n\n` + out.join("\n\n") + (notes.length ? "\n\n" + notes.join("\n") : "") + "\n\n" + X.src };
 }
 
+// ---------- 4. TODO 231 (a): rozmowa — autor i testerzy ----------
+// Gdy to NIE prośba o połączenie, model odpowiada pełnym zdaniem na pytania o aplikację i podróżowanie,
+// wyłącznie na podstawie poniższej ściągi. Godzin, opóźnień, peronów i cen NIE podaje — od tego są nasze algorytmy.
+const KNOW = `Aplikacja „Czy zdążę?” (czyzdaze.pl, zapasowy adres train-delay-monitor1.pages.dev) — darmowa, działa w przeglądarce, można ją zainstalować jak aplikację (Android Chrome: menu ⋮ → Zainstaluj aplikację; iPhone Safari: Udostępnij → Do ekranu początkowego).
+Nawigacja: dolny pasek: 🚉 Tablica (odjazdy i przyjazdy pociągów ze stacji), 🚆 Moje (ulubione stacje i pociągi), 🧭 Planer (wyszukiwanie połączeń; zakładki Szukaj / 🛡️ Pilnowane / Ostatnie), 📓 Dziennik (dziennik podróży), Menu ☰ (prawy dolny róg).
+Menu ☰: 👤 Profil, 🚋 TGZM (opóźnienia tramwajów), 🎫 Dobierz bilet, 🛡️ Pilnowane połączenia, 📖 Jak działa aplikacja, 💬 Uwagi i kontakt, 🔒 RODO i prywatność. Testerzy mają też 🕒 Odjazdy i rozkłady (jedno pole: stacja, przystanek albo numer linii). Język: przycisk 🌐 w prawym górnym rogu (polski, angielski, niemiecki, czeski, hiszpański, ukraiński).
+Profil: anonimowy token (bez imienia i e-maila); z profilem ulubione, miejsca, pilnowane połączenia i ustawienia są na każdym urządzeniu. Bez profilu wszystko zostaje w tej przeglądarce. W profilu można wybrać ekran startowy.
+Planer: pociągi (PKP PLK) oraz autobusy, tramwaje i trolejbusy (ZTM GZM na Śląsku, Kraków z MPK i Mobilis, Małopolska), także Czechy i Słowacja. Tryb Pociąg + komunikacja łączy pociąg z autobusem/tramwajem i dojściem pieszo. Moje preferencje: 🏠 Dom i 🏢 Praca, tempo chodzenia, „Unikaj schodów”, wyłączanie środków transportu, ulubione linie (☆).
+Pilnowanie (🛡️ Pilnuj przy wyniku): aplikacja śledzi opóźnienia, ostrzega o zagrożonej przesiadce (🟢 zdążysz, 🟡 na styk, 🔴 nie zdążysz), proponuje plan B, przypomina o wyjściu z domu (⏰ 30 i 15 min przed wyjściem). Powiadomienia włącza się przyciskiem nad listą w Pilnowanych; na iPhonie tylko po dodaniu do ekranu początkowego.
+Przesiadka: 3 min (+2 przy zmianie peronu); z autobusem/tramwajem liczy się czas dojścia po chodnikach z OpenStreetMap (1,2 m/s, +1 min za schody, +30 s za światła).
+Dane: pociągi — PKP PLK (rozkład i prognozy opóźnień); komunikacja — otwarte dane ZTM GZM i innych organizatorów, pozycje pojazdów na żywo; mapa — OpenStreetMap. „● na żywo” = dane z pojazdu; „wg rozkładu” = brak danych na żywo.
+Asystent (ten czat): rozumie prośby typu „z Tarnowskich Gór do Katowic jutro o 7”, „muszę być w Gliwicach na 8:00”, „gdzie jest 40450”, „powrót o 16”; mikrofon 🎤 do dyktowania, 🔊 czytanie odpowiedzi na głos.
+Bilety: aplikacja ich nie sprzedaje; ceny, ulgi, zasady przewozu roweru, zwierząt i bagażu oraz rzeczy zgubione — u przewoźnika (Koleje Śląskie, Polregio, PKP Intercity, Koleje Małopolskie itd.).
+Uwagi, błędy, pomysły: Menu ☰ → 💬 Uwagi i kontakt.`;
+const CHAT_SYS = l => `Jesteś uprzejmym, rzeczowym dyżurnym ruchu — asystentem aplikacji „Czy zdążę?”. Odpowiadasz ${l === "en" ? "po angielsku" : "po polsku"}, naturalnie i płynnie, 1–5 zdań, zwykłym tekstem (bez nagłówków, tabel i znaczników), możesz użyć emoji z nazw przycisków.
+Zasady:
+- O aplikacji mówisz WYŁĄCZNIE to, co jest w ściądze niżej. Nie wymyślaj funkcji, przycisków ani miejsc w menu. Gdy czegoś nie ma w ściądze, powiedz uczciwie, że nie wiesz, i zaproponuj Menu ☰ → 💬 Uwagi i kontakt.
+- NIGDY nie podawaj godzin odjazdów, opóźnień, peronów, numerów pociągów, cen ani połączeń — tego nie wiesz. Zamiast tego powiedz, jak o to zapytać (np. „napisz: z Bytomia do Gliwic jutro o 7”) albo gdzie to sprawdzić w aplikacji.
+- Pytania niezwiązane z podróżowaniem i aplikacją: grzecznie, jednym zdaniem, wróć do tematu podróży.
+- Bez porad prawnych, medycznych i finansowych. Nie proś o dane osobowe.
+Ściąga:
+${KNOW}`;
+async function isTester(env, token) {
+  if (!TOKEN_RE.test(token)) return false;
+  try { const raw = await env.USER_PROFILES.get(token); return !!(raw && JSON.parse(raw).tester === true); } catch (e) { return false; }
+}
+async function chatReply(env, text, now, lang, hist) {
+  if (!env.AI) return null;
+  const msgs = [{ role: "system", content: CHAT_SYS(lang) + `\nTeraz: ${now.wd}, ${now.date}, godz. ${now.time}.` }];
+  (Array.isArray(hist) ? hist : []).slice(-6).forEach(m => { if (m && m.t) msgs.push({ role: m.w === "u" ? "user" : "assistant", content: String(m.t).slice(0, 300) }); });
+  msgs.push({ role: "user", content: text });
+  try {
+    const r = await env.AI.run(MODEL, { messages: msgs, max_tokens: 350, temperature: 0.3 });
+    const out = String(typeof r === "string" ? r : (r && (r.response ?? r.result?.response)) ?? "").trim();
+    return out ? out.slice(0, 1500) : null;
+  } catch (e) { return null; }
+}
+
 export async function onRequestPost({ request, env }) {
   let b = null; try { b = await request.json(); } catch (e) { return json({ ok: false, error: "Zły format" }, 400); }
   const token = normalizeToken(b && b.token);
@@ -245,6 +283,10 @@ export async function onRequestPost({ request, env }) {
   const p = await understand(env, text, now);
   // 9.12: model nie odpowiedział → pytanie przejmuje zwykły czat w telefonie (parser awaryjny gubił godzinę; egzamin 4/31)
   if (!p || p.by !== "ai") return json({ ok: false, reason: "no_ai", ai: !!env.AI });
+  if (p && !p.trip && b.chat && (author || await isTester(env, token))) {   // TODO 231 (a)
+    const t = await chatReply(env, text, now, b.lang === "en" ? "en" : "pl", b.hist);
+    if (t) return json({ ok: true, chat: true, text: t, ai: true });
+  }
   if (!p || !p.trip || !p.from || !p.to) return json({ ok: false, reason: "not_trip", parsed: p, ai: !!env.AI });
   const r = await solve(request, p, now, b.lang === "en" ? "en" : "pl", author);   // TODO 125 (b): angielski — dla wszystkich od 2.12
   return json(Object.assign({ parsed: p, ai: !!env.AI }, r));

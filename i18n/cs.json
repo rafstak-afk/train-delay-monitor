@@ -1227,6 +1227,8 @@
     "gtfs": " · data GTFS-RT: {value}"
   },
   "chat": {
+    "voice": "Číst odpovědi nahlas",
+    "voiceOn": "Dobře, budu odpovědi číst nahlas.",
     "open": "Zeptat se asistenta spojení",
     "title": "Asistent spojení",
     "close": "Zavřít",

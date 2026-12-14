@@ -1227,6 +1227,8 @@
     "gtfs": " · datos GTFS-RT: {value}"
   },
   "chat": {
+    "voice": "Leer respuestas en voz alta",
+    "voiceOn": "Vale, leeré las respuestas en voz alta.",
     "open": "Preguntar al asistente de conexiones",
     "title": "Asistente de conexiones",
     "close": "Cerrar",

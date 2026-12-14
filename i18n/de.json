@@ -1227,6 +1227,8 @@
     "gtfs": " · GTFS-RT-Daten: {value}"
   },
   "chat": {
+    "voice": "Antworten vorlesen",
+    "voiceOn": "Gut, ich lese die Antworten vor.",
     "open": "Verbindungsassistent fragen",
     "title": "Verbindungsassistent",
     "close": "Schließen",
