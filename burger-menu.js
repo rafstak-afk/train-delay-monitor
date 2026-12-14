@@ -68,10 +68,10 @@
     var guardHash = function () { var h = location.hash || ""; return h === "#pilnowane" || (mojeOn() && h === "#polaczenia"); };
     if (mojeOn()) return [NAV[0],
       { href: "/moje-pociagi/", ic: "🚆", key: "common.bottomNav.myTrains", fallback: "Moje", m: function (p) { return p.indexOf("/moje-pociagi") === 0 || (p.indexOf("/rozklady") === 0 && /[?&]moje=1/.test(location.search)); } },
-      { href: "/planer/", ic: "🧭", key: "common.bottomNav.planner", fallback: "Planer", m: function (p) { return p.indexOf("/planer") === 0 && !guardHash(); } },
+      { href: "/planer/", ic: "🧭", key: "common.bottomNav.planner", fallback: "Planer", m: function (p) { return (p.indexOf("/planer") === 0 && !guardHash()) || (p.indexOf("/rozklady") === 0 && !/[?&]moje=1/.test(location.search)); } },
       { href: "/planer/#polaczenia", ic: "🛡️", key: "planer.tabGuard", fallback: "Pilnowane", m: function (p) { return p.indexOf("/planer") === 0 && guardHash(); } }];
     return [NAV[0], NAV[1],
-      { href: "/planer/", ic: "🧭", key: "common.bottomNav.planner", fallback: "Planer", m: function (p) { return p.indexOf("/planer") === 0 && !guardHash(); } },
+      { href: "/planer/", ic: "🧭", key: "common.bottomNav.planner", fallback: "Planer", m: function (p) { return (p.indexOf("/planer") === 0 && !guardHash()) || (p.indexOf("/rozklady") === 0 && !/[?&]moje=1/.test(location.search)); } },
       { href: "/planer/#pilnowane", ic: "🛡️", key: "planer.tabGuard", fallback: "Pilnowane", m: function (p) { return p.indexOf("/planer") === 0 && guardHash(); } }];
   }
   var NAV_CSS =
