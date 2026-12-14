@@ -79,6 +79,7 @@ a.back{display:inline-block;margin-bottom:10px;color:var(--muted);text-decoratio
         <option value="guard" data-i18n="profil.startGuard">Pilnowane połączenia</option>
         <option value="trains" data-i18n="profil.startTrains">Moje pociągi</option>
         <option value="journal" data-i18n="profil.startJournal">Dzienniczek podróży</option>
+        <option value="lines" data-i18n="profil.startLines">Linie komunikacji miejskiej</option>
       </select>
       <div class="hint" id="startMsg" style="margin-top:6px" data-i18n="profil.startHint">Tak samo na każdym urządzeniu z tym profilem. Link, powiadomienie albo skrót otwiera zawsze swoją stronę.</div>
     </div>
@@ -86,7 +87,7 @@ a.back{display:inline-block;margin-bottom:10px;color:var(--muted);text-decoratio
     // TODO 226: wybór ekranu startowego (na razie profil autora). Zapis tylko jednego pola startPage.
     (function () {
       var T = function (k, f) { return window.I18n && I18n.t ? (I18n.t(k) !== k ? I18n.t(k) : f) : f; };
-      var OK = { board: 1, planner: 1, guard: 1, trains: 1, journal: 1 };
+      var OK = { board: 1, planner: 1, guard: 1, trains: 1, journal: 1, lines: 1 };
       function cur() { var v = ""; try { v = localStorage.getItem("startPage") || ""; } catch (e) {} return OK[v] ? v : "board"; }
       function show() {
         var row = document.getElementById("startRow"), sel = document.getElementById("startSel");

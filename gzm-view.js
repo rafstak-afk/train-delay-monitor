@@ -401,7 +401,16 @@
       var ib = -1, ia = -1;
       if (alightName) seq.forEach(function (sx, i) { var nm = net.name[sx]; if (ib < 0 && nm === boardName) ib = i; else if (ib >= 0 && ia < 0 && nm === alightName) ia = i; });
       rows = ib >= 0 && ia > ib ? foldRoute(rows, ib, ia, "g|" + tid, "stop") : rows.join("");
+      rows += lineLink(net, pat, tr, date, boardName);
       return inner ? pos + rows : '<div class="gz-trip">' + pos + rows + "</div>";
+    }
+    // TODO 225 (profil autora): z biegu kursu do rozkładu całej linii (/linie/) — ten sam kierunek, kurs i przystanek
+    function lineLink(net, pat, tr, date, boardName) {
+      if (!authorFlag()) return "";
+      var ln = net.j.lines[pat[0]]; if (!ln) return "";
+      var area = krk || ln[3] === 1 ? "krk" : "gzm", clean = function (s) { return String(s || "").replace(/ \((Kraków|MLD)\)$/, ""); };
+      var q = "?linia=" + encodeURIComponent(ln[0]) + "&obszar=" + area + "&kier=" + encodeURIComponent(ln[2]) + "&t=" + tr[1] + (boardName ? "&przyst=" + encodeURIComponent(clean(boardName)) : "") + (date !== warsawNow().date ? "&data=" + date : "");
+      return '<div style="margin:8px 0 2px"><a href="/linie/' + q + '" style="font-weight:700">🚋 ' + esc(T("gzm.lineAll", { l: ln[0] }, "Rozkład linii {l}").replace("{l}", ln[0])) + " →</a></div>";
     }
     // TODO 60: odcinek od wsiadania do wysiadki widoczny, reszta trasy pod „▸ …” (stan rozwinięcia przeżywa odświeżanie)
     function foldRoute(rows, ib, ia, key, kind) {
