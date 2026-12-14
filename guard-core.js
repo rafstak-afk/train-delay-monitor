@@ -906,16 +906,18 @@
     return t.carrier || (/^S[0-9]/.test(t.name || "") ? "KS" : "");
   }
   // ===== Honorowanie biletów KŚ ↔ PKP IC (7.12.2026, strony KŚ i PKP IC). Przebudowa węzła katowickiego: ważne do 12.12.2026, klasa 2, bez EIP.
-  // ⏰ Po 12.12 sprawdzić nowe zasady i poprawić HON.to / odcinki; bez aktualizacji aplikacja od 13.12 pokazuje „inny bilet”.
+  // 14.12.2026: strona KŚ „aktualizacja od 13 grudnia 2026 r.” (honorowanie-biletow-w-zwiazku-z-prowadzona-przebudowa-katowickiego-wezla-kolejowego) —
+  // bez daty końca; przyjmujemy do końca rozkładu 11.12.2027 (⏰ sprawdzać co kwartał). Nowy odcinek Katowice – Dąbrowa Górnicza Ząbkowice (od 13.06.2026).
   // Mysłowice pominięte celowo (tylko bilety w kierunku Oświęcimia). Awaryjnie (za zarządzeniem): IC > 40 min, POLREGIO i KMŁ > 60 min,
   // odwołanie albo utrata przesiadki — bez EIP i pociągów międzynarodowych.
-  var HON_URL = "https://www.kolejeslaskie.pl/obsluga-podroznych/";
-  var HON = { from: "2025-12-14", to: "2026-12-12", sections: [
+  var HON_URL = "https://www.kolejeslaskie.pl/honorowanie-biletow-w-zwiazku-z-prowadzona-przebudowa-katowickiego-wezla-kolejowego/";
+  var HON = { from: "2025-12-14", to: "2027-12-11", sections: [
     ["Katowice", "Katowice Załęże", "Chorzów Batory", "Świętochłowice", "Ruda Chebzie", "Ruda Śląska", "Zabrze", "Gliwice"],
     ["Katowice", "Katowice Załęże", "Chorzów Batory", "Chorzów Miasto", "Chorzów Stary", "Bytom"],
     ["Katowice", "Katowice Brynów", "Katowice Ligota", "Katowice Piotrowice", "Katowice Podlesie", "Mąkołowiec", "Tychy"],
     ["Katowice", "Katowice Zawodzie", "Katowice Szopienice Południowe", "Sosnowiec Główny"],
-    ["Katowice", "Katowice Zawodzie", "Katowice Szopienice Południowe", "Sosnowiec Południowy"] ] };
+    ["Katowice", "Katowice Zawodzie", "Katowice Szopienice Południowe", "Sosnowiec Południowy"],
+    ["Katowice", "Katowice Zawodzie", "Sosnowiec Główny", "Sosnowiec Milowice", "Będzin", "Będzin Miasto", "Będzin Ksawera", "Dąbrowa Górnicza", "Dąbrowa Górnicza Pogoria", "Dąbrowa Górnicza Gołonóg", "Dąbrowa Górnicza Ząbkowice"] ] };
   var EMERG = { IC: 40, PR: 60, KML: 60 };
   // stops — nazwy stacji od wsiadania do wysiadania. Zwraca null albo { full } / { from, to } (najdłuższy honorowany kawałek od początku lub od końca).
   function honoured(stops, date) {

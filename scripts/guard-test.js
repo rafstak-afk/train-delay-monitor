@@ -317,13 +317,13 @@ test("129 (1) poczeka: A +14 (14:24), PLK przesuwa odjazd B na 14:26 → 🟡 �
   if (!/14:26/.test(G.phaseText(t, "pl"))) throw new Error(G.phaseText(t, "pl"));
 });
 test("129 (2) bywa, że czeka: A +14, B bez prognozy, czekał 5 z 31 (najdłużej 6) → 🟠 zamiast 🔴", () => {
-  const ws = { pary: { "Chorzów Batory|40600|40500": [31, 5, 6] } };
+  const ws = { paryOd: "2026-12-14", pary: { "Chorzów Batory|40600|40500": [31, 5, 6] } };   // od 13.12 tylko statystyki z nowego rozkładu
   const t = ev(trainA({ started: true, cur: 14, forecast: 14 }), trainB(), x2(850, ws)).transfers[0];
   eq(t.status, "risk"); eq(t.mayWait, "maybe"); eq(G.phaseBadge(t, "pl"), "🟠 40600 bywa, że czeka");
   if (!/5 z 31/.test(G.phaseText(t, "pl"))) throw new Error(G.phaseText(t, "pl"));
 });
 test("129 (2) brakuje więcej niż najdłuższe czekanie → zostaje 🔴", () => {
-  const ws = { pary: { "Chorzów Batory|40600|40500": [31, 5, 3] } };
+  const ws = { paryOd: "2026-12-14", pary: { "Chorzów Batory|40600|40500": [31, 5, 3] } };
   eq(ev(trainA({ started: true, cur: 14, forecast: 14 }), trainB(), x2(850, ws)).transfers[0].status, "broken");
 });
 test("129 bez opcji xfer2 — zachowanie jak dotąd", () => {
@@ -406,7 +406,9 @@ test("168 bilety: KŚ → IC do Gliwic honorowany, do Tarnowskich Gór tylko Kat
 });
 test("168 bilety: EIP, po 12.12, inny IC, KŚ zamiast KŚ, IC → KŚ, Polregio", () => {
   eq(tk(L9("EIP", "", "IC", KT, "Gliwice"), [ks], { delay: 90 })[0].k, "other"); eq(tk(L9("EIP", "", "IC", KT, "Gliwice"), [ks], { delay: 90 })[0].n, undefined);
-  eq(tk(L9("IC", "", "IC", KT, "Gliwice"), [ks], {}, null, "2026-12-13")[0].k, "other");
+  eq(tk(L9("IC", "", "IC", KT, "Gliwice"), [ks], {}, null, "2027-12-12")[0].k, "other");   // po końcu rozkładu 2026/27
+  eq(tk(L9("IC", "", "IC", KT, "Gliwice"), [ks], {}, null, "2026-12-15")[0].k, "ok");   // 14.12: zasady przedłużone
+  eq(tk(L9("IC", "", "IC", KT, "Dąbrowa Górnicza Ząbkowice"), [ks], {}, null, "2026-12-15")[0].k, "ok");   // nowy odcinek
   eq(tk(L9("IC", "", "IC", KT, "Gliwice"), [L9("IC", "X")], {})[0].k, "other"); eq(tk(L9("OsP", "S1 WARTA", "KS", KT, "Gliwice"), [ks], {}).length, 0);
   eq(tk(L9("Os", "S1", "KS", KT, "Gliwice"), [L9("TLK", "X")], {})[0].k, "ok"); eq(tk(L9("Os", "", "PR", KT, "Gliwice"), [ks], { delay: 50 })[0].n, undefined); eq(tk(L9("Os", "", "PR", KT, "Gliwice"), [ks], { lost: true })[0].n, 60);
   eq(tk(L9("Os", "", "PR", KT, "Gliwice"), [L9("Os", "")], {}).length, 0);
