@@ -1,0 +1,52 @@
+name: de-data
+
+# TODO 222 (14.12.2026): rozkład pociągów w Niemczech (DELFI GTFS „Fahrpläne Gesamtdeutschland”, CC BY 4.0).
+# DELFI publikuje nowy plik (~650 MB) w każdy poniedziałek, więc budujemy RAZ W TYGODNIU, sieci na 15 dni naprzód
+# (zapas, gdy jeden przebieg się nie uda). Wynik idzie na osobną gałąź `de-data` — zawsze jako JEDEN commit bez historii;
+# codzienna akcja gzm-data jej nie dotyka. Aplikacja czyta pliki przez /api/gzm-data/de/…
+# Gdy budowanie się nie uda, gałąź de-data zostaje bez zmian (poprzednie dane działają dalej).
+on:
+  schedule:
+    - cron: "0 10 * * 1"   # poniedziałek 11:00 czasu polskiego (zegar GitHuba bywa spóźniony o kilka godzin — dla tygodniowych danych bez znaczenia)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: de-data
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+
+      - name: Dane Niemiec (DELFI)
+        run: |
+          set -eo pipefail
+          P=$(mktemp -d)
+          if git fetch --depth 1 origin de-data; then git archive FETCH_HEAD de 2>/dev/null | tar -x -C "$P" || true; fi
+          NODE_OPTIONS=--max-old-space-size=10000 node tools/zagranica/build-de.mjs --out=out/de --prev="$P/de"
+          [ -s out/de/index.json ]
+          ls out/de/network | wc -l
+
+      - name: Publikacja na gałęzi de-data (jeden commit, bez historii)
+        run: |
+          cp tools/zagranica/LICENCJA-DE.md out/LICENCJA.md
+          cd out
+          git init -q -b de-data
+          git config user.name "de-data bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "dane DE $(date -u +%FT%TZ)"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" de-data

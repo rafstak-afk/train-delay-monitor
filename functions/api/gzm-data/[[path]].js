@@ -4,7 +4,9 @@
 // je w pamięci podręcznej Cloudflare (10 min), żeby nie pytać GitHuba przy
 // każdym otwarciu zakładki. Dozwolone tylko konkretne pliki.
 const RAW = "https://raw.githubusercontent.com/rafstak-afk/train-delay-monitor/gzm-data/";
-const ALLOWED = /^(zg\/index\.json|zg\/network\/\d{4}-\d{2}-\d{2}\.json|(?:krk|mlp)\/(index|feeders|egress|stop-names)\.json|(?:krk|mlp)\/stations\/\d{1,7}(-arr|-walk)?\.json|(?:krk|mlp)\/stopwalk\/krk\.json|(?:krk|mlp)\/network\/\d{4}-\d{2}-\d{2}\.json|index\.json|feeders\.json|egress\.json|raport\.json|raport.html|stop-names.json|stations\/\d{1,7}(-arr|-walk)?\.json|stopwalk\/\d{7}\.json|network\/\d{4}-\d{2}-\d{2}\.json|watch\/\d{4}-\d{2}-\d{2}\.json|km\/[A-Z0-9-]{1,12}\.json)$/;   // -walk / stopwalk: mapki 🗺️ (TODO 20) — wcześniej odrzucane (przegląd 20.11)
+// 14.12 (TODO 222): Niemcy — de/ na osobnej gałęzi de-data (budowana raz w tygodniu, .github/workflows/de-data.yml)
+const RAW_DE = "https://raw.githubusercontent.com/rafstak-afk/train-delay-monitor/de-data/";
+const ALLOWED = /^(de\/index\.json|de\/network\/\d{4}-\d{2}-\d{2}\.json|zg\/index\.json|zg\/network\/\d{4}-\d{2}-\d{2}\.json|(?:krk|mlp)\/(index|feeders|egress|stop-names)\.json|(?:krk|mlp)\/stations\/\d{1,7}(-arr|-walk)?\.json|(?:krk|mlp)\/stopwalk\/krk\.json|(?:krk|mlp)\/network\/\d{4}-\d{2}-\d{2}\.json|index\.json|feeders\.json|egress\.json|raport\.json|raport.html|stop-names.json|stations\/\d{1,7}(-arr|-walk)?\.json|stopwalk\/\d{7}\.json|network\/\d{4}-\d{2}-\d{2}\.json|watch\/\d{4}-\d{2}-\d{2}\.json|km\/[A-Z0-9-]{1,12}\.json)$/;   // -walk / stopwalk: mapki 🗺️ (TODO 20) — wcześniej odrzucane (przegląd 20.11)
 const TYPES = { json: "application/json; charset=utf-8", html: "text/html; charset=utf-8" };
 
 export async function onRequestGet(context) {
@@ -12,7 +14,7 @@ export async function onRequestGet(context) {
   const file = Array.isArray(parts) ? parts.join("/") : String(parts || "");
   if (!ALLOWED.test(file)) return new Response(JSON.stringify({ ok: false, error: "nieznany plik" }), { status: 404, headers: { "Content-Type": TYPES.json } });
   try {
-    const res = await fetch(RAW + file, { cf: { cacheTtl: 600, cacheEverything: true } });
+    const res = await fetch((file.startsWith("de/") ? RAW_DE : RAW) + file, { cf: { cacheTtl: 600, cacheEverything: true } });
     if (res.status === 404) return new Response(JSON.stringify({ ok: false, error: "brak danych", file }), { status: 404, headers: { "Content-Type": TYPES.json, "Cache-Control": "public, max-age=60" } });
     if (!res.ok) return new Response(JSON.stringify({ ok: false, error: "GitHub HTTP " + res.status }), { status: 502, headers: { "Content-Type": TYPES.json } });
     const ext = file.split(".").pop();
