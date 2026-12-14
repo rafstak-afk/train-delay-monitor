@@ -8,12 +8,25 @@
 //   Zagranica.departures(code, date, fromMin, n) / Zagranica.run(trip, date) → dla strony /zagranica/
 // Przesiadka PL ⇄ CZ/SK: na stacji, którą zna i PLK, i rozkład zagraniczny (Zwardoń, Skalité, Bohumín, Český Těšín, Petrovice, Plaveč…).
 // Na jedno wyszukiwanie najwyżej 2 zapytania /api/planner (2 najlepiej położone stacje graniczne). Bez opóźnień na żywo.
+// 14.12 (TODO 222): drugie źródło — Niemcy (de/, tools/zagranica/build-de.mjs, DELFI). Na razie profil autora.
+//   Id stacji: „zg:<kod>” (Czechy/Słowacja) albo „de:<kod>” (Niemcy; kod DELFI sam zaczyna się od „de:…”, np. „de:de:12053:900360000”).
+//   Kurs niemiecki ma id „de:<trip>~MMDD”, numer pociągu w trips[i][3], a linia to „RE1”/„S85”/„ICE”.
+//   Jedno wyszukiwanie liczy się w jednej sieci (PL ⇄ CZ/SK albo PL ⇄ DE); CZ ⇄ DE — jeszcze nie.
 (function () {
   "use strict";
-  var BASE = "/api/gzm-data/zg/", IDX = null, NETS = {}, GEO = null;
-  var FLAG = { CZ: "🇨🇿", SK: "🇸🇰", PL: "🇵🇱", AT: "🇦🇹", DE: "🇩🇪", HU: "🇭🇺" };
+  var GEO = null;
+  // gate: stacja z odpowiednikiem PLK jest miejscem przesiadki na pociąg PLK; dla Niemiec tylko ≤ 40 km od Polski (+ sam cel podróży)
+  var SRC = { zg: { base: "/api/gzm-data/zg/", idx: null, nets: {}, home: { CZ: 1, SK: 1 }, gateKm: 0 },
+    de: { base: "/api/gzm-data/de/", idx: null, nets: {}, home: null, gateKm: 40 } };
+  var FLAG = { CZ: "🇨🇿", SK: "🇸🇰", PL: "🇵🇱", AT: "🇦🇹", DE: "🇩🇪", HU: "🇭🇺", CH: "🇨🇭", NL: "🇳🇱", BE: "🇧🇪", FR: "🇫🇷", LU: "🇱🇺", IT: "🇮🇹", DK: "🇩🇰", SE: "🇸🇪", SI: "🇸🇮", HR: "🇭🇷" };
   // 13.12 v10.41: udostępnione wszystkim (wcześniej tylko profil autora: showVersionBadge === "1")
   function on() { return true; }
+  // 14.12 (TODO 222): Niemcy — najpierw profil autora
+  function deOn() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  function srcs() { return deOn() ? ["zg", "de"] : ["zg"]; }
+  function srcOfTrip(t) { return /^de:/.test(String(t || "")) ? "de" : "zg"; }
+  // „zg:5400123” / „de:de:12053:9003” / sam kod (dawne odnośniki = Czechy/Słowacja) → { src, code }
+  function parseId(x) { var m = /^(zg|de):(.+)$/.exec(String(x || "")); return m ? { src: m[1], code: m[2] } : { src: "zg", code: String(x || "") }; }
   function norm(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ł/g, "l").replace(/[^a-z0-9]+/g, " ").trim(); }
   function hm(m) { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }
   function toMin(t) { var m = /(\d{1,2}):(\d{2})/.exec(String(t || "")); return m ? +m[1] * 60 + +m[2] : null; }
@@ -21,12 +34,14 @@
   function hav(a, b, c, d) { var t = Math.PI / 180, x = Math.pow(Math.sin((c - a) * t / 2), 2) + Math.cos(a * t) * Math.cos(c * t) * Math.pow(Math.sin((d - b) * t / 2), 2); return 12742 * Math.asin(Math.sqrt(x)); }
   function getJson(u) { return fetch(u, { headers: { "X-Cz-Keep": "1" } }).then(function (r) { if (!r.ok) throw new Error("zg " + r.status); return r.json(); }); }
 
-  function index() {
-    if (IDX) return IDX;
-    IDX = getJson(BASE + "index.json").then(function (j) {
+  function index(src) {
+    var S = SRC[src || "zg"]; src = src || "zg";
+    if (S.idx) return S.idx;
+    S.idx = getJson(S.base + "index.json").then(function (j) {
       var by = {}, byN = {}, byP = {};
+      j.src = src;
       j.stations.forEach(function (s) {
-        var o = { code: s[0], name: s[1], cc: s[2], lat: s[3], lon: s[4], plk: s[5] || 0, plkName: s[6] || "" };
+        var o = { code: s[0], name: s[1], cc: s[2], lat: s[3], lon: s[4], plk: s[5] || 0, plkName: s[6] || "", src: src, id: src + ":" + s[0] };
         by[o.code] = o; var k = norm(o.name); (byN[k] = byN[k] || []).push(o);
         if (o.plk) (byP[o.plk] = byP[o.plk] || []).push(o);
       });
@@ -35,12 +50,12 @@
       j.list0.forEach(function (o) { if (o.cc === "PL" || !o.plkName) return; var k = norm(o.plkName); if (k === norm(o.name)) return; (byN[k] = byN[k] || []).push(o); });
       j.by = by; j.byN = byN; j.byP = byP; j.list = j.list0;
       // stacja w Polsce jako miejsce przesiadki tylko przy granicy (≤ 12 km od stacji CZ/SK) — Pszczyna z Leo Expressem nie
-      var abroad = j.list.filter(function (s) { return s.cc !== "PL" && s.lat; });
-      j.list.forEach(function (s) { s.gate = !!s.plk && !!s.lat && (s.cc !== "PL" || abroad.some(function (o) { return hav(s.lat, s.lon, o.lat, o.lon) <= 12; })); });
+      var abroad = j.list.filter(function (s) { return s.cc !== "PL" && s.lat; }), home = j.list.filter(function (s) { return s.cc === "PL" && s.lat; });
+      j.list.forEach(function (s) { s.gate = !!s.plk && !!s.lat && (s.cc !== "PL" ? !S.gateKm || home.some(function (o) { return hav(s.lat, s.lon, o.lat, o.lon) <= S.gateKm; }) : abroad.some(function (o) { return hav(s.lat, s.lon, o.lat, o.lon) <= 12; })); });
       return j;
     });
-    IDX.catch(function () { IDX = null; });
-    return IDX;
+    S.idx.catch(function () { S.idx = null; });
+    return S.idx;
   }
   function geo() {   // położenie stacji PLK (do wyboru stacji granicznej)
     if (GEO) return GEO;
@@ -48,40 +63,55 @@
     GEO.catch(function () { GEO = null; });
     return GEO;
   }
-  function net(date, chg) {
-    if (!NETS[date]) { NETS[date] = getJson(BASE + "network/" + date + ".json").then(function (j) { var n = GzmRaptor.prepare(j); n.trip = {}; j.trips.forEach(function (t, i) { n.trip[t[2]] = i; }); n.code = {}; j.stops.forEach(function (s, i) { (n.code[s[3]] = n.code[s[3]] || []).push(i); }); return n; }); NETS[date].catch(function () { delete NETS[date]; }); }
-    return NETS[date].then(function (n) { n._chg = chg == null ? 4 : chg; return n; });
+  function net(date, chg, src) {
+    var S = SRC[src || "zg"], N = S.nets;
+    if (!N[date]) { N[date] = getJson(S.base + "network/" + date + ".json").then(function (j) { var n = GzmRaptor.prepare(j); n.src = src || "zg"; n.trip = {}; j.trips.forEach(function (t, i) { n.trip[t[2]] = i; }); n.code = {}; j.stops.forEach(function (s, i) { (n.code[s[3]] = n.code[s[3]] || []).push(i); }); return n; }); N[date].catch(function () { delete N[date]; }); }
+    return N[date].then(function (n) { n._chg = chg == null ? 4 : chg; return n; });
+  }
+  // pociąg kursu: CZ/SK — „Os 1234” w linii; DE — linia „RE1”, numer w kursie
+  function trainOf(nt, i) {
+    var t = nt.j.trips[i], ln = nt.j.lines[nt.j.pats[t[0]][0]], lab = String(ln[0]).split(" ");
+    return t[3] != null ? { category: String(ln[0]), number: String(t[3]).replace(/^0+(?=\d)/, ""), name: ln[5] || "", carrier: ln[4] || "", head: ln[2] }
+      : { category: lab[0] || "", number: lab.slice(1).join(" "), name: ln[5] || "", carrier: ln[4] || "", head: ln[2] };
   }
 
   // ---- podpowiedzi i rozpoznanie stacji ----
-  function rank(s) { return /hl\. ?n\.|hl\. ?st\.|hlavn/i.test(s.name) ? 0 : s.name.indexOf(" ") < 0 ? 1 : 2; }
+  function rank(s) { return /hl\. ?n\.|hl\. ?st\.|hlavn|\bhbf\b/i.test(s.name) ? 0 : s.name.indexOf(" ") < 0 ? 1 : 2; }
+  // stacja „u siebie” w danej sieci: CZ/SK w zg/, reszta (DE, AT, CH…) w de/ — Berlin z czeskiego rozkładu ma tylko pociągi przez Czechy
+  function isHome(s) { var h = SRC[s.src].home; return h ? !!h[s.cc] : !SRC.zg.home[s.cc]; }
   function suggest(q, n) {
     var k = norm(q); if (k.length < 2) return Promise.resolve([]);
-    return index().then(function (ix) {
-      var out = ix.list.filter(function (s) { if (s.cc === "PL") return false; var x = norm(s.name); return x.indexOf(k) === 0 || x.indexOf(" " + k) >= 0; });
+    return Promise.all(srcs().map(function (sr) { return index(sr).catch(function () { return null; }); })).then(function (ixs) {
+      var multi = ixs.filter(Boolean).length > 1, out = [];
+      ixs.forEach(function (ix) { if (ix) ix.list.forEach(function (s) { if (s.cc === "PL" || (multi && !isHome(s))) return; var x = norm(s.name); if (x.indexOf(k) === 0 || x.indexOf(" " + k) >= 0) out.push(s); }); });
       out.sort(function (a, b) { var pa = norm(a.name).indexOf(k) === 0 ? 0 : 1, pb = norm(b.name).indexOf(k) === 0 ? 0 : 1; return pa - pb || rank(a) - rank(b) || a.name.length - b.name.length; });
-      return out.slice(0, n || 8).map(function (s) { return { id: "zg:" + s.code, name: s.name, cc: s.cc, flag: FLAG[s.cc] || "" }; });
+      return out.slice(0, n || 8).map(function (s) { return { id: s.id, src: s.src, name: s.name, cc: s.cc, flag: FLAG[s.cc] || "" }; });
     }).catch(function () { return []; });
   }
   // any: także stacje w Polsce, do których dojeżdżają pociągi CZ/SK (Zwardoń, Zebrzydowice, Chałupki…)
-  function find(x, any) {
-    return index().then(function (ix) {
-      var m = /^zg:(.+)$/.exec(String(x || "")); if (m) return ix.by[m[1]] || null;
-      if (/^\d+$/.test(String(x || ""))) return (ix.byP[x] || []).filter(function (s) { return any || s.cc !== "PL"; })[0] || null;   // id stacji PLK
-      // 13.12 v10.42: wpisana nazwa bez znaków nie może trafić na czeską wioskę (Rybnik → Rybník) — stacja CZ/SK nieznana PLK tylko przy dokładnej nazwie
-      var q = String(x || "").trim().toLowerCase();
-      var l = ix.byN[norm(x)]; return l ? l.filter(function (s) { return (any || s.cc !== "PL") && (s.plk || s.cc === "PL" || s.name.toLowerCase() === q); })[0] || null : null;
-    }).catch(function () { return null; });
+  // src: tylko w tej sieci; bez src — we wszystkich włączonych, najpierw stacja „u siebie”
+  function find(x, any, src) {
+    var m = /^(zg|de):(.+)$/.exec(String(x || ""));
+    if (m) return index(m[1]).then(function (ix) { return ix.by[m[2]] || null; }).catch(function () { return null; });
+    var list = src ? [src] : srcs();
+    return Promise.all(list.map(function (sr) { return index(sr).then(function (ix) { return find1(ix, x, any); }).catch(function () { return null; }); })).then(function (r) {
+      r = r.filter(Boolean); return r.filter(isHome)[0] || r[0] || null;
+    });
+  }
+  function find1(ix, x, any) {
+    if (/^\d+$/.test(String(x || ""))) return (ix.byP[x] || []).filter(function (s) { return any || s.cc !== "PL"; })[0] || null;   // id stacji PLK
+    // 13.12 v10.42: wpisana nazwa bez znaków nie może trafić na czeską wioskę (Rybnik → Rybník) — stacja CZ/SK nieznana PLK tylko przy dokładnej nazwie
+    var q = String(x || "").trim().toLowerCase();
+    var l = ix.byN[norm(x)]; return l ? l.filter(function (s) { return (any || s.cc !== "PL") && (s.plk || s.cc === "PL" || s.name.toLowerCase() === q); })[0] || null : null;
   }
 
   // ---- odcinek planera z przejazdu RAPTOR ----
-  function lineOf(nt, tid) { var t = nt.j.trips[nt.trip[tid]], p = nt.j.pats[t[0]]; return nt.j.lines[p[0]]; }
   function legOf(nt, r, date, ix) {
-    var ln = lineOf(nt, r.trip), lab = String(ln[0]).split(" "), fc = nt.j.stops[r.from][3], tc = nt.j.stops[r.to][3];
+    var tr = trainOf(nt, nt.trip[r.trip]), fc = nt.j.stops[r.from][3], tc = nt.j.stops[r.to][3], p = nt.src + ":";
     var url = "/zagranica/?" + new URLSearchParams({ trip: r.trip, date: date, b: fc, a: tc }).toString();
-    return { train: { category: lab[0] || "", number: lab.slice(1).join(" "), name: ln[5] || "", carrier: ln[4] || "" }, scheduleId: "", orderId: "", trainOrderId: "",
-      zg: { trip: r.trip, date: date, b: fc, a: tc, head: ln[2] }, board: { stationId: "zg:" + fc, stationName: nt.name[r.from], time: hm(r.dep) },
-      alight: { stationId: "zg:" + tc, stationName: nt.name[r.to], time: hm(r.arr), nextDay: r.arr >= 1440 }, trainUrl: url, _dep: r.dep, _arr: r.arr };
+    return { train: { category: tr.category, number: tr.number, name: tr.name, carrier: tr.carrier }, scheduleId: "", orderId: "", trainOrderId: "",
+      zg: { trip: r.trip, date: date, b: fc, a: tc, head: tr.head }, board: { stationId: p + fc, stationName: nt.name[r.from], time: hm(r.dep) },
+      alight: { stationId: p + tc, stationName: nt.name[r.to], time: hm(r.arr), nextDay: r.arr >= 1440 }, trainUrl: url, _dep: r.dep, _arr: r.arr };
   }
   function journey(nt, x, date) { return x.legs.filter(function (l) { return l.type === "ride"; }).map(function (r) { return legOf(nt, r, date); }); }
   function itin(legs) {
@@ -117,7 +147,8 @@
   // a nie trzeba przesiadki na krótki odcinek. Polska stacja z tego samego przejścia zostaje „w zapasie” (alt) — pytamy o nią tylko,
   // gdy przez stację CZ/SK nic nie wyszło (np. Zwardoń, gdy PLK nie ma pociągów do Skalitégo). → [{ g, alt }]
   function gates(ix, a, b, n) {
-    var seen = {}, l = ix.list.filter(function (s) { return s.gate; }).map(function (s) { return { s: s, d: hav(a.lat, a.lon, s.lat, s.lon) + hav(s.lat, s.lon, b.lat, b.lon) + (s.cc === "PL" ? 20 : 0) }; }).sort(function (x, y) { return x.d - y.d; });
+    // 14.12 (TODO 222): cel/start za granicą znany PLK (Berlin Hbf, Dresden Hbf) — zawsze kandydat, choć daleko od granicy
+    var seen = {}, l = ix.list.filter(function (s) { return s.gate || ((s === a || s === b) && s.plk); }).map(function (s) { return { s: s, d: hav(a.lat, a.lon, s.lat, s.lon) + hav(s.lat, s.lon, b.lat, b.lon) + (s.cc === "PL" ? 20 : 0) }; }).sort(function (x, y) { return x.d - y.d; });
     // druga stacja z innego przejścia granicznego (≥ 15 km od wybranych) — np. Skalité i Český Těšín, nie Skalité i Skalité-Kudlov
     var pick = [];
     l.forEach(function (x) { if (pick.length >= (n || 2) || seen[x.s.plk]) return; if (pick.some(function (p) { return hav(p.lat, p.lon, x.s.lat, x.s.lon) < 15; })) return; seen[x.s.plk] = 1; pick.push(x.s); });
@@ -131,15 +162,27 @@
 
   // 13.12 (TODO 219, notatki zrxyil, 5rnnps, fzj9mi): „przez” — stacja w Polsce idzie do /api/planner (odcinek PLK),
   // stacja CZ/SK dzieli podróż na dwie części (do niej i od niej), łączone z zapasem na przesiadkę.
+  // 14.12 (TODO 222): sieć wyszukiwania — z id stacji (zg:/de:) albo z tego, gdzie leży stacja za granicą
   function plan(q) {
+    if (q.src) return planS(q);
+    var ids = [q.fromId, q.toId].map(function (x) { return /^(zg|de):/.test(String(x || "")) ? parseId(x).src : null; }).filter(Boolean);
+    var pick = ids.length ? Promise.resolve(ids) : Promise.all([find(q.from), find(q.to)]).then(function (r) { return r.filter(Boolean).map(function (s) { return s.src; }); });
+    var chosen = "zg";
+    return pick.then(function (l) {
+      if (l.length > 1 && l[0] !== l[1]) return finish([], q, []);   // Czechy ⇄ Niemcy — jeszcze nie
+      chosen = l[0] || "zg";
+      return planS(Object.assign({}, q, { src: chosen }));
+    }).then(function (r) { r.src = chosen; return r; });
+  }
+  function planS(q) {
     var vs = (q.via || []).filter(function (v) { return v && String(v.name || "").trim(); });
     if (!vs.length) return plan1(q);
     var chg = q.transferMinutes != null && q.transferMinutes !== "" ? Math.max(2, +q.transferMinutes) : 4;
-    return Promise.all(vs.map(function (v) { return find(v.id && /^zg:/.test(v.id) ? v.id : v.name); })).then(function (zs) {
+    return Promise.all(vs.map(function (v) { return find(v.id && /^(zg|de):/.test(v.id) && parseId(v.id).src === q.src ? v.id : v.name, false, q.src); })).then(function (zs) {
       var k = -1; zs.forEach(function (z, i) { if (k < 0 && z) k = i; });
       var names = vs.map(function (v) { return v.name; });
       if (k < 0) return plan1(Object.assign({}, q, { via: null, plkVia: vs })).then(function (r) { r.query.via = names; return r; });
-      var v = vs[k], vz = "zg:" + zs[k].code, vt = v.transferMinutes != null && v.transferMinutes !== "" ? Math.max(0, +v.transferMinutes) : chg;
+      var v = vs[k], vz = zs[k].id, vt = v.transferMinutes != null && v.transferMinutes !== "" ? Math.max(0, +v.transferMinutes) : chg;
       return plan(Object.assign({}, q, { to: zs[k].name, toId: vz, via: vs.slice(0, k), arrive: null })).then(function (A) {
         var a = A.itineraries; if (!a.length) return Object.assign(A, { viaFailedAt: zs[k].name, query: Object.assign(A.query, { to: q.to, via: names }) });
         var first = Math.min.apply(null, a.map(endOf));
@@ -179,7 +222,8 @@
   function plan1(q) {
     var date = q.date, t0 = toMin(q.time) || 0, chg = q.transferMinutes != null && q.transferMinutes !== "" ? Math.max(2, +q.transferMinutes) : 4;
     var arriveBy = q.arrive ? toMin(q.arrive) : null;
-    return Promise.all([index(), find(q.toId && /^zg:/.test(q.toId) ? q.toId : q.to), find(q.fromId && /^zg:/.test(q.fromId) ? q.fromId : q.from), net(date, chg), geo(), find(q.to, true), find(q.from, true)]).then(function (r) {
+    var S = q.src || "zg", own = function (id) { return /^(zg|de):/.test(String(id || "")) && parseId(id).src === S; };
+    return Promise.all([index(S), find(own(q.toId) ? q.toId : q.to, false, S), find(own(q.fromId) ? q.fromId : q.from, false, S), net(date, chg, S), geo(), find(q.to, true, S), find(q.from, true, S)]).then(function (r) {
       var ix = r[0], toZ = r[1], fromZ = r[2], nt = r[3], G = r[4], toA = r[5], fromA = r[6], res = [];
       // stacja w Polsce, na którą dojeżdża pociąg CZ/SK (np. Zwardoń → Žilina) — też prosto w sieci CZ/SK
       var pv = q.plkVia && q.plkVia.length ? { via: q.plkVia.map(function (v) { return v.name; }).join(","), viaIds: q.plkVia.map(function (v) { return v.id || ""; }).join(","), viaTransferMinutes: q.plkVia.map(function (v) { return v.transferMinutes == null ? "" : v.transferMinutes; }).join(",") } : null;
@@ -242,7 +286,7 @@
         if (also) direct(toZ ? also : fromZ, toZ || also, t0).forEach(function (x) { list.push(itin(journey(nt, x, date))); });
         return list;
       });
-    }).then(function (list) { return finish(list, q, (q.plkVia || []).map(function (v) { return v.name; })); });
+    }).then(function (list) { var r = finish(list, q, (q.plkVia || []).map(function (v) { return v.name; })); r.src = S; return r; });
   }
   function finish(list, q, via, failedAt) {
       var date = q.date, arriveBy = q.arrive ? toMin(q.arrive) : null;
@@ -265,11 +309,12 @@
 
   // ---- bieg pociągu z rozkładu ----
   function run(trip, date) {
-    return net(date).then(function (nt) {
+    var sr = srcOfTrip(trip);
+    return net(date, null, sr).then(function (nt) {
       var i = nt.trip[trip]; if (i == null) return null;
-      var t = nt.j.trips[i], p = nt.j.pats[t[0]], ln = nt.j.lines[p[0]], lab = String(ln[0]).split(" ");
-      return { trip: trip, date: date, category: lab[0], number: lab.slice(1).join(" "), name: ln[5] || "", carrier: ln[4] || "", head: ln[2],
-        stops: p[1].map(function (s, k) { return { code: nt.j.stops[s][3], name: nt.name[s], arr: k ? t[1] + p[2][2 * k] : null, dep: k < p[1].length - 1 ? t[1] + p[2][2 * k + 1] : null, fl: +p[3][k] || 0 }; }) };
+      var t = nt.j.trips[i], p = nt.j.pats[t[0]], tr = trainOf(nt, i);
+      return { trip: trip, date: date, src: sr, category: tr.category, number: tr.number, name: tr.name, carrier: tr.carrier, head: tr.head,
+        stops: p[1].map(function (s, k) { return { code: nt.j.stops[s][3], id: sr + ":" + nt.j.stops[s][3], name: nt.name[s], arr: k ? t[1] + p[2][2 * k] : null, dep: k < p[1].length - 1 ? t[1] + p[2][2 * k + 1] : null, fl: +p[3][k] || 0 }; }) };
     });
   }
   function details(leg) {
@@ -282,18 +327,20 @@
       }) };
     }).catch(function () { return null; });
   }
+  // code: id stacji („zg:…”, „de:…”) albo sam kod (Czechy/Słowacja)
   function departures(code, date, fromMin, n) {
-    return net(date).then(function (nt) {
+    var P = parseId(code); code = P.code;
+    return net(date, null, P.src).then(function (nt) {
       var out = [], ss = stopsOf(nt, code), j = nt.j;
       ss.forEach(function (s) {
         var sp = nt.stopPats[s];
         for (var q = 0; q < sp.length; q += 2) {
           var p = sp[q], k = sp[q + 1], pat = j.pats[p]; if (k >= pat[1].length - 1 || (+pat[3][k] & 1)) continue;
-          var ln = j.lines[pat[0]], lab = String(ln[0]).split(" ");
           nt.patTrips[p].forEach(function (ti) {
             var t = j.trips[ti], d = t[1] + pat[2][2 * k + 1]; if (d < fromMin || d >= 1440) return;
+            var tr = trainOf(nt, ti);
             var via = []; for (var u = k + 1; u < pat[1].length - 1 && via.length < 4; u++) if (!(+pat[3][u] & 2)) via.push(nt.name[pat[1][u]]);
-            out.push({ trip: t[2], dep: d, time: hm(d), category: lab[0], number: lab.slice(1).join(" "), name: ln[5] || "", carrier: ln[4] || "", head: ln[2], via: via });
+            out.push({ trip: t[2], dep: d, time: hm(d), category: tr.category, number: tr.number, name: tr.name, carrier: tr.carrier, head: tr.head, via: via });
           });
         }
       });
@@ -303,5 +350,5 @@
     });
   }
 
-  window.Zagranica = { on: on, suggest: suggest, find: find, plan: plan, details: details, run: run, departures: departures, index: index, flag: function (cc) { return FLAG[cc] || ""; }, hm: hm };
+  window.Zagranica = { on: on, deOn: deOn, parseId: parseId, srcOfTrip: srcOfTrip, suggest: suggest, find: find, plan: plan, details: details, run: run, departures: departures, index: index, flag: function (cc) { return FLAG[cc] || ""; }, hm: hm };
 })();

@@ -67,9 +67,13 @@ input{padding:10px;border-radius:9px;border:1px solid var(--line);background:var
   $('app').hidden=false;
   var now=new Date(),today=now.toLocaleDateString('sv-SE',{timeZone:'Europe/Warsaw'}),nowT=now.toLocaleTimeString('sv-SE',{timeZone:'Europe/Warsaw',hour:'2-digit',minute:'2-digit'});
   var P=new URLSearchParams(location.search),date=P.get('date')||today;
+  // 14.12 (TODO 222): Niemcy — sieć z id stacji („de:…”) albo z id kursu; dawne odnośniki (sam kod) = Czechy/Słowacja
+  var SRC=P.get('trip')?Z.srcOfTrip(P.get('trip')):Z.parseId(P.get('station')||'').src,DE=SRC==='de';
+  if(DE&&!Z.deOn()){$('off').hidden=false;$('app').hidden=true;return}
+  if(Z.deOn()){$('q').placeholder='Stacja, np. Žilina, Praha, Berlin, Dresden';$('h1').innerHTML='🇨🇿🇸🇰🇩🇪 Pociągi za granicą';$('sub').textContent='Odjazdy i bieg pociągu z oficjalnego rozkładu (Czechy, Słowacja, Niemcy). Bez opóźnień na żywo.'}
   $('d').value=date;$('t').value=P.get('time')||nowT;
-  Z.index().then(function(ix){
-    $('lic').textContent=L('lic',{src:L('src'),a:ix.range[0],b:ix.range[1]});
+  Z.index(SRC).then(function(ix){
+    $('lic').textContent=DE?'Rozkład: DELFI e.V. — Fahrpläne Gesamtdeutschland (CC BY 4.0), '+ix.range[0]+' – '+ix.range[1]+'. Bez opóźnień na żywo.':L('lic',{src:L('src'),a:ix.range[0],b:ix.range[1]});
     $('d').min=ix.range[0];$('d').max=ix.range[1];
     if(date<ix.range[0]||date>ix.range[1]){$('out').innerHTML='<div class="panel warn">'+esc(L('range',{a:ix.range[0],b:ix.range[1]}))+'</div>';return}
     if(P.get('trip'))return showRun(P.get('trip'),date,P.get('b'),P.get('a'));
@@ -80,7 +84,7 @@ input{padding:10px;border-radius:9px;border:1px solid var(--line);background:var
   var tmr=null;
   $('q').addEventListener('input',function(){var q=this.value.trim();clearTimeout(tmr);tmr=setTimeout(function(){
     Z.suggest(q,10).then(function(l){if($('q').value.trim()!==q)return;var dd=$('dd');if(!l.length){dd.hidden=true;return}
-      dd.innerHTML=l.map(function(s){return '<button type="button" data-c="'+esc(s.id.slice(3))+'"><span>'+esc(s.name)+'</span><span>'+s.flag+'</span></button>'}).join('');dd.hidden=false})},200)});
+      dd.innerHTML=l.map(function(s){return '<button type="button" data-c="'+esc(s.id)+'"><span>'+esc(s.name)+'</span><span>'+s.flag+'</span></button>'}).join('');dd.hidden=false})},200)});
   $('dd').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;$('dd').hidden=true;go({station:b.dataset.c})});
   document.addEventListener('click',function(e){if(!e.target.closest('#searchBar'))$('dd').hidden=true});
   $('d').addEventListener('change',function(){var p=new URLSearchParams(location.search);p.set('date',this.value);location.search=p.toString()});
@@ -90,16 +94,17 @@ input{padding:10px;border-radius:9px;border:1px solid var(--line);background:var
   function toMin(t){var m=/(\d{1,2}):(\d{2})/.exec(t||'');return m?+m[1]*60+ +m[2]:0}
   function label(x){return [x.category,x.number].filter(Boolean).join(' ')}
   function showBoard(code){
-    Z.find('zg:'+code).then(function(s){
+    var id=/^(zg|de):/.test(code)?code:'zg:'+code;
+    Z.find(id).then(function(s){
       if(!s){$('out').innerHTML='<div class="panel warn">'+esc(L('unknown'))+'</div>';return}
       $('h1').textContent=Z.flag(s.cc)+' '+s.name;$('q').value=s.name;document.title=L('boardTitle',{s:s.name});
       $('sub').innerHTML=esc(L('boardSub',{d:date===today?L('today'):date}))+(s.plk?' · <a href="/?station='+encodeURIComponent(s.plkName)+'">'+esc(L('plkBoard'))+'</a>':'');
       var from=Math.max(0,toMin($('t').value)-5);
-      return Z.departures(code,date,from,40).then(function(l){
+      return Z.departures(id,date,from,40).then(function(l){
         if(!l.length){$('out').innerHTML='<div class="panel">'+esc(L('noDep'))+'</div>';return}
         var nowM=date===today?toMin(nowT):-1;
         $('out').innerHTML=l.map(function(x){
-          var u='/zagranica/?'+new URLSearchParams({trip:x.trip,date:date,b:code}).toString();
+          var u='/zagranica/?'+new URLSearchParams({trip:x.trip,date:date,b:s.code}).toString();
           return '<a class="row'+(x.dep<nowM?' past':'')+'" href="'+esc(u)+'"><div class="t">'+esc(x.time)+'</div><div><div class="n">'+esc(label(x))+(x.name?' <span style="font-weight:400">'+esc(x.name)+'</span>':'')+'</div><div class="h">→ '+esc(x.head)+'</div><div class="v">'+esc((x.via.length?L('via',{l:x.via.join(', ')}):'')+(x.carrier?(x.via.length?' · ':'')+x.carrier:''))+'</div></div></a>'}).join('');
       });
     });
@@ -113,7 +118,7 @@ input{padding:10px;border-radius:9px;border:1px solid var(--line);background:var
       var bi=-1,ai=-1;r.stops.forEach(function(s,i){if(s.code===b&&bi<0)bi=i;if(s.code===a&&i>bi)ai=i});
       $('out').innerHTML='<div class="panel">'+r.stops.map(function(s,i){
         var out=(bi>=0&&i<bi)||(ai>=0&&i>ai),my=i===bi||i===ai;
-        return '<div class="st'+(my?' my':'')+(out?' out':'')+'"><span>'+esc(s.arr!=null?Z.hm(s.arr):'')+'</span><span>'+esc(s.dep!=null?Z.hm(s.dep):'')+'</span><span><a href="/zagranica/?station='+encodeURIComponent(s.code)+'&date='+date+'" style="color:inherit;text-decoration:none">'+esc(s.name)+'</a>'+(s.fl&1&&i<r.stops.length-1?' <span class="m">'+esc(L('onlyOff'))+'</span>':'')+(s.fl&2&&i>0?' <span class="m">'+esc(L('onlyOn'))+'</span>':'')+'</span></div>'}).join('')+
+        return '<div class="st'+(my?' my':'')+(out?' out':'')+'"><span>'+esc(s.arr!=null?Z.hm(s.arr):'')+'</span><span>'+esc(s.dep!=null?Z.hm(s.dep):'')+'</span><span><a href="/zagranica/?station='+encodeURIComponent(s.id)+'&date='+date+'" style="color:inherit;text-decoration:none">'+esc(s.name)+'</a>'+(s.fl&1&&i<r.stops.length-1?' <span class="m">'+esc(L('onlyOff'))+'</span>':'')+(s.fl&2&&i>0?' <span class="m">'+esc(L('onlyOn'))+'</span>':'')+'</span></div>'}).join('')+
         '<div class="note" style="margin-top:8px">'+esc(L('legend'))+'</div></div>';
       if(bi>0){var el=document.querySelectorAll('.st')[Math.max(0,bi-1)];if(el)el.scrollIntoView({block:'start'})}
       livePanel(r);
@@ -122,11 +127,12 @@ input{padding:10px;border-radius:9px;border:1px solid var(--line);background:var
   // TODO 218 (13.12): opóźnienie na żywo u źródła — tylko odnośniki do oficjalnych stron (nic nie pobieramy: ŽSR zakazuje
   // automatycznego pobierania bez zgody, Správa železnic nie podaje warunków; prośby o dostęp — notatki/pisma/2026-12-13-*)
   var LIVE={CZ:[[L('grapp'),'https://grapp.spravazeleznic.cz/'],[L('idos'),'https://idos.cz/vlaky/spojeni/']],
-    SK:[[L('vlak'),'https://mapa.zsr.sk/'],[L('zssk'),'https://www.zssk.sk/']]};
+    SK:[[L('vlak'),'https://mapa.zsr.sk/'],[L('zssk'),'https://www.zssk.sk/']],
+    DE:[['DB — bahn.de','https://www.bahn.de/']]};   // 14.12 (TODO 222): Niemcy — tylko odnośnik (opóźnienia DB po zgodzie DB InfraGO)
   function livePanel(r){
-    Z.index().then(function(ix){
+    Z.index(r.src).then(function(ix){
       var cc={};r.stops.forEach(function(s){var o=ix.by[s.code];if(o&&LIVE[o.cc])cc[o.cc]=1});
-      var l=[];['CZ','SK'].forEach(function(c){if(cc[c])l=l.concat(LIVE[c].map(function(x){return [Z.flag(c)+' '+x[0],x[1]]}))});
+      var l=[];['CZ','SK','DE'].forEach(function(c){if(cc[c])l=l.concat(LIVE[c].map(function(x){return [Z.flag(c)+' '+x[0],x[1]]}))});
       if(!l.length)return;
       var p=document.createElement('div');p.className='panel';
       p.innerHTML='<div style="font-weight:800;margin-bottom:6px">'+esc(L('liveHead'))+'</div>'+

@@ -2099,10 +2099,10 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
       var zq={from:from,fromId:selected.from.id||'',to:to,toId:selected.to.id||'',date:$('dateInput').value,time:$('timeInput').value,transferMinutes:$('transferMinutesSelect').value,
         via:viaRows.filter(function(r){return r.name.trim()}).map(function(r){return {name:r.name.trim(),id:r.id||'',transferMinutes:r.transferMinutes}})};/* 13.12 (TODO 219): „przez” także w planerze CZ/SK */
       if(byArr()){zq.arrive=$('timeInput').value;zq.time=$('dateInput').value===todayYYYYMMDD()?new Date().toLocaleTimeString('sv-SE',{timeZone:'Europe/Warsaw',hour:'2-digit',minute:'2-digit'}):'00:00'}
-      var zgPick=/^zg:/.test(zq.fromId)||/^zg:/.test(zq.toId)?Promise.resolve(true):Promise.all([Zagranica.find(from),Zagranica.find(to)]).then(function(r){return !!(r[0]||r[1])});/* 13.12 (notatki 9kiaj7, c81afv): także stacje CZ/SK znane PLK (Bohumín, Olomouc) — PLK nie ma Leo Expressu ani RegioJetu po czeskiej stronie */
+      var zgPick=/^(zg|de):/.test(zq.fromId)||/^(zg|de):/.test(zq.toId)?Promise.resolve(true):Promise.all([Zagranica.find(from),Zagranica.find(to)]).then(function(r){return !!(r[0]||r[1])});/* 13.12 (notatki 9kiaj7, c81afv): także stacje CZ/SK znane PLK (Bohumín, Olomouc) — PLK nie ma Leo Expressu ani RegioJetu po czeskiej stronie */
       zgPick.then(function(use){
         if(!use)return plkSearch();
-        return Zagranica.plan(zq).then(function(data){btn.disabled=false;renderResults(data);if(!data.noConnectionFound)$('resultsStatus').insertAdjacentHTML('beforeend','<div class="muted-note" style="margin-top:4px">🇨🇿🇸🇰 '+escapeHtml(TT('planer.zgNote',null,'Pociągi w Czechach i na Słowacji — z rozkładu (CIS JŘ, ŽSR), bez opóźnień na żywo.'))+'</div>');scrollToResults()});
+        return Zagranica.plan(zq).then(function(data){btn.disabled=false;renderResults(data);if(!data.noConnectionFound)$('resultsStatus').insertAdjacentHTML('beforeend','<div class="muted-note" style="margin-top:4px">'+(data.src==='de'?'🇩🇪 '+escapeHtml('Pociągi w Niemczech — z rozkładu (DELFI), bez opóźnień na żywo.')/* 14.12 TODO 222: profil autora; tłumaczenia przed udostępnieniem */:'🇨🇿🇸🇰 '+escapeHtml(TT('planer.zgNote',null,'Pociągi w Czechach i na Słowacji — z rozkładu (CIS JŘ, ŽSR), bez opóźnień na żywo.')))+'</div>');scrollToResults()});
       }).catch(function(){btn.disabled=false;$('resultsStatus').className='status err';$('resultsStatus').textContent=T('planer.apiFail')});
       return;
     }

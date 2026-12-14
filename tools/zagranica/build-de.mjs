@@ -101,7 +101,7 @@ async function fresh() {
   await lines(src, "trips.txt", (l, h) => {
     const r = routes.get(first(l)); if (!r) return;
     const c = G.csvLine(l), d = on.map(s => s.has(c[h.service_id])); if (!d.some(Boolean)) return;
-    trips.set(c[h.trip_id], { r, on: d, num: (c[h.trip_short_name] || "").trim(), head: cleanName(c[h.trip_headsign]), rows: [] });
+    trips.set(c[h.trip_id], { r, on: d, num: (c[h.trip_short_name] || "").trim().replace(/^0+(?=\d)/, ""), head: cleanName(c[h.trip_headsign]), rows: [] });
   });
   lap("kursów w okresie " + trips.size);
 
