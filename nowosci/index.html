@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head><script src="/offline-bar.js"></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title data-i18n="news.pageTitle">Nowości – Czy zdążę?</title>
+<meta name="description" content="Co nowego w aplikacji Czy zdążę?" />
+<link rel="canonical" href="https://czyzdaze.pl/nowosci/" />
+<meta name="robots" content="noindex" />
+<style>
+:root{--bg:#101820;--panel:#1c2833;--card:#223244;--line:#34495e;--text:#fff;--muted:#b8c3cf;--blue:#0b57d0;--yellow:#ffcc00}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--text);padding:18px}
+.wrap{max-width:720px;margin:0 auto}
+a.back{display:inline-block;margin-bottom:10px;color:var(--muted);text-decoration:none;font-size:14px}
+h1{text-align:center;font-size:26px;margin:6px 0 4px}
+.subtitle{text-align:center;color:var(--muted);font-size:13px;margin-bottom:18px}
+.item{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0;display:flex;gap:12px}
+.item .ic{font-size:26px;line-height:1;flex:none}
+.item h2{font-size:16px;margin:0 0 6px}
+.item p{margin:0;color:#d8e2ee;font-size:14px;line-height:1.5}
+.item a{display:inline-block;margin-top:8px;color:var(--yellow);font-weight:700;text-decoration:none;font-size:14px}
+.item.new{border-color:var(--yellow)}
+.item .tag{display:inline-block;background:var(--yellow);color:#101820;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:800;margin-left:6px;vertical-align:middle}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="/" data-i18n="news.back">← Tablica</a>
+  <h1 data-i18n="news.title">✨ Nowości</h1>
+  <div class="subtitle" data-i18n="news.subtitle">Co ostatnio przybyło w aplikacji</div>
+  <div id="list"></div>
+</div>
+<script>
+// ✨ Nowości (14.12.2026, decyzja autora): bierna strona, kropka na ☰ przy nowym wpisie; wpisy opisowe — BEZ numerów wersji i dat.
+// Nowy wpis: dopisz NA POCZĄTKU listy z nowym id i zmień NEWS_LATEST w burger-menu.js na to id.
+var NEWS = [
+  { id: "n5", ic: "🇨🇿", href: "/planer/",
+    pl: ["Pociągi w Czechach i na Słowacji", "Planer szuka połączeń także przez granicę — np. z Katowic do Ostrawy, Pragi czy Żyliny. Za granicą pokazujemy oficjalny rozkład (bez opóźnień na żywo)."],
+    en: ["Trains in Czechia and Slovakia", "The planner also finds cross-border connections — e.g. Katowice to Ostrava, Prague or Žilina. Abroad we show the official timetable (no live delays)."],
+    de: ["Züge in Tschechien und der Slowakei", "Der Planer findet auch grenzüberschreitende Verbindungen — z. B. Katowice nach Ostrava, Prag oder Žilina. Im Ausland zeigen wir den offiziellen Fahrplan (ohne Live-Verspätungen)."],
+    cs: ["Vlaky v Česku a na Slovensku", "Plánovač hledá i přeshraniční spojení — např. z Katovic do Ostravy, Prahy nebo Žiliny. V zahraničí ukazujeme oficiální jízdní řád (bez zpoždění v reálném čase)."],
+    es: ["Trenes en Chequia y Eslovaquia", "El planificador también busca conexiones transfronterizas, p. ej. de Katowice a Ostrava, Praga o Žilina. En el extranjero mostramos el horario oficial (sin retrasos en directo)."],
+    uk: ["Поїзди в Чехії та Словаччині", "Планувальник шукає і міжнародні сполучення — напр. з Катовіце до Острави, Праги чи Жиліни. За кордоном показуємо офіційний розклад (без затримок наживо)."] },
+  { id: "n4", ic: "🗓️", href: "/moje-pociagi/",
+    pl: ["Nowy rozkład jazdy", "Gdy Twój pociąg z „Moich pociągów” przestał kursować w nowym rozkładzie, aplikacja to powie i podpowie pociąg, który go zastępuje."],
+    en: ["New timetable", "If a train from “My trains” no longer runs in the new timetable, the app tells you and suggests the train that replaces it."],
+    de: ["Neuer Fahrplan", "Fährt ein Zug aus „Meine Züge“ im neuen Fahrplan nicht mehr, sagt es dir die App und schlägt den Ersatzzug vor."],
+    cs: ["Nový jízdní řád", "Když vlak z „Mých vlaků“ v novém jízdním řádu už nejezdí, aplikace to řekne a navrhne vlak, který ho nahrazuje."],
+    es: ["Nuevo horario", "Si un tren de «Mis trenes» ya no circula con el nuevo horario, la app te lo dice y sugiere el tren que lo sustituye."],
+    uk: ["Новий розклад", "Якщо поїзд із «Моїх поїздів» більше не курсує за новим розкладом, застосунок про це скаже й підкаже поїзд на заміну."] },
+  { id: "n3", ic: "📵", href: "/planer/#gzm",
+    pl: ["Rozkład bez internetu", "Planer „Pociąg + komunikacja miejska” działa też bez zasięgu — korzysta z rozkładu zapisanego w telefonie."],
+    en: ["Timetable without internet", "The “Train + city transport” planner also works with no signal — it uses the timetable saved on your phone."],
+    de: ["Fahrplan ohne Internet", "Der Planer „Zug + Nahverkehr“ funktioniert auch ohne Empfang — mit dem auf dem Handy gespeicherten Fahrplan."],
+    cs: ["Jízdní řád bez internetu", "Plánovač „Vlak + MHD“ funguje i bez signálu — používá jízdní řád uložený v telefonu."],
+    es: ["Horario sin internet", "El planificador «Tren + transporte urbano» también funciona sin cobertura: usa el horario guardado en el teléfono."],
+    uk: ["Розклад без інтернету", "Планувальник «Поїзд + міський транспорт» працює і без зв’язку — з розкладом, збереженим у телефоні."] },
+  { id: "n2", ic: "🚋", href: "/planer/#gzm",
+    pl: ["Kraków i Małopolska", "Planer „Pociąg + komunikacja miejska” obejmuje też tramwaje i autobusy w Krakowie oraz Koleje Małopolskie — sieć wybiera się sama."],
+    en: ["Kraków and Lesser Poland", "The “Train + city transport” planner also covers trams and buses in Kraków and Koleje Małopolskie — the network is picked automatically."],
+    de: ["Krakau und Kleinpolen", "Der Planer „Zug + Nahverkehr“ umfasst auch Straßenbahnen und Busse in Krakau sowie Koleje Małopolskie — das Netz wird automatisch gewählt."],
+    cs: ["Krakov a Malopolsko", "Plánovač „Vlak + MHD“ zahrnuje i tramvaje a autobusy v Krakově a Koleje Małopolskie — síť se vybere sama."],
+    es: ["Cracovia y Pequeña Polonia", "El planificador «Tren + transporte urbano» incluye tranvías y autobuses de Cracovia y Koleje Małopolskie; la red se elige sola."],
+    uk: ["Краків і Малопольща", "Планувальник «Поїзд + міський транспорт» охоплює й трамваї та автобуси Кракова і Koleje Małopolskie — мережа обирається сама."] },
+  { id: "n1", ic: "🚉", href: "/",
+    pl: ["Nowa tablica odjazdów i instalacja", "Tablica wygląda jak prawdziwa tablica na peronie, a aplikację można zainstalować na telefonie — w menu ☰ jest „📲 Jak zainstalować”."],
+    en: ["New departure board and installing", "The board looks like a real platform display, and you can install the app on your phone — see “📲 How to install” in the ☰ menu."],
+    de: ["Neue Abfahrtstafel und Installation", "Die Tafel sieht aus wie eine echte Bahnsteiganzeige, und die App lässt sich aufs Handy installieren — siehe „📲 Installieren“ im Menü ☰."],
+    cs: ["Nová odjezdová tabule a instalace", "Tabule vypadá jako skutečná tabule na nástupišti a aplikaci lze nainstalovat do telefonu — v menu ☰ je „📲 Jak nainstalovat“."],
+    es: ["Nuevo panel de salidas e instalación", "El panel parece uno real de andén y puedes instalar la app en el móvil: mira «📲 Cómo instalar» en el menú ☰."],
+    uk: ["Нове табло і встановлення", "Табло виглядає як справжнє на пероні, а застосунок можна встановити на телефон — у меню ☰ є «📲 Як встановити»."] }
+];
+var MORE = { pl: "Zobacz →", en: "Open →", de: "Öffnen →", cs: "Otevřít →", es: "Abrir →", uk: "Відкрити →" };
+var NEW = { pl: "nowe", en: "new", de: "neu", cs: "nové", es: "nuevo", uk: "нове" };
+var seenBefore = ""; try { seenBefore = localStorage.getItem("newsSeen") || ""; localStorage.setItem("newsSeen", NEWS[0].id); } catch (e) {}
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+function render() {
+  var l = (document.documentElement.lang || "pl").slice(0, 2); if (!MORE[l]) l = "pl";
+  var seenN = +String(seenBefore).replace(/\D/g, "") || 0;
+  document.getElementById("list").innerHTML = NEWS.map(function (n) {
+    var t = n[l] || n.pl, isNew = seenBefore && (+n.id.slice(1) > seenN);
+    return '<div class="item' + (isNew ? " new" : "") + '"><div class="ic" aria-hidden="true">' + n.ic + '</div><div><h2>' + esc(t[0]) + (isNew ? '<span class="tag">' + NEW[l] + "</span>" : "") + "</h2><p>" + esc(t[1]) + '</p><a href="' + n.href + '">' + MORE[l] + "</a></div></div>";
+  }).join("");
+}
+render();
+window.addEventListener("langchange", render);
+</script>
+<script src="/i18n.js"></script>
+<script src="/dostepnosc.js"></script>
+<script src="/burger-menu.js"></script>
+</body>
+</html>

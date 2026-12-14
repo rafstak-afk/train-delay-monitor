@@ -9,6 +9,7 @@
       "ok": "Oznámení jsou na tomto telefonu znovu zapnutá."
     },
     "burger": {
+      "news": "✨ Novinky",
       "install": "📲 Jak nainstalovat",
       "tgzm": "🚋 Zpoždění tramvají/autobusů",
       "qr": "▣ Generátor QR PLK",
@@ -2016,5 +2017,6 @@
     "bahn": "🔎 DB — bahn.de (zpoždění)",
     "ddHeadDe": "🇩🇪 Německo (jízdní řád)",
     "ddHead": "🇨🇿🇸🇰 Česko a Slovensko (jízdní řád)"
-  }
+  },
+  "news": {"pageTitle":"Novinky – Czy zdążę?","back":"← Tabule","title":"✨ Novinky","subtitle":"Co v aplikaci nedávno přibylo"}
 }

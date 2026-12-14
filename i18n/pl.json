@@ -9,6 +9,7 @@
       "ok": "Powiadomienia znów włączone na tym telefonie."
     },
     "burger": {
+      "news": "✨ Nowości",
       "install": "📲 Jak zainstalować",
       "tgzm": "🚋 TGZM",
       "qr": "▣ Generator QR PLK",
@@ -2016,5 +2017,6 @@
     "bahn": "🔎 DB — bahn.de (opóźnienia)",
     "ddHeadDe": "🇩🇪 Niemcy (rozkład)",
     "ddHead": "🇨🇿🇸🇰 Czechy i Słowacja (rozkład)"
-  }
+  },
+  "news": {"pageTitle":"Nowości – Czy zdążę?","back":"← Tablica","title":"✨ Nowości","subtitle":"Co ostatnio przybyło w aplikacji"}
 }

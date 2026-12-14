@@ -18,6 +18,7 @@
   if (!window.Usage && !document.querySelector('script[src^="/usage.js"]')) { var us = document.createElement("script"); us.src = "/usage.js"; us.defer = true; document.head.appendChild(us); }
 
   var CSS =
+    ".news-new::after{content:\"\";display:inline-block;width:8px;height:8px;border-radius:50%;background:#ffcc00;margin-left:7px;vertical-align:middle}button.news-new{position:relative}button.news-new::after{position:absolute;top:5px;right:6px;margin:0}.cz-nav button.news-new::after{right:calc(50% - 18px)}" +
     ".burger-wrap{position:fixed!important;left:8px!important;right:8px!important;bottom:62px!important;top:auto!important;z-index:9999!important;pointer-events:none!important}" +
     ".burger-btn{display:none!important}" +
     ".burger-menu{display:none;pointer-events:auto!important;margin:0 auto!important;max-width:420px!important;min-width:0!important;width:min(420px,calc(100vw - 16px))!important;background:#1c2833!important;border:1px solid #34495e!important;border-radius:14px!important;box-shadow:0 12px 32px rgba(0,0,0,.5)!important;overflow:hidden!important;text-align:left!important;font-family:Arial,sans-serif!important}" +
@@ -62,7 +63,7 @@
   function navHtml() {
     var p = location.pathname;
     return navItems().map(function (n) { var cur = n.m(p); return '<a href="' + n.href + '"' + (cur ? ' aria-current="page"' : "") + '><span class="i" aria-hidden="true">' + icon(n.href, n.ic) + '</span><span class="t" data-i18n="' + n.key + '">' + n.fallback + "</span></a>"; }).join("") +
-      '<button type="button" onclick="toggleBurgerMenu()"><span class="i" aria-hidden="true">' + icon("menu", "☰") + '</span><span class="t" data-i18n="common.bottomNav.menuShort">Menu</span></button>';
+      '<button type="button"' + (newsUnseen() ? ' class="news-new"' : "") + ' onclick="toggleBurgerMenu()"><span class="i" aria-hidden="true">' + icon("menu", "☰") + '</span><span class="t" data-i18n="common.bottomNav.menuShort">Menu</span></button>';
   }
 
   var LINKS = [
@@ -76,6 +77,7 @@
     { action: "health", key: "common.burger.apiHealth", fallback: "🩺 API", requiresHealthBox: true },
     { action: "limit", key: "common.burger.apiLimit", fallback: "📊 Limit", requiresHealthBox: true },
     { href: "/planer/#pilnowane", key: "common.burger.guard", fallback: "🛡️ Pilnowane połączenia", not149: true },
+    { href: "/nowosci/", key: "common.burger.news", fallback: "✨ Nowości", requiresTester: true, news: true },   // 14.12: strona Nowości — na razie autor i testerzy (wspólne wydanie)
     { href: "/jak-dziala/", key: "common.burger.howItWorks", fallback: "📖 Jak działa aplikacja" },
     { action: "install", key: "common.burger.install", fallback: "📲 Jak zainstalować" },
     { href: "/kontakt/", key: "common.burger.contact", fallback: "💬 Uwagi i kontakt" },
@@ -89,10 +91,19 @@
   // TODO 120 (decyzja autora 7.12): menu w sekcjach. Profil autora od razu, dla wszystkich od 7.12 17:00.
   // Pozycja spoza listy (np. dodana później) trafia na koniec — nic nie znika. Sekcja bez widocznych pozycji nie ma nagłówka.
   function t120On() { if (Date.now() >= Date.parse('2026-12-07T17:00:00+01:00')) return true; try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  // ✨ Nowości: kropka na ☰, dopóki najnowszy wpis nie był oglądany (id najnowszego wpisu z /nowosci/ — zmieniać razem z listą tam)
+  var NEWS_LATEST = "n5";
+  function newsUnseen() {
+    try {
+      if (!(localStorage.getItem("showVersionBadge") === "1" || localStorage.getItem("earlyTester") === "1")) return false;   // na razie autor i testerzy
+      if (location.pathname.indexOf("/nowosci") === 0) return false;
+      return localStorage.getItem("newsSeen") !== NEWS_LATEST;
+    } catch (e) { return false; }
+  }
   var SECTIONS = [
     { key: "common.burger.secMine", fallback: "Moje", k: ["bottomNav.profile", "bottomNav.journal", "burger.guard"] },
     { key: "common.burger.secTrip", fallback: "Podróż", k: ["burger.tickets", "burger.qr", "burger.lines", "bottomNav.ks", "burger.tgzm"] },
-    { key: "common.burger.secInfo", fallback: "Informacje", k: ["burger.howItWorks", "burger.install", "burger.contact", "burger.rodo", "burger.usageOn", "burger.apiHealth", "burger.apiLimit"] },
+    { key: "common.burger.secInfo", fallback: "Informacje", k: ["burger.news", "burger.howItWorks", "burger.install", "burger.contact", "burger.rodo", "burger.usageOn", "burger.apiHealth", "burger.apiLimit"] },
     { key: "common.burger.secAuthor", fallback: "Autor", k: ["burger.authorNote", "burger.todoList", "burger.usageReport"] }
   ];
   function menuHtml() {
@@ -132,7 +143,7 @@
       var call = l.action === "health" ? "checkPlkHealth(true)" : "checkApiLimit(true)";
       return '<a href="#" data-i18n="' + l.key + '" onclick="event.preventDefault();closeBurgerMenu();if(typeof ' + call.split("(")[0] + '===\'function\')' + call + '">' + l.fallback + "</a>";
     }
-    var attrs = l.external ? ' target="_blank" rel="noopener"' : "";
+    var attrs = (l.external ? ' target="_blank" rel="noopener"' : "") + (l.news && newsUnseen() ? ' class="news-new"' : "");
     return '<a href="' + escapeAttr(l.href) + '"' + attrs + ' data-i18n="' + l.key + '" onclick="closeBurgerMenu()">' + l.fallback + "</a>";
   }
 
@@ -195,7 +206,7 @@
     var wrap = document.createElement("div");
     wrap.className = "burger-wrap";
     wrap.innerHTML =
-      '<button class="burger-btn" onclick="toggleBurgerMenu()">☰</button>' +
+      '<button class="burger-btn' + (newsUnseen() ? " news-new" : "") + '" onclick="toggleBurgerMenu()">☰</button>' +
       '<div id="burgerMenu" class="burger-menu' + (t120On() ? " sec" : "") + '">' +
       menuHtml() +
       "</div>";

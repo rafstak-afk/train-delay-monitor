@@ -9,6 +9,7 @@
       "ok": "Notifications are on again on this phone."
     },
     "burger": {
+      "news": "✨ What's new",
       "install": "📲 How to install",
       "tgzm": "🚋 Tram/bus delays",
       "qr": "▣ PLK QR generator",
@@ -2016,5 +2017,6 @@
     "bahn": "🔎 DB — bahn.de (delays)",
     "ddHeadDe": "🇩🇪 Germany (timetable)",
     "ddHead": "🇨🇿🇸🇰 Czechia and Slovakia (timetable)"
-  }
+  },
+  "news": {"pageTitle":"What's new – Czy zdążę?","back":"← Board","title":"✨ What's new","subtitle":"Recently added to the app"}
 }

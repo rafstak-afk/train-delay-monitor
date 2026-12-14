@@ -9,6 +9,7 @@
       "ok": "Notificaciones activadas de nuevo en este teléfono."
     },
     "burger": {
+      "news": "✨ Novedades",
       "install": "📲 Cómo instalar",
       "tgzm": "🚋 Retrasos de tranvías/autobuses",
       "qr": "▣ Generador de QR de PLK",
@@ -2016,5 +2017,6 @@
     "bahn": "🔎 DB — bahn.de (retrasos)",
     "ddHeadDe": "🇩🇪 Alemania (horario)",
     "ddHead": "🇨🇿🇸🇰 Chequia y Eslovaquia (horario)"
-  }
+  },
+  "news": {"pageTitle":"Novedades – Czy zdążę?","back":"← Panel","title":"✨ Novedades","subtitle":"Lo último que llegó a la app"}
 }

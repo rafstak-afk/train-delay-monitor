@@ -9,6 +9,7 @@
       "ok": "Benachrichtigungen auf diesem Handy wieder an."
     },
     "burger": {
+      "news": "✨ Neuigkeiten",
       "install": "📲 So installierst du",
       "tgzm": "🚋 Straßenbahn-/Busverspätungen",
       "qr": "▣ PLK-QR-Generator",
@@ -2016,5 +2017,6 @@
     "bahn": "🔎 DB — bahn.de (Verspätungen)",
     "ddHeadDe": "🇩🇪 Deutschland (Fahrplan)",
     "ddHead": "🇨🇿🇸🇰 Tschechien und Slowakei (Fahrplan)"
-  }
+  },
+  "news": {"pageTitle":"Neuigkeiten – Czy zdążę?","back":"← Tafel","title":"✨ Neuigkeiten","subtitle":"Was zuletzt in der App dazukam"}
 }
