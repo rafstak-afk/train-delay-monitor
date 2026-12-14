@@ -2094,7 +2094,11 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
         if(city){$('resultsStatus').className='status';$('resultsStatus').textContent='';showTab('gzm');gzmView.rerun({from:from,to:to,date:$('dateInput').value||null,time:$('timeInput').value||null,by:byArr()});if(window.Usage)Usage.hit('act.uniCity');return}
         uniUnmerge();uniPass=true;try{search()}finally{uniPass=false}
         // obie stacje w sieci komunikacji (GZM / Kraków) → do pociągów dokładam połączenia z komunikacją: jedna wspólna lista
-        Promise.all([gzmView.netOf(from),gzmView.netOf(to)]).then(function(n){if(!(n[0]&&n[1]))return;uniM={q:{from:from,to:to,date:$('dateInput').value||null,time:$('timeInput').value||null,by:byArr()},own:1};gzmView.rerun(uniM.q)}).catch(function(){});
+        Promise.all([gzmView.netOf(from),gzmView.netOf(to)]).then(function(n){if(!(n[0]&&n[1]))return;uniM={q:{from:from,to:to,date:$('dateInput').value||null,time:$('timeInput').value||null,by:byArr()},own:1};var me=uniM;gzmView.rerun(uniM.q);
+          // czekam, aż lista komunikacji ma karty (wyniki rysują się różnymi drogami) — potem łączę
+          var tries=0,poll=setInterval(function(){if(uniM!==me||++tries>60){clearInterval(poll);return}
+            var r=[].slice.call(document.querySelectorAll('.pview[data-view="gzm"] [id=gzCRes]')).find(function(e){return [].slice.call(e.children).some(function(c){return /\d{1,2}:\d{2}\s*(\d{1,2}:\d{2}\s*[+−-]\d+\s*)?→/.test(c.innerText||'')})});
+            if(r){clearInterval(poll);uniMerge(r)}},500)}).catch(function(){});
       });
       return;
     }
