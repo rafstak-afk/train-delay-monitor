@@ -1922,6 +1922,7 @@
     "pc": "Ordenador (Chrome / Edge): icono de instalación ⊕ en la barra de direcciones o menú ⋮ → «Instalar Czy zdążę?»."
   },
   "linie": {
+    "lineNoTo": "La línea {l} no para en: {s}.",
     "toLbl": "Destino",
     "toPh": "Destino (opcional) — parada o estación",
     "gStations2": "Estaciones de tren",

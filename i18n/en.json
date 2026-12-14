@@ -1922,6 +1922,7 @@
     "pc": "Computer (Chrome / Edge): the install icon ⊕ in the address bar, or menu ⋮ → “Install Czy zdążę?”."
   },
   "linie": {
+    "lineNoTo": "Line {l} does not stop at: {s}.",
     "toLbl": "To",
     "toPh": "To (optional) — stop or station",
     "gStations2": "Railway stations",

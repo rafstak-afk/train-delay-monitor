@@ -1922,6 +1922,7 @@
     "pc": "Komputer (Chrome / Edge): ikona instalacji ⊕ w pasku adresu albo menu ⋮ → „Zainstaluj Czy zdążę?”."
   },
   "linie": {
+    "lineNoTo": "Linia {l} nie zatrzymuje się na: {s}.",
     "toLbl": "Dokąd",
     "toPh": "Dokąd (nieobowiązkowo) — przystanek albo stacja",
     "gStations2": "Stacje kolejowe",

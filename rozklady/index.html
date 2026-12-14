@@ -246,6 +246,13 @@ html.moje-k h1{text-align:center}html.moje-k .back,html.moje-k #app>.panel,html.
     if ($("q").value.trim()) $("f").requestSubmit ? $("f").requestSubmit() : $("f").onsubmit({ preventDefault: function () {} });
   }
   // kursy z przystanku A, które potem zatrzymują się na B: odjazd z A + przyjazd do B
+  function resolveTo(n) {
+    if (!S.to || n.names.indexOf(S.to) >= 0) return;
+    var prev = curNet; curNet = n;
+    var it = suggestions(S.to).filter(function (x) { return x.k === "stop"; })[0];
+    curNet = prev || n;
+    if (it) { S.to = it.v; $("q2").value = it.v; }
+  }
   function stopDepsTo(n, ni, ti) {
     var deps = [];
     n.pats.forEach(function (p, pi) {
@@ -286,7 +293,10 @@ html.moje-k h1{text-align:center}html.moje-k .back,html.moje-k #app>.panel,html.
     var ds = directions(n, label);
     if (!ds.length) { $("out").innerHTML = '<div class="info">' + esc(T("notRunning", { l: label, d: dayName() }, "Linia {l} nie kursuje {d}.")) + "</div>"; return; }
     if (P) { var pk = P; P = null; ds.forEach(function (x, i) { if (x.head === pk.kier) S.dir = i; }); S.pend = pk; }
-    else if (S.to && S.pickTo) { S.pickTo = false; var tI = n.names.indexOf(S.to); if (tI >= 0) ds.some(function (x, i) { return x.pats.some(function (pi) { return n.pats[pi][1].some(function (s) { return n.stops[s][0] === tI; }); }) && ((S.dir = i), true); }); }
+    var toMiss = "";
+    if (S.to) { resolveTo(n); var tIx = n.names.indexOf(S.to), hits = tIx < 0 ? [] : ds.filter(function (x) { return x.pats.some(function (pi) { return n.pats[pi][1].some(function (s) { return n.stops[s][0] === tIx; }); }); });
+      if (!hits.length) toMiss = '<div class="info">' + esc(T("lineNoTo", { l: label, s: S.to }, "Linia {l} nie zatrzymuje się na: {s}.")) + ' <a href="/planer/?gzTo=' + encodeURIComponent(S.to) + "&city=" + CITY[S.area] + '">' + esc(T("planTo", null, "Zaplanuj z przesiadkami")) + "</a></div>"; }
+    if (S.pend) S.pickTo = false; else if (S.to && S.pickTo) { S.pickTo = false; var tI = n.names.indexOf(S.to); if (tI >= 0) ds.some(function (x, i) { return x.pats.some(function (pi) { return n.pats[pi][1].some(function (s) { return n.stops[s][0] === tI; }); }) && ((S.dir = i), true); }); }
     if (S.dir >= ds.length) S.dir = 0;
     var d = ds[S.dir], now = nowMin(), trips = [];
     // wszystkie kursy kierunku (każdy wariant trasy), po godzinie odjazdu z początku
@@ -298,7 +308,7 @@ html.moje-k h1{text-align:center}html.moje-k .back,html.moje-k #app>.panel,html.
     if (S.trip < 0 || S.trip >= trips.length) { S.trip = trips.length - 1; for (var i = 0; i < trips.length; i++) { if (trips[i].t0 >= now) { S.trip = i; break; } } }
     var pi = trips[S.trip].pi, p = n.pats[pi], t0 = trips[S.trip].t0, first = nameOf(n, p[1][0]);
     var h = '<div class="head"><span class="badge b' + d.type + '">' + esc(label) + '</span><div><div class="k">' + esc(typeName(d.type)) + " · " + esc(aName(S.area)) + " · " + esc(dayName()) + '</div><div class="h">' + esc(first) + " → " + esc(d.head) + "</div></div></div>";
-    h += starHtml("line", label);
+    h += toMiss + starHtml("line", label);
     h += '<div class="dirs">' + ds.map(function (x, i) { return '<button type="button" class="dir' + (i === S.dir ? " on" : "") + '" data-dir="' + i + '">→ ' + esc(x.head) + (ds.length > 2 ? ' <span style="font-weight:400;opacity:.8">(' + x.count + ")</span>" : "") + "</button>"; }).join("") + "</div>";
     h += '<div class="trip"><button type="button" id="tp" aria-label="' + esc(T("prevTrip", null, "Wcześniejszy kurs")) + '"' + (S.trip ? "" : " disabled") + '>◀</button><span>' + esc(T("tripOf", { s: first, t: "§" }, "kurs z {s} o {t}")).replace("§", '<b style="color:#fff">' + hm(t0) + "</b>") + " · " + esc(T("nOfM", { i: S.trip + 1, n: trips.length }, "{i} z {n}")) + '</span><button type="button" id="tn" aria-label="' + esc(T("nextTrip", null, "Późniejszy kurs")) + '"' + (S.trip < trips.length - 1 ? "" : " disabled") + ">▶</button></div>";
     h += '<div class="list">';
@@ -335,7 +345,7 @@ html.moje-k h1{text-align:center}html.moje-k .back,html.moje-k #app>.panel,html.
       return;
     }
     try { history.replaceState(null, "", "?przystanek=" + encodeURIComponent(S.stop) + (S.to ? "&do=" + encodeURIComponent(S.to) : "") + "&obszar=" + S.area + (S.day ? "&dzien=1" : "")); } catch (e) {}
-    if (S.to) { renderStopTo(n, ni); return; }
+    if (S.to) { resolveTo(n); renderStopTo(n, ni); return; }
     var deps = [], lines = {}, now = nowMin();
     n.pats.forEach(function (p, pi) {
       var st = p[1];

@@ -1922,6 +1922,7 @@
     "pc": "Počítač (Chrome / Edge): ikona instalace ⊕ v adresním řádku nebo nabídka ⋮ → „Nainstalovat Czy zdążę?“."
   },
   "linie": {
+    "lineNoTo": "Linka {l} nezastavuje v: {s}.",
     "toLbl": "Kam",
     "toPh": "Kam (nepovinné) — zastávka nebo stanice",
     "gStations2": "Železniční stanice",

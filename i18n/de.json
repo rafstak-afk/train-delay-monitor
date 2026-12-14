@@ -1922,6 +1922,7 @@
     "pc": "Computer (Chrome / Edge): Installationssymbol ⊕ in der Adressleiste oder Menü ⋮ → „Czy zdążę? installieren“."
   },
   "linie": {
+    "lineNoTo": "Linie {l} hält nicht an: {s}.",
     "toLbl": "Nach",
     "toPh": "Nach (optional) — Haltestelle oder Bahnhof",
     "gStations2": "Bahnhöfe",
