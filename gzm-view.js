@@ -4192,6 +4192,7 @@
     }
     return {
       netOf: netOf, ddReady: function () { return ddList(); },
+      known: function (t) { var n = normName(String(t || "").trim()); return !!n && (ddNames || []).some(function (y) { return y.f === n; }); },   // TODO 230: stacja/przystanek z listy sieci
       stopMatch: function (q) { return ddList().then(function () { return ddMatch(q).filter(function (x) { return x.k === "stop"; }).slice(0, 3).map(function (x) { return { n: x.n, net: x.net || (krk ? "k" : "g") }; }); }); },
       fill: function (q) { ready.then(function () { ["#gzCFrom", "#gzCTo"].forEach(function (id, i) { var e = root.querySelector(id), v = i ? q.to : q.from; if (e && v != null) e.value = v; }); }); }, setField: function (id, v) { var e = root.querySelector("#" + id); if (e) { e.value = v; e.focus(); e.dispatchEvent(new Event("input", { bubbles: true })); } },
       altJourney: altJourney, platMap: platMap, tripBox: tripBox,
@@ -4277,7 +4278,7 @@
       // 10.12: z zakładki „🚆 Pociąg” — przystanek zamiast stacji: wpisane pola trafiają tu, bez szukania
       stopHint: function (q) { return auto ? view("mix").stopMatch(q) : Promise.resolve([]); },
       // TODO 230: czy nazwa leży w sieci komunikacji (GZM / Kraków) — do wspólnej listy w planerze
-      netOf: function (q) { if (!auto) return Promise.resolve(null); var v = view("mix"); return v.ddReady().then(function () { return v.netOf(q); }); },
+      netOf: function (q) { if (!auto) return Promise.resolve(null); var v = view("mix"); return v.ddReady().then(function () { return v.netOf(q) || (v.known(q) ? "s" : null); }); },
       fill: function (q) { opened = true; manual = false; show(auto ? "mix" : cur); view(auto ? "mix" : cur).fill(q); if (auto) setTimeout(autoLbl, 300); },
       rerun: function (q) { opened = true; var c = auto && !manual ? "mix" : known(q.city); show(c); view(c).rerun(q); if (auto) setTimeout(autoLbl, 300); },
       open: function (o) { opened = true; show("gzm"); gz.open(o); }
