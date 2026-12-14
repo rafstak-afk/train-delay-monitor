@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head><script src="/i18n.js"></script><script src="/offline-bar.js"></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Linie komunikacji miejskiej — Czy zdążę?</title>
+<style>
+:root{--bg:#101820;--panel:#1c2833;--card:#223244;--line:#34495e;--muted:#b8c3cf;--blue:#0b57d0;--yel:#ffd400}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:#fff;padding:14px 14px 90px}
+.wrap{max-width:620px;margin:0 auto}
+a{color:#8ab4f8}
+a.back{display:inline-block;margin-bottom:8px;color:var(--muted);text-decoration:none;font-size:14px}
+h1{font-size:22px;margin:4px 0 10px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0}
+.bar{display:flex;gap:8px;align-items:center}
+.bar label{color:var(--muted);font-size:14px}
+input{flex:1;min-width:0;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:#fff;font-size:17px}
+.btn{border:0;border-radius:10px;padding:10px 14px;font-size:15px;font-weight:800;cursor:pointer;color:#fff;background:var(--blue)}
+.btn.sec{background:#3b4a5c;font-weight:700}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:14px;margin:8px 0}
+.chips .lbl{color:var(--muted)}
+.chip{border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:14px;color:#fff;background:var(--card);cursor:pointer}
+.chip.on{background:var(--yel);border-color:var(--yel);color:#101820;font-weight:800}
+.info{background:#2d4258;border-radius:12px;padding:9px 12px;font-size:14px;line-height:1.4;margin:8px 0}
+.head{display:flex;gap:12px;align-items:center;margin:12px 0 8px}
+.badge{display:inline-block;min-width:40px;text-align:center;border-radius:9px;padding:6px 9px;font-size:22px;font-weight:900;color:#fff}
+.b0{background:#c62828}.b3{background:#1565c0}.b11{background:#2e7d32}
+.head .k{font-size:12.5px;color:var(--muted)}
+.head .h{font-size:17px;font-weight:800;line-height:1.25}
+.dirs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.dir{flex:1 1 45%;border:1px solid var(--line);border-radius:11px;padding:10px 8px;font-size:14.5px;color:#fff;background:var(--card);cursor:pointer;text-align:center}
+.dir.on{background:var(--yel);border-color:var(--yel);color:#101820;font-weight:800}
+.trip{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:13.5px;padding:4px 2px 8px}
+.trip button{background:var(--card);border:1px solid var(--line);color:#fff;border-radius:8px;padding:6px 11px;font-size:15px;cursor:pointer}
+.list{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.st{display:grid;grid-template-columns:58px 1fr;gap:8px;padding:10px 12px;border-bottom:1px solid #2b3b4c;font-size:15.5px;cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;color:#fff;width:100%;text-align:left}
+.st .t{color:var(--muted)}
+.st.past{opacity:.5}
+.st.open{background:#2d4258;font-weight:800}
+.st.open .t{color:var(--yel)}
+.deps{background:#2d4258;padding:2px 12px 12px;border-bottom:1px solid #2b3b4c}
+.deps .m{font-size:13px;color:var(--muted);margin:2px 0 6px}
+.times{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tm{background:#223244;border-radius:7px;padding:5px 8px;font-size:15px;font-weight:800;border:0;color:#fff;cursor:pointer}
+.tm.past{opacity:.45;font-weight:400}
+.tm.next{background:var(--yel);color:#101820}
+.note{font-size:12.5px;color:var(--muted);line-height:1.45;margin-top:10px}
+.err{color:#fbbf24}
+</style>
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png"><meta name="application-name" content="Czy zdążę?">
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="/planer/">← Planer</a>
+  <h1>🚋 Linie komunikacji miejskiej</h1>
+  <div id="off" hidden class="panel">Ta strona jest jeszcze w przygotowaniu. <a href="/">← Tablica</a></div>
+  <div id="app" hidden>
+    <div class="panel">
+      <form class="bar" id="f" autocomplete="off">
+        <label for="q">Linia</label>
+        <input id="q" list="ql" inputmode="text" placeholder="np. 6, T7, 52" enterkeyhint="search">
+        <datalist id="ql"></datalist>
+        <button class="btn" type="submit">Pokaż</button>
+      </form>
+      <div class="chips" id="areas">
+        <span class="lbl">Obszar:</span>
+        <button type="button" class="chip" data-a="gzm">GZM</button>
+        <button type="button" class="chip" data-a="krk">Kraków i Małopolska</button>
+        <button type="button" class="chip" data-a="gps">📍 Według GPS</button>
+      </div>
+      <div class="chips" id="days">
+        <span class="lbl">Dzień:</span>
+        <button type="button" class="chip" data-d="0">Dziś</button>
+        <button type="button" class="chip" data-d="1">Jutro</button>
+      </div>
+    </div>
+    <div id="msg"></div>
+    <div id="out"></div>
+    <div class="note">Rozkład z danych przewoźników (GZM — ZTM, Kraków — ZTP, autobusy MLD). Godziny według rozkładu, bez opóźnień. Położenie z „Według GPS” sprawdzamy tylko po stuknięciu i nie wysyłamy go nigdzie.</div>
+  </div>
+</div>
+<script src="/dostepnosc.js"></script>
+<script src="/burger-menu.js"></script>
+<script>
+(function () {
+  "use strict";
+  var author = false; try { author = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
+  if (!author) { document.getElementById("off").hidden = false; return; }
+  document.getElementById("app").hidden = false;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var TYPE = { 0: "Tramwaj", 3: "Autobus", 11: "Trolejbus" };
+  var AREA = { gzm: { name: "GZM", dirs: ["", "mlp/"], c: [50.26, 19.02] }, krk: { name: "Kraków i Małopolska", dirs: ["mlp/", "krk/"], c: [50.06, 19.94] } };
+  var CITY = { gzm: "gzm", krk: "krk" };
+  var S = { area: null, gps: false, day: 0, label: "", dir: 0, trip: 0, open: -1 };
+  var nets = {};
+
+  function warsaw(dayAdd) {
+    var p = {}; new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Warsaw", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(Date.now() + (dayAdd || 0) * 864e5)).forEach(function (x) { p[x.type] = x.value; });
+    return { date: p.year + "-" + p.month + "-" + p.day, min: +p.hour * 60 + +p.minute };
+  }
+  function hm(m) { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }
+  function nowMin() { return S.day ? -1e9 : warsaw(0).min; }
+
+  // --- dane ---
+  function load(area, day) {
+    var date = warsaw(day).date, key = area + date;
+    if (nets[key]) return nets[key];
+    var dirs = area === "gzm" ? [""] : AREA[area].dirs;
+    function tryDir(i) {
+      return fetch("/api/gzm-data/" + dirs[i] + "network/" + date + ".json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .catch(function (e) { if (i + 1 < dirs.length) return tryDir(i + 1); throw e; });
+    }
+    nets[key] = tryDir(0).then(prep, function (e) { delete nets[key]; throw e; });
+    return nets[key];
+  }
+  function prep(n) {
+    var byLabel = {}, patsOf = {}, tripsOf = {};
+    n.lines.forEach(function (l, i) { (byLabel[l[0]] = byLabel[l[0]] || []).push(i); });
+    n.pats.forEach(function (p, i) { (patsOf[p[0]] = patsOf[p[0]] || []).push(i); });
+    n.trips.forEach(function (t) { (tripsOf[t[0]] = tripsOf[t[0]] || []).push(t[1]); });
+    Object.keys(tripsOf).forEach(function (k) { tripsOf[k].sort(function (a, b) { return a - b; }); });
+    n.byLabel = byLabel; n.patsOf = patsOf; n.tripsOf = tripsOf;
+    n.labels = Object.keys(byLabel).sort(function (a, b) { var x = parseInt(a.replace(/^\D+/, ""), 10), y = parseInt(b.replace(/^\D+/, ""), 10); return (isNaN(x) ? 1e6 : x) - (isNaN(y) ? 1e6 : y) || a.localeCompare(b); });
+    return n;
+  }
+  function norm(s) { return String(s || "").trim().toUpperCase().replace(/^(TRAM|TRAMWAJ|BUS|AUTOBUS|LINIA)\s+/, ""); }
+  function findLabel(n, q) { q = norm(q); if (!q) return null; if (n.byLabel[q]) return q; for (var i = 0; i < n.labels.length; i++) if (n.labels[i].toUpperCase() === q) return n.labels[i]; return null; }
+
+  // kierunki linii = cele (headsign), od najczęściej kursujących
+  function directions(n, label) {
+    var by = {};
+    n.byLabel[label].forEach(function (li) {
+      var head = n.lines[li][2], d = by[head] || (by[head] = { head: head, type: n.lines[li][1], pats: [], count: 0 });
+      (n.patsOf[li] || []).forEach(function (pi) { var c = (n.tripsOf[pi] || []).length; if (c) { d.pats.push(pi); d.count += c; } });
+    });
+    return Object.keys(by).map(function (k) { return by[k]; }).filter(function (d) { return d.count; }).sort(function (a, b) { return b.count - a.count; });
+  }
+  function nameOf(n, s) { return n.names[n.stops[s][0]]; }
+  // odjazdy kierunku z przystanku (po nazwie, wszystkie warianty trasy)
+  function depsAt(n, d, nameIdx) {
+    var out = [];
+    d.pats.forEach(function (pi) {
+      var p = n.pats[pi], st = p[1];
+      for (var k = 0; k < st.length - 1; k++) if (n.stops[st[k]][0] === nameIdx) { var off = p[2][2 * k + 1]; (n.tripsOf[pi] || []).forEach(function (t0) { out.push(t0 + off); }); break; }
+    });
+    return out.sort(function (a, b) { return a - b; });
+  }
+
+  // --- widok ---
+  function setChips() {
+    document.querySelectorAll("#areas .chip").forEach(function (b) { b.classList.toggle("on", S.gps ? b.dataset.a === "gps" : b.dataset.a === S.area); });
+    document.querySelectorAll("#days .chip").forEach(function (b) { b.classList.toggle("on", +b.dataset.d === S.day); });
+  }
+  function msg(h) { $("msg").innerHTML = h || ""; }
+  function fillList(n) { $("ql").innerHTML = n.labels.map(function (l) { return '<option value="' + esc(l) + '">'; }).join(""); }
+
+  function show() {
+    setChips();
+    var area = S.area, other = area === "gzm" ? "krk" : "gzm";
+    $("out").innerHTML = '<div class="info">⏳ Wczytuję rozkład…</div>';
+    load(area, S.day).then(function (n) {
+      fillList(n);
+      if (!S.label) { $("out").innerHTML = ""; return; }
+      var label = findLabel(n, S.label);
+      if (!label) {
+        $("out").innerHTML = '<div class="info">Nie ma linii „' + esc(S.label) + '” w obszarze ' + esc(AREA[area].name) + '. <a href="#" id="tryOther">Sprawdź w: ' + esc(AREA[other].name) + "</a></div>";
+        $("tryOther").onclick = function (e) { e.preventDefault(); S.gps = false; pickArea(other); };
+        return;
+      }
+      S.label = label;
+      try { history.replaceState(null, "", "?linia=" + encodeURIComponent(label) + "&obszar=" + area + (S.day ? "&dzien=1" : "")); } catch (e) {}
+      render(n, label);
+    }, function () { $("out").innerHTML = '<div class="info err">Nie udało się wczytać rozkładu. Sprawdź połączenie i spróbuj ponownie.</div>'; });
+  }
+
+  function render(n, label) {
+    var ds = directions(n, label);
+    if (!ds.length) { $("out").innerHTML = '<div class="info">Linia ' + esc(label) + " nie kursuje " + (S.day ? "jutro" : "dziś") + ".</div>"; return; }
+    if (S.dir >= ds.length) S.dir = 0;
+    var d = ds[S.dir], now = nowMin(), trips = [];
+    // wszystkie kursy kierunku (każdy wariant trasy), po godzinie odjazdu z początku
+    d.pats.forEach(function (pi) { (n.tripsOf[pi] || []).forEach(function (t0) { trips.push({ pi: pi, t0: t0 }); }); });
+    trips.sort(function (a, b) { return a.t0 - b.t0 || n.pats[b.pi][1].length - n.pats[a.pi][1].length; });
+    // kurs: domyślnie najbliższy, który jeszcze nie dojechał do końca
+    if (S.trip < 0 || S.trip >= trips.length) { S.trip = 0; for (var i = 0; i < trips.length; i++) { var o = n.pats[trips[i].pi][2]; if (trips[i].t0 + o[o.length - 2] >= now) { S.trip = i; break; } } }
+    var pi = trips[S.trip].pi, p = n.pats[pi], t0 = trips[S.trip].t0, first = nameOf(n, p[1][0]);
+    var h = '<div class="head"><span class="badge b' + d.type + '">' + esc(label) + '</span><div><div class="k">' + esc(TYPE[d.type] || "Autobus") + " · " + esc(AREA[S.area].name) + " · " + (S.day ? "jutro" : "dziś") + '</div><div class="h">' + esc(first) + " → " + esc(d.head) + "</div></div></div>";
+    h += '<div class="dirs">' + ds.map(function (x, i) { return '<button type="button" class="dir' + (i === S.dir ? " on" : "") + '" data-dir="' + i + '">→ ' + esc(x.head) + (ds.length > 2 ? ' <span style="font-weight:400;opacity:.8">(' + x.count + ")</span>" : "") + "</button>"; }).join("") + "</div>";
+    h += '<div class="trip"><button type="button" id="tp" aria-label="Wcześniejszy kurs"' + (S.trip ? "" : " disabled") + '>◀</button><span>kurs z ' + esc(first) + " o <b style=\"color:#fff\">" + hm(t0) + "</b> · " + (S.trip + 1) + " z " + trips.length + '</span><button type="button" id="tn" aria-label="Późniejszy kurs"' + (S.trip < trips.length - 1 ? "" : " disabled") + ">▶</button></div>";
+    h += '<div class="list">';
+    p[1].forEach(function (s, k) {
+      var tm = t0 + p[2][2 * k + 1], open = S.open === n.stops[s][0], nm = nameOf(n, s);
+      h += '<button type="button" class="st' + (tm < now ? " past" : "") + (open ? " open" : "") + '" data-k="' + n.stops[s][0] + '" aria-expanded="' + open + '"><span class="t">' + hm(tm) + "</span><span>" + esc(nm) + "</span></button>";
+      if (open) {
+        var deps = k < p[1].length - 1 ? depsAt(n, d, n.stops[s][0]) : [], nx = -1;
+        for (var j = 0; j < deps.length; j++) if (deps[j] >= now) { nx = j; break; }
+        h += '<div class="deps"><div class="m">' + (deps.length ? "Odjazdy w stronę: " + esc(d.head) + " (" + deps.length + ")" : "Przystanek końcowy") + "</div>";
+        if (deps.length) h += '<div class="times">' + deps.map(function (m, j) { return '<span class="tm' + (j === nx ? " next" : m < now ? " past" : "") + '">' + hm(m) + "</span>"; }).join("") + "</div>";
+        h += '<a class="btn" style="display:inline-block;text-decoration:none" href="/planer/?gzFrom=' + encodeURIComponent(nm) + "&city=" + CITY[S.area] + '">Planuj stąd</a></div>';
+      }
+    });
+    h += "</div>";
+    $("out").innerHTML = h;
+    var keep = S.open >= 0 && $("out").querySelector('.st.open');
+    $("out").onclick = function (e) {
+      var b = e.target.closest("[data-dir]"); if (b) { S.dir = +b.dataset.dir; S.trip = -1; render(n, label); return; }
+      var st = e.target.closest(".st"); if (st) { var k = +st.dataset.k; S.open = S.open === k ? -1 : k; render(n, label); return; }
+      if (e.target.id === "tp" && S.trip > 0) { S.trip--; render(n, label); }
+      if (e.target.id === "tn") { S.trip++; render(n, label); }
+    };
+    if (keep && keep.scrollIntoView && keep.getBoundingClientRect().top > innerHeight * 0.7) keep.scrollIntoView({ block: "center" });
+  }
+
+  function pickArea(a) { S.area = a; S.dir = 0; S.trip = -1; S.open = -1; try { localStorage.setItem("linieObszar", a); } catch (e) {} show(); }
+  function gps() {
+    S.gps = true; setChips();
+    if (!navigator.geolocation) { msg('<div class="info err">Ta przeglądarka nie podaje położenia. Wybierz obszar ręcznie.</div>'); S.gps = false; setChips(); return; }
+    msg('<div class="info">📍 Sprawdzam położenie…</div>');
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      var la = pos.coords.latitude, lo = pos.coords.longitude, best = null, bd = 1e9;
+      Object.keys(AREA).forEach(function (k) { var c = AREA[k].c, dd = Math.pow(la - c[0], 2) + Math.pow((lo - c[1]) * 0.64, 2); if (dd < bd) { bd = dd; best = k; } });
+      var far = Math.sqrt(bd) * 111 > 80;
+      msg('<div class="info"><b>' + (far ? "Jesteś poza GZM i Krakowem." : "Twój GPS: jesteś w obszarze " + esc(AREA[best].name) + ".") + "</b> " + (far ? "Pokazuję najbliższy obszar: " + esc(AREA[best].name) + "." : "Pokazuję jego linie.") + "</div>");
+      pickArea(best);
+    }, function () { S.gps = false; setChips(); msg('<div class="info err">Nie udało się odczytać położenia (brak zgody albo sygnału). Wybierz obszar ręcznie.</div>'); }, { timeout: 15000, maximumAge: 600000 });
+  }
+
+  $("areas").onclick = function (e) { var b = e.target.closest(".chip"); if (!b) return; if (b.dataset.a === "gps") { gps(); return; } S.gps = false; msg(""); pickArea(b.dataset.a); };
+  $("days").onclick = function (e) { var b = e.target.closest(".chip"); if (!b) return; S.day = +b.dataset.d; S.trip = -1; S.open = -1; show(); };
+  $("f").onsubmit = function (e) { e.preventDefault(); S.label = $("q").value; S.dir = 0; S.trip = -1; S.open = -1; $("q").blur(); show(); };
+
+  var q = new URLSearchParams(location.search), saved = null;
+  try { saved = localStorage.getItem("linieObszar"); } catch (e) {}
+  S.area = AREA[q.get("obszar")] ? q.get("obszar") : AREA[saved] ? saved : "gzm";
+  S.day = q.get("dzien") === "1" ? 1 : 0;
+  S.label = q.get("linia") || ""; $("q").value = S.label; S.trip = -1;
+  show();
+})();
+</script>
+</body>
+</html>

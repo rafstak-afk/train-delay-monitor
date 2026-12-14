@@ -12,6 +12,7 @@
       "install": "📲 How to install",
       "tgzm": "🚋 Tram/bus delays",
       "qr": "▣ PLK QR generator",
+      "lines": "🚋 City transit lines",
       "tickets": "🎫 Find a ticket",
       "apiHealth": "🩺 API status",
       "apiLimit": "📊 Limit",

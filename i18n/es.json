@@ -12,6 +12,7 @@
       "install": "📲 Cómo instalar",
       "tgzm": "🚋 Retrasos de tranvías/autobuses",
       "qr": "▣ Generador de QR de PLK",
+      "lines": "🚋 Líneas de transporte urbano",
       "tickets": "🎫 Buscar billete",
       "apiHealth": "🩺 Estado de la API",
       "apiLimit": "📊 Límite",

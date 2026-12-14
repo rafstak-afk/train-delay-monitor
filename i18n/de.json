@@ -12,6 +12,7 @@
       "install": "📲 So installierst du",
       "tgzm": "🚋 Straßenbahn-/Busverspätungen",
       "qr": "▣ PLK-QR-Generator",
+      "lines": "🚋 Linien des Nahverkehrs",
       "tickets": "🎫 Fahrkarte finden",
       "apiHealth": "🩺 API-Status",
       "apiLimit": "📊 Limit",

@@ -12,6 +12,7 @@
       "install": "📲 Jak nainstalovat",
       "tgzm": "🚋 Zpoždění tramvají/autobusů",
       "qr": "▣ Generátor QR PLK",
+      "lines": "🚋 Linky MHD",
       "tickets": "🎫 Najít jízdenku",
       "apiHealth": "🩺 Stav API",
       "apiLimit": "📊 Limit",

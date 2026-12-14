@@ -72,6 +72,7 @@
     { href: "/opoznienia/tgzm.html", key: "common.burger.tgzm", fallback: "🚋 TGZM" },
     { href: "https://l.plk-sa.pl/#qr-generator", external: true, key: "common.burger.qr", fallback: "▣ Generator QR PLK" },
     { href: "/bilety/", key: "common.burger.tickets", fallback: "🎫 Dobierz bilet" },
+    { href: "/linie/", key: "common.burger.lines", fallback: "🚋 Linie komunikacji miejskiej", requiresBeta: true },   // TODO 225 — na razie profil autora
     { action: "health", key: "common.burger.apiHealth", fallback: "🩺 API", requiresHealthBox: true },
     { action: "limit", key: "common.burger.apiLimit", fallback: "📊 Limit", requiresHealthBox: true },
     { href: "/planer/#pilnowane", key: "common.burger.guard", fallback: "🛡️ Pilnowane połączenia", not149: true },
@@ -90,7 +91,7 @@
   function t120On() { if (Date.now() >= Date.parse('2026-12-07T17:00:00+01:00')) return true; try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
   var SECTIONS = [
     { key: "common.burger.secMine", fallback: "Moje", k: ["bottomNav.profile", "bottomNav.journal", "burger.guard"] },
-    { key: "common.burger.secTrip", fallback: "Podróż", k: ["burger.tickets", "burger.qr", "bottomNav.ks", "burger.tgzm"] },
+    { key: "common.burger.secTrip", fallback: "Podróż", k: ["burger.tickets", "burger.qr", "burger.lines", "bottomNav.ks", "burger.tgzm"] },
     { key: "common.burger.secInfo", fallback: "Informacje", k: ["burger.howItWorks", "burger.install", "burger.contact", "burger.rodo", "burger.usageOn", "burger.apiHealth", "burger.apiLimit"] },
     { key: "common.burger.secAuthor", fallback: "Autor", k: ["burger.authorNote", "burger.todoList", "burger.usageReport"] }
   ];
