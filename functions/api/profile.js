@@ -71,6 +71,15 @@ async function rateOk(request, name, max, ttlSec) {
   } catch (e) {}
   return true;
 }
+// Autor = token, którego skrót SHA-256 jest w KV „author:hashes” (jak w author-note.js) — samo pole showVersion nie wystarcza.
+async function isAuthor(env, token) {
+  if (!token) return false;
+  let hs = [];
+  try { hs = JSON.parse((await env.USER_PROFILES.get("author:hashes")) || "[]"); } catch (e) { hs = []; }
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  const h = [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join("");
+  return Array.isArray(hs) && hs.includes(h);
+}
 function rlDay() { return new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" }); }
 
 export async function onRequest(context) {
@@ -128,8 +137,7 @@ export async function onRequest(context) {
     }
     // Wcześni testerzy (14.12): flagę „tester” nadaje/zdejmuje tylko profil autora (showVersion ustawione ręcznie w KV).
     if (body?.action === "setTester") {
-      const me = await env.USER_PROFILES.get(token);
-      if (!me || JSON.parse(me).showVersion !== true) return json({ ok: false, error: "Tylko profil autora" }, 403);
+      if (!(await isAuthor(env, token))) return json({ ok: false, error: "Tylko profil autora" }, 403);
       const target = normalizeToken(body?.target);
       if (!isValidToken(target)) return json({ ok: false, error: "Nieprawidłowy token testera" }, 400);
       const raw = await env.USER_PROFILES.get(target);
@@ -145,8 +153,9 @@ export async function onRequest(context) {
     }
 
     const patch = body?.patch;
-    // Flagi testera nie da się ustawić zwykłym zapisem profilu (tylko setTester z profilu autora).
-    if (patch && typeof patch === "object") delete patch.tester;
+    // Flag uprawnień nie da się ustawić zwykłym zapisem profilu: showVersion (tryb autora) tylko ręcznie w KV,
+    // tester tylko przez setTester z profilu autora. (14.12: zamknięty ukryty adres ?wersja=1.)
+    if (patch && typeof patch === "object") { delete patch.showVersion; delete patch.tester; }
 
     if (!patch || typeof patch !== "object" || Array.isArray(patch)) {
       return json({ ok: false, error: "Brak danych do zapisania (patch)" }, 400);

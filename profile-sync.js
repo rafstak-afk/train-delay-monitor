@@ -354,21 +354,8 @@
     try { return !!(getToken() && localStorage.getItem(PUSH_ENDPOINT_KEY)); } catch (e) { return false; }
   }
 
-  // Ukryty przełącznik numeru wersji w nagłówku: otwarcie dowolnej strony z
-  // ?wersja=1 (albo ?wersja=0) zapisuje flagę showVersion w profilu — działa
-  // wtedy na każdym urządzeniu z tym profilem. Nieszkodliwe dla innych:
-  // zmienia tylko to, czy TEN profil widzi numer wersji.
-  try {
-    const flag = new URLSearchParams(location.search).get("wersja");
-    if ((flag === "1" || flag === "0") && getToken()) {
-      const on = flag === "1";
-      try {
-        if (on) localStorage.setItem("showVersionBadge", "1"); else localStorage.removeItem("showVersionBadge");
-        document.documentElement.classList.toggle("show-version", on);
-      } catch (e) {}
-      push({ showVersion: on });
-    }
-  } catch (e) {}
+  // 14.12 (decyzja autora): ukryty przełącznik ?wersja=1 zamknięty — tryb autora (showVersion)
+  // ustawia się wyłącznie ręcznie w KV; serwer odrzuca to pole w zwykłym zapisie profilu.
 
   // 24.11 (notatka: po przenosinach na czyzdaze.pl telefon nie dostawał powiadomień): urządzenie ma profil i zgodę
   // przeglądarki na powiadomienia, ale nie jest zgłoszone na serwerze (np. przełącznik alarmów skopiował się jako
