@@ -247,7 +247,8 @@ input{flex:1;min-width:0;padding:10px;border-radius:9px;border:1px solid var(--l
   S.area = AREA[q.get("obszar")] ? q.get("obszar") : AREA[saved] ? saved : "gzm";
   S.day = q.get("dzien") === "1" || (q.get("data") && q.get("data") === warsaw(1).date) ? 1 : 0;
   S.label = q.get("linia") || ""; $("q").value = S.label; S.trip = -1;
-  show();
+  // słownik języka wczytuje się w tle — rysujemy po nim (bez tego treść zostawała po polsku)
+  (window.I18n && I18n.ready ? Promise.resolve(I18n.ready).catch(function () {}) : Promise.resolve()).then(show);
   window.addEventListener("langchange", function () { if (S.label) show(); });
 })();
 </script>
