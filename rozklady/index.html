@@ -177,7 +177,7 @@ input{flex:1;min-width:0;padding:10px;border-radius:9px;border:1px solid var(--l
   function nrm(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").trim(); }
   function stopNames(n) { if (!n._names) { var seen = {}; n._names = []; n.stops.forEach(function (s) { if (!seen[s[0]]) { seen[s[0]] = 1; n._names.push(n.names[s[0]]); } }); } return n._names; }
   function suggestions(q) {
-    var out = [], qn = nrm(q); if (!qn) return out;
+    var out = [], qn = nrm(q), st = null; if (!qn) return out;
     var n = curNet;
     if (n) {
       var lq = norm(q);
@@ -185,14 +185,15 @@ input{flex:1;min-width:0;padding:10px;border-radius:9px;border:1px solid var(--l
         var li = n.byLabel[l][0]; out.push({ k: "line", v: l, t: l + " → " + n.lines[li][2], type: n.lines[li][1] });
       });
       // każde wpisane słowo = początek któregoś słowa nazwy („chorzów ry” → Chorzów Rynek, nie Chorzów Batory)
-      var words = qn.split(/\s+/), st = stopNames(n).filter(function (nm) { var ws = nrm(nm).split(/[\s\-\/.,()]+/); return words.every(function (w) { return ws.some(function (x) { return x.indexOf(w) === 0; }); }); });
+      var words = qn.split(/\s+/); st = stopNames(n).filter(function (nm) { var ws = nrm(nm).split(/[\s\-\/.,()]+/); return words.every(function (w) { return ws.some(function (x) { return x.indexOf(w) === 0; }); }); });
       st.sort(function (a, b) { var x = nrm(a).indexOf(qn) === 0 ? 0 : 1, y = nrm(b).indexOf(qn) === 0 ? 0 : 1; return x - y || a.length - b.length; });
-      st.slice(0, 7).forEach(function (nm) { out.push({ k: "stop", v: nm, t: nm }); });
     }
+    // kolejność grup: linie, stacje kolejowe, przystanki
     if (window.StationSuggest && qn.length >= 2) {
       if (StationSuggest.loaded()) StationSuggest.suggest(q, 4).forEach(function (s) { out.push({ k: "station", v: s.name, t: s.name }); });
       else StationSuggest.ready().then(function () { if (!$("dd").hidden) drawDd(); }).catch(function () {});
     }
+    if (st) st.slice(0, 7).forEach(function (nm) { out.push({ k: "stop", v: nm, t: nm }); });
     return out;
   }
   function drawDd() {
