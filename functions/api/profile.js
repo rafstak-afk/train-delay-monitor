@@ -126,11 +126,27 @@ export async function onRequest(context) {
       const raw = await env.USER_PROFILES.get(token);
       return json({ ok: true, data: raw ? JSON.parse(raw) : null });
     }
+    // Wcześni testerzy (14.12): flagę „tester” nadaje/zdejmuje tylko profil autora (showVersion ustawione ręcznie w KV).
+    if (body?.action === "setTester") {
+      const me = await env.USER_PROFILES.get(token);
+      if (!me || JSON.parse(me).showVersion !== true) return json({ ok: false, error: "Tylko profil autora" }, 403);
+      const target = normalizeToken(body?.target);
+      if (!isValidToken(target)) return json({ ok: false, error: "Nieprawidłowy token testera" }, 400);
+      const raw = await env.USER_PROFILES.get(target);
+      if (!raw) return json({ ok: false, code: "no_profile", error: "Nie ma takiego profilu." }, 404);
+      const prof = JSON.parse(raw), on = body?.on !== false;
+      if (on) prof.tester = true; else delete prof.tester;
+      prof.updatedAt = new Date().toISOString();
+      await env.USER_PROFILES.put(target, JSON.stringify(prof));
+      return json({ ok: true, tester: on });
+    }
     if (!(await rateOk(request, "p:" + token + ":" + rlDay(), 300, 86400))) {
       return json({ ok: false, code: "rate", error: "Za dużo zapisów profilu dziś — spróbuj jutro." }, 429);
     }
 
     const patch = body?.patch;
+    // Flagi testera nie da się ustawić zwykłym zapisem profilu (tylko setTester z profilu autora).
+    if (patch && typeof patch === "object") delete patch.tester;
 
     if (!patch || typeof patch !== "object" || Array.isArray(patch)) {
       return json({ ok: false, error: "Brak danych do zapisania (patch)" }, 400);

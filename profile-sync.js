@@ -108,6 +108,8 @@
           document.documentElement.classList.toggle("show-version", data.showVersion === true);
         } catch (e) {}
       }
+      // Wcześni testerzy: profil z flagą „tester” (nadaje autor) widzi zmiany testowe, ale nie narzędzia autora.
+      if (data) { try { if (data.tester === true) localStorage.setItem("earlyTester", "1"); else localStorage.removeItem("earlyTester"); } catch (e) {} }
       // TODO 226: ekran startowy aplikacji — ustawienie profilu (wspólne dla urządzeń z tym tokenem).
       if (data) {
         try { if (typeof data.startPage === "string" && data.startPage) localStorage.setItem("startPage", data.startPage); else localStorage.removeItem("startPage"); } catch (e) {}

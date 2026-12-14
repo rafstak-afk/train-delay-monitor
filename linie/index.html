@@ -86,7 +86,7 @@ input{flex:1;min-width:0;padding:10px;border-radius:9px;border:1px solid var(--l
 <script>
 (function () {
   "use strict";
-  var author = false; try { author = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
+  var author = false; try { author = (localStorage.getItem("showVersionBadge")==="1"||localStorage.getItem("earlyTester")==="1"); } catch (e) {}
   if (!author) { document.getElementById("off").hidden = false; return; }
   document.getElementById("app").hidden = false;
 

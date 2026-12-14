@@ -72,7 +72,7 @@
     { href: "/opoznienia/tgzm.html", key: "common.burger.tgzm", fallback: "🚋 TGZM" },
     { href: "https://l.plk-sa.pl/#qr-generator", external: true, key: "common.burger.qr", fallback: "▣ Generator QR PLK" },
     { href: "/bilety/", key: "common.burger.tickets", fallback: "🎫 Dobierz bilet" },
-    { href: "/linie/", key: "common.burger.lines", fallback: "🚋 Linie komunikacji miejskiej", requiresBeta: true },   // TODO 225 — na razie profil autora
+    { href: "/linie/", key: "common.burger.lines", fallback: "🚋 Linie komunikacji miejskiej", requiresTester: true },   // TODO 225 — na razie profil autora
     { action: "health", key: "common.burger.apiHealth", fallback: "🩺 API", requiresHealthBox: true },
     { action: "limit", key: "common.burger.apiLimit", fallback: "📊 Limit", requiresHealthBox: true },
     { href: "/planer/#pilnowane", key: "common.burger.guard", fallback: "🛡️ Pilnowane połączenia", not149: true },
@@ -118,6 +118,7 @@
     if (l.navOnly && !navOn()) return "";
     if (l.only149 && !t149On()) return "";
     if (l.not149 && t149On()) return "";
+    if (l.requiresTester) { try { if (!(localStorage.getItem("showVersionBadge")==="1"||localStorage.getItem("earlyTester")==="1")) return ""; } catch (e) { return ""; } }
     if (l.requiresBeta) { try { if (localStorage.getItem("showVersionBadge") !== "1") return ""; } catch (e) { return ""; } }
     if (l.action === "usage") {   // TODO 107: wyłącznik anonimowych liczników (usage.js)
       var isOff = false; try { isOff = localStorage.getItem("usageOff") === "1"; } catch (e) {}

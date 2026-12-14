@@ -22,7 +22,7 @@
   // 13.12 v10.41: udostępnione wszystkim (wcześniej tylko profil autora: showVersionBadge === "1")
   function on() { return true; }
   // 14.12 (TODO 222): Niemcy — najpierw profil autora (przy udostępnieniu wszystkim: return true; oraz jak-dziala/index.html, #srcAbroad)
-  function deOn() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  function deOn() { try { return (localStorage.getItem("showVersionBadge")==="1"||localStorage.getItem("earlyTester")==="1"); } catch (e) { return false; } }
   function srcs() { return deOn() ? ["zg", "de"] : ["zg"]; }
   function srcOfTrip(t) { return /^de:/.test(String(t || "")) ? "de" : "zg"; }
   // „zg:5400123” / „de:de:12053:9003” / sam kod (dawne odnośniki = Czechy/Słowacja) → { src, code }

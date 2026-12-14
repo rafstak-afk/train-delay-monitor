@@ -406,7 +406,7 @@
     }
     // TODO 225 (profil autora): z biegu kursu do rozkładu całej linii (/linie/) — ten sam kierunek, kurs i przystanek
     function lineLink(net, pat, tr, date, boardName) {
-      if (!authorFlag()) return "";
+      try { if (!(localStorage.getItem("showVersionBadge")==="1"||localStorage.getItem("earlyTester")==="1")) return ""; } catch (e) { return ""; }
       var ln = net.j.lines[pat[0]]; if (!ln) return "";
       var area = krk || ln[3] === 1 ? "krk" : "gzm", clean = function (s) { return String(s || "").replace(/ \((Kraków|MLD)\)$/, ""); };
       var q = "?linia=" + encodeURIComponent(ln[0]) + "&obszar=" + area + "&kier=" + encodeURIComponent(ln[2]) + "&t=" + tr[1] + (boardName ? "&przyst=" + encodeURIComponent(clean(boardName)) : "") + (date !== warsawNow().date ? "&data=" + date : "");

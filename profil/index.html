@@ -92,7 +92,7 @@ a.back{display:inline-block;margin-bottom:10px;color:var(--muted);text-decoratio
       function show() {
         var row = document.getElementById("startRow"), sel = document.getElementById("startSel");
         if (!row || !sel || !window.ProfileSync || !ProfileSync.getToken()) return;
-        var author = false; try { author = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
+        var author = false; try { author = (localStorage.getItem("showVersionBadge")==="1"||localStorage.getItem("earlyTester")==="1"); } catch (e) {}
         row.hidden = !author; if (author && document.activeElement !== sel) sel.value = cur();
       }
       function refresh() { if (window.ProfileSync && ProfileSync.getToken()) ProfileSync.pull().then(show, show); }
