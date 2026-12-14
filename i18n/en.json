@@ -1,5 +1,6 @@
 {
   "common": {
+    "moje": {"label":"Mine","title":"My trips","trains":"Trains","conns":"Connections","city":"City transport"},
     "pushLost": {
       "title": "Your browser turned off notifications from Czy zdążę?",
       "body": "Delay alarms and guarded connections won't reach this phone until you turn them back on.",
@@ -1921,6 +1922,17 @@
     "pc": "Computer (Chrome / Edge): the install icon ⊕ in the address bar, or menu ⋮ → “Install Czy zdążę?”."
   },
   "linie": {
+    "favAdd": "☆ Add to Mine",
+    "favOn": "★ In Mine",
+    "now": "now",
+    "inMin": "in {n} min",
+    "mojeEmpty": "Your stops and lines with the next departures will appear here. Search for a stop or line in Timetables and tap “☆ Add to Mine”.",
+    "mojeAdd": "+ Add a stop or line",
+    "mojeStops": "My stops",
+    "mojeLines": "My lines",
+    "timetable": "Timetable ›",
+    "lineLink": "Line ›",
+    "mojeNote": "Times as scheduled. Live delays — coming next.",
     "pageTitle2": "Departures and timetables — Czy zdążę?",
     "title2": "🕒 Departures and timetables",
     "anyLbl": "Station, stop or line",

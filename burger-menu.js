@@ -40,9 +40,36 @@
   ];
   // TODO 149 (decyzja autora 3.12): w pasku „Pilnowane” zamiast „Dziennik”, Dziennik przechodzi do menu ☰. Dla wszystkich od 7.12 17:00.
   function t149On() { if (Date.now() >= Date.parse('2026-12-07T17:00:00+01:00')) return true; try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  // TODO 234 (14.12, autor i testerzy): „Moje” = trzy zakładki — Pociągi · Połączenia · Komunikacja miejska
+  function mojeOn() { try { return localStorage.getItem("showVersionBadge") === "1" || localStorage.getItem("earlyTester") === "1"; } catch (e) { return false; } }
+  var MOJE_CSS = ".moje-tabs{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:4px;background:#1c2833;border:1px solid #34495e;border-radius:14px;padding:4px;margin:8px 0 12px}" +
+    ".moje-tabs a{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;border-radius:10px;color:#d8e2ee;font:700 13.5px Arial,sans-serif;text-decoration:none;line-height:1.15;padding:4px 6px}" +
+    ".moje-tabs a[aria-current]{background:#ffcc00;color:#101820;font-weight:800}";
+  function mt(k, fb) { try { var v = window.I18n && I18n.t ? I18n.t("common.moje." + k) : null; if (v && v !== "common.moje." + k) return v; } catch (e) {} return fb; }
+  window.MojeTabs = {
+    on: mojeOn,
+    mount: function (before, cur) {
+      if (!mojeOn() || !before || !before.parentNode) return null;
+      var n = document.getElementById("mojeTabs");
+      if (!n) {
+        if (!document.getElementById("mojeTabsCss")) { var s = document.createElement("style"); s.id = "mojeTabsCss"; s.textContent = MOJE_CSS; document.head.appendChild(s); }
+        n = document.createElement("nav"); n.id = "mojeTabs"; n.className = "moje-tabs"; n.setAttribute("aria-label", mt("label", "Moje"));
+      }
+      n.innerHTML = [["trains", "/moje-pociagi/", "Pociągi"], ["conns", "/planer/#polaczenia", "Połączenia"], ["city", "/rozklady/?moje=1", "Komunikacja miejska"]].map(function (x) {
+        return '<a href="' + x[1] + '"' + (x[0] === cur ? ' aria-current="page"' : "") + ">" + mt(x[0], x[2]) + "</a>";
+      }).join("");
+      before.parentNode.insertBefore(n, before);
+      return n;
+    },
+    title: function () { return mt("title", "Moje"); }
+  };
   function navItems() {
     if (!t149On()) return NAV;
-    var guardHash = function () { return (location.hash || "") === "#pilnowane"; };
+    var guardHash = function () { var h = location.hash || ""; return h === "#pilnowane" || (mojeOn() && h === "#polaczenia"); };
+    if (mojeOn()) return [NAV[0],
+      { href: "/moje-pociagi/", ic: "🚆", key: "common.bottomNav.myTrains", fallback: "Moje", m: function (p) { return p.indexOf("/moje-pociagi") === 0 || (p.indexOf("/rozklady") === 0 && /[?&]moje=1/.test(location.search)); } },
+      { href: "/planer/", ic: "🧭", key: "common.bottomNav.planner", fallback: "Planer", m: function (p) { return p.indexOf("/planer") === 0 && !guardHash(); } },
+      { href: "/planer/#polaczenia", ic: "🛡️", key: "planer.tabGuard", fallback: "Pilnowane", m: function (p) { return p.indexOf("/planer") === 0 && guardHash(); } }];
     return [NAV[0], NAV[1],
       { href: "/planer/", ic: "🧭", key: "common.bottomNav.planner", fallback: "Planer", m: function (p) { return p.indexOf("/planer") === 0 && !guardHash(); } },
       { href: "/planer/#pilnowane", ic: "🛡️", key: "planer.tabGuard", fallback: "Pilnowane", m: function (p) { return p.indexOf("/planer") === 0 && guardHash(); } }];

@@ -1,5 +1,6 @@
 {
   "common": {
+    "moje": {"label":"Meine","title":"Meine","trains":"Züge","conns":"Verbindungen","city":"Nahverkehr"},
     "pushLost": {
       "title": "Der Browser hat die Benachrichtigungen von Czy zdążę? abgeschaltet",
       "body": "Verspätungsalarme und überwachte Anschlüsse kommen auf diesem Handy nicht an, bis du sie wieder einschaltest.",
@@ -1921,6 +1922,17 @@
     "pc": "Computer (Chrome / Edge): Installationssymbol ⊕ in der Adressleiste oder Menü ⋮ → „Czy zdążę? installieren“."
   },
   "linie": {
+    "favAdd": "☆ Zu Meine hinzufügen",
+    "favOn": "★ In Meine",
+    "now": "jetzt",
+    "inMin": "in {n} Min.",
+    "mojeEmpty": "Hier erscheinen deine Haltestellen und Linien mit den nächsten Abfahrten. Suche in Fahrplänen eine Haltestelle oder Linie und tippe auf „☆ Zu Meine hinzufügen“.",
+    "mojeAdd": "+ Haltestelle oder Linie hinzufügen",
+    "mojeStops": "Meine Haltestellen",
+    "mojeLines": "Meine Linien",
+    "timetable": "Fahrplan ›",
+    "lineLink": "Linie ›",
+    "mojeNote": "Zeiten laut Fahrplan. Live-Verspätungen folgen.",
     "pageTitle2": "Abfahrten und Fahrpläne — Czy zdążę?",
     "title2": "🕒 Abfahrten und Fahrpläne",
     "anyLbl": "Bahnhof, Haltestelle oder Linie",

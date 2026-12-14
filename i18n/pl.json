@@ -1,5 +1,6 @@
 {
   "common": {
+    "moje": {"label":"Moje","title":"Moje","trains":"Pociągi","conns":"Połączenia","city":"Komunikacja miejska"},
     "pushLost": {
       "title": "Przeglądarka wyłączyła powiadomienia z Czy zdążę?",
       "body": "Alarmy o opóźnieniach i pilnowane przesiadki nie przyjdą na ten telefon, dopóki ich nie włączysz.",
@@ -1921,6 +1922,17 @@
     "pc": "Komputer (Chrome / Edge): ikona instalacji ⊕ w pasku adresu albo menu ⋮ → „Zainstaluj Czy zdążę?”."
   },
   "linie": {
+    "favAdd": "☆ Dodaj do Moje",
+    "favOn": "★ W Moje",
+    "now": "teraz",
+    "inMin": "za {n} min",
+    "mojeEmpty": "Tu będą Twoje przystanki i linie z najbliższymi odjazdami. Wyszukaj przystanek albo linię w Rozkładach i stuknij „☆ Dodaj do Moje”.",
+    "mojeAdd": "+ Dodaj przystanek lub linię",
+    "mojeStops": "Moje przystanki",
+    "mojeLines": "Moje linie",
+    "timetable": "Rozkład ›",
+    "lineLink": "Linia ›",
+    "mojeNote": "Godziny wg rozkładu. Opóźnienia na żywo — w kolejnym kroku.",
     "pageTitle2": "Odjazdy i rozkłady — Czy zdążę?",
     "title2": "🕒 Odjazdy i rozkłady",
     "anyLbl": "Stacja, przystanek albo linia",

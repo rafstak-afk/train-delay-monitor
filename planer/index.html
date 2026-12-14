@@ -73,6 +73,10 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
 .uni-chips{order:-20;display:flex;gap:8px;flex-wrap:wrap;margin:6px 2px 10px}.uni-chips button{border:1px solid #34495e;border-radius:999px;padding:7px 13px;background:#223244;color:#d8e2ee;font:700 13px Arial,sans-serif;cursor:pointer}.uni-chips button.on{background:#ffcc00;color:#101820;border-color:#ffcc00}
 .uni-kind{display:inline-block;margin:0 0 6px;border-radius:6px;padding:2px 8px;font-size:11.5px;font-weight:800;background:#0b57d0;color:#fff}.uni-kind[data-k=mix]{background:#b45309}.uni-kind[data-k=city]{background:#34495e}
 .uni-legs{display:flex;flex-direction:column;gap:6px;border-top:1px solid #34495e;margin-top:8px;padding-top:8px}.uni-leg{display:flex;gap:9px;align-items:flex-start;font-size:13px;line-height:1.4;color:#d8e2ee}.uni-leg b{color:#fff}.uni-t{width:42px;flex:none}.uni-x{color:#b8c3cf;font-size:12px}.uni-lab{flex:none;border-radius:6px;padding:2px 7px;background:#0b57d0;color:#fff;font-size:12px;font-weight:800}.uni-lab.ic{background:#8a1c1c}.uni-lab.bus{background:#b45309}.uni-tx small{color:#b8c3cf}
+html.moje-mine #pv2Seg,html.moje-mine #pv2Back,html.moje-mine #pv2Seg2,html.moje-mine #planTabs{display:none!important}
+html.moje-mine h1:not(#mojeH1){display:none!important}#mojeH1{text-align:center;justify-content:center}
+.mine-h{display:none}html.moje-mine .mine-h{display:block;margin:14px 2px 8px;font-size:15px;color:#b8c3cf;font-weight:700}
+html.moje-mine #savedList .entry:has(.itin-guarded){display:none}
 html.planer-uni h1{flex-wrap:wrap}html.planer-uni h1 .uni-sub{display:block;flex-basis:100%;text-align:center;font-size:14px;font-weight:400;color:#b8c3cf;margin-top:2px}
 .btn:hover{background:#084298}
 .btn:disabled{opacity:.6;cursor:default}
@@ -500,6 +504,8 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
   var GUARD_TAB=splitTabs?'guard':'saved';
   if(splitTabs){
     TAB_HASH={search:'',guard:'pilnowane',saved:'zapisane',history:'ostatnie'};
+    // TODO 234 (autor i testerzy): Moje › Połączenia — pilnowane i zapisane na jednej liście
+    try{if(localStorage.getItem('showVersionBadge')==='1'||localStorage.getItem('earlyTester')==='1')TAB_HASH.mine='polaczenia'}catch(e){}
     HASH_ALIAS={moje:'saved'};
     $('tabGuard').hidden=false;
     var lbl=document.querySelector('#tabSaved [data-i18n="planer.tabMine"]');lbl.setAttribute('data-i18n','planer.tabSaved');lbl.textContent=T('planer.tabSaved');
@@ -552,18 +558,34 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     if(!TAB_HASH.hasOwnProperty(name))name='search';
     if(name!=='gzm'&&typeof uniM!=='undefined'&&uniM&&uniM.w)uniUnmerge();
     if(window.Usage)Usage.hit('tab.'+name);   // TODO 107
-    if(guardView){if(name===GUARD_TAB)guardView.start();else guardView.stop()}
+    if(guardView){if(name===GUARD_TAB||name==='mine')guardView.start();else guardView.stop()}
+    mineMode(name==='mine');
     if(gzmView){if(name==='gzm')gzmView.start();else gzmView.stop()}
     document.querySelectorAll('#planTabs .ptab').forEach(function(b){
       var on=b.dataset.tab===name;b.classList.toggle('active',on);b.setAttribute('aria-selected',on?'true':'false');
     });
-    document.querySelectorAll('.pview').forEach(function(v){v.hidden=v.dataset.view!==name});
+    document.querySelectorAll('.pview').forEach(function(v){v.hidden=!(v.dataset.view===name||(name==='mine'&&(v.dataset.view==='guard'||v.dataset.view==='saved')))});
     var h=TAB_HASH[name];
     try{history.replaceState(null,'',location.pathname+location.search+(h?'#'+h:''))}catch(e){}
     pv2Seg(name);
     try{window.dispatchEvent(new Event('cz-nav-refresh'))}catch(e){}   // TODO 149: podświetlenie „Pilnowane”/„Planer” w dolnym pasku
   }
   window.showPlannerTab=showTab;
+  // TODO 234: tryb „Moje › Połączenia” — nagłówek „Moje”, zakładki Pociągi · Połączenia · Komunikacja miejska, sekcje Pilnowane i Zapisane
+  function mineMode(on){
+    var H=document.documentElement;if(!TAB_HASH.mine){H.classList.remove('moje-mine');return}
+    H.classList.toggle('moje-mine',on);
+    var h1=document.querySelector('h1');
+    if(on){
+      if(h1&&!$('mojeH1')){var mh=document.createElement('h1');mh.id='mojeH1';mh.textContent=window.MojeTabs?MojeTabs.title():'Moje';h1.after(mh)}
+      if(window.MojeTabs)MojeTabs.mount($('planTabs'),'conns');
+      [['guard','planer.tabGuard','Pilnowane'],['saved','planer.tabSaved','Zapisane']].forEach(function(x){
+        var v=document.querySelector('.pview[data-view="'+x[0]+'"]');if(!v||v.querySelector(':scope > .mine-h'))return;
+        var d=document.createElement('h2');d.className='mine-h';d.textContent=TT(x[1],null,x[2]).replace(/^[^\p{L}]+/u,'');v.insertBefore(d,v.firstChild)});
+    }else{
+      var n=$('mojeTabs');if(n)n.remove();var m=$('mojeH1');if(m)m.remove();
+    }
+  }
   // Przyklejony pasek: kompaktowy (same ikony), z miejscem na przyciski języka i profilu w rogu.
   function updateStuck(){var n=$("planTabs");n.classList.toggle("stuck",n.getBoundingClientRect().top<=1&&window.scrollY>0)}
   window.addEventListener("scroll",updateStuck,{passive:true});

@@ -545,6 +545,18 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 <script src="/i18n.js"></script>
 <script src="/dostepnosc.js"></script>
 <script src="/burger-menu.js"></script>
+<script>
+// TODO 234 (autor i testerzy): „Moje” — zakładki Pociągi · Połączenia · Komunikacja miejska
+(function () {
+  if (!window.MojeTabs || !MojeTabs.on()) return;
+  var go = function () {
+    var hd = document.querySelector('.app > header'), h1 = hd && hd.querySelector('h1'); if (!hd) return;
+    if (h1) { h1.removeAttribute('data-i18n'); h1.textContent = MojeTabs.title(); }
+    MojeTabs.mount(hd.nextElementSibling, 'trains');
+  };
+  if (window.I18n && I18n.ready) Promise.resolve(I18n.ready).then(go, go); else go();
+})();
+</script>
 <script src="/profile-sync.js"></script>
 <script src="/alarm-sound.js"></script>
 <script src="/tutorial.js"></script>

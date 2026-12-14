@@ -1,5 +1,6 @@
 {
   "common": {
+    "moje": {"label":"Moje","title":"Moje","trains":"Vlaky","conns":"Spojení","city":"MHD"},
     "pushLost": {
       "title": "Prohlížeč vypnul oznámení z Czy zdążę?",
       "body": "Upozornění na zpoždění a hlídané přestupy na tento telefon nepřijdou, dokud je znovu nezapneš.",
@@ -1921,6 +1922,17 @@
     "pc": "Počítač (Chrome / Edge): ikona instalace ⊕ v adresním řádku nebo nabídka ⋮ → „Nainstalovat Czy zdążę?“."
   },
   "linie": {
+    "favAdd": "☆ Přidat do Moje",
+    "favOn": "★ V Moje",
+    "now": "teď",
+    "inMin": "za {n} min",
+    "mojeEmpty": "Tady budou tvoje zastávky a linky s nejbližšími odjezdy. Vyhledej zastávku nebo linku v Jízdních řádech a klepni na „☆ Přidat do Moje“.",
+    "mojeAdd": "+ Přidat zastávku nebo linku",
+    "mojeStops": "Moje zastávky",
+    "mojeLines": "Moje linky",
+    "timetable": "Jízdní řád ›",
+    "lineLink": "Linka ›",
+    "mojeNote": "Časy podle jízdního řádu. Zpoždění živě — v dalším kroku.",
     "pageTitle2": "Odjezdy a jízdní řády — Czy zdążę?",
     "title2": "🕒 Odjezdy a jízdní řády",
     "anyLbl": "Stanice, zastávka nebo linka",

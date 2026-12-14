@@ -1,5 +1,6 @@
 {
   "common": {
+    "moje": {"label":"Mis","title":"Mis viajes","trains":"Trenes","conns":"Conexiones","city":"Transporte urbano"},
     "pushLost": {
       "title": "El navegador desactivó las notificaciones de Czy zdążę?",
       "body": "Las alarmas de retraso y los transbordos vigilados no llegarán a este teléfono hasta que las vuelvas a activar.",
@@ -1921,6 +1922,17 @@
     "pc": "Ordenador (Chrome / Edge): icono de instalación ⊕ en la barra de direcciones o menú ⋮ → «Instalar Czy zdążę?»."
   },
   "linie": {
+    "favAdd": "☆ Añadir a Mis viajes",
+    "favOn": "★ En Mis viajes",
+    "now": "ahora",
+    "inMin": "en {n} min",
+    "mojeEmpty": "Aquí aparecerán tus paradas y líneas con las próximas salidas. Busca una parada o línea en Horarios y toca «☆ Añadir a Mis viajes».",
+    "mojeAdd": "+ Añadir parada o línea",
+    "mojeStops": "Mis paradas",
+    "mojeLines": "Mis líneas",
+    "timetable": "Horario ›",
+    "lineLink": "Línea ›",
+    "mojeNote": "Horas según horario. Retrasos en directo: próximamente.",
     "pageTitle2": "Salidas y horarios — Czy zdążę?",
     "title2": "🕒 Salidas y horarios",
     "anyLbl": "Estación, parada o línea",

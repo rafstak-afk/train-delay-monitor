@@ -58,6 +58,11 @@ input{flex:1;min-width:0;padding:10px;border-radius:9px;border:1px solid var(--l
 .dep .sb{min-width:36px;text-align:center;border-radius:7px;padding:3px 7px;font-weight:900}
 .more{display:block;width:100%;background:none;border:0;color:#8ab4f8;padding:11px;font-size:14.5px;cursor:pointer}
 .note{font-size:12.5px;color:var(--muted);line-height:1.45;margin-top:10px}
+.star{border:1px solid var(--yel);border-radius:999px;padding:8px 13px;background:transparent;color:var(--yel);font-weight:800;font-size:14px;cursor:pointer;margin:0 0 10px}.star.on{background:var(--yel);color:#101820}
+.mk{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin:0 0 10px}.mk-h{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}.mk-h b{font-size:15.5px}.mk-h .k{font-size:12px;color:var(--muted)}.mk-h a{margin-left:auto;font-size:13.5px;font-weight:700;text-decoration:none;white-space:nowrap}
+.mk-d{display:grid;grid-template-columns:auto 1fr auto;gap:9px;align-items:center;font-size:14px;padding:5px 0}.mk-d .sb{min-width:36px;text-align:center;border-radius:7px;padding:3px 7px;font-weight:900}.mk-d .w{color:#d8e2ee;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mk-d b{white-space:nowrap}
+.mk-sec{font-size:15px;color:var(--muted);font-weight:700;margin:14px 2px 8px}
+html.moje-k .back,html.moje-k #app>.panel,html.moje-k #app>.note{display:none}
 .err{color:#fbbf24}
 </style>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png"><meta name="application-name" content="Czy zdążę?">
@@ -251,6 +256,7 @@ input{flex:1;min-width:0;padding:10px;border-radius:9px;border:1px solid var(--l
     if (S.trip < 0 || S.trip >= trips.length) { S.trip = trips.length - 1; for (var i = 0; i < trips.length; i++) { if (trips[i].t0 >= now) { S.trip = i; break; } } }
     var pi = trips[S.trip].pi, p = n.pats[pi], t0 = trips[S.trip].t0, first = nameOf(n, p[1][0]);
     var h = '<div class="head"><span class="badge b' + d.type + '">' + esc(label) + '</span><div><div class="k">' + esc(typeName(d.type)) + " · " + esc(aName(S.area)) + " · " + esc(dayName()) + '</div><div class="h">' + esc(first) + " → " + esc(d.head) + "</div></div></div>";
+    h += starHtml("line", label);
     h += '<div class="dirs">' + ds.map(function (x, i) { return '<button type="button" class="dir' + (i === S.dir ? " on" : "") + '" data-dir="' + i + '">→ ' + esc(x.head) + (ds.length > 2 ? ' <span style="font-weight:400;opacity:.8">(' + x.count + ")</span>" : "") + "</button>"; }).join("") + "</div>";
     h += '<div class="trip"><button type="button" id="tp" aria-label="' + esc(T("prevTrip", null, "Wcześniejszy kurs")) + '"' + (S.trip ? "" : " disabled") + '>◀</button><span>' + esc(T("tripOf", { s: first, t: "§" }, "kurs z {s} o {t}")).replace("§", '<b style="color:#fff">' + hm(t0) + "</b>") + " · " + esc(T("nOfM", { i: S.trip + 1, n: trips.length }, "{i} z {n}")) + '</span><button type="button" id="tn" aria-label="' + esc(T("nextTrip", null, "Późniejszy kurs")) + '"' + (S.trip < trips.length - 1 ? "" : " disabled") + ">▶</button></div>";
     h += '<div class="list">';
@@ -303,6 +309,7 @@ input{flex:1;min-width:0;padding:10px;border-radius:9px;border:1px solid var(--l
     while (first < list.length && list[first].m < now) first++;
     var shown = list.slice(first, first + S.limit);
     var h = '<div class="head"><span class="badge" style="background:#34495e">🚏</span><div><div class="k">' + esc(aName(S.area)) + " · " + esc(dayName()) + '</div><div class="h">' + esc(S.stop) + "</div></div></div>";
+    h += starHtml("stop", S.stop);
     h += '<div class="chips" id="lf"><button type="button" class="chip' + (S.lf ? "" : " on") + '" data-lf="">' + esc(T("allLines", null, "Wszystkie linie")) + "</button>" + labs.map(function (l) { return '<button type="button" class="chip' + (S.lf === l ? " on" : "") + '" data-lf="' + esc(l) + '">' + esc(l) + "</button>"; }).join("") + "</div>";
     if (!shown.length) h += '<div class="info">' + esc(T("noMoreDeps", { d: dayName() }, "Na {d} nie ma już odjazdów z tego przystanku.")) + "</div>";
     else {
@@ -319,6 +326,68 @@ input{flex:1;min-width:0;padding:10px;border-radius:9px;border:1px solid var(--l
     };
   }
 
+  // ===== TODO 234 (autor i testerzy): ☆ ulubione przystanki i linie → Moje › Komunikacja miejska
+  var FKEY = "mojeKomunikacja", MOJE = /[?&]moje=1/.test(location.search) && !!(window.MojeTabs && MojeTabs.on());
+  function favs() { try { var a = JSON.parse(localStorage.getItem(FKEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function favIdx(k, v, a) { return favs().findIndex(function (f) { return f.k === k && f.v === v && f.a === a; }); }
+  function favSave(list) { try { localStorage.setItem(FKEY, JSON.stringify(list.slice(0, 30))); } catch (e) {} }
+  function starHtml(k, v) {
+    if (!(window.MojeTabs && MojeTabs.on())) return "";
+    var on = favIdx(k, v, S.area) >= 0;
+    return '<button type="button" class="star' + (on ? " on" : "") + '" data-fav-k="' + k + '" data-fav-v="' + esc(v) + '" aria-pressed="' + on + '">' + esc(on ? T("favOn", null, "★ W Moje") : T("favAdd", null, "☆ Dodaj do Moje")) + "</button>";
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-fav-k]"); if (!b) return;
+    e.stopPropagation();
+    var k = b.dataset.favK, v = b.dataset.favV, list = favs(), i = favIdx(k, v, S.area);
+    if (i >= 0) list.splice(i, 1); else list.push({ k: k, v: v, a: S.area });
+    favSave(list); if (window.Usage) Usage.hit("act.mojeFav." + (i >= 0 ? "off" : "on"));
+    var on = i < 0; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.textContent = on ? T("favOn", null, "★ W Moje") : T("favAdd", null, "☆ Dodaj do Moje");
+  }, true);
+  function stopDeps(n, name) {
+    var ni = n.names.indexOf(name), deps = []; if (ni < 0) return null;
+    n.pats.forEach(function (p, pi) {
+      var st = p[1];
+      for (var k = 0; k < st.length - 1; k++) if (n.stops[st[k]][0] === ni) {
+        var ln = n.lines[p[0]], off = p[2][2 * k + 1];
+        (n.tripsOf[pi] || []).forEach(function (t0) { deps.push({ m: t0 + off, l: ln[0], ty: ln[1], h: ln[2] }); });
+      }
+    });
+    return deps.sort(function (a, b) { return a.m - b.m; });
+  }
+  function inMin(m, now) { var d = m - now; return d <= 0 ? T("now", null, "teraz") : d < 60 ? T("inMin", { n: d }, "za {n} min") : hm(m); }
+  function mojeShow() {
+    var list = favs(), now = warsaw(0).min, out = $("out");
+    if (!list.length) {
+      out.innerHTML = '<div class="info">' + esc(T("mojeEmpty", null, "Tu będą Twoje przystanki i linie z najbliższymi odjazdami. Wyszukaj przystanek albo linię w Rozkładach i stuknij „☆ Dodaj do Moje”.")) + '</div><a class="btn" style="display:inline-block;text-decoration:none" href="/rozklady/">' + esc(T("mojeAdd", null, "+ Dodaj przystanek lub linię")) + "</a>";
+      return;
+    }
+    var stops = list.filter(function (f) { return f.k === "stop"; }), lines = list.filter(function (f) { return f.k === "line"; });
+    var areas = {}; list.forEach(function (f) { areas[f.a] = 1; });
+    Promise.all(Object.keys(areas).map(function (a) { return load(a, 0).then(function (n) { return [a, n]; }, function () { return [a, null]; }); })).then(function (rs) {
+      var N = {}; rs.forEach(function (r) { N[r[0]] = r[1]; });
+      var h = "";
+      if (stops.length) {
+        h += '<div class="mk-sec">' + esc(T("mojeStops", null, "Moje przystanki")) + "</div>";
+        h += stops.map(function (f) {
+          var n = N[f.a], deps = n ? stopDeps(n, f.v) : null, nx = (deps || []).filter(function (d) { return d.m >= now; }).slice(0, 3);
+          return '<div class="mk"><div class="mk-h"><b>' + esc(f.v) + '</b><span class="k">' + esc(aName(f.a)) + '</span><a href="/rozklady/?przystanek=' + encodeURIComponent(f.v) + "&obszar=" + f.a + '">' + esc(T("timetable", null, "Rozkład ›")) + "</a></div>" +
+            (nx.length ? nx.map(function (d) { return '<div class="mk-d"><span class="sb b' + d.ty + '">' + esc(d.l) + '</span><span class="w">→ ' + esc(d.h) + "</span><b>" + esc(inMin(d.m, now)) + "</b></div>"; }).join("")
+              : '<div class="k" style="font-size:13px;color:var(--muted)">' + esc(n ? T("noMoreDeps", { d: T("todayL", null, "dziś") }, "Na {d} nie ma już odjazdów z tego przystanku.") : T("loadErr", null, "Nie udało się wczytać rozkładu.")) + "</div>") + "</div>";
+        }).join("");
+      }
+      if (lines.length) {
+        h += '<div class="mk-sec">' + esc(T("mojeLines", null, "Moje linie")) + "</div>";
+        h += lines.map(function (f) {
+          var n = N[f.a], ds = n && n.byLabel[f.v] ? directions(n, f.v) : [], ty = ds[0] ? ds[0].type : 3;
+          return '<div class="mk"><div class="mk-h"><span class="sb b' + ty + '" style="border-radius:7px;padding:3px 8px;font-weight:900">' + esc(f.v) + '</span><span class="k">' + esc(aName(f.a)) + (ds.length ? " · " + esc(ds.slice(0, 2).map(function (d) { return "→ " + d.head; }).join("  ")) : "") + '</span><a href="/rozklady/?linia=' + encodeURIComponent(f.v) + "&obszar=" + f.a + '">' + esc(T("lineLink", null, "Linia ›")) + "</a></div></div>";
+        }).join("");
+      }
+      h += '<a class="btn sec" style="display:inline-block;text-decoration:none;margin-top:4px" href="/rozklady/">' + esc(T("mojeAdd", null, "+ Dodaj przystanek lub linię")) + "</a>";
+      h += '<div class="note">' + esc(T("mojeNote", null, "Godziny wg rozkładu. Opóźnienia na żywo — w kolejnym kroku.")) + "</div>";
+      out.innerHTML = h;
+    });
+  }
   function pickArea(a) { S.area = a; S.dir = 0; S.trip = -1; S.open = -1; try { localStorage.setItem("linieObszar", a); } catch (e) {} show(); }
   function gps() {
     S.gps = true; setChips();
@@ -354,6 +423,14 @@ input{flex:1;min-width:0;padding:10px;border-radius:9px;border:1px solid var(--l
   S.day = q.get("dzien") === "1" || (q.get("data") && q.get("data") === warsaw(1).date) ? 1 : 0;
   S.label = q.get("linia") || ""; S.stop = q.get("przystanek") || ""; S.mode = S.stop ? "stop" : S.label ? "line" : ""; $("q").value = S.stop || S.label; S.trip = -1;
   // słownik języka wczytuje się w tle — rysujemy po nim (bez tego treść zostawała po polsku)
+  if (MOJE) {
+    document.documentElement.classList.add("moje-k");
+    var h1 = document.querySelector("h1"); h1.removeAttribute("data-i18n");
+    (window.I18n && I18n.ready ? Promise.resolve(I18n.ready).catch(function () {}) : Promise.resolve()).then(function () {
+      h1.textContent = MojeTabs.title(); try { document.title = MojeTabs.title() + " — Czy zdążę?"; } catch (e) {}
+      MojeTabs.mount($("msg"), "city"); mojeShow(); setInterval(function () { if (!document.hidden) mojeShow(); }, 60000);
+    });
+  } else
   (window.I18n && I18n.ready ? Promise.resolve(I18n.ready).catch(function () {}) : Promise.resolve()).then(show);
   window.addEventListener("langchange", function () { if (S.label) show(); });
 })();
