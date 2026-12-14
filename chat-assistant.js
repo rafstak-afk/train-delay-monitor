@@ -1100,7 +1100,7 @@
               .then(function (rs) { return call(j.messages.concat(j.partial || [], rs)); });
           }
           done(); rzSave(j.messages);
-          addMsg(j.text, "bot");
+          addMsg(String(j.text || "").replace(/\*\*|__/g, "").replace(/^#{1,6}\s*/gm, "").replace(/^\s*[-*]\s+/gm, "• "), "bot");   // bez Markdown
         });
     };
     call(hist).catch(function () { rzNoKey = true; done(); fallback(); });
