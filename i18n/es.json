@@ -1922,6 +1922,13 @@
     "pc": "Ordenador (Chrome / Edge): icono de instalación ⊕ en la barra de direcciones o menú ⋮ → «Instalar Czy zdążę?»."
   },
   "linie": {
+    "toLbl": "Destino",
+    "toPh": "Destino (opcional) — parada o estación",
+    "gStations2": "Estaciones de tren",
+    "planTo": "Planificar con transbordos",
+    "toNotStop": "«{s}» no es una parada en esta zona: consulta la conexión en el planificador.",
+    "noMoreDirect": "No quedan viajes directos {d}.",
+    "noDirect": "No hay línea directa: hace falta transbordo.",
     "favAdd": "☆ Añadir a Mis viajes",
     "favOn": "★ En Mis viajes",
     "now": "ahora",

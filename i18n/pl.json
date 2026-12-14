@@ -1922,6 +1922,13 @@
     "pc": "Komputer (Chrome / Edge): ikona instalacji ⊕ w pasku adresu albo menu ⋮ → „Zainstaluj Czy zdążę?”."
   },
   "linie": {
+    "toLbl": "Dokąd",
+    "toPh": "Dokąd (nieobowiązkowo) — przystanek albo stacja",
+    "gStations2": "Stacje kolejowe",
+    "planTo": "Zaplanuj z przesiadkami",
+    "toNotStop": "„{s}” nie jest przystankiem w tym obszarze — sprawdź połączenie w planerze.",
+    "noMoreDirect": "Na {d} nie ma już bezpośrednich kursów.",
+    "noDirect": "Nie ma bezpośredniej linii — potrzebna przesiadka.",
     "favAdd": "☆ Dodaj do Moje",
     "favOn": "★ W Moje",
     "now": "teraz",

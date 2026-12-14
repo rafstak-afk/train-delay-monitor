@@ -1922,6 +1922,13 @@
     "pc": "Computer (Chrome / Edge): Installationssymbol ⊕ in der Adressleiste oder Menü ⋮ → „Czy zdążę? installieren“."
   },
   "linie": {
+    "toLbl": "Nach",
+    "toPh": "Nach (optional) — Haltestelle oder Bahnhof",
+    "gStations2": "Bahnhöfe",
+    "planTo": "Mit Umstieg planen",
+    "toNotStop": "„{s}“ ist in diesem Gebiet keine Haltestelle — prüfe die Verbindung im Planer.",
+    "noMoreDirect": "{d} keine Direktfahrten mehr.",
+    "noDirect": "Keine direkte Linie — Umstieg nötig.",
     "favAdd": "☆ Zu Meine hinzufügen",
     "favOn": "★ In Meine",
     "now": "jetzt",

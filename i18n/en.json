@@ -1922,6 +1922,13 @@
     "pc": "Computer (Chrome / Edge): the install icon ⊕ in the address bar, or menu ⋮ → “Install Czy zdążę?”."
   },
   "linie": {
+    "toLbl": "To",
+    "toPh": "To (optional) — stop or station",
+    "gStations2": "Railway stations",
+    "planTo": "Plan with changes",
+    "toNotStop": "“{s}” is not a stop in this area — check the connection in the planner.",
+    "noMoreDirect": "No more direct runs {d}.",
+    "noDirect": "No direct line — a change is needed.",
     "favAdd": "☆ Add to Mine",
     "favOn": "★ In Mine",
     "now": "now",

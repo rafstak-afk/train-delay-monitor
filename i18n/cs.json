@@ -1922,6 +1922,13 @@
     "pc": "Počítač (Chrome / Edge): ikona instalace ⊕ v adresním řádku nebo nabídka ⋮ → „Nainstalovat Czy zdążę?“."
   },
   "linie": {
+    "toLbl": "Kam",
+    "toPh": "Kam (nepovinné) — zastávka nebo stanice",
+    "gStations2": "Železniční stanice",
+    "planTo": "Naplánovat s přestupy",
+    "toNotStop": "„{s}“ není zastávka v této oblasti — zkontroluj spojení v plánovači.",
+    "noMoreDirect": "{d} už nejedou přímé spoje.",
+    "noDirect": "Přímá linka není — je potřeba přestup.",
     "favAdd": "☆ Přidat do Moje",
     "favOn": "★ V Moje",
     "now": "teď",
