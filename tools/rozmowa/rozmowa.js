@@ -4,7 +4,9 @@
 // ANTHROPIC_API_KEY w ustawieniach projektu Cloudflare Pages — bez niego odpowiada { reason: "no_key" } i czat wraca do starego asystenta.
 // Limit kosztów: najwyżej ROZM_MAX wywołań modelu na dobę (autor + testerzy razem).
 import Anthropic from "@anthropic-ai/sdk";
-import { isAuthor, isTester, KNOW, solve, nowWarsaw, api, station } from "./asystent.js";
+// ⏸ 14.12: odłożone poza functions/ — budowanie w Cloudflare padło po dodaniu @anthropic-ai/sdk do package.json.
+// Wraca do functions/api/ razem z biblioteką dołączoną do kodu (functions/_lib/anthropic-sdk.mjs).
+import { isAuthor, isTester, KNOW, solve, nowWarsaw, api, station } from "../../functions/api/asystent.js";
 
 const MODEL = "claude-opus-5-5";
 const ROZM_MAX = 200;
