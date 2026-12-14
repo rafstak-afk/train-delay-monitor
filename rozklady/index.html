@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head><script src="/i18n.js"></script><script src="/offline-bar.js"></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex, nofollow" />
+<title data-i18n="linie.pageTitle2">Odjazdy i rozkłady — Czy zdążę?</title>
+<style>
+:root{--bg:#101820;--panel:#1c2833;--card:#223244;--line:#34495e;--muted:#b8c3cf;--blue:#0b57d0;--yel:#ffd400}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:#fff;padding:14px 14px 90px}
+.wrap{max-width:620px;margin:0 auto}
+a{color:#8ab4f8}
+a.back{display:inline-block;margin-bottom:8px;color:var(--muted);text-decoration:none;font-size:14px}
+h1{font-size:22px;margin:4px 0 10px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0}
+.bar{display:flex;gap:8px;align-items:center}
+.bar label{color:var(--muted);font-size:14px}
+input{flex:1;min-width:0;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:#fff;font-size:17px}
+.btn{border:0;border-radius:10px;padding:10px 14px;font-size:15px;font-weight:800;cursor:pointer;color:#fff;background:var(--blue)}
+.btn.sec{background:#3b4a5c;font-weight:700}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:14px;margin:8px 0}
+.chips .lbl{color:var(--muted)}
+.chip{border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:14px;color:#fff;background:var(--card);cursor:pointer}
+.chip.on{background:var(--yel);border-color:var(--yel);color:#101820;font-weight:800}
+.info{background:#2d4258;border-radius:12px;padding:9px 12px;font-size:14px;line-height:1.4;margin:8px 0}
+.head{display:flex;gap:12px;align-items:center;margin:12px 0 8px}
+.badge{display:inline-block;min-width:40px;text-align:center;border-radius:9px;padding:6px 9px;font-size:22px;font-weight:900;color:#fff}
+.b0{background:#c62828}.b3{background:#1565c0}.b11{background:#2e7d32}
+.head .k{font-size:12.5px;color:var(--muted)}
+.head .h{font-size:17px;font-weight:800;line-height:1.25}
+.dirs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.dir{flex:1 1 45%;border:1px solid var(--line);border-radius:11px;padding:10px 8px;font-size:14.5px;color:#fff;background:var(--card);cursor:pointer;text-align:center}
+.dir.on{background:var(--yel);border-color:var(--yel);color:#101820;font-weight:800}
+.trip{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:13.5px;padding:4px 2px 8px}
+.trip button{background:var(--card);border:1px solid var(--line);color:#fff;border-radius:8px;padding:6px 11px;font-size:15px;cursor:pointer}
+.list{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.st{display:grid;grid-template-columns:58px 1fr;gap:8px;padding:10px 12px;border-bottom:1px solid #2b3b4c;font-size:15.5px;cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;color:#fff;width:100%;text-align:left}
+.st .t{color:var(--muted)}
+.st.past{opacity:.5}
+.st.open{background:#2d4258;font-weight:800}
+.st.open .t{color:var(--yel)}
+.deps{background:#2d4258;padding:2px 12px 12px;border-bottom:1px solid #2b3b4c}
+.deps .m{font-size:13px;color:var(--muted);margin:2px 0 6px}
+.times{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tm{background:#223244;border-radius:7px;padding:5px 8px;font-size:15px;font-weight:800;border:0;color:#fff;cursor:pointer}
+.tm.past{opacity:.45;font-weight:400}
+.tm.next{background:var(--yel);color:#101820}
+.bar{position:relative}
+.dd{position:absolute;left:0;right:0;top:48px;background:var(--card);border:1px solid var(--line);border-radius:12px;z-index:20;max-height:360px;overflow:auto;box-shadow:0 8px 24px #0008}
+.dd .g{padding:7px 12px 3px;font-size:12px;color:var(--muted);font-weight:800;letter-spacing:.03em}
+.dd button{display:flex;gap:9px;align-items:center;width:100%;background:none;border:0;border-top:1px solid #2b3b4c;color:#fff;padding:10px 12px;font-size:15.5px;text-align:left;cursor:pointer}
+.dd button:hover,.dd button:focus{background:#2d4258}
+.dd .sb{min-width:30px;text-align:center;border-radius:6px;padding:2px 6px;font-weight:900;font-size:13px}
+.dep{display:grid;grid-template-columns:54px auto 1fr;gap:9px;align-items:center;padding:9px 12px;border-bottom:1px solid #2b3b4c;width:100%;background:none;border-left:0;border-right:0;border-top:0;color:#fff;text-align:left;font-size:15px;cursor:pointer}
+.dep .t{font-weight:900;color:var(--yel)}
+.dep.past{opacity:.45}.dep.past .t{color:var(--muted)}
+.dep .sb{min-width:36px;text-align:center;border-radius:7px;padding:3px 7px;font-weight:900}
+.more{display:block;width:100%;background:none;border:0;color:#8ab4f8;padding:11px;font-size:14.5px;cursor:pointer}
+.note{font-size:12.5px;color:var(--muted);line-height:1.45;margin-top:10px}
+.err{color:#fbbf24}
+</style>
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png"><meta name="application-name" content="Czy zdążę?">
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="/planer/" data-i18n="linie.back">← Planer</a>
+  <h1 data-i18n="linie.title2">🕒 Odjazdy i rozkłady</h1>
+  <div id="off" hidden class="panel"><span data-i18n="linie.off">Ta strona jest jeszcze w przygotowaniu.</span> <a href="/" data-i18n="linie.toBoard">← Tablica</a></div>
+  <div id="app" hidden>
+    <div class="panel">
+      <form class="bar" id="f" autocomplete="off">
+        <label for="q" class="sr" data-i18n="linie.anyLbl" style="position:absolute;left:-9999px">Stacja, przystanek albo linia</label>
+        <input id="q" autocomplete="off" inputmode="search" data-i18n-attr="placeholder:linie.anyPh" placeholder="Stacja, przystanek albo linia — np. Gliwice, Chorzów Rynek, 6" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="dd">
+        <div class="dd" id="dd" role="listbox" hidden></div>
+        <button class="btn" type="submit" data-i18n="linie.show">Pokaż</button>
+      </form>
+      <div class="chips" id="areas">
+        <span class="lbl" data-i18n="linie.area">Obszar:</span>
+        <button type="button" class="chip" data-a="gzm">GZM</button>
+        <button type="button" class="chip" data-a="krk" data-i18n="linie.areaKrk">Kraków i Małopolska</button>
+        <button type="button" class="chip" data-a="gps" data-i18n="linie.gps">📍 Według GPS</button>
+      </div>
+      <div class="chips" id="days">
+        <span class="lbl" data-i18n="linie.day">Dzień:</span>
+        <button type="button" class="chip" data-d="0" data-i18n="linie.today">Dziś</button>
+        <button type="button" class="chip" data-d="1" data-i18n="linie.tomorrow">Jutro</button>
+      </div>
+    </div>
+    <div id="msg"></div>
+    <div id="out"></div>
+    <div class="note" data-i18n="linie.note">Rozkład z danych przewoźników (GZM — ZTM, Kraków — ZTP, autobusy MLD). Godziny według rozkładu, bez opóźnień. Położenie z „Według GPS” sprawdzamy tylko po stuknięciu i nie wysyłamy go nigdzie.</div>
+  </div>
+</div>
+<script src="/dostepnosc.js"></script>
+<script src="/burger-menu.js"></script>
+<script src="/chat-assistant.js"></script>
+<script>
+(function () {
+  "use strict";
+  var author = false; try { author = (localStorage.getItem("showVersionBadge")==="1"||localStorage.getItem("earlyTester")==="1"); } catch (e) {}
+  if (!author) { document.getElementById("off").hidden = false; return; }
+  document.getElementById("app").hidden = false;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var T = function (k, p, fb) { var v = window.I18n && I18n.t ? I18n.t("linie." + k, p) : null; if (v && v !== "linie." + k) return v; return String(fb).replace(/\{(\w+)\}/g, function (_, x) { return p && p[x] != null ? p[x] : ""; }); };
+  var TYPE = { 0: ["tram", "Tramwaj"], 3: ["bus", "Autobus"], 11: ["trolley", "Trolejbus"] };
+  var typeName = function (t) { var x = TYPE[t] || TYPE[3]; return T(x[0], null, x[1]); };
+  var AREA = { gzm: { k: "areaGzm", name: "GZM", dirs: ["", "mlp/"], c: [50.26, 19.02] }, krk: { k: "areaKrk", name: "Kraków i Małopolska", dirs: ["mlp/", "krk/"], c: [50.06, 19.94] } };
+  var aName = function (a) { return a === "gzm" ? "GZM" : T(AREA[a].k, null, AREA[a].name); };
+  var dayName = function () { return S.day ? T("tomorrowL", null, "jutro") : T("todayL", null, "dziś"); };
+  var CITY = { gzm: "gzm", krk: "krk" };
+  var S = { area: null, gps: false, day: 0, mode: "", label: "", stop: "", dir: 0, trip: 0, open: -1, limit: 40 };
+  var nets = {};
+
+  function warsaw(dayAdd) {
+    var p = {}; new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Warsaw", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(Date.now() + (dayAdd || 0) * 864e5)).forEach(function (x) { p[x.type] = x.value; });
+    return { date: p.year + "-" + p.month + "-" + p.day, min: +p.hour * 60 + +p.minute };
+  }
+  function hm(m) { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }
+  function nowMin() { return S.day ? -1e9 : warsaw(0).min; }
+
+  // --- dane ---
+  function load(area, day) {
+    var date = warsaw(day).date, key = area + date;
+    if (nets[key]) return nets[key];
+    var dirs = area === "gzm" ? [""] : AREA[area].dirs;
+    function tryDir(i) {
+      return fetch("/api/gzm-data/" + dirs[i] + "network/" + date + ".json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .catch(function (e) { if (i + 1 < dirs.length) return tryDir(i + 1); throw e; });
+    }
+    nets[key] = tryDir(0).then(prep, function (e) { delete nets[key]; throw e; });
+    return nets[key];
+  }
+  function prep(n) {
+    var byLabel = {}, patsOf = {}, tripsOf = {};
+    n.lines.forEach(function (l, i) { (byLabel[l[0]] = byLabel[l[0]] || []).push(i); });
+    n.pats.forEach(function (p, i) { (patsOf[p[0]] = patsOf[p[0]] || []).push(i); });
+    n.trips.forEach(function (t) { (tripsOf[t[0]] = tripsOf[t[0]] || []).push(t[1]); });
+    Object.keys(tripsOf).forEach(function (k) { tripsOf[k].sort(function (a, b) { return a - b; }); });
+    n.byLabel = byLabel; n.patsOf = patsOf; n.tripsOf = tripsOf;
+    n.labels = Object.keys(byLabel).sort(function (a, b) { var x = parseInt(a.replace(/^\D+/, ""), 10), y = parseInt(b.replace(/^\D+/, ""), 10); return (isNaN(x) ? 1e6 : x) - (isNaN(y) ? 1e6 : y) || a.localeCompare(b); });
+    return n;
+  }
+  function norm(s) { return String(s || "").trim().toUpperCase().replace(/^(TRAM|TRAMWAJ|BUS|AUTOBUS|LINIA)\s+/, ""); }
+  function findLabel(n, q) { q = norm(q); if (!q) return null; if (n.byLabel[q]) return q; for (var i = 0; i < n.labels.length; i++) if (n.labels[i].toUpperCase() === q) return n.labels[i]; return null; }
+
+  // kierunki linii = cele (headsign), od najczęściej kursujących
+  function directions(n, label) {
+    var by = {};
+    n.byLabel[label].forEach(function (li) {
+      var head = n.lines[li][2], d = by[head] || (by[head] = { head: head, type: n.lines[li][1], pats: [], count: 0 });
+      (n.patsOf[li] || []).forEach(function (pi) { var c = (n.tripsOf[pi] || []).length; if (c) { d.pats.push(pi); d.count += c; } });
+    });
+    return Object.keys(by).map(function (k) { return by[k]; }).filter(function (d) { return d.count; }).sort(function (a, b) { return b.count - a.count; });
+  }
+  function nameOf(n, s) { return n.names[n.stops[s][0]]; }
+  // odjazdy kierunku z przystanku (po nazwie, wszystkie warianty trasy)
+  function depsAt(n, d, nameIdx) {
+    var out = [];
+    d.pats.forEach(function (pi) {
+      var p = n.pats[pi], st = p[1];
+      for (var k = 0; k < st.length - 1; k++) if (n.stops[st[k]][0] === nameIdx) { var off = p[2][2 * k + 1]; (n.tripsOf[pi] || []).forEach(function (t0) { out.push(t0 + off); }); break; }
+    });
+    return out.sort(function (a, b) { return a - b; });
+  }
+
+  // --- widok ---
+  function setChips() {
+    document.querySelectorAll("#areas .chip").forEach(function (b) { b.classList.toggle("on", S.gps ? b.dataset.a === "gps" : b.dataset.a === S.area); });
+    document.querySelectorAll("#days .chip").forEach(function (b) { b.classList.toggle("on", +b.dataset.d === S.day); });
+  }
+  function msg(h) { $("msg").innerHTML = h || ""; }
+  // --- jedno pole: stacje kolejowe (tablica), przystanki i linie (bieżący obszar) ---
+  var curNet = null, ddItems = [];
+  function nrm(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").trim(); }
+  function stopNames(n) { if (!n._names) { var seen = {}; n._names = []; n.stops.forEach(function (s) { if (!seen[s[0]]) { seen[s[0]] = 1; n._names.push(n.names[s[0]]); } }); } return n._names; }
+  function suggestions(q) {
+    var out = [], qn = nrm(q); if (!qn) return out;
+    var n = curNet;
+    if (n) {
+      var lq = norm(q);
+      n.labels.filter(function (l) { return l.toUpperCase() === lq || (lq.length >= 1 && l.toUpperCase().indexOf(lq) === 0); }).slice(0, 4).forEach(function (l) {
+        var li = n.byLabel[l][0]; out.push({ k: "line", v: l, t: l + " → " + n.lines[li][2], type: n.lines[li][1] });
+      });
+      var words = qn.split(/\s+/), st = stopNames(n).filter(function (nm) { var x = nrm(nm); return words.every(function (w) { return x.indexOf(w) >= 0; }); });
+      st.sort(function (a, b) { var x = nrm(a).indexOf(qn) === 0 ? 0 : 1, y = nrm(b).indexOf(qn) === 0 ? 0 : 1; return x - y || a.length - b.length; });
+      st.slice(0, 7).forEach(function (nm) { out.push({ k: "stop", v: nm, t: nm }); });
+    }
+    if (window.StationSuggest && qn.length >= 2) {
+      if (StationSuggest.loaded()) StationSuggest.suggest(q, 4).forEach(function (s) { out.push({ k: "station", v: s.name, t: s.name }); });
+      else StationSuggest.ready().then(function () { if (!$("dd").hidden) drawDd(); }).catch(function () {});
+    }
+    return out;
+  }
+  function drawDd() {
+    var q = $("q").value, items = suggestions(q), dd = $("dd"); ddItems = items;
+    if (!items.length) { dd.hidden = true; $("q").setAttribute("aria-expanded", "false"); return; }
+    var G = { line: "🚋 " + T("gLines", null, "Linie"), stop: "🚏 " + T("gStops", null, "Przystanki") + " · " + aName(S.area), station: "🚆 " + T("gStations", null, "Stacje kolejowe — tablica odjazdów") }, h = "", last = "";
+    items.forEach(function (it, i) {
+      if (it.k !== last) { h += '<div class="g">' + esc(G[it.k]) + "</div>"; last = it.k; }
+      h += '<button type="button" role="option" data-i="' + i + '">' + (it.k === "line" ? '<span class="sb b' + it.type + '">' + esc(it.v) + "</span><span>" + esc(it.t.replace(/^[^→]*→ /, "→ ")) + "</span>" : "<span>" + esc(it.t) + "</span>") + "</button>";
+    });
+    dd.innerHTML = h; dd.hidden = false; $("q").setAttribute("aria-expanded", "true");
+  }
+  function choose(it) {
+    $("dd").hidden = true; $("q").setAttribute("aria-expanded", "false"); $("q").blur();
+    if (it.k === "station") { location.href = "/?station=" + encodeURIComponent(it.v); return; }
+    S.dir = 0; S.trip = -1; S.open = -1; S.limit = 40;
+    if (it.k === "line") { S.mode = "line"; S.label = it.v; } else { S.mode = "stop"; S.stop = it.v; }
+    $("q").value = it.v; show();
+  }
+  function fillList(n) { curNet = n; if (document.activeElement === $("q") && $("q").value) drawDd(); }
+
+  function show() {
+    setChips();
+    var area = S.area, other = area === "gzm" ? "krk" : "gzm";
+    $("out").innerHTML = '<div class="info">⏳ ' + esc(T("loading", null, "Wczytuję rozkład…")) + "</div>";
+    load(area, S.day).then(function (n) {
+      fillList(n);
+      if (S.mode === "stop") { renderStop(n); return; }
+      if (!S.label) { $("out").innerHTML = ""; return; }
+      var label = findLabel(n, S.label);
+      if (!label) {
+        $("out").innerHTML = '<div class="info">' + esc(T("noLine", { l: S.label, a: aName(area) }, "Nie ma linii „{l}” w obszarze {a}.")) + ' <a href="#" id="tryOther">' + esc(T("tryOther", { a: aName(other) }, "Sprawdź w: {a}")) + "</a></div>";
+        $("tryOther").onclick = function (e) { e.preventDefault(); S.gps = false; pickArea(other); };
+        return;
+      }
+      S.label = label;
+      try { history.replaceState(null, "", "?linia=" + encodeURIComponent(label) + "&obszar=" + area + (S.day ? "&dzien=1" : "")); } catch (e) {}
+      render(n, label);
+      if (S.open >= 0) { var o = $("out").querySelector(".st.open"); if (o) o.scrollIntoView({ block: "center" }); }
+    }, function () { $("out").innerHTML = '<div class="info err">' + esc(T("loadErr", null, "Nie udało się wczytać rozkładu. Sprawdź połączenie i spróbuj ponownie.")) + "</div>"; });
+  }
+
+  function render(n, label) {
+    var ds = directions(n, label);
+    if (!ds.length) { $("out").innerHTML = '<div class="info">' + esc(T("notRunning", { l: label, d: dayName() }, "Linia {l} nie kursuje {d}.")) + "</div>"; return; }
+    if (P) { var pk = P; P = null; ds.forEach(function (x, i) { if (x.head === pk.kier) S.dir = i; }); S.pend = pk; }
+    if (S.dir >= ds.length) S.dir = 0;
+    var d = ds[S.dir], now = nowMin(), trips = [];
+    // wszystkie kursy kierunku (każdy wariant trasy), po godzinie odjazdu z początku
+    d.pats.forEach(function (pi) { (n.tripsOf[pi] || []).forEach(function (t0) { trips.push({ pi: pi, t0: t0 }); }); });
+    trips.sort(function (a, b) { return a.t0 - b.t0 || n.pats[b.pi][1].length - n.pats[a.pi][1].length; });
+    if (S.pend) { var pk2 = S.pend; S.pend = null; trips.forEach(function (x, i) { if (x.t0 === pk2.t && S.trip < 0) S.trip = i; });
+      if (pk2.przyst) n.names.forEach(function (nm, i) { if (nm === pk2.przyst) S.open = i; }); }
+    // kurs: domyślnie najbliższy odjazd z początku trasy od teraz (notatka 14.12 glen8u); po ostatnim — ostatni kurs dnia
+    if (S.trip < 0 || S.trip >= trips.length) { S.trip = trips.length - 1; for (var i = 0; i < trips.length; i++) { if (trips[i].t0 >= now) { S.trip = i; break; } } }
+    var pi = trips[S.trip].pi, p = n.pats[pi], t0 = trips[S.trip].t0, first = nameOf(n, p[1][0]);
+    var h = '<div class="head"><span class="badge b' + d.type + '">' + esc(label) + '</span><div><div class="k">' + esc(typeName(d.type)) + " · " + esc(aName(S.area)) + " · " + esc(dayName()) + '</div><div class="h">' + esc(first) + " → " + esc(d.head) + "</div></div></div>";
+    h += '<div class="dirs">' + ds.map(function (x, i) { return '<button type="button" class="dir' + (i === S.dir ? " on" : "") + '" data-dir="' + i + '">→ ' + esc(x.head) + (ds.length > 2 ? ' <span style="font-weight:400;opacity:.8">(' + x.count + ")</span>" : "") + "</button>"; }).join("") + "</div>";
+    h += '<div class="trip"><button type="button" id="tp" aria-label="' + esc(T("prevTrip", null, "Wcześniejszy kurs")) + '"' + (S.trip ? "" : " disabled") + '>◀</button><span>' + esc(T("tripOf", { s: first, t: "§" }, "kurs z {s} o {t}")).replace("§", '<b style="color:#fff">' + hm(t0) + "</b>") + " · " + esc(T("nOfM", { i: S.trip + 1, n: trips.length }, "{i} z {n}")) + '</span><button type="button" id="tn" aria-label="' + esc(T("nextTrip", null, "Późniejszy kurs")) + '"' + (S.trip < trips.length - 1 ? "" : " disabled") + ">▶</button></div>";
+    h += '<div class="list">';
+    p[1].forEach(function (s, k) {
+      var tm = t0 + p[2][2 * k + 1], open = S.open === n.stops[s][0], nm = nameOf(n, s);
+      h += '<button type="button" class="st' + (tm < now ? " past" : "") + (open ? " open" : "") + '" data-k="' + n.stops[s][0] + '" aria-expanded="' + open + '"><span class="t">' + hm(tm) + "</span><span>" + esc(nm) + "</span></button>";
+      if (open) {
+        var deps = k < p[1].length - 1 ? depsAt(n, d, n.stops[s][0]) : [], nx = -1;
+        for (var j = 0; j < deps.length; j++) if (deps[j] >= now) { nx = j; break; }
+        h += '<div class="deps"><div class="m">' + esc(deps.length ? T("depsTo", { h: d.head, n: deps.length }, "Odjazdy w stronę: {h} ({n})") : T("terminus", null, "Przystanek końcowy")) + "</div>";
+        if (deps.length) h += '<div class="times">' + deps.map(function (m, j) { return '<span class="tm' + (j === nx ? " next" : m < now ? " past" : "") + '">' + hm(m) + "</span>"; }).join("") + "</div>";
+        h += '<a class="btn" style="display:inline-block;text-decoration:none" href="/planer/?gzFrom=' + encodeURIComponent(nm) + "&city=" + CITY[S.area] + '">' + esc(T("planFrom", null, "Planuj stąd")) + '</a> <button type="button" class="btn sec" data-stopall="' + esc(nm) + '">🚏 ' + esc(T("allFromStop", null, "Wszystkie odjazdy z przystanku")) + "</button></div>";
+      }
+    });
+    h += "</div>";
+    $("out").innerHTML = h;
+    var keep = S.open >= 0 && $("out").querySelector('.st.open');
+    $("out").onclick = function (e) {
+      var sa = e.target.closest("[data-stopall]"); if (sa) { choose({ k: "stop", v: sa.dataset.stopall }); window.scrollTo({ top: 0 }); return; }
+      var b = e.target.closest("[data-dir]"); if (b) { S.dir = +b.dataset.dir; S.trip = -1; render(n, label); return; }
+      var st = e.target.closest(".st"); if (st) { var k = +st.dataset.k; S.open = S.open === k ? -1 : k; render(n, label); return; }
+      if (e.target.id === "tp" && S.trip > 0) { S.trip--; render(n, label); }
+      if (e.target.id === "tn") { S.trip++; render(n, label); }
+    };
+    if (keep && keep.scrollIntoView && keep.getBoundingClientRect().top > innerHeight * 0.7) keep.scrollIntoView({ block: "center" });
+  }
+
+  // --- odjazdy z przystanku (wszystkie linie) ---
+  function renderStop(n) {
+    var other = S.area === "gzm" ? "krk" : "gzm", ni = n.names.indexOf(S.stop);
+    if (ni < 0) {
+      $("out").innerHTML = '<div class="info">' + esc(T("noStop", { s: S.stop, a: aName(S.area) }, "Nie ma przystanku „{s}” w obszarze {a}.")) + ' <a href="#" id="tryOther">' + esc(T("tryOther", { a: aName(other) }, "Sprawdź w: {a}")) + "</a></div>";
+      $("tryOther").onclick = function (e) { e.preventDefault(); S.gps = false; pickArea(other); };
+      return;
+    }
+    try { history.replaceState(null, "", "?przystanek=" + encodeURIComponent(S.stop) + "&obszar=" + S.area + (S.day ? "&dzien=1" : "")); } catch (e) {}
+    var deps = [], lines = {}, now = nowMin();
+    n.pats.forEach(function (p, pi) {
+      var st = p[1];
+      for (var k = 0; k < st.length - 1; k++) if (n.stops[st[k]][0] === ni) {
+        var ln = n.lines[p[0]], off = p[2][2 * k + 1];
+        (n.tripsOf[pi] || []).forEach(function (t0) { deps.push({ m: t0 + off, l: ln[0], ty: ln[1], h: ln[2], t0: t0 }); });
+        lines[ln[0]] = ln[1];
+      }
+    });
+    deps.sort(function (a, b) { return a.m - b.m || a.l.localeCompare(b.l); });
+    var labs = Object.keys(lines).sort(function (a, b) { return n.labels.indexOf(a) - n.labels.indexOf(b); });
+    if (S.lf && !lines[S.lf]) S.lf = "";
+    var list = deps.filter(function (d) { return !S.lf || d.l === S.lf; }), first = 0;
+    while (first < list.length && list[first].m < now) first++;
+    var shown = list.slice(first, first + S.limit);
+    var h = '<div class="head"><span class="badge" style="background:#34495e">🚏</span><div><div class="k">' + esc(aName(S.area)) + " · " + esc(dayName()) + '</div><div class="h">' + esc(S.stop) + "</div></div></div>";
+    h += '<div class="chips" id="lf"><button type="button" class="chip' + (S.lf ? "" : " on") + '" data-lf="">' + esc(T("allLines", null, "Wszystkie linie")) + "</button>" + labs.map(function (l) { return '<button type="button" class="chip' + (S.lf === l ? " on" : "") + '" data-lf="' + esc(l) + '">' + esc(l) + "</button>"; }).join("") + "</div>";
+    if (!shown.length) h += '<div class="info">' + esc(T("noMoreDeps", { d: dayName() }, "Na {d} nie ma już odjazdów z tego przystanku.")) + "</div>";
+    else {
+      h += '<div class="list">' + shown.map(function (d) {
+        return '<button type="button" class="dep" data-l="' + esc(d.l) + '" data-h="' + esc(d.h) + '" data-t0="' + d.t0 + '"><span class="t">' + hm(d.m) + '</span><span class="sb b' + d.ty + '">' + esc(d.l) + "</span><span>→ " + esc(d.h) + "</span></button>";
+      }).join("") + (list.length > first + S.limit ? '<button type="button" class="more" id="more">' + esc(T("moreDeps", null, "Pokaż kolejne odjazdy")) + "</button>" : "") + "</div>";
+    }
+    h += '<div style="margin-top:10px"><a class="btn" style="display:inline-block;text-decoration:none" href="/planer/?gzFrom=' + encodeURIComponent(S.stop) + "&city=" + CITY[S.area] + '">' + esc(T("planFrom", null, "Planuj stąd")) + "</a></div>";
+    $("out").innerHTML = h;
+    $("out").onclick = function (e) {
+      var c = e.target.closest("[data-lf]"); if (c) { S.lf = c.dataset.lf; S.limit = 40; renderStop(n); return; }
+      if (e.target.id === "more") { S.limit += 40; renderStop(n); return; }
+      var d = e.target.closest(".dep"); if (d) { P = { kier: d.dataset.h, t: +d.dataset.t0, przyst: S.stop }; S.mode = "line"; S.label = d.dataset.l; S.dir = 0; S.trip = -1; S.open = -1; $("q").value = S.label; show(); window.scrollTo({ top: 0 }); }
+    };
+  }
+
+  function pickArea(a) { S.area = a; S.dir = 0; S.trip = -1; S.open = -1; try { localStorage.setItem("linieObszar", a); } catch (e) {} show(); }
+  function gps() {
+    S.gps = true; setChips();
+    if (!navigator.geolocation) { msg('<div class="info err">' + esc(T("gpsNo", null, "Ta przeglądarka nie podaje położenia. Wybierz obszar ręcznie.")) + "</div>"); S.gps = false; setChips(); return; }
+    msg('<div class="info">📍 ' + esc(T("gpsWait", null, "Sprawdzam położenie…")) + "</div>");
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      var la = pos.coords.latitude, lo = pos.coords.longitude, best = null, bd = 1e9;
+      Object.keys(AREA).forEach(function (k) { var c = AREA[k].c, dd = Math.pow(la - c[0], 2) + Math.pow((lo - c[1]) * 0.64, 2); if (dd < bd) { bd = dd; best = k; } });
+      var far = Math.sqrt(bd) * 111 > 80;
+      msg('<div class="info"><b>' + esc(far ? T("gpsFar", null, "Jesteś poza GZM i Krakowem.") : T("gpsIn", { a: aName(best) }, "Twój GPS: jesteś w obszarze {a}.")) + "</b> " + esc(far ? T("gpsNearest", { a: aName(best) }, "Pokazuję najbliższy obszar: {a}.") : T("gpsLines", null, "Pokazuję jego linie.")) + "</div>");
+      pickArea(best);
+    }, function () { S.gps = false; setChips(); msg('<div class="info err">' + esc(T("gpsErr", null, "Nie udało się odczytać położenia (brak zgody albo sygnału). Wybierz obszar ręcznie.")) + "</div>"); }, { timeout: 15000, maximumAge: 600000 });
+  }
+
+  $("areas").onclick = function (e) { var b = e.target.closest(".chip"); if (!b) return; if (b.dataset.a === "gps") { gps(); return; } S.gps = false; msg(""); pickArea(b.dataset.a); };
+  $("days").onclick = function (e) { var b = e.target.closest(".chip"); if (!b) return; S.day = +b.dataset.d; S.trip = -1; S.open = -1; show(); };
+  $("f").onsubmit = function (e) {
+    e.preventDefault(); var q = $("q").value.trim(); if (!q) return;
+    var items = suggestions(q), exact = items.filter(function (it) { return nrm(it.v) === nrm(q) || (it.k === "line" && it.v.toUpperCase() === norm(q)); });
+    if (exact.length || items.length) { choose(exact[0] || items[0]); return; }
+    S.mode = "line"; S.label = q; S.dir = 0; S.trip = -1; S.open = -1; $("q").blur(); $("dd").hidden = true; show();   // np. linia z innego obszaru → „Sprawdź w: …”
+  };
+  $("q").addEventListener("input", drawDd);
+  $("q").addEventListener("focus", function () { if ($("q").value) drawDd(); });
+  $("dd").addEventListener("mousedown", function (e) { e.preventDefault(); });
+  $("dd").addEventListener("click", function (e) { var b = e.target.closest("[data-i]"); if (b) choose(ddItems[+b.dataset.i]); });
+  document.addEventListener("click", function (e) { if (!e.target.closest(".bar")) { $("dd").hidden = true; $("q").setAttribute("aria-expanded", "false"); } });
+
+  var q = new URLSearchParams(location.search), saved = null, P = null;
+  if (q.get("kier")) P = { kier: q.get("kier"), t: q.get("t") != null ? +q.get("t") : null, przyst: q.get("przyst") || "" };
+  try { saved = localStorage.getItem("linieObszar"); } catch (e) {}
+  S.area = AREA[q.get("obszar")] ? q.get("obszar") : AREA[saved] ? saved : "gzm";
+  S.day = q.get("dzien") === "1" || (q.get("data") && q.get("data") === warsaw(1).date) ? 1 : 0;
+  S.label = q.get("linia") || ""; S.stop = q.get("przystanek") || ""; S.mode = S.stop ? "stop" : S.label ? "line" : ""; $("q").value = S.stop || S.label; S.trip = -1;
+  // słownik języka wczytuje się w tle — rysujemy po nim (bez tego treść zostawała po polsku)
+  (window.I18n && I18n.ready ? Promise.resolve(I18n.ready).catch(function () {}) : Promise.resolve()).then(show);
+  window.addEventListener("langchange", function () { if (S.label) show(); });
+})();
+</script>
+</body>
+</html>

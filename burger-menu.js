@@ -72,7 +72,7 @@
     { href: "/opoznienia/tgzm.html", key: "common.burger.tgzm", fallback: "🚋 TGZM" },
     { href: "https://l.plk-sa.pl/#qr-generator", external: true, key: "common.burger.qr", fallback: "▣ Generator QR PLK" },
     { href: "/bilety/", key: "common.burger.tickets", fallback: "🎫 Dobierz bilet" },
-    { href: "/linie/", key: "common.burger.lines", fallback: "🚋 Linie komunikacji miejskiej", requiresTester: true },   // TODO 225 — na razie profil autora
+    { href: "/rozklady/", key: "common.burger.lines", fallback: "🕒 Odjazdy i rozkłady", requiresTester: true },   // TODO 225 — na razie profil autora
     { action: "health", key: "common.burger.apiHealth", fallback: "🩺 API", requiresHealthBox: true },
     { action: "limit", key: "common.burger.apiLimit", fallback: "📊 Limit", requiresHealthBox: true },
     { href: "/planer/#pilnowane", key: "common.burger.guard", fallback: "🛡️ Pilnowane połączenia", not149: true },

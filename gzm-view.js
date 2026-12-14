@@ -410,7 +410,7 @@
       var ln = net.j.lines[pat[0]]; if (!ln) return "";
       var area = krk || ln[3] === 1 ? "krk" : "gzm", clean = function (s) { return String(s || "").replace(/ \((Kraków|MLD)\)$/, ""); };
       var q = "?linia=" + encodeURIComponent(ln[0]) + "&obszar=" + area + "&kier=" + encodeURIComponent(ln[2]) + "&t=" + tr[1] + (boardName ? "&przyst=" + encodeURIComponent(clean(boardName)) : "") + (date !== warsawNow().date ? "&data=" + date : "");
-      return '<div style="margin:8px 0 2px"><a href="/linie/' + q + '" style="font-weight:700">🚋 ' + esc(T("gzm.lineAll", { l: ln[0] }, "Rozkład linii {l}").replace("{l}", ln[0])) + " →</a></div>";
+      return '<div style="margin:8px 0 2px"><a href="/rozklady/' + q + '" style="font-weight:700">🚋 ' + esc(T("gzm.lineAll", { l: ln[0] }, "Rozkład linii {l}").replace("{l}", ln[0])) + " →</a></div>";
     }
     // TODO 60: odcinek od wsiadania do wysiadki widoczny, reszta trasy pod „▸ …” (stan rozwinięcia przeżywa odświeżanie)
     function foldRoute(rows, ib, ia, key, kind) {
