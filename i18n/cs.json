@@ -1371,7 +1371,7 @@
     "liveArrFc": "příjezd do: {s} cca {t}",
     "liveFcBlock": "autobus dokončuje předchozí spoj"
   },
-  "gzm": {"lineAll": "Jízdní řád linky {l}", "auto": {"none": "Zastávku „{q}“ neznám v GZM ani v Krakově (ZTP, MLD). Zkontrolujte pravopis nebo zadejte adresu — hledám i adresy.", "noneHere": "Zastávku „{q}“ v {c} neznám.", "toAll": "Hledat ve všech sítích (GZM + Krakov)", "mine": "(vaše volba)", "cross": "(vlakem mezi nimi)", "any": "(síť vyberu po zadání odkud a kam)", "lbl": "Hledám v:", "change": "změnit ▾", "chip": "vybrat automaticky"}, 
+  "gzm": {"altHead": "Kdyby přestup nevyšel — od: {s}", "altSame": "bez ztráty", "altArr": "příjezd {t}", "altStay": "jeďte dál linkou {l} do: {s}", "lineAll": "Jízdní řád linky {l}", "auto": {"none": "Zastávku „{q}“ neznám v GZM ani v Krakově (ZTP, MLD). Zkontrolujte pravopis nebo zadejte adresu — hledám i adresy.", "noneHere": "Zastávku „{q}“ v {c} neznám.", "toAll": "Hledat ve všech sítích (GZM + Krakov)", "mine": "(vaše volba)", "cross": "(vlakem mezi nimi)", "any": "(síť vyberu po zadání odkud a kam)", "lbl": "Hledám v:", "change": "změnit ▾", "chip": "vybrat automaticky"}, 
     "title": "🚌 Přestupy GZM",
     "subtitle": "autobusy a tramvaje, které stihnete z nástupiště",
     "pickStation": "Vyberte stanici…",

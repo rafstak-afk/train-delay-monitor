@@ -3222,6 +3222,64 @@
       var m99 = ""; if (xAuthor()) { var nx99 = steps.filter(function (q) { return q.k === "xfer"; }).length; m99 = '<div style="font-size:13.5px;color:var(--muted);margin-top:2px">⏱️ ' + esc(v2Total(x.final - leave)) + " · " + esc(nx99 ? T("gzm.c99X", { n: nx99 }, "przesiadki: {n}").replace("{n}", nx99) : T("gzm.c99Direct", null, "bez przesiadek")) + "</div>"; }
       return '<div class="c-head" style="display:block">' + fR1(x, steps, leave) + m99 + '</div><table class="f-tt">' + rows.join("") + "</table>";
     }
+    // ===== TODO 229 (autor + testerzy): alternatywy od zagrożonej przesiadki — liczone od nowa do celu,
+    // ze startem na przystanku przesiadki ORAZ na każdym dalszym przystanku pojazdu, którym jedziesz (godziny na żywo):
+    // „podjedź dalej tym samym i przejdź kawałek” wychodzi samo. Zapas na przesiadkę +1 min (jak przy wysiadaniu).
+    function altOn() { try { return localStorage.getItem("showVersionBadge") === "1" || localStorage.getItem("earlyTester") === "1"; } catch (e) { return false; } }
+    function altLegsTxt(jn, net) {
+      var p = [];
+      mergeWalks(jn.legs).forEach(function (l) {
+        if (l.type === "walk") { if (l.min) p.push("🚶 " + l.min + " min"); return; }
+        p.push((TYPE_ICON[l.kind] || "🚌") + " <b>" + esc(l.line) + "</b> " + C.fmt(l.dep) + " " + esc(l.fromName || net.name[l.from]) + " → " + esc(l.toName || net.name[l.to]));
+      });
+      return p.join(" · ");
+    }
+    function altFrom(x) {
+      if (!x.net || !altOn() || !cState || !cState.netO || !cState.net) return null;
+      var jn = x.net; if (jn._alt !== undefined) return jn._alt;
+      jn._alt = null;
+      var net = cState.net, legs = mergeWalks(jn.legs), prev = null, wb = 0, at = -1;
+      for (var i = 0; i < legs.length; i++) {
+        var l = legs[i];
+        if (l.type === "walk") { if (prev) wb += l.min; continue; }
+        if (prev) { var st = ceXst(l.dep - prev.arr - wb); if (st === "edge" || st === "missed") { at = i; break; } }
+        prev = l; wb = 0;
+      }
+      if (at < 0 || !prev || !prev.trip) return null;
+      try {
+        var ti = tripIndex(net, prev.trip); if (ti < 0) return null;
+        var tr = net.j.trips[ti], pat = net.j.pats[tr[0]], seq = pat[1], off = pat[2], pos = -1;
+        for (var k = 0; k < seq.length; k++) if (seq[k] === prev.to) { pos = k; break; }
+        if (pos < 0) return null;
+        var dl = prev.arr - (tr[1] + off[2 * pos]), from = [];
+        for (var k2 = pos; k2 < seq.length; k2++) from.push({ s: seq[k2], t: tr[1] + off[2 * k2] + dl + 1 });
+        var o = Object.assign({}, cState.netO, { fromStops: from, dep: from[0].t, count: 6, maxDep: from[0].t + 90 });
+        delete o.from; delete o.withSlower;
+        var sig = function (j) { return j.legs.filter(function (q) { return q.type === "ride"; }).map(function (q) { return q.trip; }).join(">"); };
+        var rest = legs.slice(at).filter(function (q) { return q.type === "ride"; }).map(function (q) { return q.trip; }).join(">");
+        var seen = {}, alts = GzmRaptor.search(net, o).map(function (j) { return withPlaceWalks(j, null, cState.netTP); })
+          .filter(function (j) { var s = sig(j); if (s === rest || seen[s]) return false; seen[s] = 1; return true; })
+          .sort(function (a, b) { return a.arr - b.arr; }).slice(0, 3);
+        if (!alts.length) return null;
+        jn._alt = { at: prev.toName || net.name[prev.to], trip: prev.trip, line: prev.line, final: x.final, alts: alts.map(function (j) {
+          var r0 = j.legs.find(function (q) { return q.type === "ride"; }), stay = r0 && from.some(function (f, ix) { return ix > 0 && f.s === (j.legs[0].type === "walk" ? j.legs[0].from : r0.from); });
+          var o0 = j.legs[0].type === "walk" ? j.legs[0].from : r0 ? r0.from : null;
+          return { arr: j.arr, diff: j.arr - x.final, stayTo: stay && o0 != null ? net.name[o0] : "", txt: altLegsTxt(j, net) };
+        }) };
+      } catch (e) { jn._alt = null; }
+      return jn._alt;
+    }
+    function altHtml(a) {
+      var h = '<div class="gz-alt" style="margin:6px 0 10px;padding:9px 11px;border:1px solid #f59e0b;border-radius:11px;background:#2a2416">' +
+        '<div style="font-weight:800;margin-bottom:5px">🔀 ' + esc(T("gzm.altHead", { s: a.at }, "Gdyby przesiadka nie wyszła — od: {s}").replace("{s}", a.at)) + "</div>";
+      a.alts.forEach(function (x) {
+        var d = x.diff, dTxt = d <= 0 ? "✅ " + T("gzm.altSame", null, "bez straty") : "+" + d + " min";
+        h += '<div style="padding:5px 0;border-top:1px solid #4a3f22;font-size:14px;line-height:1.4"><b>' + esc(T("gzm.altArr", { t: C.fmt(x.arr) }, "przyjazd {t}").replace("{t}", C.fmt(x.arr))) + "</b> · " + esc(dTxt) +
+          (x.stayTo ? '<br><span style="color:#ffd400">' + esc(T("gzm.altStay", { l: a.line, s: x.stayTo }, "jedź dalej {l} do: {s}").replace("{l}", a.line).replace("{s}", x.stayTo)) + "</span>" : "") +
+          '<br><span style="color:var(--muted)">' + x.txt + "</span></div>";
+      });
+      return h + "</div>";
+    }
     // ===== 26.11 wariant A (dla wszystkich od 15:00): pojazd nad wszystkim, linia odjazdu i przyjazdu, odpowiedź o przesiadce
     // w linii przyjazdu na stację przesiadki, reszta w „▸ szczegóły” — ten sam układ co w Pilnowanych i wyszukiwarce kolejowej
     function ceFullA(x, steps, leave, showStops, firstRide, lastRide) {
@@ -3258,6 +3316,7 @@
           dep: { time: C.fmt(q.delay ? q.dep : q.depPlan), plan: C.fmt(q.depPlan), station: q.from, plat: q.train ? (p99 && p99.b) || "" : stand(q.fromSt) },
           arr: { time: C.fmt(q.arrDelay ? q.arr : (q.arrPlan != null ? q.arrPlan : q.arr)), plan: C.fmt(q.arrPlan != null ? q.arrPlan : q.arr), station: q.to, plat: q.train ? (p99 && p99.a) || "" : stand(q.toSt) },
           xfer: xq ? { status: XS[xq.st] || "ok", slack: xq.slack } : null, details: det.join("<br>"), warn: warn, key: "f|" + detKey(x) + "|" + i, after: after }));
+        var alt229 = altFrom(x); if (alt229 && q.trip && q.trip === alt229.trip) out.push(altHtml(alt229));
         prevArr = q.arr;
       });
       out.push(line(C.fmt(x.final), "🏁", "<b>" + esc(T("gzm.fThere", null, "Na miejscu")) + "</b>" + (x.why ? ' <span style="color:var(--muted)">· ' + esc(x.why) + "</span>" : "")));
@@ -3363,6 +3422,7 @@
           var fP = S.fromNet || S.fromPlace, tP = S.toNet || S.toPlace;
           var o = Object.assign(fP ? { fromStops: fP.stops.map(function (x) { return { s: x.s, t: base + x.walk }; }), dep: base } : { from: S.fN, dep: base }, { rt: rt, maxTransfers: 2, count: 5, maxDep: base + 180 });
           if (tP) o.toStops = tP.stops.map(function (x) { return { s: x.s, walk: x.walk }; }); else o.to = S.netTo;
+          S.netO = o; S.netTP = tP;   // TODO 229: te same ustawienia dla alternatyw od zagrożonej przesiadki
           if (rel27() && S.by == null) o.withSlower = true;   // TODO 109: także wolniejsze bezpośrednie (z oznaczeniem) — dla wszystkich od 27.11 16:00
           if (S.by != null) delete o.maxDep;
           S.netRes = (S.by != null ? GzmRaptor.searchBy(S.net, o, function (t) { return fP ? { fromStops: fP.stops.map(function (x) { return { s: x.s, t: t + x.walk }; }), dep: t } : { from: S.fN, dep: t }; }, S.by, 0) : GzmRaptor.search(S.net, o)).map(function (jn) { return withPlaceWalks(jn, fP, tP); });
