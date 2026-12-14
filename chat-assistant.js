@@ -1082,13 +1082,18 @@
     }
     if (u.name === "opoznienia_linii_miejskiej") {
       var q = { line: String(i.linia || "").toUpperCase().replace(/\s/g, ""), tram: i.rodzaj === "tramwaj", bus: i.rodzaj === "autobus", trolley: i.rodzaj === "trolejbus" };
+      // 14.12 (decyzja autora): nie zgadujemy rodzaju — gdy pasażer nie napisał tramwaj/autobus/trolejbus, a linia to same cyfry, rodzaj modelu ignorujemy
+      var said = fold(rzSaid);
+      if (/^\d+$/.test(q.line) && !/tram|autob|bus\b|trolej/.test(said)) { q.tram = q.bus = q.trolley = false; }
       return cityLineText(q, i.kierunek || null, i.obszar === "krk" ? "krk" : "gzm").then(function (t) { return t && t.ask ? "NIEJEDNOZNACZNE — nie zgaduj: linia " + q.line + " " + t.where + " to " + t.ask.map(function (a) { return a.kind + " " + a.label; }).join(" albo ") + ". Zapytaj pasażera, o którą chodzi, i dopiero wtedy sprawdź." : t; }).catch(function () { return "Nie udało się pobrać danych na żywo."; });
     }
     return Promise.resolve("Nieznane narzędzie.");
   }
+  var rzSaid = "";   // ostatnie słowa pasażera — rodzaj pojazdu bierzemy tylko stąd, nie z domysłu modelu
   function rozmowa(text, fallback) {
     var hist = rzLoad(); if (hist.length > 100) { hist = []; addMsg("(Rozmowa była bardzo długa — zaczynam nową.)", "bot", true); }
     hist.push({ role: "user", content: text });
+    rzSaid = hist.filter(function (m) { return m.role === "user" && typeof m.content === "string"; }).slice(-2).map(function (m) { return m.content; }).join(" ");
     var w = addMsg(T("chat.dzThinking", null, "Dyżurny sprawdza…"), "bot", true); w.classList.add("ca-wait"); rzBusy = true;
     var token = (window.ProfileSync && ProfileSync.getToken && ProfileSync.getToken()) || "";
     var done = function () { w.remove(); rzBusy = false; };
