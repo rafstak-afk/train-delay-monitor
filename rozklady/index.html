@@ -186,7 +186,11 @@ html.moje-k h1{text-align:center}html.moje-k .back,html.moje-k #app>.panel,html.
     var n = curNet;
     if (n) {
       var lq = norm(q);
-      n.labels.filter(function (l) { return l.toUpperCase() === lq || (lq.length >= 1 && l.toUpperCase().indexOf(lq) === 0); }).slice(0, 4).forEach(function (l) {
+      // 14.12: „6” podpowiada też T6 (tramwaj) — numer bez litery na początku
+      var dig = /^\d/.test(lq), bare = function (l) { return l.toUpperCase().replace(/^[A-Z]+/, ""); };
+      n.labels.filter(function (l) { var u = l.toUpperCase(); return u === lq || (lq.length >= 1 && u.indexOf(lq) === 0) || (dig && bare(l).indexOf(lq) === 0); })
+        .sort(function (a, b) { var x = (a.toUpperCase() === lq || bare(a) === lq) ? 0 : 1, y = (b.toUpperCase() === lq || bare(b) === lq) ? 0 : 1; return x - y || a.length - b.length; })
+        .slice(0, 5).forEach(function (l) {
         var li = n.byLabel[l][0]; out.push({ k: "line", v: l, t: l + " → " + n.lines[li][2], type: n.lines[li][1] });
       });
       // każde wpisane słowo = początek któregoś słowa nazwy („chorzów ry” → Chorzów Rynek, nie Chorzów Batory)

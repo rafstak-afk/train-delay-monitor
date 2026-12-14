@@ -77,6 +77,7 @@ html.moje-mine #pv2Seg,html.moje-mine #pv2Back,html.moje-mine #pv2Seg2,html.moje
 html.moje-mine h1:not(#mojeH1){display:none!important}#mojeH1{text-align:center;justify-content:center}
 .mine-h{display:none}html.moje-mine .mine-h{display:block;margin:14px 2px 8px;font-size:15px;color:#b8c3cf;font-weight:700}
 html.moje-mine #savedList .entry:has(.itin-guarded){display:none}
+.uni-pl{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}.uni-pl[hidden]{display:none}.uni-pl button{border:1px solid #34495e;border-radius:999px;padding:7px 12px;background:#223244;color:#fff;font:700 13px Arial,sans-serif;cursor:pointer;min-height:36px}
 html.planer-uni h1{flex-wrap:wrap}html.planer-uni h1 .uni-sub{display:block;flex-basis:100%;text-align:center;font-size:14px;font-weight:400;color:#b8c3cf;margin-top:2px}
 .btn:hover{background:#084298}
 .btn:disabled{opacity:.6;cursor:default}
@@ -2276,7 +2277,21 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
   var plkNamesP=null,uniPass=false;
   function uniFold(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').replace(/\s+/g,' ').trim()}
   function plkNames(){return plkNamesP||(plkNamesP=fetch('/data/stations-pl.json').then(function(r){return r.json()}).then(function(d){var s={};(d.stations||[]).forEach(function(x){s[uniFold(x[1])]=1});return s}).catch(function(){return {}}))}
+  // 14.12: 🏠 Dom / 🏢 Praca / 📍 Moja lokalizacja w nowym planerze (były tylko w dawnej zakładce komunikacji)
+  function uniPlace(s){var n=uniFold(String(s||'').replace(/^[^A-Za-zÀ-žА-я]+/,''));return n&&[uniFold(TT('gzm.pDom',null,'Dom')),'dom',uniFold(TT('gzm.pPraca',null,'Praca')),'praca',uniFold(TT('gzm.pGps',null,'Moja lokalizacja')),'moja lokalizacja'].indexOf(n)>=0}
+  function uniPlRow(){
+    if($('uniPl'))return;
+    var row=document.createElement('div');row.id='uniPl';row.className='uni-pl';row.hidden=true;
+    row.innerHTML=[['🏠','gzm.pDom','Dom'],['🏢','gzm.pPraca','Praca'],['📍','gzm.pGps','Moja lokalizacja']].map(function(x){return '<button type="button" data-tok="'+escapeHtml(x[0]+' '+TT(x[1],null,x[2]))+'">'+escapeHtml(x[0]+' '+TT(x[1],null,x[2]))+'</button>'}).join('');
+    var cur=null;
+    row.addEventListener('mousedown',function(e){e.preventDefault()});
+    row.addEventListener('click',function(e){var b=e.target.closest('button');if(!b||!cur)return;var side=cur.id==='fromInput'?'from':'to';cur.value=b.dataset.tok;selected[side]={id:null,name:''};row.hidden=true;var dd=$(side+'Dropdown');if(dd)dd.innerHTML='';if(window.Usage)Usage.hit('act.uniPlace');cur.blur()});
+    ['fromInput','toInput'].forEach(function(id){var inp=$(id);
+      inp.addEventListener('focus',function(){cur=inp;inp.closest('.station-field').appendChild(row);row.hidden=false});
+      inp.addEventListener('blur',function(){setTimeout(function(){if(document.activeElement!==inp)row.hidden=true},150)})});
+  }
   function uniCity(f,t){
+    if(gzmView&&(uniPlace(f)||uniPlace(t)))return Promise.resolve(true);
     if(!gzmView||!gzmView.stopHint)return Promise.resolve(false);
     return plkNames().then(function(P){
       var need=[];[['from',f],['to',t]].forEach(function(p){if(!selected[p[0]].id&&!P[uniFold(p[1])])need.push(p[1])});
@@ -2346,7 +2361,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
   window.addEventListener('gzmsearch',function(){if(!uniM)return;if(uniM.own){uniM.own=0;return}uniUnmerge()});   // nowe szukanie w formularzu komunikacji — już bez pociągów z planera
   function pv2Init(){
     var H=document.documentElement;H.classList.add('planer-v2');
-    if(uniOn()){H.classList.add('planer-uni');var h1=document.querySelector('h1');if(h1){h1.removeAttribute('data-i18n');h1.innerHTML='🧭 Czy zdążę? <span class="uni-sub">'+escapeHtml(TT('planer.uni.sub',null,'zaplanuj podróż'))+'</span>'}}
+    if(uniOn()){H.classList.add('planer-uni');uniPlRow();var h1=document.querySelector('h1');if(h1){h1.removeAttribute('data-i18n');h1.innerHTML='🧭 Czy zdążę? <span class="uni-sub">'+escapeHtml(TT('planer.uni.sub',null,'zaplanuj podróż'))+'</span>'}}
     H.classList.add('saved-uni');   // TODO 201: 11.12 (v10.11): dla wszystkich
     var wrap=document.querySelector('.wrap'),tabs=$('planTabs'),panel=document.querySelector('.pview[data-view="search"] .panel');
     // przełącznik Pociąg / Pociąg + miasto (Pilnowane — dolny pasek, Zapisane i Ostatnie — „wszystkie ›”)
