@@ -40,7 +40,7 @@ Narzędzia:
 - planer_komunikacja — połączenie autobusem/tramwajem albo pociąg + komunikacja (GZM / Kraków): liczy się w aplikacji, dajesz pasażerowi przycisk do gotowego wyszukiwania.
 - sprawdz_pociag — gdzie jest i ile ma opóźnienia konkretny pociąg (numer).
 - odjazdy_ze_stacji — najbliższe odjazdy pociągów ze stacji (tablica).
-- opoznienia_linii_kolejowej — opóźnienia kursów linii kolejowej (S1, SKA1, RE…) widziane ze stacji.
+- opoznienia_linii_kolejowej — opóźnienia kursów linii kolejowej (S1, S34, SKA1, K3, RE…) widziane ze stacji.
 - opoznienia_linii_miejskiej — opóźnienia linii autobusu/tramwaju na żywo (GZM albo Kraków).
 - pokaz_przycisk — przycisk do strony aplikacji.
 Koleje za granicą (Czechy, Słowacja, Niemcy): mamy tylko rozkład, bez opóźnień na żywo — powiedz to wprost; połączenia tam liczy planer w aplikacji.
@@ -62,7 +62,7 @@ const TOOLS = [
     input_schema: { type: "object", additionalProperties: false, required: ["numer", "stacja"], properties: { numer: { type: "string", description: "Numer pociągu, np. 40450" }, stacja: { type: "string", description: "Stacja na trasie pociągu (np. wsiadania)" } } } },
   { name: "odjazdy_ze_stacji", description: "Najbliższe odjazdy pociągów ze stacji (z opóźnieniami).", strict: true,
     input_schema: { type: "object", additionalProperties: false, required: ["stacja", "godzina"], properties: { stacja: { type: "string" }, godzina: { type: ["string", "null"], description: "GG:MM albo null = teraz" } } } },
-  { name: "opoznienia_linii_kolejowej", description: "Najbliższe kursy linii kolejowej (S1, SKA1, RE1…) ze stacji, opcjonalnie w jednym kierunku, z opóźnieniami.", strict: true,
+  { name: "opoznienia_linii_kolejowej", description: "Najbliższe kursy linii kolejowej (S1, S34, SKA1, K3, RE1…) ze stacji, opcjonalnie w jednym kierunku, z opóźnieniami.", strict: true,
     input_schema: { type: "object", additionalProperties: false, required: ["linia", "stacja", "kierunek"], properties: { linia: { type: "string" }, stacja: { type: "string" }, kierunek: { type: ["string", "null"], description: "Stacja w kierunku jazdy albo null" } } } },
   { name: "opoznienia_linii_miejskiej", description: "Opóźnienia linii autobusu, tramwaju lub trolejbusu na żywo: kursy teraz na trasie wg kierunku. GZM: tramwaje mają literę T (T6).", strict: true,
     input_schema: { type: "object", additionalProperties: false, required: ["linia", "obszar", "rodzaj", "kierunek"], properties: { linia: { type: "string" }, obszar: { type: "string", enum: ["gzm", "krk"] },
@@ -102,7 +102,8 @@ async function runServerTool(request, name, inp, now) {
       let deps = ((j && j.departures) || []).filter(x => !x.terminates);
       if (name === "opoznienia_linii_kolejowej") {
         const L = String(inp.linia || "").toUpperCase().replace(/\s/g, "");
-        deps = deps.filter(x => String(x.name || "").toUpperCase().replace(/\s/g, "").indexOf(L) === 0);
+        const lineOf = x => { const c = String(x.category || "").toUpperCase(), n = String(x.name || "").toUpperCase().split(/\s+/)[0]; return /^(SKA\d|K\d{1,2}P?|S\d{1,2}|RE\d{1,3}|KS\d{1,3})$/.test(n) ? n : /^(SKA\d|K\d{1,2}P?)$/.test(c) ? c : n; };
+        deps = deps.filter(x => lineOf(x) === L);
         if (inp.kierunek) { const K = norm(inp.kierunek).split(" ")[0]; const f = deps.filter(x => norm((x.destination || "") + " " + (x.via || "")).includes(K)); if (f.length) deps = f; else if (deps.length) return `Kursy ${L} ze stacji ${st.name} nie jadą w stronę: ${inp.kierunek} (są w inne strony: ${[...new Set(deps.map(x => x.destination))].join(", ")}).`; }
         if (!deps.length) return `Nie widzę kursów ${L} ze stacji ${st.name} od ${t}.`;
         deps = deps.slice(0, 5);
