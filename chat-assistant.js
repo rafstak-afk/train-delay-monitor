@@ -749,6 +749,8 @@
       ".ca-panel.open{display:flex}" +
       ".ca-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #34495e;font-weight:800}" +
       ".ca-head .ca-voice{background:transparent;border:1px solid #48627c;border-radius:999px;font-size:14px;padding:3px 8px;cursor:pointer;flex:none}" +
+      ".ca-dz-av{display:inline-block;font-size:20px;flex:none}.ca-dz-av.talk{animation:caTalk .5s ease-in-out infinite alternate}@keyframes caTalk{from{transform:scale(1) rotate(-4deg)}to{transform:scale(1.18) rotate(4deg)}}" +
+      ".ca-bot.ca-dz{position:relative;margin-left:34px}.ca-bot.ca-dz::before{content:'🧑‍✈️';position:absolute;left:-32px;top:0;font-size:22px;line-height:1}" +
       ".ca-head .ca-x{background:transparent;border:0;color:#b8c3cf;font-size:18px;cursor:pointer}" +
       ".ca-head .ca-clear{margin-left:auto;background:transparent;border:1px solid #48627c;border-radius:999px;color:#b8c3cf;font-size:12px;padding:4px 10px;cursor:pointer}" +
       ".ca-head .ca-clear:hover{color:#fff;border-color:#ff4d4d}" +
@@ -781,6 +783,8 @@
       if (!t) return;
       speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(t.slice(0, 900)); u.lang = tag;
+      var av = panel && panel.querySelector(".ca-dz-av");   // dyżurny „mówi”, gdy czyta odpowiedź
+      if (av) { u.onstart = function () { av.classList.add("talk"); }; u.onend = u.onerror = function () { av.classList.remove("talk"); }; }
       var v = (speechSynthesis.getVoices() || []).filter(function (x) { return x.lang && x.lang.replace("_", "-").indexOf(tag.slice(0, 2)) === 0; });
       if (v.length) u.voice = v.filter(function (x) { return x.lang.replace("_", "-") === tag; })[0] || v[0];
       speechSynthesis.speak(u);
@@ -790,7 +794,7 @@
     if (!noSave) { memLog.push({ w: who === "user" ? "u" : "b", t: text }); saveCtxSoon(); }
     if (!noSave && who !== "user" && voiceOn()) speak(text);
     var d = document.createElement("div");
-    d.className = "ca-msg " + (who === "user" ? "ca-user" : "ca-bot");
+    d.className = "ca-msg " + (who === "user" ? "ca-user" : "ca-bot" + (betaChat() ? " ca-dz" : ""));   // TODO 231: postać dyżurnego (autor i testerzy)
     d.textContent = text;
     logEl.appendChild(d);
     logEl.scrollTop = logEl.scrollHeight;
@@ -864,7 +868,7 @@
     panel.setAttribute("role", "dialog");
     panel.setAttribute("aria-label", T("chat.title"));
     panel.innerHTML =
-      '<div class="ca-head">💬 <span>' + esc(T("chat.title")) + '</span><button type="button" class="ca-clear" title="' + esc(T("chat.clear")) + '" aria-label="' + esc(T("chat.clear")) + '">🗑️<span class="ca-clear-txt"> ' + esc(T("chat.clear")) + '</span></button>' + (betaChat() && window.speechSynthesis ? '<button type="button" class="ca-voice" title="' + esc(T("chat.voice", null, "Czytaj odpowiedzi na głos")) + '" aria-label="' + esc(T("chat.voice", null, "Czytaj odpowiedzi na głos")) + '" aria-pressed="' + (voiceOn() ? "true" : "false") + '">' + (voiceOn() ? "🔊" : "🔇") + '</button>' : '') + '<button type="button" class="ca-x" aria-label="' + esc(T("chat.close")) + '">✕</button></div>' +
+      '<div class="ca-head">' + (betaChat() ? '<span class="ca-dz-av" aria-hidden="true">🧑‍✈️</span> <span>' + esc(T("chat.dyzurny", null, "Dyżurny")) + '</span>' : '💬 <span>' + esc(T("chat.title")) + '</span>') + '<button type="button" class="ca-clear" title="' + esc(T("chat.clear")) + '" aria-label="' + esc(T("chat.clear")) + '">🗑️<span class="ca-clear-txt"> ' + esc(T("chat.clear")) + '</span></button>' + (betaChat() && window.speechSynthesis ? '<button type="button" class="ca-voice" title="' + esc(T("chat.voice", null, "Czytaj odpowiedzi na głos")) + '" aria-label="' + esc(T("chat.voice", null, "Czytaj odpowiedzi na głos")) + '" aria-pressed="' + (voiceOn() ? "true" : "false") + '">' + (voiceOn() ? "🔊" : "🔇") + '</button>' : '') + '<button type="button" class="ca-x" aria-label="' + esc(T("chat.close")) + '">✕</button></div>' +
       '<div class="ca-log" aria-live="polite"></div>' +
       '<div class="ca-suggest" role="listbox"></div>' +
       '<form class="ca-form"><input type="text" autocomplete="off" placeholder="' + esc(T("chat.placeholder")) + '">' +
@@ -1078,14 +1082,14 @@
     }
     if (u.name === "opoznienia_linii_miejskiej") {
       var q = { line: String(i.linia || "").toUpperCase().replace(/\s/g, ""), tram: i.rodzaj === "tramwaj", bus: i.rodzaj === "autobus", trolley: i.rodzaj === "trolejbus" };
-      return cityLineText(q, i.kierunek || null, i.obszar === "krk" ? "krk" : "gzm").catch(function () { return "Nie udało się pobrać danych na żywo."; });
+      return cityLineText(q, i.kierunek || null, i.obszar === "krk" ? "krk" : "gzm").then(function (t) { return t && t.ask ? "NIEJEDNOZNACZNE — nie zgaduj: linia " + q.line + " " + t.where + " to " + t.ask.map(function (a) { return a.kind + " " + a.label; }).join(" albo ") + ". Zapytaj pasażera, o którą chodzi, i dopiero wtedy sprawdź." : t; }).catch(function () { return "Nie udało się pobrać danych na żywo."; });
     }
     return Promise.resolve("Nieznane narzędzie.");
   }
   function rozmowa(text, fallback) {
     var hist = rzLoad(); if (hist.length > 100) { hist = []; addMsg("(Rozmowa była bardzo długa — zaczynam nową.)", "bot", true); }
     hist.push({ role: "user", content: text });
-    var w = addMsg("💭 Myślę…", "bot", true); w.classList.add("ca-wait"); rzBusy = true;
+    var w = addMsg(T("chat.dzThinking", null, "Dyżurny sprawdza…"), "bot", true); w.classList.add("ca-wait"); rzBusy = true;
     var token = (window.ProfileSync && ProfileSync.getToken && ProfileSync.getToken()) || "";
     var done = function () { w.remove(); rzBusy = false; };
     var call = function (msgs) {
@@ -1464,6 +1468,12 @@
         if (ok && (!q.tram || ty === 0) && (!q.bus || ty === 3) && (!q.trolley || ty === 11)) want[i] = 1;
       });
       var where = area === "krk" ? "w Krakowie i Małopolsce" : "w komunikacji GZM (Śląsk)";
+      // 14.12 (decyzja autora): nie zgadujemy — samo „6”, a jest i autobus 6, i tramwaj T6 → dopytać
+      var kinds = {}; Object.keys(want).forEach(function (i) { kinds[+L[i][1]] = String(L[i][0]); });
+      if (!q.tram && !q.bus && !q.trolley && Object.keys(kinds).length > 1) {
+        var KN = { 0: "tramwaj", 3: "autobus", 11: "trolejbus" };
+        return { ask: Object.keys(kinds).map(function (k) { return { kind: KN[k] || "autobus", label: kinds[k] }; }), where: where };
+      }
       if (!Object.keys(want).length) return "Nie znam linii " + q.line + " " + where + "." + (area === "gzm" ? " Tramwaje mają w GZM literę T (np. T6)." : "");
       var byLine = {}, fd = dirName ? ldStem(dirName) : null, n0 = 0, bad = 0, noLive = 0;
       j.trips.forEach(function (tr) {
@@ -1493,7 +1503,13 @@
   function cityLineDelay(q, d, text) {
     var area = ldArea(text || ""), w = addMsg("🚋 Sprawdzam linię " + q.line + "…", "bot", true); w.classList.add("ca-wait");
     cityLineText(q, d.dir, area).then(function (t) {
-      w.remove(); addMsg("🚋 " + t, "bot");
+      w.remove();
+      if (t && t.ask) {
+        addMsg("Linia " + q.line + " " + t.where + " to " + t.ask.map(function (a) { return a.kind + " " + a.label; }).join(" albo ") + ". Którą sprawdzić?", "bot");
+        addOptions(t.ask.map(function (a) { return { label: (a.kind === "tramwaj" ? "🚋 " : a.kind === "trolejbus" ? "🚎 " : "🚌 ") + a.kind + " " + a.label, onClick: function () { addMsg(a.kind + " " + a.label, "user"); cityLineDelay({ kind: "city", line: a.label, tram: a.kind === "tramwaj", bus: a.kind === "autobus", trolley: a.kind === "trolejbus" }, d, text); } }; }));
+        return;
+      }
+      addMsg("🚋 " + t, "bot");
       if (!/^Nie znam/.test(t)) addOptions([{ label: "🕒 Rozkład linii " + q.line, primary: true, onClick: function () { closePanel(); location.href = "/rozklady/?linia=" + encodeURIComponent(area === "gzm" && q.tram && /^\d+$/.test(q.line) ? "T" + q.line : q.line) + "&obszar=" + area; } }]);
     }).catch(function () { w.remove(); addMsg("Nie udało się pobrać danych na żywo — spróbuj za chwilę.", "bot"); });
     return true;

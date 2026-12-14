@@ -1227,6 +1227,8 @@
     "gtfs": " · data GTFS-RT: {value}"
   },
   "chat": {
+    "dyzurny": "Výpravčí",
+    "dzThinking": "Výpravčí ověřuje…",
     "voice": "Číst odpovědi nahlas",
     "voiceOn": "Dobře, budu odpovědi číst nahlas.",
     "open": "Zeptat se asistenta spojení",

@@ -3,7 +3,7 @@
 // Model prowadzi rozmowę; godziny, opóźnienia i połączenia biorą się WYŁĄCZNIE z naszych narzędzi (serwer: planer PLK, pociąg,
 // tablica; telefon: linie miejskie, przycisk do planera, przycisk do strony).
 // Limit, żeby nie zjadać darmowej puli zwykłemu asystentowi: ROZM_MSGS wiadomości pasażera na dobę (autor + testerzy razem)
-// i najwyżej ROZM_CALLS wywołań modelu na dobę. Wersja na Claude (płatna) — tools/rozmowa/rozmowa.js, odłożona.
+// i najwyżej ROZM_CALLS wywołań modelu na dobę. (Wersja na płatnym Claude usunięta 14.12 — decyzja autora: bez wydatków.)
 import { isAuthor, isTester, KNOW, solve, nowWarsaw, api, station } from "./asystent.js";
 
 export const MODELS = { gptoss: "@cf/openai/gpt-oss-120b", deepseek: "@cf/deepseek-ai/deepseek-v4.1-flash-1214", llama: "@cf/meta/llama-3.3-70b-instruct-fp8-fast" };
@@ -27,6 +27,7 @@ const SYSTEM = `Jesteś „dyżurnym” — asystentem aplikacji „Czy zdążę
 Jak prowadzić rozmowę:
 - Piszesz ZWYKŁYM tekstem: bez gwiazdek, podkreśleń, nagłówków i innego formatowania Markdown (aplikacja ich nie pokazuje). Listy tylko z „• ” na początku wiersza.
 - Pytanie o linię (tramwaj, autobus, kolej) bez kierunku: od razu użyj narzędzia bez kierunku — pokaże wszystkie kierunki. Nie dopytuj o kierunek.
+- Rodzaju pojazdu NIE zgaduj: gdy pasażer nie napisał „tramwaj”, „autobus” ani „trolejbus” (np. samo „linia 6”), podaj rodzaj „nieznany” — narzędzie powie, czy numer jest niejednoznaczny; wtedy dopytaj. W GZM tramwaje mają literę T (T6 = tramwaj).
 - Pasażer może pisać chaotycznie, z literówkami, skrótami myślowymi, dyktować głosem (błędy rozpoznawania mowy). Najpierw zrozum intencję. Jeśli czegoś naprawdę nie wiesz (skąd, dokąd, kiedy, która stacja z kilku podobnych, który pociąg), DOPYTAJ jednym konkretnym pytaniem, najlepiej z propozycją („Chodzi o Gliwice czy Gliwice Łabędy?”). Nie dopytuj o rzeczy, które da się rozsądnie założyć (brak daty = dziś, brak godziny = teraz) — wtedy powiedz, co założyłeś.
 - Pamiętasz wcześniejszą część rozmowy („a powrót?”, „a o 16?”, „a tramwajem?”).
 - Godziny odjazdów, opóźnienia, perony, połączenia i stan pociągów podajesz WYŁĄCZNIE z wyników narzędzi. Nigdy nie zgaduj ani nie wymyślaj godzin czy numerów. Gdy narzędzie nie zwróci danych — powiedz to uczciwie.
@@ -66,7 +67,7 @@ const TOOLS = [
     input_schema: { type: "object", additionalProperties: false, required: ["linia", "stacja", "kierunek"], properties: { linia: { type: "string" }, stacja: { type: "string" }, kierunek: { type: ["string", "null"], description: "Stacja w kierunku jazdy albo null" } } } },
   { name: "opoznienia_linii_miejskiej", description: "Opóźnienia linii autobusu, tramwaju lub trolejbusu na żywo: kursy teraz na trasie wg kierunku. GZM: tramwaje mają literę T (T6).",
     input_schema: { type: "object", additionalProperties: false, required: ["linia", "obszar", "rodzaj", "kierunek"], properties: { linia: { type: "string" }, obszar: { type: "string", enum: ["gzm", "krk"] },
-      rodzaj: { type: ["string", "null"], enum: ["tramwaj", "autobus", "trolejbus", null] }, kierunek: { type: ["string", "null"] } } } },
+      rodzaj: { type: "string", enum: ["tramwaj", "autobus", "trolejbus", "nieznany"], description: "„nieznany”, gdy pasażer nie powiedział, czy to tramwaj, autobus czy trolejbus — nie zgaduj" }, kierunek: { type: ["string", "null"] } } } },
   { name: "pokaz_przycisk", description: "Pokazuje pasażerowi przycisk do strony aplikacji.",
     input_schema: { type: "object", additionalProperties: false, required: ["etykieta", "adres"], properties: { etykieta: { type: "string" },
       adres: { type: "string", enum: ["/", "/moje-pociagi/", "/planer/", "/planer/#pilnowane", "/dziennik/", "/profil/", "/rozklady/", "/bilety/", "/jak-dziala/", "/kontakt/", "/kontakt/#rodo"] } } } }

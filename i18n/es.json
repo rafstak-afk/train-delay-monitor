@@ -1227,6 +1227,8 @@
     "gtfs": " · datos GTFS-RT: {value}"
   },
   "chat": {
+    "dyzurny": "Jefe de circulación",
+    "dzThinking": "El jefe de circulación lo comprueba…",
     "voice": "Leer respuestas en voz alta",
     "voiceOn": "Vale, leeré las respuestas en voz alta.",
     "open": "Preguntar al asistente de conexiones",

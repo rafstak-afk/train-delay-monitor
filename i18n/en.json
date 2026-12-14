@@ -1227,6 +1227,8 @@
     "gtfs": " · GTFS-RT data: {value}"
   },
   "chat": {
+    "dyzurny": "Duty dispatcher",
+    "dzThinking": "The dispatcher is checking…",
     "voice": "Read answers aloud",
     "voiceOn": "OK, I will read answers aloud.",
     "open": "Ask the connection assistant",

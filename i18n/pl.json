@@ -1227,6 +1227,8 @@
     "gtfs": " · dane GTFS-RT: {value}"
   },
   "chat": {
+    "dyzurny": "Dyżurny",
+    "dzThinking": "Dyżurny sprawdza…",
     "voice": "Czytaj odpowiedzi na głos",
     "voiceOn": "Dobrze, będę czytać odpowiedzi na głos.",
     "open": "Zapytaj asystenta połączeń",

@@ -1227,6 +1227,8 @@
     "gtfs": " · GTFS-RT-Daten: {value}"
   },
   "chat": {
+    "dyzurny": "Fahrdienstleiter",
+    "dzThinking": "Der Fahrdienstleiter prüft…",
     "voice": "Antworten vorlesen",
     "voiceOn": "Gut, ich lese die Antworten vor.",
     "open": "Verbindungsassistent fragen",
