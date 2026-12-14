@@ -1084,6 +1084,7 @@
       var q = { line: String(i.linia || "").toUpperCase().replace(/\s/g, ""), tram: i.rodzaj === "tramwaj", bus: i.rodzaj === "autobus", trolley: i.rodzaj === "trolejbus" };
       // 14.12 (decyzja autora): nie zgadujemy rodzaju — gdy pasażer nie napisał tramwaj/autobus/trolejbus, a linia to same cyfry, rodzaj modelu ignorujemy
       var said = fold(rzSaid);
+      if (/^T\d+$/.test(q.line) && !new RegExp("\\bt ?" + q.line.slice(1) + "\\b").test(said) && !/tram/.test(said)) q.line = q.line.slice(1);   // „T6” dopisane przez model
       if (/^\d+$/.test(q.line) && !/tram|autob|bus\b|trolej/.test(said)) { q.tram = q.bus = q.trolley = false; }
       return cityLineText(q, i.kierunek || null, i.obszar === "krk" ? "krk" : "gzm").then(function (t) { return t && t.ask ? "NIEJEDNOZNACZNE — nie zgaduj: linia " + q.line + " " + t.where + " to " + t.ask.map(function (a) { return a.kind + " " + a.label; }).join(" albo ") + ". Zapytaj pasażera, o którą chodzi, i dopiero wtedy sprawdź." : t; }).catch(function () { return "Nie udało się pobrać danych na żywo."; });
     }
