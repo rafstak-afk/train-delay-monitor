@@ -1090,7 +1090,7 @@
     var done = function () { w.remove(); rzBusy = false; };
     var call = function (msgs) {
       return fetch("/api/rozmowa", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: token, messages: msgs }) })
-        .then(function (r) { return r.json().catch(function () { return null; }); })
+        .then(function (r) { return r.json().catch(function () { return null; }).then(function (j) { if (j && !j.ok && !j.reason && !j.error_rz && r.status !== 429 && r.status !== 500 && r.status !== 502 && !j.messages && /ścieżk|sciezk|not found/i.test(String(j.error || ""))) j = null; return j; }); })
         .then(function (j) {
           if (!j || (!j.ok && (j.reason === "no_key" || j.reason === "not_beta"))) { rzNoKey = true; done(); fallback(); return; }   // brak serwera rozmówcy / klucza — stary asystent
           if (!j || !j.ok) { done(); addMsg("💬 " + ((j && j.error) || "Coś poszło nie tak — spróbuj ponownie."), "bot"); return; }
