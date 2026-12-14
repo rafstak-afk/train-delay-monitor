@@ -1402,6 +1402,8 @@
     var kindW = m[1] && /^(t\d|m\d|[a-z]{1,2}\d|\d)/.test(m[1]) ? m[2] : m[1], lab = (m[1] && /^(t\d|m\d|[a-z]{1,2}\d|\d)/.test(m[1]) ? m[1] : m[3]).toUpperCase();
     return { kind: "city", line: lab, tram: /^tramwaj/.test(kindW), bus: /^(autobus|bus)/.test(kindW), trolley: /^trolejbus/.test(kindW) };
   }
+  // rdzeń pierwszego słowa kierunku: „Wieliczki” → „wielic”, „Gliwic” → „gliw” (odmiana)
+  function ldStem(s) { var w = fold(s).split(" ")[0] || ""; return w.length > 5 ? w.slice(0, Math.max(4, w.length - 3)) : w.slice(0, Math.max(4, w.length - 1)); }
   function ldDir(text) { var p = parse(text), d = p.to ? matchStation(p.to) : null; return { dir: d && d.exact ? (d.exact.name || d.exact) : (p.to || null), from: p.from || null }; }
   function lineDelayFlow(q, text) {
     var d = ldDir(text);
@@ -1422,7 +1424,7 @@
     var now = new Date(), nm = (+now.toLocaleTimeString("sv-SE", { timeZone: "Europe/Warsaw", hour: "2-digit" })) * 60 + (+now.toLocaleTimeString("sv-SE", { timeZone: "Europe/Warsaw", minute: "2-digit" }).slice(-2)), t0 = Math.max(0, nm - 20);
     fetch("/api/departures?" + new URLSearchParams({ station: station, date: iso(today()), time: pad(Math.floor(t0 / 60)) + ":" + pad(t0 % 60), limit: "40" }).toString()).then(function (r) { return r.json(); }).then(function (j) {
       w.remove();
-      var fd = dir ? fold(dir) : null;
+      var fd = dir ? ldStem(dir) : null;
       var all = (j && j.departures || []).filter(function (x) { return lineOf(x) === q.line && !x.terminates; });
       var list = fd ? all.filter(function (x) { return fold((x.destination || "") + " " + (x.via || "")).indexOf(fd) >= 0; }) : all;
       if (!list.length) { addMsg("Nie widzę teraz kursów " + q.line + " ze stacji " + station + (dir ? " w stronę: " + dir : "") + " (dziś, od " + pad(Math.floor(t0 / 60)) + ":" + pad(t0 % 60) + ")." + (fd && all.length ? " Są kursy " + q.line + " w inne strony — napisz kierunek inaczej albo bez kierunku." : " Sprawdź nazwę linii albo stację."), "bot"); return; }
@@ -1462,7 +1464,7 @@
       });
       var where = area === "krk" ? "w Krakowie i Małopolsce" : "w komunikacji GZM (Śląsk)";
       if (!Object.keys(want).length) return "Nie znam linii " + q.line + " " + where + "." + (area === "gzm" ? " Tramwaje mają w GZM literę T (np. T6)." : "");
-      var byLine = {}, fd = dirName ? fold(dirName).split(" ")[0] : null, n0 = 0, bad = 0, noLive = 0;
+      var byLine = {}, fd = dirName ? ldStem(dirName) : null, n0 = 0, bad = 0, noLive = 0;
       j.trips.forEach(function (tr) {
         var pat = j.pats[tr[0]], li = pat[0]; if (!want[li]) return;
         var x = rt[tr[2]];

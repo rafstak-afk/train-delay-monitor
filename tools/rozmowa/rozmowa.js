@@ -104,7 +104,7 @@ async function runServerTool(request, name, inp, now) {
         const L = String(inp.linia || "").toUpperCase().replace(/\s/g, "");
         const lineOf = x => { const c = String(x.category || "").toUpperCase(), n = String(x.name || "").toUpperCase().split(/\s+/)[0]; return /^(SKA\d|K\d{1,2}P?|S\d{1,2}|RE\d{1,3}|KS\d{1,3})$/.test(n) ? n : /^(SKA\d|K\d{1,2}P?)$/.test(c) ? c : n; };
         deps = deps.filter(x => lineOf(x) === L);
-        if (inp.kierunek) { const K = norm(inp.kierunek).split(" ")[0]; const f = deps.filter(x => norm((x.destination || "") + " " + (x.via || "")).includes(K)); if (f.length) deps = f; else if (deps.length) return `Kursy ${L} ze stacji ${st.name} nie jadą w stronę: ${inp.kierunek} (są w inne strony: ${[...new Set(deps.map(x => x.destination))].join(", ")}).`; }
+        if (inp.kierunek) { const K0 = norm(inp.kierunek).split(" ")[0] || "", K = K0.length > 5 ? K0.slice(0, Math.max(4, K0.length - 3)) : K0.slice(0, Math.max(4, K0.length - 1)); const f = deps.filter(x => norm((x.destination || "") + " " + (x.via || "")).includes(K)); if (f.length) deps = f; else if (deps.length) return `Kursy ${L} ze stacji ${st.name} nie jadą w stronę: ${inp.kierunek} (są w inne strony: ${[...new Set(deps.map(x => x.destination))].join(", ")}).`; }
         if (!deps.length) return `Nie widzę kursów ${L} ze stacji ${st.name} od ${t}.`;
         deps = deps.slice(0, 5);
       }
