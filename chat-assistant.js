@@ -1058,9 +1058,9 @@
   }
 
   // ---------- logika rozmowy ----------
-  // ===== TODO 233 (14.12.2026, decyzja autora): 💬 rozmówca — model Claude prowadzi rozmowę i dopytuje, liczą nasze narzędzia
+  // ===== TODO 233 (14.12.2026, decyzja autora): 💬 rozmówca — darmowy model Workers AI prowadzi rozmowę i dopytuje, liczą nasze narzędzia
   // (/api/rozmowa). Tylko autor i testerzy. Bez klucza API na serwerze (reason no_key) — dotychczasowy asystent.
-  var RZ_KEY = "rzHistV1", rzNoKey = false, rzBusy = false;
+  var RZ_KEY = "rzHistV2", rzNoKey = false, rzBusy = false;
   function rzOn() { return betaChat() && !rzNoKey; }
   function rzLoad() { try { return JSON.parse(localStorage.getItem(RZ_KEY) || "[]") || []; } catch (e) { return []; } }
   function rzSave(h) { try { localStorage.setItem(RZ_KEY, JSON.stringify(h)); } catch (e) { try { localStorage.removeItem(RZ_KEY); } catch (e2) {} } }
@@ -1096,8 +1096,8 @@
           if (!j || !j.rz || (!j.ok && (j.reason === "no_key" || j.reason === "not_beta"))) { rzNoKey = true; done(); fallback(); return; }   // brak serwera rozmówcy / klucza — stary asystent
           if (!j || !j.ok) { done(); addMsg("💬 " + ((j && j.error) || "Coś poszło nie tak — spróbuj ponownie."), "bot"); return; }
           if (j.pending && j.pending.length) {
-            return Promise.all(j.pending.map(function (u) { return rzClientTool(u).then(function (res) { return { type: "tool_result", tool_use_id: u.id, content: String(res) }; }); }))
-              .then(function (rs) { return call(j.messages.concat([{ role: "user", content: (j.partial || []).concat(rs) }])); });
+            return Promise.all(j.pending.map(function (u) { return rzClientTool(u).then(function (res) { return { role: "tool", tool_call_id: u.id, name: u.name, content: String(res) }; }); }))
+              .then(function (rs) { return call(j.messages.concat(j.partial || [], rs)); });
           }
           done(); rzSave(j.messages);
           addMsg(j.text, "bot");

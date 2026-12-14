@@ -1,0 +1,171 @@
+// 💬 TODO 233 (14.12.2026, decyzje autora): „rozmówca” — czat, z którym się rozmawia i który dopytuje. Tylko autor i testerzy.
+// „Nie chcę wydawać pieniędzy” → DARMOWY model z Workers AI (powiązanie AI, ta sama pula co asystent), wybrany egzaminem.
+// Model prowadzi rozmowę; godziny, opóźnienia i połączenia biorą się WYŁĄCZNIE z naszych narzędzi (serwer: planer PLK, pociąg,
+// tablica; telefon: linie miejskie, przycisk do planera, przycisk do strony).
+// Limit, żeby nie zjadać darmowej puli zwykłemu asystentowi: ROZM_MSGS wiadomości pasażera na dobę (autor + testerzy razem)
+// i najwyżej ROZM_CALLS wywołań modelu na dobę. Wersja na Claude (płatna) — tools/rozmowa/rozmowa.js, odłożona.
+import { isAuthor, isTester, KNOW, solve, nowWarsaw, api, station } from "./asystent.js";
+
+export const MODELS = { gptoss: "@cf/openai/gpt-oss-120b", deepseek: "@cf/deepseek-ai/deepseek-v4.1-flash-1214", llama: "@cf/meta/llama-3.3-70b-instruct-fp8-fast" };
+const MODEL = MODELS.gptoss;   // ✋ po egzaminie 14.12
+const ROZM_MSGS = 20, ROZM_CALLS = 60;
+const TOKEN_RE = /^[A-Z0-9]{16}$/;
+const json = (d, s = 200) => new Response(JSON.stringify(Object.assign({ rz: true }, d)), { status: s, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
+const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").trim();
+async function rateOk(request, name, max, ttlSec) {
+  try {
+    const key = new Request(new URL("/__rl/" + encodeURIComponent(name), request.url).toString());
+    const hit = await caches.default.match(key);
+    const n = hit ? (parseInt(await hit.text(), 10) || 0) : 0;
+    if (n >= max) return false;
+    await caches.default.put(key, new Response(String(n + 1), { headers: { "Cache-Control": "max-age=" + ttlSec } }));
+  } catch (e) {}
+  return true;
+}
+const SYSTEM = `Jesteś „dyżurnym” — asystentem aplikacji „Czy zdążę?” (czyzdaze.pl). Rozmawiasz z pasażerem jak życzliwy, kompetentny człowiek: naturalnie, płynnie, po polsku (albo w języku pasażera), zwykłym tekstem bez nagłówków i tabel, krótko — zwykle 1–6 zdań; listy tylko przy kilku połączeniach.
+
+Jak prowadzić rozmowę:
+- Pasażer może pisać chaotycznie, z literówkami, skrótami myślowymi, dyktować głosem (błędy rozpoznawania mowy). Najpierw zrozum intencję. Jeśli czegoś naprawdę nie wiesz (skąd, dokąd, kiedy, która stacja z kilku podobnych, który pociąg), DOPYTAJ jednym konkretnym pytaniem, najlepiej z propozycją („Chodzi o Gliwice czy Gliwice Łabędy?”). Nie dopytuj o rzeczy, które da się rozsądnie założyć (brak daty = dziś, brak godziny = teraz) — wtedy powiedz, co założyłeś.
+- Pamiętasz wcześniejszą część rozmowy („a powrót?”, „a o 16?”, „a tramwajem?”).
+- Godziny odjazdów, opóźnienia, perony, połączenia i stan pociągów podajesz WYŁĄCZNIE z wyników narzędzi. Nigdy nie zgaduj ani nie wymyślaj godzin czy numerów. Gdy narzędzie nie zwróci danych — powiedz to uczciwie.
+- Wyniki narzędzi streszczaj po ludzku: najważniejsze najpierw (np. „Najszybciej: 7:12 z peronu… będziesz 7:58”), potem 1–2 alternatywy. Ostrzegaj o krótkich przesiadkach i odwołaniach.
+- Ceny biletów, ulgi, zasady przewozu: nie znasz — odsyłasz do przewoźnika albo do Menu ☰ → 🎫 Dobierz bilet.
+- O aplikacji mówisz tylko to, co jest w ściądze. Gdy pasażer pyta, gdzie coś jest, możesz dać przycisk (narzędzie pokaz_przycisk).
+- Tematy niezwiązane z podróżą i aplikacją: grzecznie, jednym zdaniem, wróć do podróży. Nie proś o dane osobowe.
+
+Narzędzia:
+- szukaj_polaczenia_kolej — pociągi w Polsce (planer PKP PLK), z dojściami bez autobusów.
+- planer_komunikacja — połączenie autobusem/tramwajem albo pociąg + komunikacja (GZM / Kraków): liczy się w aplikacji, dajesz pasażerowi przycisk do gotowego wyszukiwania.
+- sprawdz_pociag — gdzie jest i ile ma opóźnienia konkretny pociąg (numer).
+- odjazdy_ze_stacji — najbliższe odjazdy pociągów ze stacji (tablica).
+- opoznienia_linii_kolejowej — opóźnienia kursów linii kolejowej (S1, S34, SKA1, K3, RE…) widziane ze stacji.
+- opoznienia_linii_miejskiej — opóźnienia linii autobusu/tramwaju na żywo (GZM albo Kraków).
+- pokaz_przycisk — przycisk do strony aplikacji.
+Koleje za granicą (Czechy, Słowacja, Niemcy): mamy tylko rozkład, bez opóźnień na żywo — powiedz to wprost; połączenia tam liczy planer w aplikacji.
+
+Ściąga o aplikacji:
+` + KNOW;
+
+const TOOLS = [
+  { name: "szukaj_polaczenia_kolej", description: "Szuka połączeń kolejowych w Polsce (planer PKP PLK, z opóźnieniami i odwołaniami). Zwraca gotowy tekst z najszybszym połączeniem i alternatywami.",
+    input_schema: { type: "object", additionalProperties: false, required: ["skad", "dokad", "data", "godzina", "przyjazd_na", "przez", "elastycznie"], properties: {
+      skad: { type: "string", description: "Stacja początkowa, mianownik, z polskimi znakami" }, dokad: { type: "string", description: "Stacja docelowa, mianownik" },
+      data: { type: ["string", "null"], description: "RRRR-MM-DD albo null = dziś" }, godzina: { type: ["string", "null"], description: "GG:MM odjazdu albo null = teraz" },
+      przyjazd_na: { type: ["string", "null"], description: "GG:MM, na którą trzeba być na miejscu, albo null" },
+      przez: { type: "array", items: { type: "string" }, description: "Stacje pośrednie, najwyżej 2" }, elastycznie: { type: "boolean", description: "Pasażer ma czas, objazdy dozwolone" } } } },
+  { name: "planer_komunikacja", description: "Przygotowuje w aplikacji wyszukiwanie autobusem/tramwajem albo pociąg + komunikacja (Śląsk GZM albo Kraków i Małopolska) i pokazuje pasażerowi przycisk. Nie zwraca godzin.",
+    input_schema: { type: "object", additionalProperties: false, required: ["skad", "dokad", "obszar"], properties: {
+      skad: { type: "string", description: "Przystanek, stacja albo adres startu" }, dokad: { type: "string", description: "Cel" }, obszar: { type: "string", enum: ["gzm", "krk"] } } } },
+  { name: "sprawdz_pociag", description: "Stan konkretnego pociągu dziś: gdzie jest, opóźnienie, odjazd ze wskazanej stacji, utrudnienia.",
+    input_schema: { type: "object", additionalProperties: false, required: ["numer", "stacja"], properties: { numer: { type: "string", description: "Numer pociągu, np. 40450" }, stacja: { type: "string", description: "Stacja na trasie pociągu (np. wsiadania)" } } } },
+  { name: "odjazdy_ze_stacji", description: "Najbliższe odjazdy pociągów ze stacji (z opóźnieniami).",
+    input_schema: { type: "object", additionalProperties: false, required: ["stacja", "godzina"], properties: { stacja: { type: "string" }, godzina: { type: ["string", "null"], description: "GG:MM albo null = teraz" } } } },
+  { name: "opoznienia_linii_kolejowej", description: "Najbliższe kursy linii kolejowej (S1, S34, SKA1, K3, RE1…) ze stacji, opcjonalnie w jednym kierunku, z opóźnieniami.",
+    input_schema: { type: "object", additionalProperties: false, required: ["linia", "stacja", "kierunek"], properties: { linia: { type: "string" }, stacja: { type: "string" }, kierunek: { type: ["string", "null"], description: "Stacja w kierunku jazdy albo null" } } } },
+  { name: "opoznienia_linii_miejskiej", description: "Opóźnienia linii autobusu, tramwaju lub trolejbusu na żywo: kursy teraz na trasie wg kierunku. GZM: tramwaje mają literę T (T6).",
+    input_schema: { type: "object", additionalProperties: false, required: ["linia", "obszar", "rodzaj", "kierunek"], properties: { linia: { type: "string" }, obszar: { type: "string", enum: ["gzm", "krk"] },
+      rodzaj: { type: ["string", "null"], enum: ["tramwaj", "autobus", "trolejbus", null] }, kierunek: { type: ["string", "null"] } } } },
+  { name: "pokaz_przycisk", description: "Pokazuje pasażerowi przycisk do strony aplikacji.",
+    input_schema: { type: "object", additionalProperties: false, required: ["etykieta", "adres"], properties: { etykieta: { type: "string" },
+      adres: { type: "string", enum: ["/", "/moje-pociagi/", "/planer/", "/planer/#pilnowane", "/dziennik/", "/profil/", "/rozklady/", "/bilety/", "/jak-dziala/", "/kontakt/", "/kontakt/#rodo"] } } } }
+];
+const CLIENT_TOOLS = new Set(["planer_komunikacja", "opoznienia_linii_miejskiej", "pokaz_przycisk"]);
+
+const hmS = s => /^\d{1,2}:\d{2}$/.test(String(s || "")) ? String(s).padStart(5, "0") : null;
+async function runServerTool(request, name, inp, now) {
+  try {
+    if (name === "szukaj_polaczenia_kolej") {
+      const p = { from: inp.skad, to: inp.dokad, date: /^\d{4}-\d{2}-\d{2}$/.test(inp.data || "") ? inp.data : null, time: hmS(inp.godzina), arrive: hmS(inp.przyjazd_na), now: !inp.godzina, flexible: !!inp.elastycznie, via: (inp.przez || []).slice(0, 2), meet: false };
+      const r = await solve(request, p, now, "pl", false);
+      return r.text || "Brak wyniku.";
+    }
+    const date = now.date;
+    if (name === "sprawdz_pociag") {
+      const num = String(inp.numer || "").replace(/\D/g, ""), st = await station(request, inp.stacja);
+      if (!num || !st) return "Nie rozpoznałem numeru pociągu albo stacji.";
+      const L = await api(request, "/api/v2/smart-lookup?" + new URLSearchParams({ train: num, station: st.name, date }).toString());
+      if (!L || !L.ok) return `Nie znalazłem dziś pociągu ${num} na stacji ${st.name}.`;
+      const d = await api(request, "/api/train-details?" + new URLSearchParams({ scheduleId: L.scheduleId || "", orderId: L.orderId, operatingDate: date, train: num }).toString());
+      if (!d || !d.route) return "PLK nie ma teraz danych o tym kursie.";
+      const me = d.route.find(x => norm(x.stationName) === norm(st.name));
+      return JSON.stringify({ pociag: ((d.category || "") + " " + num + (d.name ? " " + d.name : "")).trim(), trasa: d.route[0].stationName + " → " + d.route[d.route.length - 1].stationName,
+        odwolany: String(d.status || "").toUpperCase() === "X", zakonczyl: !!d.isFinished, ostatnio: d.lastConfirmedStation ? d.lastConfirmedStation + " " + (d.lastConfirmedTime || "") : null, opoznienie_min: d.delay || 0,
+        na_stacji: me ? { stacja: st.name, planowo: me.plannedDeparture || me.plannedTime, potwierdzony: me.status === "confirmed", opoznienie_min: me.status === "confirmed" ? (me.departureDelay || 0) : (me.forecastDepartureDelay ?? d.delay ?? 0), peron: me.platform || null } : null,
+        utrudnienia: (d.disruptions || []).slice(0, 2).map(x => x.message), zrodlo: "PKP PLK" });
+    }
+    if (name === "odjazdy_ze_stacji" || name === "opoznienia_linii_kolejowej") {
+      const st = await station(request, inp.stacja); if (!st) return "Nie rozpoznałem stacji „" + inp.stacja + "”.";
+      const t = hmS(inp.godzina) || (() => { const m = Math.max(0, +now.time.slice(0, 2) * 60 + +now.time.slice(3) - (name === "opoznienia_linii_kolejowej" ? 20 : 0)); return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); })();
+      const j = await api(request, "/api/departures?" + new URLSearchParams({ station: st.name, date, time: t, limit: name === "odjazdy_ze_stacji" ? "12" : "40" }).toString());
+      let deps = ((j && j.departures) || []).filter(x => !x.terminates);
+      if (name === "opoznienia_linii_kolejowej") {
+        const L = String(inp.linia || "").toUpperCase().replace(/\s/g, "");
+        const lineOf = x => { const c = String(x.category || "").toUpperCase(), n = String(x.name || "").toUpperCase().split(/\s+/)[0]; return /^(SKA\d|K\d{1,2}P?|S\d{1,2}|RE\d{1,3}|KS\d{1,3})$/.test(n) ? n : /^(SKA\d|K\d{1,2}P?)$/.test(c) ? c : n; };
+        deps = deps.filter(x => lineOf(x) === L);
+        if (inp.kierunek) { const K0 = norm(inp.kierunek).split(" ")[0] || "", K = K0.length > 5 ? K0.slice(0, Math.max(4, K0.length - 3)) : K0.slice(0, Math.max(4, K0.length - 1)); const f = deps.filter(x => norm((x.destination || "") + " " + (x.via || "")).includes(K)); if (f.length) deps = f; else if (deps.length) return `Kursy ${L} ze stacji ${st.name} nie jadą w stronę: ${inp.kierunek} (są w inne strony: ${[...new Set(deps.map(x => x.destination))].join(", ")}).`; }
+        if (!deps.length) return `Nie widzę kursów ${L} ze stacji ${st.name} od ${t}.`;
+        deps = deps.slice(0, 5);
+      }
+      return JSON.stringify({ stacja: st.name, od: t, zrodlo: "PKP PLK", odjazdy: deps.slice(0, 12).map(x => ({ godzina: x.plannedTime, kierunek: x.destination, pociag: ((x.category || "") + " " + (x.train || "")).trim(), linia: x.name || null, opoznienie_min: +x.delay || 0, prognoza: x.departureSource === "forecast", odwolany: String(x.status || "").toUpperCase() === "X", peron: x.platform || null })) });
+    }
+  } catch (e) { return "Błąd narzędzia — spróbuj ponownie."; }
+  return "Nieznane narzędzie.";
+}
+
+
+// narzędzia w formacie „function” (OpenAI / Workers AI); typy ["string","null"] → "string" (puste = brak)
+const flat = s => { if (!s || typeof s !== "object") return s; const o = Array.isArray(s) ? s.map(flat) : {}; if (!Array.isArray(s)) for (const k in s) { if (k === "type" && Array.isArray(s[k])) o[k] = s[k][0]; else if (k === "enum") o[k] = s[k].filter(v => v !== null); else o[k] = flat(s[k]); } return o; };
+const AI_TOOLS = TOOLS.map(t => ({ type: "function", function: { name: t.name, description: t.description, parameters: flat(t.input_schema) } }));
+
+// odpowiedź modelu w dwóch możliwych kształtach → { text, calls:[{id,name,args}] }
+function parseOut(r) {
+  const parse = a => { if (a && typeof a === "object") return a; try { return JSON.parse(a || "{}"); } catch (e) { return {}; } };
+  if (r && Array.isArray(r.choices)) {
+    const m = (r.choices[0] || {}).message || {};
+    return { text: String(m.content || "").trim(), calls: (m.tool_calls || []).map((c, i) => ({ id: c.id || "c" + Date.now() + i, name: c.function && c.function.name, args: parse(c.function && c.function.arguments) })) };
+  }
+  if (r && r.output && Array.isArray(r.output)) {   // format „Responses”
+    let text = "", calls = [];
+    r.output.forEach((o, i) => { if (o.type === "message") (o.content || []).forEach(c => { if (c.text) text += c.text; }); if (o.type === "function_call") calls.push({ id: o.call_id || "c" + i, name: o.name, args: parse(o.arguments) }); });
+    return { text: text.trim(), calls };
+  }
+  return { text: String((r && r.response) || "").trim(), calls: ((r && r.tool_calls) || []).map((c, i) => ({ id: c.id || "c" + Date.now() + i, name: c.name, args: parse(c.arguments) })) };
+}
+async function runModel(env, model, messages) {
+  const r = await env.AI.run(model, { messages, tools: AI_TOOLS, max_tokens: 1500, temperature: 0.3 });
+  return parseOut(r);
+}
+const asstMsg = out => ({ role: "assistant", content: out.text || "", tool_calls: out.calls.length ? out.calls.map(c => ({ id: c.id, type: "function", function: { name: c.name, arguments: JSON.stringify(c.args || {}) } })) : undefined });
+
+export async function onRequestPost({ request, env }) {
+  let b = null; try { b = await request.json(); } catch (e) { return json({ ok: false, error: "Zły format" }, 400); }
+  const token = String((b && b.token) || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+  const author = TOKEN_RE.test(token) && await isAuthor(env, token);
+  if (!author && !(TOKEN_RE.test(token) && await isTester(env, token))) return json({ ok: false, reason: "not_beta" }, 403);
+  if (!env.AI) return json({ ok: false, reason: "no_key" });
+  let messages = Array.isArray(b.messages) ? b.messages.filter(m => m && /^(user|assistant|tool)$/.test(m.role)) : [];
+  if (!messages.length || messages.length > 80 || JSON.stringify(messages).length > 120000) return json({ ok: false, error: "Rozmowa za długa — wyczyść czat (🗑️)." }, 400);
+  const now = nowWarsaw();
+  // 🎓 egzamin (tylko autor): wybrany model, jedna odpowiedź, BEZ wykonywania narzędzi (zero zapytań do PLK)
+  const exam = author && b.exam && MODELS[b.exam] ? MODELS[b.exam] : null;
+  const model = exam || MODEL;
+  const last = messages[messages.length - 1];
+  if (!exam && last.role === "user" && !(await rateOk(request, "rozm-m:" + now.date, ROZM_MSGS, 86400))) return json({ ok: false, error: "Dzienny limit rozmówcy (" + ROZM_MSGS + " wiadomości) wyczerpany — jutro znowu. Zwykły asystent działa dalej." }, 429);
+  const sys = { role: "system", content: SYSTEM + `\n\nTeraz: ${now.wd}, ${now.date}, godz. ${now.time} (czas polski).` };
+  for (let round = 0; round < 4; round++) {
+    if (!exam && !(await rateOk(request, "rozm-c:" + now.date, ROZM_CALLS, 86400))) return json({ ok: false, error: "Dzienny limit rozmówcy wyczerpany — jutro znowu." }, 429);
+    let out;
+    const t0 = Date.now();
+    try { out = await runModel(env, model, [sys].concat(messages)); }
+    catch (e) { return json({ ok: false, error: "Model chwilowo nie odpowiada (" + String(e && e.message || e).slice(0, 80) + ")." }, 502); }
+    if (exam) return json({ ok: true, exam: true, model, ms: Date.now() - t0, text: out.text, calls: out.calls });
+    messages = messages.concat([asstMsg(out)]);
+    if (!out.calls.length) return json({ ok: true, messages, text: out.text || "…" });
+    const results = [];
+    for (const c of out.calls) if (!CLIENT_TOOLS.has(c.name)) results.push({ role: "tool", tool_call_id: c.id, name: c.name, content: await runServerTool(request, c.name, c.args || {}, now) });
+    const pending = out.calls.filter(c => CLIENT_TOOLS.has(c.name)).map(c => ({ id: c.id, name: c.name, input: c.args || {} }));
+    if (pending.length) return json({ ok: true, messages, pending, partial: results });
+    messages = messages.concat(results);
+  }
+  return json({ ok: true, messages, text: "Za dużo kroków naraz — zapytaj proszę prościej." });
+}
