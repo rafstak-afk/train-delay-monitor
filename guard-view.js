@@ -322,7 +322,10 @@
     // altQuery, pickAlternatives), więc strona i push proponują to samo.
     function findAlternatives(c, res) {
       var o = G.altOrigin(c, res, { startAlt: t153On() }); if (!o) return;
-      if (o.mixed && !o.plkTo) { alts[c.id] = { list: [], origin: o }; render(); return; }   // dalej od razu autobus — tylko przycisk Pociąg + GZM
+      if (o.mixed && !o.plkTo) {   // dalej od razu autobus — PLK nie pomoże
+        if (betaOn() && window.GzmRaptor) { alts[c.id] = { loading: true, origin: o }; render(); cityPlanB(c, o).then(function (cl) { alts[c.id] = { list: [], city: cl, origin: o }; render(); }, function () { alts[c.id] = { list: [], origin: o }; render(); }); return; }
+        alts[c.id] = { list: [], origin: o }; render(); return;
+      }
       alts[c.id] = { loading: true, origin: o };
       var qs = new URLSearchParams(G.altQuery(c, o));
       fetch('/api/planner?' + qs.toString() + (Date.now() >= Date.parse('2026-12-07T17:00:00+01:00') ? '&live=0' : ''), { headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); }).then(function (d) {
@@ -332,6 +335,47 @@
           alts[c.id] = { list: f.ok.slice(0, 3), origin: o, skipped: f.skipped }; render();
         });
       }).catch(function () { alts[c.id] = { error: true, origin: o }; render(); });
+    }
+    // ===== TODO 229 + notatka 14.12 xe88yz (autor + testerzy): plan B z autobusami/tramwajami policzony od razu w aplikacji —
+    // od stacji przesiadki (przystanki w pobliżu, z dojściem) o przewidywanej godzinie dotarcia, do przystanku końcowego podróży.
+    function betaOn() { try { return localStorage.getItem('showVersionBadge') === '1' || localStorage.getItem('earlyTester') === '1'; } catch (e) { return false; } }
+    var cityNets = {};
+    function cityNet(dir, date) {
+      var k = dir + date; if (cityNets[k]) return cityNets[k];
+      cityNets[k] = fetch('/api/gzm-data/' + dir + 'network/' + date + '.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { return GzmRaptor.prepare(j); });
+      cityNets[k].catch(function () { delete cityNets[k]; });
+      return cityNets[k];
+    }
+    function distM(a, b, c, d) { var R = 6371000, t = Math.PI / 180, x = Math.pow(Math.sin((c - a) * t / 2), 2) + Math.cos(a * t) * Math.cos(c * t) * Math.pow(Math.sin((d - b) * t / 2), 2); return 2 * R * Math.asin(Math.sqrt(x)); }
+    function cityPlanB(c, o) {
+      var legs = c.legs, j = -1; for (var i = o.keep; i < legs.length; i++) if (legs[i].mode === 'gzm') { j = i; break; }
+      var L = legs[j], last = legs[legs.length - 1];
+      if (!L || last.mode !== 'gzm' || L.board.lat == null) return Promise.reject(new Error('no'));
+      var dir = String(L.trip || '').indexOf('krk') === 0 ? 'mlp/' : '';
+      var rtP = !dir && gzmRtP ? gzmRtP.catch(function () { return null; }) : Promise.resolve(null);   // opóźnienia GZM na żywo (już pobrane przez Pilnowane)
+      return Promise.all([cityNet(dir, c.date), rtP]).then(function (v) {
+        var net = v[0], rt = v[1] && v[1].ok ? v[1] : null;
+        var nj = net.j, t0 = G.hm(o.time), exitMin = o.keep > 0 && legs[o.keep - 1] && legs[o.keep - 1].mode !== 'gzm' ? 2 : 0, from = [], to = [];
+        nj.stops.forEach(function (s, ix) {
+          var d = distM(L.board.lat, L.board.lon, net.lat[ix], net.lon[ix]);
+          if (d <= 600) from.push({ s: ix, t: t0 + exitMin + Math.max(1, Math.ceil(d * 1.15 / 72)) });
+          var dn = last.alight.lat != null ? distM(last.alight.lat, last.alight.lon, net.lat[ix], net.lon[ix]) : 1e9;
+          if (net.name[ix] === last.alight.stationName || dn <= 250) to.push({ s: ix, walk: net.name[ix] === last.alight.stationName ? 0 : Math.ceil(dn * 1.15 / 72) });
+        });
+        if (!from.length || !to.length) return null;
+        var res = GzmRaptor.search(net, { fromStops: from, toStops: to, dep: t0, rt: rt, maxTransfers: 2, count: 6, maxDep: t0 + 120 });
+        var plan = G.hm(last.alight.time), seen = {};
+        var list = res.sort(function (a, b) { return a.arr - b.arr; }).filter(function (r) { var k = r.legs.filter(function (q) { return q.type === 'ride'; }).map(function (q) { return q.trip; }).join('>'); if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 3).map(function (r) {
+          var parts = [], first = null;
+          r.legs.forEach(function (q) {
+            if (q.type === 'walk') { if (q.min) parts.push('🚶 ' + q.min + ' min'); return; }
+            if (!first) first = q;
+            parts.push(({ bus: '🚌', tram: '🚋', trolley: '🚎' }[q.kind] || '🚌') + ' <b>' + esc(q.line) + '</b> ' + G.fmt(q.dep) + ' ' + esc(q.fromName || net.name[q.from]) + ' → ' + esc(q.toName || net.name[q.to]));
+          });
+          return { arr: r.arr, diff: plan != null ? r.arr - plan : null, same: !!(first && first.trip === L.trip), txt: parts.join(' · ') };
+        });
+        return list.length ? list : null;
+      });
     }
     function switchTo(c, idx, fa) {
       var a = fa ? { list: fa.list.map(function (x) { return x.it; }), origin: fa.o } : alts[c.id]; if (!a || !a.list || !a.list[idx]) return;
@@ -618,7 +662,21 @@
     function remShift(c) { var r = results[c.id]; return G.remindShift(r && r.legs && r.legs[0]); }
     function isIOS() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
     function standalone() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+    // notatka 14.12 xe88yz (autor + testerzy): po wyjeździe przypomnienie o wyjściu z domu znika; przed — zwinięte do jednej linii
+    var remOpen = {};
+    function remStarted(c) { var b = G.hm(c.legs[0].board.time); return b != null && nowWarsawMin(c.date) >= b; }   // minuty względem dnia podróży
     function remHtml(c) {
+      if (betaOn()) {
+        if (remStarted(c)) return '';
+        var full = remHtml0(c), cfg0 = remCfg(c);
+        if (!cfg0.on) return full;
+        var p0 = G.remindPlan(c, cfg0, remShift(c));
+        return '<details class="rem-d" data-id="' + esc(c.id) + '"' + (remOpen[c.id] ? ' open' : '') + ' style="margin-top:8px"><summary style="cursor:pointer;font-size:14px">⏰ ' +
+          esc(T('guard.rem.short', { t: G.fmt(p0.leave) }, 'Wyjście z domu {t}').replace('{t}', G.fmt(p0.leave))) + (p0.fires.length ? ' · 🔔 ' + p0.fires.map(function (f) { return G.fmt(f.at); }).join(', ') : '') + '</summary>' + full + '</details>';
+      }
+      return remHtml0(c);
+    }
+    function remHtml0(c) {
       var cfg = remCfg(c), on = !!cfg.on;
       var html = '<div class="rem"><label class="rem-t"><input type="checkbox" class="rem-on" data-id="' + esc(c.id) + '"' + (on ? ' checked' : '') + '> ⏰ ' + esc(T('guard.rem.title', null, 'Przypomnij o wyjściu z domu')) + '</label>';
       if (!on) return html + '</div>';
@@ -749,6 +807,12 @@
       if (a && (s === 'risk' || s === 'broken' || s === 'cancelled' || s === 'missed')) {
         html += '<div class="alts"><h4>🔀 ' + (s === 'risk' ? esc(T('guard.planB', null, 'Plan B')) + ': ' : '') + esc(T('guard.altTitle', { st: a.origin.station, time: a.origin.time }, 'Alternatywy z ' + a.origin.station + ' od ' + a.origin.time)) + '</h4>';
         if (a.loading) html += '<div class="src">' + esc(T('guard.altLoading', null, 'Szukam połączeń…')) + '</div>';
+        else if (a.city) a.city.forEach(function (x) {   // TODO 229: plan B z autobusami policzony od razu
+          var d = x.diff, dTxt = d == null ? '' : d <= 0 ? '✅ ' + T('gzm.altSame', null, 'bez straty') : '+' + d + ' min';
+          html += '<div class="alt"><div><b>' + esc(T('gzm.altArr', { t: G.fmt(x.arr) }, 'przyjazd {t}').replace('{t}', G.fmt(x.arr))) + '</b>' + (dTxt ? ' · ' + esc(dTxt) : '') +
+            (x.same ? ' · <span style="color:var(--green)">' + esc(T('guard.altYourBus', null, 'Twój autobus nadal osiągalny')) + '</span>' : '') +
+            '<div class="src">' + x.txt + '</div></div></div>';
+        });
         else if (a.error || !a.list || !a.list.length) html += '<div class="src">' + esc(T('guard.altNone', null, 'Nie znalazłem alternatyw.')) + '</div> <button type="button" class="btn-sm secondary" data-act="altRetry" data-id="' + esc(c.id) + '">' + esc(T('guard.altRetry', null, 'Szukaj ponownie')) + '</button>';
         else {
           if (a.skipped && a.skipped.length) html += '<div class="src" style="margin:0 0 6px;color:#ff8a8a">⚫ ' + esc(T('guard.altSkipped', { t: a.skipped.join(', ') }, 'Pominąłem odwołane: {t}').replace('{t}', a.skipped.join(', '))) + '</div>';
@@ -869,6 +933,7 @@
       if (el.classList.contains('rem-on')) { saveRem(c, { on: el.checked }); if (el.checked && window.AlarmSound) AlarmSound.play(); }
       else if (el.classList.contains('rem-walk')) { var w = Math.round(Number(el.value)); if (w >= 0 && w <= 120) saveRem(c, { walk: w }); }
     });
+    list.addEventListener('toggle', function (e) { var d = e.target; if (d && d.classList && d.classList.contains('rem-d')) remOpen[d.dataset.id] = d.open; }, true);
     list.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.classList.contains('rem-add')) { e.preventDefault(); var bt = e.target.parentNode.querySelector('[data-act="remAdd"]'); if (bt) bt.click(); } });
     list.addEventListener('focusout', function () { setTimeout(function () { if (pendingRender) render(); }, 50); });
     // Ustawienia

@@ -1284,6 +1284,7 @@
     "waitingInfo": "La vigilancia empieza ese día hacia las {time}.",
     "altTitle": "Alternativas desde {st}, desde las {time}",
     "altLoading": "Buscando conexiones…",
+    "altYourBus": "Tu autobús sigue siendo alcanzable",
     "altNone": "No encontré alternativas.",
     "altRetry": "Buscar de nuevo",
     "fastTitle": "Llegarás antes desde {st}",
@@ -1326,6 +1327,7 @@
     "planB": "Plan B",
     "openTrain": "Ver todo el recorrido del tren",
     "rem": {
+      "short": "Salir de casa a las {t}",
       "vol": "🔊 Volumen de la alarma Rp1 (app abierta)",
       "test": "Escuchar",
       "title": "Recordarme salir de casa",
@@ -1371,7 +1373,7 @@
     "liveArrFc": "llegada a {s} aprox. {t}",
     "liveFcBlock": "el autobús está terminando su viaje anterior"
   },
-  "gzm": {"altHead": "Si pierdes el transbordo — desde: {s}", "altSame": "sin pérdida", "altArr": "llegada {t}", "altStay": "sigue en {l} hasta: {s}", "lineAll": "Horario de la línea {l}", "auto": {"none": "No conozco la parada «{q}» ni en GZM ni en Cracovia (ZTP, MLD). Revisa la ortografía o escribe una dirección — también busco direcciones.", "noneHere": "No conozco la parada «{q}» en {c}.", "toAll": "Buscar en todas las redes (GZM + Cracovia)", "mine": "(tu elección)", "cross": "(en tren entre ellas)", "any": "(elegiré la red al indicar origen y destino)", "lbl": "Busco en:", "change": "cambiar ▾", "chip": "elegir sola"}, 
+  "gzm": {"safeSame": "transbordo más seguro, misma llegada", "safeLoss": "transbordo más seguro (+{n} min)", "riskyFast": "más rápido, pero transbordo justo", "altHead": "Si pierdes el transbordo — desde: {s}", "altSame": "sin pérdida", "altArr": "llegada {t}", "altStay": "sigue en {l} hasta: {s}", "lineAll": "Horario de la línea {l}", "auto": {"none": "No conozco la parada «{q}» ni en GZM ni en Cracovia (ZTP, MLD). Revisa la ortografía o escribe una dirección — también busco direcciones.", "noneHere": "No conozco la parada «{q}» en {c}.", "toAll": "Buscar en todas las redes (GZM + Cracovia)", "mine": "(tu elección)", "cross": "(en tren entre ellas)", "any": "(elegiré la red al indicar origen y destino)", "lbl": "Busco en:", "change": "cambiar ▾", "chip": "elegir sola"}, 
     "title": "🚌 Conexiones GZM",
     "subtitle": "autobuses y tranvías que alcanzas desde el andén",
     "pickStation": "Elige una estación…",

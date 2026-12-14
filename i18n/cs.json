@@ -1284,6 +1284,7 @@
     "waitingInfo": "Hlídání začne ten den kolem {time}.",
     "altTitle": "Alternativy ze stanice {st}, od {time}",
     "altLoading": "Hledám spojení…",
+    "altYourBus": "Váš autobus je stále dosažitelný",
     "altNone": "Alternativy jsem nenašel.",
     "altRetry": "Hledat znovu",
     "fastTitle": "Dojedeš rychleji ze stanice {st}",
@@ -1326,6 +1327,7 @@
     "planB": "Plán B",
     "openTrain": "Zobrazit celou trasu vlaku",
     "rem": {
+      "short": "Odchod z domu {t}",
       "vol": "🔊 Hlasitost alarmu Rp1 (aplikace otevřená)",
       "test": "Přehrát",
       "title": "Připomenout odchod z domu",
@@ -1371,7 +1373,7 @@
     "liveArrFc": "příjezd do: {s} cca {t}",
     "liveFcBlock": "autobus dokončuje předchozí spoj"
   },
-  "gzm": {"altHead": "Kdyby přestup nevyšel — od: {s}", "altSame": "bez ztráty", "altArr": "příjezd {t}", "altStay": "jeďte dál linkou {l} do: {s}", "lineAll": "Jízdní řád linky {l}", "auto": {"none": "Zastávku „{q}“ neznám v GZM ani v Krakově (ZTP, MLD). Zkontrolujte pravopis nebo zadejte adresu — hledám i adresy.", "noneHere": "Zastávku „{q}“ v {c} neznám.", "toAll": "Hledat ve všech sítích (GZM + Krakov)", "mine": "(vaše volba)", "cross": "(vlakem mezi nimi)", "any": "(síť vyberu po zadání odkud a kam)", "lbl": "Hledám v:", "change": "změnit ▾", "chip": "vybrat automaticky"}, 
+  "gzm": {"safeSame": "jistější přestup, stejný příjezd", "safeLoss": "jistější přestup (+{n} min)", "riskyFast": "rychleji, ale přestup na hraně", "altHead": "Kdyby přestup nevyšel — od: {s}", "altSame": "bez ztráty", "altArr": "příjezd {t}", "altStay": "jeďte dál linkou {l} do: {s}", "lineAll": "Jízdní řád linky {l}", "auto": {"none": "Zastávku „{q}“ neznám v GZM ani v Krakově (ZTP, MLD). Zkontrolujte pravopis nebo zadejte adresu — hledám i adresy.", "noneHere": "Zastávku „{q}“ v {c} neznám.", "toAll": "Hledat ve všech sítích (GZM + Krakov)", "mine": "(vaše volba)", "cross": "(vlakem mezi nimi)", "any": "(síť vyberu po zadání odkud a kam)", "lbl": "Hledám v:", "change": "změnit ▾", "chip": "vybrat automaticky"}, 
     "title": "🚌 Přestupy GZM",
     "subtitle": "autobusy a tramvaje, které stihnete z nástupiště",
     "pickStation": "Vyberte stanici…",

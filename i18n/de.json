@@ -1284,6 +1284,7 @@
     "waitingInfo": "Überwachung beginnt an diesem Tag um ca. {time}.",
     "altTitle": "Alternativen ab {st}, ab {time}",
     "altLoading": "Suche Verbindungen…",
+    "altYourBus": "Dein Bus ist noch erreichbar",
     "altNone": "Keine Alternativen gefunden.",
     "altRetry": "Erneut suchen",
     "fastTitle": "Schneller ans Ziel ab {st}",
@@ -1326,6 +1327,7 @@
     "planB": "Plan B",
     "openTrain": "Ganzen Zuglauf anzeigen",
     "rem": {
+      "short": "Aus dem Haus um {t}",
       "vol": "🔊 Lautstärke des Rp1-Alarms (App offen)",
       "test": "Anhören",
       "title": "Ans Losgehen erinnern",
@@ -1371,7 +1373,7 @@
     "liveArrFc": "Ankunft in {s} ca. {t}",
     "liveFcBlock": "der Bus beendet noch seine vorige Fahrt"
   },
-  "gzm": {"altHead": "Falls der Anschluss nicht klappt — ab: {s}", "altSame": "ohne Verlust", "altArr": "Ankunft {t}", "altStay": "weiter mit {l} bis: {s}", "lineAll": "Fahrplan der Linie {l}", "auto": {"none": "Die Haltestelle „{q}“ kenne ich weder in GZM noch in Krakau (ZTP, MLD). Prüfe die Schreibweise oder gib eine Adresse ein — ich suche auch Adressen.", "noneHere": "Die Haltestelle „{q}“ kenne ich in {c} nicht.", "toAll": "In allen Netzen suchen (GZM + Krakau)", "mine": "(deine Wahl)", "cross": "(mit dem Zug dazwischen)", "any": "(Netz wähle ich nach Start und Ziel)", "lbl": "Suche in:", "change": "ändern ▾", "chip": "automatisch"}, 
+  "gzm": {"safeSame": "sicherer Umstieg, gleiche Ankunft", "safeLoss": "sicherer Umstieg (+{n} Min.)", "riskyFast": "schneller, aber knapper Umstieg", "altHead": "Falls der Anschluss nicht klappt — ab: {s}", "altSame": "ohne Verlust", "altArr": "Ankunft {t}", "altStay": "weiter mit {l} bis: {s}", "lineAll": "Fahrplan der Linie {l}", "auto": {"none": "Die Haltestelle „{q}“ kenne ich weder in GZM noch in Krakau (ZTP, MLD). Prüfe die Schreibweise oder gib eine Adresse ein — ich suche auch Adressen.", "noneHere": "Die Haltestelle „{q}“ kenne ich in {c} nicht.", "toAll": "In allen Netzen suchen (GZM + Krakau)", "mine": "(deine Wahl)", "cross": "(mit dem Zug dazwischen)", "any": "(Netz wähle ich nach Start und Ziel)", "lbl": "Suche in:", "change": "ändern ▾", "chip": "automatisch"}, 
     "title": "🚌 GZM-Anschlüsse",
     "subtitle": "Busse und Straßenbahnen, die du vom Bahnsteig aus erreichst",
     "pickStation": "Bahnhof wählen…",

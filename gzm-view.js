@@ -3234,6 +3234,62 @@
       });
       return p.join(" · ");
     }
+    // wspólne: znajdź pierwszą zagrożoną przesiadkę i policz dojazdy od niej (zapas „pad” min na przesiadkę)
+    function altSearch(jn, pad) {
+      if (!altOn() || !cState || !cState.netO || !cState.net) return null;
+      var net = cState.net, legs = mergeWalks(jn.legs), prev = null, wb = 0, at = -1;
+      for (var i = 0; i < legs.length; i++) {
+        var l = legs[i];
+        if (l.type === "walk") { if (prev) wb += l.min; continue; }
+        if (prev) { var st = ceXst(l.dep - prev.arr - wb); if (st === "edge" || st === "missed") { at = i; break; } }
+        prev = l; wb = 0;
+      }
+      if (at < 0 || !prev || !prev.trip) return null;
+      var ti = tripIndex(net, prev.trip); if (ti < 0) return null;
+      var tr = net.j.trips[ti], pat = net.j.pats[tr[0]], seq = pat[1], off = pat[2], pos = -1;
+      for (var k = 0; k < seq.length; k++) if (seq[k] === prev.to) { pos = k; break; }
+      if (pos < 0) return null;
+      var dl = prev.arr - (tr[1] + off[2 * pos]), from = [];
+      for (var k2 = pos; k2 < seq.length; k2++) from.push({ s: seq[k2], t: tr[1] + off[2 * k2] + dl + pad, pos: k2, arr: tr[1] + off[2 * k2] + dl });
+      var o = Object.assign({}, cState.netO, { fromStops: from.map(function (f) { return { s: f.s, t: f.t }; }), dep: from[0].t, count: 6, maxDep: from[0].t + 90 });
+      delete o.from; delete o.withSlower;
+      var sig = function (j) { return j.legs.filter(function (q) { return q.type === "ride"; }).map(function (q) { return q.trip; }).join(">"); };
+      var rest = legs.slice(at).filter(function (q) { return q.type === "ride"; }).map(function (q) { return q.trip; }).join(">"), seen = {};
+      var alts = GzmRaptor.search(net, o).map(function (j) { return withPlaceWalks(j, null, cState.netTP); })
+        .filter(function (j) { var s = sig(j); if (s === rest || seen[s]) return false; seen[s] = 1; return true; })
+        .sort(function (a, b) { return a.arr - b.arr; });
+      return { prev: prev, from: from, seq: seq, alts: alts, net: net };
+    }
+    // reguła TODO 229 (decyzja autora 14.12: próg 5 min): bez zysku nie ryzykujemy; strata ≤ 5 min → pewniejszy pierwszy
+    var SAFE_MAX_LOSS = 5;
+    function fK(x) { return x.final + (x.net && x.net._pen || 0); }   // ryzykowny „na styk” zaraz za pewniejszym
+    function startStop(j) { var r0 = j.legs.find(function (q) { return q.type === "ride"; }); return j.legs[0].type === "walk" ? j.legs[0].from : r0 ? r0.from : null; }
+    function safeVariant(jn) {
+      var a = altSearch(jn, 2); if (!a || !a.alts.length) return null;
+      var ix = jn.legs.indexOf(a.prev); if (ix < 0) return null;
+      for (var i = 0; i < a.alts.length; i++) {
+        var alt = a.alts[i], s0 = startStop(alt), f = a.from.find(function (x) { return x.s === s0; }); if (!f) continue;
+        var pv = a.prev;
+        if (f.pos !== a.from[0].pos) pv = Object.assign({}, a.prev, { to: f.s, toName: a.net.name[f.s], toCode: String(a.net.j.stops[f.s][3] || ""), arr: f.arr });   // jedź dalej tym samym
+        var nj = Object.assign({}, jn, { legs: jn.legs.slice(0, ix).concat([pv], alt.legs), arr: alt.arr });
+        var ok = true, prev = null, wb = 0;
+        mergeWalks(nj.legs).forEach(function (l) { if (l.type === "walk") { if (prev) wb += l.min; return; } if (prev) { var st = ceXst(l.dep - prev.arr - wb); if (st === "edge" || st === "missed") ok = false; } prev = l; wb = 0; });
+        if (ok) return nj;
+      }
+      return null;
+    }
+    function saferList(list) {
+      if (!altOn()) return list;
+      var out = [];
+      list.forEach(function (jn) {
+        var sv = null; try { sv = safeVariant(jn); } catch (e) { sv = null; }
+        if (!sv || sv.arr - jn.arr > SAFE_MAX_LOSS) { out.push(jn); return; }
+        sv._why = sv.arr <= jn.arr ? T("gzm.safeSame", null, "pewniejsza przesiadka, ten sam przyjazd") : T("gzm.safeLoss", { n: sv.arr - jn.arr }, "pewniejsza przesiadka (+{n} min)").replace("{n}", sv.arr - jn.arr);
+        out.push(sv);
+        if (sv.arr > jn.arr) { jn._why = T("gzm.riskyFast", null, "szybciej, ale przesiadka na styk"); jn._pen = sv.arr - jn.arr + 0.5; out.push(jn); }
+      });
+      return out;
+    }
     function altFrom(x) {
       if (!x.net || !altOn() || !cState || !cState.netO || !cState.net) return null;
       var jn = x.net; if (jn._alt !== undefined) return jn._alt;
@@ -3426,8 +3482,9 @@
           if (rel27() && S.by == null) o.withSlower = true;   // TODO 109: także wolniejsze bezpośrednie (z oznaczeniem) — dla wszystkich od 27.11 16:00
           if (S.by != null) delete o.maxDep;
           S.netRes = (S.by != null ? GzmRaptor.searchBy(S.net, o, function (t) { return fP ? { fromStops: fP.stops.map(function (x) { return { s: x.s, t: t + x.walk }; }), dep: t } : { from: S.fN, dep: t }; }, S.by, 0) : GzmRaptor.search(S.net, o)).map(function (jn) { return withPlaceWalks(jn, fP, tP); });
+          if (S.by == null) S.netRes = saferList(S.netRes);   // TODO 229
         }
-        S.netRes.forEach(function (jn) { out.push({ net: jn, final: jn.arr, start: jn.leave != null ? jn.leave : jn.dep }); });
+        S.netRes.forEach(function (jn) { var xo = { net: jn, final: jn.arr, start: jn.leave != null ? jn.leave : jn.dep }; if (jn._why) xo.why = jn._why; out.push(xo); });
       }
       S.parts.forEach(function (p) {
         var aP = polesOf(p.cb.a.st), eP = polesOf(p.cb.e.st), walkA = {};
@@ -3496,7 +3553,7 @@
         (S.by != null ? p.its.slice(-10) : p.its.slice(0, 5)).forEach(function (it) { mk1(it, 0); if (bE.a) mk1(it, 1); if (bE.e) mk1(it, 2); if (bE.a && bE.e) mk1(it, 3); });
       });
       if (S.by != null) { var onT = function (x) { return x.final <= S.by; }; out = out.filter(onT); bkOut = bkOut.filter(onT); }
-      out.sort(function (a, b) { return a.final - b.final || b.start - a.start; });
+      out.sort(function (a, b) { return fK(a) - fK(b) || b.start - a.start; });
       var allReg = out.slice(), seen = new Set();
       // Ten sam pociąg (te same numery, ten sam przyjazd) z kilku stacji startowych — zostaje tylko
       // wsiadanie najpóźniej (lista posortowana: przy równym przyjeździe najpóźniejsze wyjście pierwsze).
@@ -3525,8 +3582,8 @@
           });
         });
         // pierwszeństwo kolei: pociąg na górze, gdy najwyżej ~10 min / 15% później niż najlepsza trasa bez pociągu
-        var rails = out.filter(function (x) { return x.mm; }).sort(function (a, b) { return a.final - b.final; });
-        var buses = out.filter(function (x) { return x.net; }).sort(function (a, b) { return a.final - b.final; });
+        var rails = out.filter(function (x) { return x.mm; }).sort(function (a, b) { return fK(a) - fK(b); });
+        var buses = out.filter(function (x) { return x.net; }).sort(function (a, b) { return fK(a) - fK(b); });
         var bR = rails[0], bB = buses[0], railFirst = bR && (!bB || bR.final <= bB.final + tolOf(bB));
         out = (railFirst ? rails.concat(buses) : buses.concat(rails));
         // dociera dużo później niż najlepsza (ponad 30 min albo ponad połowę czasu podróży) — nie pokazujemy
@@ -3546,7 +3603,7 @@
             return w;
           };
           var minW = Math.min.apply(null, S.toPlace.stops.map(function (x) { return x.walk; }));
-          var bestX = out.slice().sort(function (a, b) { return a.final - b.final; })[0], shownW = totalWalk(bestX);
+          var bestX = out.slice().sort(function (a, b) { return fK(a) - fK(b); })[0], shownW = totalWalk(bestX);
           if (minW + 3 < shownW) {
             if (S.lessAt !== rtAt + "|" + base) {
               S.lessAt = rtAt + "|" + base; S.lessRes = null;
@@ -3617,7 +3674,7 @@
         '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px"><button type="button" class="gz-btn" data-bynow="1">🚀 Najbliższy możliwy przyjazd</button><button type="button" class="gz-btn sec" data-bytom="1">📅 Jutro, przyjazd do ' + C.fmt(S.by) + "</button></div></div>"; return; }
       if (!out.length) { res.innerHTML = '<div class="gz-empty">' + esc(S.by != null && Date.now() - plFailAt >= 60000 ? T("gzm.byNone", { t: C.fmt(S.by) }, "Nie znalazłem podróży, która dowiezie Cię najpóźniej o {t}.") : noTripTxt()) + "</div>" + noResModes(); return; }
       // TODO 76 (lista, profil autora): kolejność jak w oficjalnych wyszukiwarkach — wg godziny wyjścia, przy remisie wcześniej na miejscu
-      out.sort(function (a, b) { return a.start - b.start || a.final - b.final || walkSum(a) - walkSum(b); });
+      out.sort(function (a, b) { return a.start - b.start || fK(a) - fK(b) || walkSum(a) - walkSum(b); });
       if (S.by != null) out.reverse();   // „Przyjazd do”: najpóźniejsze wyjście na górze
       var guardOk = !!(window.GuardStore && window.GuardCore && GuardStore.enabled && GuardStore.enabled());
       cState.shown = out;   // TODO 136: przed rysowaniem — karty widzą sąsiadów („➡️ Zamiast”)

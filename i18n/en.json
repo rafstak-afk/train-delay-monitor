@@ -1284,6 +1284,7 @@
     "waitingInfo": "Guarding starts at about {time} that day.",
     "altTitle": "Alternatives from {st}, from {time}",
     "altLoading": "Searching for connections…",
+    "altYourBus": "Your bus is still reachable",
     "altNone": "No alternatives found.",
     "altRetry": "Search again",
     "fastTitle": "Get there faster from {st}",
@@ -1326,6 +1327,7 @@
     "planB": "Plan B",
     "openTrain": "Show the train’s full route",
     "rem": {
+      "short": "Leave home at {t}",
       "vol": "🔊 Rp1 alarm volume (app open)",
       "test": "Play",
       "title": "Remind me to leave home",
@@ -1371,7 +1373,7 @@
     "liveArrFc": "arrival at {s} approx. {t}",
     "liveFcBlock": "the bus is finishing its previous trip"
   },
-  "gzm": {"altHead": "If you miss the connection — from: {s}", "altSame": "no delay", "altArr": "arrival {t}", "altStay": "stay on {l} to: {s}", "lineAll": "Line {l} timetable", "auto": {"none": "I don't know the stop “{q}” in GZM or Kraków (ZTP, MLD). Check the spelling or type an address — I search addresses too.", "noneHere": "I don't know the stop “{q}” in {c}.", "toAll": "Search all networks (GZM + Kraków)", "mine": "(your choice)", "cross": "(by train between them)", "any": "(I'll pick the network once you enter from and to)", "lbl": "Searching in:", "change": "change ▾", "chip": "pick automatically"}, 
+  "gzm": {"safeSame": "safer connection, same arrival", "safeLoss": "safer connection (+{n} min)", "riskyFast": "faster, but a tight connection", "altHead": "If you miss the connection — from: {s}", "altSame": "no delay", "altArr": "arrival {t}", "altStay": "stay on {l} to: {s}", "lineAll": "Line {l} timetable", "auto": {"none": "I don't know the stop “{q}” in GZM or Kraków (ZTP, MLD). Check the spelling or type an address — I search addresses too.", "noneHere": "I don't know the stop “{q}” in {c}.", "toAll": "Search all networks (GZM + Kraków)", "mine": "(your choice)", "cross": "(by train between them)", "any": "(I'll pick the network once you enter from and to)", "lbl": "Searching in:", "change": "change ▾", "chip": "pick automatically"}, 
     "title": "🚌 GZM connections",
     "subtitle": "buses and trams you can catch from the platform",
     "pickStation": "Choose a station…",

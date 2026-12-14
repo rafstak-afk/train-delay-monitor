@@ -1284,6 +1284,7 @@
     "waitingInfo": "Pilnowanie zacznie się ok. {time} tego dnia.",
     "altTitle": "Alternatywy od stacji {st}, od {time}",
     "altLoading": "Szukam połączeń…",
+    "altYourBus": "Twój autobus nadal osiągalny",
     "altNone": "Nie znalazłem alternatyw.",
     "altRetry": "Szukaj ponownie",
     "fastTitle": "Szybciej dojedziesz ze stacji {st}",
@@ -1326,6 +1327,7 @@
     "planB": "Plan B",
     "openTrain": "Pokaż cały bieg pociągu",
     "rem": {
+      "short": "Wyjście z domu {t}",
       "vol": "🔊 Głośność alarmu Rp1 (aplikacja otwarta)",
       "test": "Odsłuchaj",
       "title": "Przypomnij o wyjściu z domu",
@@ -1371,7 +1373,7 @@
     "liveArrFc": "przyjazd do: {s} ok. {t}",
     "liveFcBlock": "autobus kończy poprzedni kurs"
   },
-  "gzm": {"altHead": "Gdyby przesiadka nie wyszła — od: {s}", "altSame": "bez straty", "altArr": "przyjazd {t}", "altStay": "jedź dalej {l} do: {s}", "lineAll": "Rozkład linii {l}", "auto": {"none": "Nie znam przystanku „{q}” w GZM ani w Krakowie (ZTP, MLD). Sprawdź pisownię albo wpisz adres — szukam też adresów.", "noneHere": "Nie znam przystanku „{q}” w {c}.", "toAll": "Szukaj we wszystkich sieciach (GZM + Kraków)", "mine": "(Twój wybór)", "cross": "(pociągiem między nimi)", "any": "(sieć dobiorę po wpisaniu skąd i dokąd)", "lbl": "Szukam w:", "change": "zmień ▾", "chip": "sama dobiorę"}, 
+  "gzm": {"safeSame": "pewniejsza przesiadka, ten sam przyjazd", "safeLoss": "pewniejsza przesiadka (+{n} min)", "riskyFast": "szybciej, ale przesiadka na styk", "altHead": "Gdyby przesiadka nie wyszła — od: {s}", "altSame": "bez straty", "altArr": "przyjazd {t}", "altStay": "jedź dalej {l} do: {s}", "lineAll": "Rozkład linii {l}", "auto": {"none": "Nie znam przystanku „{q}” w GZM ani w Krakowie (ZTP, MLD). Sprawdź pisownię albo wpisz adres — szukam też adresów.", "noneHere": "Nie znam przystanku „{q}” w {c}.", "toAll": "Szukaj we wszystkich sieciach (GZM + Kraków)", "mine": "(Twój wybór)", "cross": "(pociągiem między nimi)", "any": "(sieć dobiorę po wpisaniu skąd i dokąd)", "lbl": "Szukam w:", "change": "zmień ▾", "chip": "sama dobiorę"}, 
     "title": "🚌 Przesiadki GZM",
     "subtitle": "autobusy i tramwaje, na które zdążysz z peronu",
     "pickStation": "Wybierz stację…",
