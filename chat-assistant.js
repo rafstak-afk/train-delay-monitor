@@ -1090,9 +1090,10 @@
     var done = function () { w.remove(); rzBusy = false; };
     var call = function (msgs) {
       return fetch("/api/rozmowa", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: token, messages: msgs }) })
-        .then(function (r) { return r.json().catch(function () { return null; }).then(function (j) { if (j && !j.ok && !j.reason && !j.error_rz && r.status !== 429 && r.status !== 500 && r.status !== 502 && !j.messages && /ścieżk|sciezk|not found/i.test(String(j.error || ""))) j = null; return j; }); })
+        .then(function (r) { return r.json().catch(function () { return null; }); })
         .then(function (j) {
-          if (!j || (!j.ok && (j.reason === "no_key" || j.reason === "not_beta"))) { rzNoKey = true; done(); fallback(); return; }   // brak serwera rozmówcy / klucza — stary asystent
+          // tylko odpowiedź serwera rozmówcy (znacznik rz) — cokolwiek innego (brak serwera, test, sieć) → dotychczasowy asystent
+          if (!j || !j.rz || (!j.ok && (j.reason === "no_key" || j.reason === "not_beta"))) { rzNoKey = true; done(); fallback(); return; }   // brak serwera rozmówcy / klucza — stary asystent
           if (!j || !j.ok) { done(); addMsg("💬 " + ((j && j.error) || "Coś poszło nie tak — spróbuj ponownie."), "bot"); return; }
           if (j.pending && j.pending.length) {
             return Promise.all(j.pending.map(function (u) { return rzClientTool(u).then(function (res) { return { type: "tool_result", tool_use_id: u.id, content: String(res) }; }); }))
@@ -1102,7 +1103,7 @@
           addMsg(j.text, "bot");
         });
     };
-    call(hist).catch(function () { done(); addMsg("Brak połączenia — spróbuj za chwilę.", "bot"); });
+    call(hist).catch(function () { rzNoKey = true; done(); fallback(); });
   }
   function onUser(text) {
     // Stare przyciski wyboru (z poprzednich pytań) przestają obowiązywać.

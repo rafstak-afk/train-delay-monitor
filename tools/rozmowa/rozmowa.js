@@ -11,7 +11,7 @@ import { isAuthor, isTester, KNOW, solve, nowWarsaw, api, station } from "../../
 const MODEL = "claude-opus-5-5";
 const ROZM_MAX = 200;
 const TOKEN_RE = /^[A-Z0-9]{16}$/;
-const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
+const json = (d, s = 200) => new Response(JSON.stringify(Object.assign({ rz: true }, d)), { status: s, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
 const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").trim();
 async function rateOk(request, name, max, ttlSec) {
   try {
