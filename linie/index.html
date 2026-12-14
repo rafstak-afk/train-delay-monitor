@@ -193,8 +193,8 @@ input{flex:1;min-width:0;padding:10px;border-radius:9px;border:1px solid var(--l
     trips.sort(function (a, b) { return a.t0 - b.t0 || n.pats[b.pi][1].length - n.pats[a.pi][1].length; });
     if (S.pend) { var pk2 = S.pend; S.pend = null; trips.forEach(function (x, i) { if (x.t0 === pk2.t && S.trip < 0) S.trip = i; });
       if (pk2.przyst) n.names.forEach(function (nm, i) { if (nm === pk2.przyst) S.open = i; }); }
-    // kurs: domyślnie najbliższy, który jeszcze nie dojechał do końca
-    if (S.trip < 0 || S.trip >= trips.length) { S.trip = 0; for (var i = 0; i < trips.length; i++) { var o = n.pats[trips[i].pi][2]; if (trips[i].t0 + o[o.length - 2] >= now) { S.trip = i; break; } } }
+    // kurs: domyślnie najbliższy odjazd z początku trasy od teraz (notatka 14.12 glen8u); po ostatnim — ostatni kurs dnia
+    if (S.trip < 0 || S.trip >= trips.length) { S.trip = trips.length - 1; for (var i = 0; i < trips.length; i++) { if (trips[i].t0 >= now) { S.trip = i; break; } } }
     var pi = trips[S.trip].pi, p = n.pats[pi], t0 = trips[S.trip].t0, first = nameOf(n, p[1][0]);
     var h = '<div class="head"><span class="badge b' + d.type + '">' + esc(label) + '</span><div><div class="k">' + esc(typeName(d.type)) + " · " + esc(aName(S.area)) + " · " + esc(dayName()) + '</div><div class="h">' + esc(first) + " → " + esc(d.head) + "</div></div></div>";
     h += '<div class="dirs">' + ds.map(function (x, i) { return '<button type="button" class="dir' + (i === S.dir ? " on" : "") + '" data-dir="' + i + '">→ ' + esc(x.head) + (ds.length > 2 ? ' <span style="font-weight:400;opacity:.8">(' + x.count + ")</span>" : "") + "</button>"; }).join("") + "</div>";
