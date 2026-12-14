@@ -1395,7 +1395,7 @@
     if (!betaChat()) return null;
     var f = " " + fold(text) + " ";
     if (!LD_WORDS.test(f) || /\b\d{1,2}[:.]\d{2}\b/.test(text) || /(?:^|[^\d:.])\d{4,6}(?![\d:.])/.test(text)) return null;   // godzina albo numer pociągu → stara ścieżka
-    var tl = (String(text).match(/\b(SKA ?\d|S ?\d{1,2}|RE ?\d{1,3}|KS ?\d{1,3})\b/i) || [])[1];
+    var tl = (String(text).match(/\b(SKA ?\d|K ?\d{1,2}P?|S ?\d{1,2}|RE ?\d{1,3}|KS ?\d{1,3})\b/i) || [])[1];
     if (tl) return { kind: "train", line: tl.replace(/\s/g, "").toUpperCase() };
     var m = / (tramwaj\w*|autobus\w*|trolejbus\w*|lini\w*|bus\w*) (nr |numer )?([a-z]{0,2}\d{1,3}[a-z]?) /.exec(f) || / (t\d{1,2}|m\d{1,2}|[a-z]{1,2}\d{1,3}|\d{1,3}) (tramwaj\w*|autobus\w*) /.exec(f);
     if (!m) return null;
@@ -1415,13 +1415,15 @@
     if (mine.length) addOptions(mine.map(function (x) { return { label: x.name || x, onClick: function () { addMsg(x.name || x, "user"); st.pending = null; trainLineDelay(q, x.name || x, d.dir); } }; }));
     return true;
   }
+  // linia kolejowa z tablicy: w nazwie („S1”, „S34 BIEGAŃSKI”) albo w kategorii (KMŁ „SKA1”, Polregio „K3”)
+  function lineOf(x) { var c = String(x.category || "").toUpperCase(), n = String(x.name || "").toUpperCase().split(/\s+/)[0]; return /^(SKA\d|K\d{1,2}P?|S\d{1,2}|RE\d{1,3}|KS\d{1,3})$/.test(n) ? n : /^(SKA\d|K\d{1,2}P?)$/.test(c) ? c : n; }
   function trainLineDelay(q, station, dir) {
     var w = addMsg("🚆 Sprawdzam " + q.line + "…", "bot", true); w.classList.add("ca-wait");
     var now = new Date(), nm = (+now.toLocaleTimeString("sv-SE", { timeZone: "Europe/Warsaw", hour: "2-digit" })) * 60 + (+now.toLocaleTimeString("sv-SE", { timeZone: "Europe/Warsaw", minute: "2-digit" }).slice(-2)), t0 = Math.max(0, nm - 20);
     fetch("/api/departures?" + new URLSearchParams({ station: station, date: iso(today()), time: pad(Math.floor(t0 / 60)) + ":" + pad(t0 % 60), limit: "40" }).toString()).then(function (r) { return r.json(); }).then(function (j) {
       w.remove();
       var fd = dir ? fold(dir) : null;
-      var all = (j && j.departures || []).filter(function (x) { return String(x.name || "").toUpperCase().replace(/\s/g, "").indexOf(q.line) === 0 && !x.terminates; });
+      var all = (j && j.departures || []).filter(function (x) { return lineOf(x) === q.line && !x.terminates; });
       var list = fd ? all.filter(function (x) { return fold((x.destination || "") + " " + (x.via || "")).indexOf(fd) >= 0; }) : all;
       if (!list.length) { addMsg("Nie widzę teraz kursów " + q.line + " ze stacji " + station + (dir ? " w stronę: " + dir : "") + " (dziś, od " + pad(Math.floor(t0 / 60)) + ":" + pad(t0 % 60) + ")." + (fd && all.length ? " Są kursy " + q.line + " w inne strony — napisz kierunek inaczej albo bez kierunku." : " Sprawdź nazwę linii albo stację."), "bot"); return; }
       var lines = ["🚆 " + q.line + " — stacja " + station + (dir ? ", w stronę: " + dir : "") + " (wg PKP PLK):"];
