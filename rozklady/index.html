@@ -344,6 +344,7 @@ html.moje-k h1{text-align:center}html.moje-k .back,html.moje-k #app>.panel,html.
       $("tryOther").onclick = function (e) { e.preventDefault(); S.gps = false; pickArea(other); };
       return;
     }
+    resolveTo(n);
     try { history.replaceState(null, "", "?przystanek=" + encodeURIComponent(S.stop) + (S.to ? "&do=" + encodeURIComponent(S.to) : "") + "&obszar=" + S.area + (S.day ? "&dzien=1" : "")); } catch (e) {}
     if (S.to) { resolveTo(n); renderStopTo(n, ni); return; }
     var deps = [], lines = {}, now = nowMin();
