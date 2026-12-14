@@ -71,6 +71,45 @@ a.back{display:inline-block;margin-bottom:10px;color:var(--muted);text-decoratio
       window.addEventListener("langchange", draw);
     })();
     </script>
+    <div id="startRow" hidden style="margin-top:12px">
+      <label for="startSel" style="display:block;font-weight:700;margin-bottom:6px" data-i18n="profil.startLabel">🏁 Po uruchomieniu aplikacji otwórz</label>
+      <select id="startSel" style="width:100%;max-width:340px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:inherit;font-size:16px">
+        <option value="board" data-i18n="profil.startBoard">Tablica</option>
+        <option value="planner" data-i18n="profil.startPlanner">Planer</option>
+        <option value="guard" data-i18n="profil.startGuard">Pilnowane połączenia</option>
+        <option value="trains" data-i18n="profil.startTrains">Moje pociągi</option>
+        <option value="journal" data-i18n="profil.startJournal">Dzienniczek podróży</option>
+      </select>
+      <div class="hint" id="startMsg" style="margin-top:6px" data-i18n="profil.startHint">Tak samo na każdym urządzeniu z tym profilem. Link, powiadomienie albo skrót otwiera zawsze swoją stronę.</div>
+    </div>
+    <script>
+    // TODO 226: wybór ekranu startowego (na razie profil autora). Zapis tylko jednego pola startPage.
+    (function () {
+      var T = function (k, f) { return window.I18n && I18n.t ? (I18n.t(k) !== k ? I18n.t(k) : f) : f; };
+      var OK = { board: 1, planner: 1, guard: 1, trains: 1, journal: 1 };
+      function cur() { var v = ""; try { v = localStorage.getItem("startPage") || ""; } catch (e) {} return OK[v] ? v : "board"; }
+      function show() {
+        var row = document.getElementById("startRow"), sel = document.getElementById("startSel");
+        if (!row || !sel || !window.ProfileSync || !ProfileSync.getToken()) return;
+        var author = false; try { author = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
+        row.hidden = !author; if (author && document.activeElement !== sel) sel.value = cur();
+      }
+      function refresh() { if (window.ProfileSync && ProfileSync.getToken()) ProfileSync.pull().then(show, show); }
+      function init() {
+        var sel = document.getElementById("startSel");
+        sel.addEventListener("change", function () {
+          var v = OK[sel.value] ? sel.value : "board", msg = document.getElementById("startMsg");
+          try { if (v === "board") localStorage.removeItem("startPage"); else localStorage.setItem("startPage", v); } catch (e) {}
+          ProfileSync.push({ startPage: v === "board" ? "" : v }).then(function (ok) {
+            msg.textContent = ok ? "✅ " + T("profil.startSaved", "Zapisane w profilu") : "⚠️ " + T("profil.startErr", "Nie udało się zapisać — spróbuję ponownie");
+          });
+        });
+        refresh();
+        document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") refresh(); });
+      }
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+    })();
+    </script>
     <div class="hint" data-i18n="profil.activeHint">Dane (ulubione stacje, listy pociągów, alarm) synchronizują się automatycznie na tym urządzeniu, dopóki token jest aktywny. Odpięcie NIE kasuje danych w chmurze — tylko przestaje je stąd synchronizować.</div>
   </div>
 

@@ -108,6 +108,10 @@
           document.documentElement.classList.toggle("show-version", data.showVersion === true);
         } catch (e) {}
       }
+      // TODO 226: ekran startowy aplikacji — ustawienie profilu (wspólne dla urządzeń z tym tokenem).
+      if (data) {
+        try { if (typeof data.startPage === "string" && data.startPage) localStorage.setItem("startPage", data.startPage); else localStorage.removeItem("startPage"); } catch (e) {}
+      }
       // Ustawienie dźwięku alarmu (alarm-sound.js) jest wspólne dla profilu.
       if (data && typeof data.alarmVolume === "number") {
         try { localStorage.setItem("alarmVolume", String(Math.max(0, Math.min(1, data.alarmVolume)))); } catch (e) {}
