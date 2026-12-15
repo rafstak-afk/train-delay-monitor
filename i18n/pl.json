@@ -2072,6 +2072,11 @@
     },
     "itinDirect": "{when}, bez przesiadek",
     "detFor": "Szczegóły połączenia {when}",
-    "routeFor": "Trasa połączenia {when}"
+    "routeFor": "Trasa połączenia {when}",
+    "whenGroup": "Data i godzina podróży",
+    "dateLbl": "Data podróży",
+    "byLbl": "Rodzaj godziny: odjazd od albo przyjazd najpóźniej",
+    "timeDep": "Godzina odjazdu (od)",
+    "timeArr": "Godzina przyjazdu (najpóźniej)"
   }
 }

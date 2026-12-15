@@ -2064,6 +2064,11 @@
     },
     "itinDirect": "{when}, ohne Umstieg",
     "detFor": "Details der Verbindung {when}",
-    "routeFor": "Route der Verbindung {when}"
+    "routeFor": "Route der Verbindung {when}",
+    "whenGroup": "Reisedatum und Uhrzeit",
+    "dateLbl": "Reisedatum",
+    "byLbl": "Zeitart: Abfahrt ab oder Ankunft spätestens",
+    "timeDep": "Abfahrtszeit (ab)",
+    "timeArr": "Ankunftszeit (spätestens)"
   }
 }

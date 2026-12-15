@@ -2072,6 +2072,11 @@
     },
     "itinDirect": "{when}, bez přestupu",
     "detFor": "Podrobnosti spojení {when}",
-    "routeFor": "Trasa spojení {when}"
+    "routeFor": "Trasa spojení {when}",
+    "whenGroup": "Datum a čas cesty",
+    "dateLbl": "Datum cesty",
+    "byLbl": "Druh času: odjezd od nebo příjezd nejpozději",
+    "timeDep": "Čas odjezdu (od)",
+    "timeArr": "Čas příjezdu (nejpozději)"
   }
 }

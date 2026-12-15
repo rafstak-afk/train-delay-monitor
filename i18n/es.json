@@ -2068,6 +2068,11 @@
     },
     "itinDirect": "{when}, directo",
     "detFor": "Detalles de la conexión {when}",
-    "routeFor": "Recorrido de la conexión {when}"
+    "routeFor": "Recorrido de la conexión {when}",
+    "whenGroup": "Fecha y hora del viaje",
+    "dateLbl": "Fecha del viaje",
+    "byLbl": "Tipo de hora: salida desde o llegada como máximo",
+    "timeDep": "Hora de salida (desde)",
+    "timeArr": "Hora de llegada (como máximo)"
   }
 }

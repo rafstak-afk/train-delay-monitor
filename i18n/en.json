@@ -2064,6 +2064,11 @@
     },
     "itinDirect": "{when}, direct",
     "detFor": "Details of connection {when}",
-    "routeFor": "Route of connection {when}"
+    "routeFor": "Route of connection {when}",
+    "whenGroup": "Travel date and time",
+    "dateLbl": "Travel date",
+    "byLbl": "Time type: depart from or arrive by",
+    "timeDep": "Departure time (from)",
+    "timeArr": "Arrival time (at the latest)"
   }
 }

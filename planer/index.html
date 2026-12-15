@@ -2570,6 +2570,8 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     $('pv2Date').querySelector('span').textContent=pv2DateLbl($('dateInput').value)||TT('planer.date',null,'Data');
     var s=$('byInput');$('pv2Time').querySelector('.pv2-by>span').textContent=s?(s.options[s.selectedIndex]||{}).text||'':TT('planer.fromTime',null,'Od godziny');
     $('pv2Time').classList.toggle('noby',!s);$('pv2Adv').classList.toggle('on',$('advPanel').classList.contains('open'));
+    /* TODO 243 etap 3 (9, uwaga PZN): osobne etykiety dla czytnika — data podróży, rodzaj (odjazd od / przyjazd najpóźniej), godzina odjazdu/przyjazdu; wygląd bez zmian. Najpierw profil autora. */
+    if(window.CzA11y&&CzA11y.beta&&CzA11y.beta()){var row=$('pv2Date').parentNode;row.setAttribute('role','group');row.setAttribute('aria-label',I18n.t('a11y.whenGroup'));$('dateInput').setAttribute('aria-label',I18n.t('a11y.dateLbl'));if(s)s.setAttribute('aria-label',I18n.t('a11y.byLbl'));$('timeInput').setAttribute('aria-label',I18n.t(s&&s.value==='1'?'a11y.timeArr':'a11y.timeDep'))}
     $('pv2Adv').querySelector('span').textContent=TT('planer.pv2.xfer',{n:$('transferMinutesSelect').value},'Przesiadka {n} min').replace('{n}',$('transferMinutesSelect').value)+($('directOnlyCheckbox').checked||excludedCarriers.size||viaRows.some(function(r){return r.name})?' +':'');
   }
   var pv2State='start';
