@@ -2653,7 +2653,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     if(q.get('date'))$('dateInput').value=q.get('date');
     if(q.get('time'))$('timeInput').value=q.get('time');
     if(q.get('by')==='1'){window.__by184=1;setBy(true)}
-    else if(q.get('date')&&q.get('date')!==todayYYYYMMDD())$('timeInput').value='00:00';
+    else if(q.get('date')&&q.get('date')!==todayYYYYMMDD()&&!q.get('time'))$('timeInput').value='00:00';   // 15.12: godzina z linku ma pierwszeństwo
     if(q.get('transfer')&&TRANSFER_MINUTE_OPTIONS.indexOf(Number(q.get('transfer')))>=0)$('transferMinutesSelect').value=q.get('transfer');
     $('directOnlyCheckbox').checked=q.get('direct')==='1';
     if(q.get('via')){
