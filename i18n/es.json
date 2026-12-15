@@ -1736,6 +1736,7 @@
     "v3pNear": "en camino · cerca de: {s}",
     "v3pLast": "último paso: {s}",
     "v3pGzNoData": "sin datos en vivo — horas según horario",
+    "v3pGzDone": "viaje terminado (según horario {t}) — los datos en vivo solo están disponibles durante el trayecto",
     "v3pGzNotYet": "aún no ha salido de {s} (salida según horario {t})",
     "v3pSched": "sin posición en vivo — según horario debería estar entre {a} → {b}",
     "v3tX": "Transbordo: {s}",

@@ -705,7 +705,7 @@ function buildPlannedEntry(data,stations,boardIdx,alightIdx,tripMeta){
     plannedArrival:a.plannedArrival||a.plannedTime,
     tripLabel:tripMeta?tripMetaName(tripMeta):'',
     legNumber:tripMeta?tripMeta.legNumber:null,
-    distanceKm:tripMeta?tripMetaKm(tripMeta):kmFromJournal(b.stationName,a.stationName),
+    distanceKm:tripMeta?tripMetaKm(tripMeta):kmAlongRoute(stations,boardIdx,alightIdx),
     scheduleId:data.scheduleId,
     orderId:data.orderId,
     _key:journeyKey(data.operatingDate,data.scheduleId,data.orderId,b.stationName,a.stationName),
@@ -781,6 +781,39 @@ function kmFromJournal(board,alight){
   });
   return best&&isFinite(best.km)?best.km:null;
 }
+// TODO 237 (notatka 15.12): km pary stacji z ulubionych tras (w obie strony) albo z dzienniczka.
+function kmPairJ(board,alight){
+  const b=normStation(board),a=normStation(alight);
+  for(const raw of getTypicalTrips()){
+    const t=normalizeTrip(raw);if(!t)continue;
+    for(const l of[t.leg1,t.leg2]){
+      if(!l||!l.board||!l.alight)continue;
+      const lb=normStation(l.board),la=normStation(l.alight);
+      if(!((lb===b&&la===a)||(lb===a&&la===b)))continue;
+      const km=l.distanceKm!=null&&l.distanceKm!==''?Number(l.distanceKm):(!t.leg2&&t.distanceKm?Number(t.distanceKm):null);
+      if(km!=null&&isFinite(km))return km;
+    }
+  }
+  return kmFromJournal(board,alight);
+}
+// TODO 237: przejazd bez przesiadki przez stację, na której zwykle się przesiadasz (TG → Chorzów Batory → Katowice) —
+// gdy całej pary nie znamy, sumujemy znane odcinki między stacjami na trasie TEGO pociągu (najmniej kawałków).
+function kmAlongRoute(stations,bi,ai){
+  if(!Array.isArray(stations)||bi==null||ai==null||!(ai>bi)||!stations[bi]||!stations[ai])return null;
+  const direct=kmFromJournal(stations[bi].stationName,stations[ai].stationName);
+  if(direct!=null)return direct;
+  let author=false;try{author=localStorage.getItem('showVersionBadge')==='1'}catch(e){}
+  if(!author)return null;   // najpierw profil autora
+  const best={};best[bi]={km:0,n:0};
+  for(let i=bi+1;i<=ai;i++)for(let j=bi;j<i;j++){
+    if(!best[j]||!stations[j]||!stations[i])continue;
+    const k=kmPairJ(stations[j].stationName,stations[i].stationName);
+    if(k==null)continue;
+    const c={km:best[j].km+k,n:best[j].n+1};
+    if(!best[i]||c.n<best[i].n)best[i]=c;
+  }
+  return best[ai]&&best[ai].n>=1?Math.round(best[ai].km*10)/10:null;
+}
 function buildJournalEntry(data,stations,boardIdx,alightIdx,tripMeta){
   const b=stations[boardIdx],a=stations[alightIdx];
   const plannedDep=b.plannedDeparture||b.plannedTime;
@@ -804,7 +837,7 @@ function buildJournalEntry(data,stations,boardIdx,alightIdx,tripMeta){
     tripType:tripMeta?tripMeta.id:'inna',
     tripLabel:tripMeta?tripMetaName(tripMeta):'',
     legNumber:tripMeta?tripMeta.legNumber:null,
-    distanceKm:tripMeta?tripMetaKm(tripMeta):kmFromJournal(b.stationName,a.stationName),
+    distanceKm:tripMeta?tripMetaKm(tripMeta):kmAlongRoute(stations,boardIdx,alightIdx),
     scheduleId:data.scheduleId,
     orderId:data.orderId,
     _key:journeyKey(data.operatingDate,data.scheduleId,data.orderId,b.stationName,a.stationName),
@@ -1135,7 +1168,7 @@ function openManualSaveForm(){
   if(!overlay)return;
   // Odcinek trasy typowej podstawia swoją nazwę i km jako punkt wyjścia do zmian.
   const meta=typicalMetaForMarks();
-  const km=meta?tripMetaKm(meta):(markBoardIdx!=null&&markAlightIdx!=null&&currentStations[markBoardIdx]&&currentStations[markAlightIdx]?kmFromJournal(currentStations[markBoardIdx].stationName,currentStations[markAlightIdx].stationName):null);
+  const km=meta?tripMetaKm(meta):(markBoardIdx!=null&&markAlightIdx!=null&&currentStations[markBoardIdx]&&currentStations[markAlightIdx]?kmAlongRoute(currentStations,markBoardIdx,markAlightIdx):null);
   document.getElementById('manualTripName').value=meta?tripMetaName(meta):'';
   document.getElementById('manualTripKm').value=km!=null?String(km).replace('.',','):'';
   overlay.classList.add('open');

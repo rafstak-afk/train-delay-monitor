@@ -1736,6 +1736,7 @@
     "v3pNear": "jede · poblíž: {s}",
     "v3pLast": "naposledy: {s}",
     "v3pGzNoData": "bez živých dat — časy podle jízdního řádu",
+    "v3pGzDone": "spoj skončil (podle jízdního řádu {t}) — živá data jsou jen během jízdy",
     "v3pGzNotYet": "ještě nevyjel z: {s} (podle jízdního řádu start {t})",
     "v3pSched": "bez živé polohy — podle jízdního řádu by měl být mezi: {a} → {b}",
     "v3tX": "Přestup: {s}",

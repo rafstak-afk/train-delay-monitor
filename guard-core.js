@@ -1047,6 +1047,21 @@
     });
     return best && isFinite(best.km) ? { km: best.km, trip: null, src: "dzienniczek" } : null;
   }
+  // TODO 237 (notatka 15.12): przejazd bez przesiadki przez stację, na której zwykle się przesiadasz — gdy całej pary
+  // nie znamy, sumujemy znane odcinki między stacjami na trasie TEGO pociągu (route z PLK; najmniej kawałków).
+  function kmAlongRoute(route, board, alight, trips, journal) {
+    var bi = findStop(route, board, 0), ai = bi < 0 ? -1 : findStop(route, alight, bi + 1);
+    if (bi < 0 || ai < 0) return null;
+    var best = {}; best[bi] = { km: 0, n: 0 };
+    for (var i = bi + 1; i <= ai; i++) for (var j = bi; j < i; j++) {
+      if (!best[j]) continue;
+      var k = kmFor(route[j].stationName, route[i].stationName, trips, journal);
+      if (!k) continue;
+      var c = { km: best[j].km + k.km, n: best[j].n + 1 };
+      if (!best[i] || c.n < best[i].n) best[i] = c;
+    }
+    return best[ai] && best[ai].n > 1 ? { km: Math.round(best[ai].km * 10) / 10, trip: null, src: "suma" } : null;
+  }
   function buildJournalEntries(conn, readings, checked, nowIso, opts) {
     var legs = conn.legs || [];
     var lc = function (s) { return String(s || "").trim().toLowerCase(); };
@@ -1084,6 +1099,7 @@
       });
       if (kmOn && !isG) {
         var k = kmFor(leg.board.stationName, leg.alight.stationName, opts.trips, opts.journal), e = out[out.length - 1];
+        if (!k && opts.chain && data && Array.isArray(data.route)) k = kmAlongRoute(data.route, leg.board.stationName, leg.alight.stationName, opts.trips, opts.journal);
         if (k) { e.distanceKm = k.km; e._kt = k.trip; e._kl = k.legNumber; }
       }
     });

@@ -2919,6 +2919,8 @@
       if (p.fc) return L("⏳ " + esc(T("gzm.v3pGzFc", { s: nm(0), t: C.fmt(p.start), n: p.fc }, "jeszcze nie wyjechał z: {s} — autobus kończy poprzedni kurs (plan {t}, prognoza +{n} min)").replace("{s}", nm(0)).replace("{t}", C.fmt(p.start)).replace("{n}", p.fc)));
       if (p.nowT < p.start) return L("⏳ " + esc(T("gzm.v3pGzNotYet", { s: nm(0), t: C.fmt(p.start) }, "jeszcze nie wyjechał z: {s} (wg rozkładu start {t})").replace("{s}", nm(0)).replace("{t}", C.fmt(p.start))), "old");
       if (p.nowT < p.end && p.sched >= 0) return L("🕒 " + esc(T("gzm.v3pSched", { a: nm(p.sched), b: nm(p.sched + 1) }, "brak pozycji na żywo — wg rozkładu powinien być między: {a} → {b}").replace("{a}", nm(p.sched)).replace("{b}", nm(p.sched + 1))), "old");
+      // TODO 238 (notatka 15.12): po końcu kursu ZTM nie podaje pozycji — zamiast ogólnego „brak danych” mówimy, że kurs się skończył
+      if (p.end != null && p.nowT >= p.end && authorFlag()) return L("✔ " + esc(T("gzm.v3pGzDone", { t: C.fmt(p.end) }, "kurs zakończony (wg rozkładu {t}) — dane na żywo są tylko w czasie jazdy").replace("{t}", C.fmt(p.end))), "old");
       return L("❔ " + esc(T("gzm.v3pGzNoData", null, "brak danych na żywo — godziny wg rozkładu")), "old");
     }
     function v3tRow(t, sup, name, sub, cls, dcls) {

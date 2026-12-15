@@ -213,10 +213,12 @@
     if (Object.keys(patch).length) pushSafe(patch);
   }
   // ✅ Jechałem — wpisy (tylko zaznaczone odcinki) do dzienniczka.
+  // TODO 237: suma km odcinków po trasie pociągu — najpierw profil autora
+  function authorKm() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
   function recordTrip(conn, readings, checked) {
     var gz = true;   // odcinki GZM w dzienniczku — dla wszystkich od v5.25
     // km z ulubionych tras / poprzednich wpisów — dla wszystkich od v5.68
-    var entries = GuardCore.buildJournalEntries(conn, readings, checked, new Date().toISOString(), { gzm: gz, trips: read("dziennikTrasyTypowe", null), journal: read(JOURNAL_KEY, []) });
+    var entries = GuardCore.buildJournalEntries(conn, readings, checked, new Date().toISOString(), { gzm: gz, trips: read("dziennikTrasyTypowe", null), journal: read(JOURNAL_KEY, []), chain: authorKm() });
     var keys = planKeysFor(conn);
     var pull = hasProfile() ? ProfileSync.pull().catch(function () { return null; }) : Promise.resolve(null);
     return pull.then(function (p) {

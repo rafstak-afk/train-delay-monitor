@@ -1736,6 +1736,7 @@
     "v3pNear": "unterwegs · in der Nähe von: {s}",
     "v3pLast": "zuletzt: {s}",
     "v3pGzNoData": "keine Live-Daten — Zeiten laut Fahrplan",
+    "v3pGzDone": "Fahrt beendet (laut Fahrplan {t}) — Live-Daten gibt es nur während der Fahrt",
     "v3pGzNotYet": "noch nicht abgefahren ab {s} (Start laut Fahrplan {t})",
     "v3pSched": "keine Live-Position — laut Fahrplan zwischen {a} → {b}",
     "v3tX": "Umstieg: {s}",

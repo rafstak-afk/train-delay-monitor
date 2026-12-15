@@ -1736,6 +1736,7 @@
     "v3pNear": "running · near: {s}",
     "v3pLast": "last seen: {s}",
     "v3pGzNoData": "no live data — scheduled times",
+    "v3pGzDone": "trip finished (scheduled {t}) — live data is only available while the vehicle is running",
     "v3pGzNotYet": "not departed yet from {s} (scheduled start {t})",
     "v3pSched": "no live position — by the timetable it should be between {a} → {b}",
     "v3tX": "Change: {s}",

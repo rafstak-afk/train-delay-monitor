@@ -1736,6 +1736,7 @@
     "v3pNear": "jedzie · w pobliżu: {s}",
     "v3pLast": "ostatnio: {s}",
     "v3pGzNoData": "brak danych na żywo — godziny wg rozkładu",
+    "v3pGzDone": "kurs zakończony (wg rozkładu {t}) — dane na żywo są tylko w czasie jazdy",
     "v3pGzNotYet": "jeszcze nie wyjechał z: {s} (wg rozkładu start {t})",
     "v3pSched": "brak pozycji na żywo — wg rozkładu powinien być między: {a} → {b}",
     "v3tX": "Przesiadka: {s}",
