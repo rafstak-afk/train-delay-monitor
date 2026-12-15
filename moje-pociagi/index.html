@@ -355,6 +355,9 @@ function renderCard2(o) {
   if (cancelled) pill = '<span class="mp2-pl b">🚫 ' + mp2Esc(I18n.t('index.badge.cancelled')) + '</span>';
   else if (isFinished) pill = (isDelayed && delay > 0 ? '<span class="mp2-pl ' + (delay >= 10 ? 'b' : 'w') + '">+' + delay + ' min</span>' : '') + '<span class="mp2-pl g">🏁 ' + mp2Esc(mp2T('arrived', null, 'dojechał')) + '</span>';
   else if (isDelayed) pill = '<span class="mp2-pl ' + (delay >= 10 ? 'b' : 'w') + '">+' + delay + ' min</span>';
+  // TODO 239 (notatka 15.12 ktxe0i, IC 38115): sama tablica stacji nie zna prognozy pociągu, który jest jeszcze daleko —
+  // „o czasie” tylko z pełnej trasy (to samo źródło co Pilnowane i powiadomienia), inaczej neutralnie „czekam na prognozę”.
+  else if (isLoaded && row && !row._rich && !/brak|niedost/i.test(statusText)) pill = '<span class="mp2-pl g">⏳ ' + mp2Esc(mp2T('noForecast', null, 'czekam na prognozę')) + '</span>';
   else if (isLoaded && row && !/brak|niedost/i.test(statusText)) pill = '<span class="mp2-pl ok">🟢 ' + mp2Esc(mp2T('onTime', null, 'o czasie')) + '</span>';
   const label = [trainLabel, trainName].filter(Boolean).join(' ');
   const arr = hasArrival ? mp2T('arrival', { time: mp2Hm(d.plannedArrivalTime) + (d.arrivalDelay > 0 ? ' (+' + d.arrivalDelay + ')' : '') }, 'przyjazd {time}') : '';
@@ -1209,6 +1212,7 @@ async function fetchTrainByNumber(trainNum, station, _isRetry, ctx) {
     }
 
     return {
+      _rich: true,   // TODO 239: pełna trasa z train-details (jest prognoza PLK dla Twojej stacji)
       scheduleId: data.scheduleId || data.id,
       orderId: data.orderId,
       trainOrderId: data.trainOrderId,
