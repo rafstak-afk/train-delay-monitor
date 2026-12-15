@@ -100,6 +100,7 @@ html.planer-uni h1{flex-wrap:wrap}html.planer-uni h1 .uni-sub{display:block;flex
 .empty{text-align:center;padding:28px 16px;color:var(--muted);font-size:14px;line-height:1.6}
 .muted-note{font-size:12.5px;color:var(--muted);margin:0 0 10px;text-align:center}
 .entry{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.entry.a11y6{display:flex;flex-direction:column}.entry.a11y6>*{min-width:0}.entry.a11y6>.itin-actions{order:99}
 .itin-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .itin-time{font-size:21px;font-weight:900}
 .itin-arrow{color:var(--muted);font-size:16px}
@@ -1516,17 +1517,19 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     var a11yDet=a11yB?' aria-expanded="false" aria-label="'+escapeHtml(I18n.t('a11y.detFor',{when:a11yWhen}))+'"':'',a11yRoute=a11yB?' aria-expanded="false" aria-label="'+escapeHtml(I18n.t('a11y.routeFor',{when:a11yWhen}))+'"':'';
     var detBtn=detKey&&det77On()?'<span style="margin-left:auto;display:inline-flex;gap:6px"><button type="button" class="btn-sm secondary itin-det-btn" data-det77="'+escapeHtml(detKey)+'"'+a11yDet+'>'+escapeHtml(T('planer.det.open'))+'</button><button type="button" class="btn-sm secondary itin-det-btn" data-det77="'+escapeHtml(detKey)+'" data-det77-route="1"'+a11yRoute+'>'+escapeHtml(T('planer.det.route'))+'</button></span>':'';
     var cxl=cxlLine(it,opts),lv=cxl?'':liveLine(it,opts),lst=lv?liveState(it):'';
-    return '<div class="entry'+(savedPast?' pv2-past':'')+(cxl?' x-cxl':lst==='broken'?' x-live-broken':lst==='risk'?' x-live-risk':'')+'"'+(opts.index!=null?' id="itin-'+opts.index+'"':'')+(detKey?' data-det77-entry="'+escapeHtml(detKey)+'"':'')+'>'+a11yH+cxl+lv+
+    /* TODO 243 (6, uwaga PZN): „Pilnuj”/„Zapisz” w kodzie zaraz po godzinach — czytnik dochodzi do nich od razu; na ekranie zostają na dole karty (CSS order). Najpierw profil autora, tylko wyniki wyszukiwania. */
+    var a11y6=!!(a11yB&&opts.index!=null&&actionHtml),actDiv=actionHtml?'<div class="itin-actions">'+actionHtml+'</div>':'';
+    return '<div class="entry'+(a11y6?' a11y6':'')+(savedPast?' pv2-past':'')+(cxl?' x-cxl':lst==='broken'?' x-live-broken':lst==='risk'?' x-live-risk':'')+'"'+(opts.index!=null?' id="itin-'+opts.index+'"':'')+(detKey?' data-det77-entry="'+escapeHtml(detKey)+'"':'')+'>'+a11yH+cxl+lv+
       '<div class="itin-head">'+
         '<span class="itin-time">'+escapeHtml(it.departureTime)+'</span><span class="itin-arrow">→</span><span class="itin-time">'+escapeHtml(it.arrivalTime)+'</span>'+
         (it.arrivalNextDay?'<span class="itin-nextday">'+escapeHtml(T('planer.nextDay'))+'</span>':'')+
         '<span class="itin-dur">'+shortDur(it.durationMinutes)+'</span>'+
         badgeHtml(it)+(PV2&&(opts.index!=null||opts.savedKey)?'':detBtn)+
-      '</div>'+
+      '</div>'+(a11y6?actDiv:'')+
       '<div class="itin-legs">'+legsHtml+'</div>'+(opts.index!=null&&uniOn()?uniLegs(it)+(detBtn?'<div class="uni-more" style="display:flex;margin-top:8px">'+detBtn+'</div>':''):'')+(PV2&&(opts.index!=null||opts.savedKey)&&!(opts.index!=null&&uniOn())?pv2LegsLine(it)+(savedQ?'<div class="pv2-legs"><span class="pv2-rt">'+escapeHtml(savedQ.from+' → '+savedQ.to)+'</span>'+(guardHtml.indexOf('itin-guarded')>=0?'<span class="pv2-tag">🛡️ '+escapeHtml(TT('planer.pv2.guarded',null,'pilnowane'))+'</span>':'')+'</div>':'')+'<div class="pv2-more">'+detBtn+'</div>':'')+'<div class="itin-det77" hidden></div>'+
       (opts.index!=null?fasterHintHtml(opts.index)+transferHintHtml(opts.index):'')+
       dateLine+savedLine+
-      (actionHtml?'<div class="itin-actions">'+actionHtml+'</div>':'')+
+      (a11y6?'':actDiv)+
       '</div>';
   }
 
