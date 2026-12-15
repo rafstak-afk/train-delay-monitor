@@ -2463,6 +2463,7 @@
         var lastL = L.jn.legs[L.jn.legs.length - 1], poleA = lastL && lastL.to, pA = poleA != null ? (polesOf(x.p.cb.a.st).find(function (q) { return q.s === poleA; }) || {}) : {}, pwA = pA.walk;
         if (pwA != null) html.push(platWalk(pwA, S.net.name[poleA], T("gzm.v2Plat", { s: x.p.cb.a.st.n }, "peron · {s}"), x.p.cb.a.st.id + "|" + x.p.cb.a.st.n + "|" + poleA + "|1", pA.chk));
         html.push(v2Xfer(L.status, esc(T("gzm.v2XferPlat", { s: x.p.cb.a.st.n, t: C.fmt(L.plat), n: L.slack }, "Na peronie ({s}) {t} · zapas {n} min do pociągu"))));
+        html.push(measHintJ(L, L.plat + L.slack, S.net));   // TODO 236
       }
       L0.forEach(function (l, j) {
         if (j > 0) { var p = L0[j - 1], ch = C.hm(l.board.time) - C.hm(p.alight.time); if (ch < 0) ch += 1440; html.push(v2Xfer(ch >= 3 ? "ok" : "tight", esc(T("gzm.tChange", { s: l.board.stationName, n: ch }, "przesiadka: {s}, {n} min")))); }
@@ -4004,7 +4005,7 @@
     function measLoad() {
       if (measP) return;
       measP = fetch("/api/gzm-watch?mode=hint").then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (j) { meas = (j && j.w) || []; if (meas.length) renderC(); }).catch(function () { meas = []; });
+        .then(function (j) { meas = (j && j.w) || []; if (meas.length) rerender(); }).catch(function () { meas = []; });
     }
     function measHint(r, trainDep) {
       if (!r || trainDep == null) return "";
@@ -4031,6 +4032,13 @@
         return '<div class="gz-sub" style="margin:2px 2px 4px;color:' + (bad ? "#ff8a80" : tight ? "#ffd400" : "#8fe3b0") + '">' + esc(txt) + "</div>";
       }
       return "";
+    }
+    // ta sama linijka dla kart v2 (dojazd = {jn, plat}): ostatni kurs dojazdu + dojście do peronu
+    function measHintJ(a, trainDep, net) {
+      if (!a || !a.jn) return "";
+      var rides = a.jn.legs.filter(function (l) { return l.type === "ride"; }), r = rides[rides.length - 1]; if (!r) return "";
+      var nm = function (v, n) { return n || (net && net.name && typeof v === "number" ? net.name[v] : v); };
+      return measHint({ line: r.line, from: nm(r.from, r.fromName), depPlan: r.depPlan, stop: { n: nm(r.to, r.toName) }, walk: Math.max(0, a.plat - r.arr) }, trainDep);
     }
     function renderC() {
       var res = root.querySelector("#gzCRes"); if (!res || !cState) return;
