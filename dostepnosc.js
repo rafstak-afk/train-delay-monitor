@@ -131,7 +131,7 @@
     if (!list.id) list.id = "czList" + (++comboN);
     var lastCount = -1;
     function items() { return [].slice.call(list.querySelectorAll(COMBO_ITEM)); }
-    function open() { return !list.hidden && list.offsetParent !== null && (list.classList.contains("open") || list.classList.contains("dd")) && items().length > 0; }
+    function open() { return !list.hidden && list.getClientRects().length > 0 && (list.classList.contains("open") || list.classList.contains("dd")) && items().length > 0; }
     function sync() {
       inp.setAttribute("role", "combobox"); inp.setAttribute("aria-autocomplete", "list"); inp.setAttribute("aria-controls", list.id);
       list.setAttribute("role", "listbox");
