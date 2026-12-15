@@ -21,14 +21,14 @@
     "@media(max-width:760px){" +
     // godzina: odjazd duży na górze, przyjazd mały pod nim
     R + ".mobile-time .time-rows," + R + ".mobile-dcol .time-rows{display:flex;flex-direction:column-reverse}" +
-    R + ".mobile-time .trow:first-child .time-real{font-size:12px!important;font-weight:400;color:var(--ink2,#b8c6d6)}" +
-    R + ".mobile-time .trow:first-child .time-real:empty{display:none}" +
+    R + ".mobile-time .trow:first-child:not(:last-child) .time-real{font-size:12px!important;font-weight:400;color:var(--ink2,#b8c6d6)}" +
+    R + ".mobile-time .trow:first-child:not(:last-child) .time-real:empty{display:none}" +
     // etykiety „odj./przyj.” są z home-v3 (::before na .trow): „odj.” zbędne przy dużej godzinie, „przyj.” w jednej linii z godziną
     R + ".mobile-time .trow:last-child::before{display:none!important}" +
-    R + ".mobile-time .trow:first-child{display:flex;gap:3px;align-items:baseline}" + R + ".mobile-time .trow:first-child::before{display:inline!important;font-weight:400!important}" +
+    R + ".mobile-time .trow:first-child:not(:last-child){display:flex;gap:3px;align-items:baseline}" + R + ".mobile-time .trow:first-child:not(:last-child)::before{display:inline!important;font-weight:400!important}" +
     // kalendarz i gwiazdka: obok siebie pod kierunkiem (zamiast w kolumnie peronu — tam wydłużały wiersz)
     R + ".b208act{display:flex;gap:8px;margin-top:4px}" + R + ".b208act .btn-cal-mobile{margin:0!important}" +
-    R + ".mobile-dcol .trow:first-child .time-real{font-size:11px!important;font-weight:400}" +
+    R + ".mobile-dcol .trow:first-child:not(:last-child) .time-real{font-size:11px!important;font-weight:400}" +
     R + ".mobile-time .muted{display:none}" +
     R + ".mobile-train .train-main{font-size:15px!important}" +
     R + ".mobile-direction .direction-main{font-size:16px!important}" +
@@ -38,7 +38,7 @@
     // 15.12 notatka bzkubk: (1) tekst dla czytnika uciekał poza ekran → strona przewijała się w bok (pusty ciemny pas);
     // (2) drugie „+14” (opóźnienie przyjazdu) pod spodem wydłużało kartę pustym miejscem; (3) mniejsze odstępy między kartami i przed datą
     R + ".mobile-direction .direction-via.b208v{position:relative}" +
-    R + ".mobile-dcol .trow:first-child{display:none}" +
+    R + ".mobile-dcol .trow:first-child:not(:last-child){display:none}" +
     R + "#apiDeparturesBody tr.row-clickable{margin-bottom:8px!important;padding-top:8px!important;padding-bottom:8px!important}" +
     R + "#apiDeparturesBody tr.board-day{margin:0 0 4px!important;padding:0!important}" + R + "#apiDeparturesBody tr.board-day td{padding:6px 8px 2px!important}" +
     "}";
