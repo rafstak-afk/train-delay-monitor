@@ -3998,6 +3998,40 @@
         }).catch(function () {});
       })).then(function () { renderC(); });
     }
+    // ===== TODO 236 (15.12): ostrzeżenie z pomiaru (/api/gzm-watch?mode=hint) — dojazd mierzonym kursem (np. 632 z AWF 14:37)
+    // na pociąg: w ilu dniach autobus dowiózł za późno / na styk (opóźnienie przy przystanku przy stacji + dojście).
+    var measP = null, meas = null;
+    function measLoad() {
+      if (measP) return;
+      measP = fetch("/api/gzm-watch?mode=hint").then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) { meas = (j && j.w) || []; if (meas.length) renderC(); }).catch(function () { meas = []; });
+    }
+    function measHint(r, trainDep) {
+      if (!r || trainDep == null) return "";
+      if (!meas) { measLoad(); return ""; }
+      for (var k = 0; k < meas.length; k++) {
+        var w = meas[k]; if (String(w.line) !== String(r.line)) continue;
+        var bi = -1, ai = -1;
+        w.stops.forEach(function (st, i) { if (bi < 0 && st[0] === r.from && C.hm(st[1]) === r.depPlan) bi = i; });
+        if (bi < 0) continue;
+        w.stops.forEach(function (st, i) { if (ai < 0 && i > bi && r.stop && st[0] === r.stop.n) ai = i; });
+        if (ai < 0) continue;
+        var arrPlan = C.hm(w.stops[ai][1]), n = 0, bad = 0, tight = 0, mx = 0;
+        w.days.forEach(function (d) {
+          var dl = d.d[ai]; if (dl == null) return;
+          n++; if (dl > mx) mx = dl;
+          var sl = trainDep - (arrPlan + dl + (r.walk || 0));
+          if (sl < 0) bad++; else if (sl <= 1) tight++;
+        });
+        if (n < 3) return "";
+        var txt = bad || tight
+          ? T("gzm.measBad", { n: n, bad: bad, tight: tight, max: mx }, "📊 pomiar z {n} dni: {bad}× za późno, {tight}× na styk (autobus spóźniony do {max} min)")
+          : T("gzm.measOk", { n: n }, "📊 pomiar z {n} dni: zawsze zdążył");
+        txt = txt.replace("{n}", n).replace("{bad}", bad).replace("{tight}", tight).replace("{max}", mx);
+        return '<div class="gz-sub" style="margin:2px 2px 4px;color:' + (bad ? "#ff8a80" : tight ? "#ffd400" : "#8fe3b0") + '">' + esc(txt) + "</div>";
+      }
+      return "";
+    }
     function renderC() {
       var res = root.querySelector("#gzCRes"); if (!res || !cState) return;
       if (cState.mm) return renderMM();
@@ -4049,7 +4083,7 @@
           var it = x.it, L = x.acc && x.acc.latest, E = x.egr;
           var legs = (it.legs || []).map(function (l) { return esc(((l.train && l.train.category) || "") + " " + ((l.train && l.train.number) || "")); }).join(" + ");
           var steps = [];
-          if (L) steps.push((L.status === "ok" ? "🟢" : "🟡") + " " + TYPE_ICON[L.type] + " <b>" + esc(L.line) + "</b> " + C.fmt(L.dep) + " " + esc(L.from) + " → " + esc(L.stop.n) + " " + C.fmt(L.arrStop) + " · 🚶 " + L.walk + " min · " + esc(T("gzm.bSlack", { n: L.slack }, "zapas {n} min")));
+          if (L) steps.push((L.status === "ok" ? "🟢" : "🟡") + " " + TYPE_ICON[L.type] + " <b>" + esc(L.line) + "</b> " + C.fmt(L.dep) + " " + esc(L.from) + " → " + esc(L.stop.n) + " " + C.fmt(L.arrStop) + " · 🚶 " + L.walk + " min · " + esc(T("gzm.bSlack", { n: L.slack }, "zapas {n} min")) + measHint(L, x.dep));
           steps.push("🚆 <b>" + esc(it.departureTime) + "</b> " + esc((it.legs && it.legs[0] && it.legs[0].board.stationName) || x.p.cb.a.st.n) + " → " + (x.tDelay ? '<span class="plan-strike">' + esc(it.arrivalTime) + "</span> <b>" + C.fmt(x.arr) + "</b> (+" + x.tDelay + " min)" : "<b>" + esc(it.arrivalTime) + "</b>") + " " + esc((it.legs && it.legs[it.legs.length - 1].alight.stationName) || x.p.cb.e.st.n) + " · " + legs);
           if (E && E.walkOnly) steps.push("🚶 " + esc(T("gzm.cWalk", { n: E.walk, s: E.name }, "{n} min pieszo do: {s}")));
           var key = cKey(x.p, it), more = (S.more && S.more[key]) || 0, list = "", accList = "";
@@ -4059,7 +4093,7 @@
             var lateR = x.rides.filter(function (r) { return r.platform > x.dep; }).slice(0, 2).map(function (r) { return Object.assign({}, r, { slack: null, status: "missed" }); });
             accList = '<div style="margin:0 0 6px 12px;padding-left:8px;border-left:2px solid var(--line)">' +
               '<div class="gz-sub" style="margin:4px 2px 2px">🚌 ' + esc(T("gzm.cAcc", { t: it.departureTime, s: x.p.cb.a.st.n, n: okR.length }, "Dojazd na pociąg {t} ({s}) — {n} możliwości")) + "</div>" +
-              okR.slice(0, nA).map(function (r) { return rideHtml(r); }).join("") +
+              okR.slice(0, nA).map(function (r) { return rideHtml(r) + measHint(r, x.dep); }).join("") +
               (okR.length > nA ? '<button type="button" class="gz-btn sec" data-cmore="a|' + esc(key) + '">' + esc(T("gzm.more", null, "Pokaż kolejne 5")) + "</button>" : "") +
               (lateR.length ? '<div class="gz-sub" style="margin:8px 2px 2px">' + esc(T("gzm.cLate", null, "Za późno na ten pociąg")) + "</div>" + lateR.map(function (r) { return rideHtml(r); }).join("") : "") +
               "</div>";

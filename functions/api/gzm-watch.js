@@ -29,6 +29,22 @@ export async function onRequest(context) {
   const { request, env } = context;
   const url = new URL(request.url), mode = url.searchParams.get("mode") || "report";
   if (!env.USER_PROFILES) return json({ ok: false, error: "brak KV" }, 500);
+  // TODO 236 (15.12): GET ?mode=hint — lekkie podsumowanie dla planera (ostrzeżenie „w X z N dni za mało czasu”);
+  // liczone z raportu najwyżej raz na 6 h (pamięć podręczna Cloudflare) — oszczędza limit list KV (1000/dobę).
+  if (mode === "hint") {
+    const cache = caches.default, ck = new Request(url.origin + "/api/gzm-watch?mode=hint&v=1");
+    const hit = await cache.match(ck); if (hit) return hit;
+    const rep = await (await onRequest({ request: new Request(url.origin + "/api/gzm-watch?mode=report&days=30"), env })).json();
+    const by = {};
+    (rep.days || []).forEach(d => {
+      if (d.cancelled || !d.stops || !d.stops.length) return;
+      const w = by[d.id] || (by[d.id] = { id: d.id, line: String(d.id).split("-")[0], stops: d.stops.map(s => [s.n, s.plan]), days: [] });
+      w.days.push({ date: d.date, d: w.stops.map(([n]) => { const s = d.stops.find(x => x.n === n); return s && s.delayMin != null ? s.delayMin : null; }) });
+    });
+    const res = new Response(JSON.stringify({ ok: true, w: Object.values(by) }), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=21600" } });
+    try { await cache.put(ck, res.clone()); } catch (e) {}
+    return res;
+  }
   const now = warsaw(Date.now());
 
   if (mode === "record") {

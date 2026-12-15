@@ -1384,7 +1384,9 @@
     "liveArrFc": "příjezd do: {s} cca {t}",
     "liveFcBlock": "autobus dokončuje předchozí spoj"
   },
-  "gzm": {"safeSame": "jistější přestup, stejný příjezd", "safeLoss": "jistější přestup (+{n} min)", "riskyFast": "rychleji, ale přestup na hraně", "altHead": "Kdyby přestup nevyšel — od: {s}", "altSame": "bez ztráty", "altArr": "příjezd {t}", "altStay": "jeďte dál linkou {l} do: {s}", "lineAll": "Jízdní řád linky {l}", "auto": {"none": "Zastávku „{q}“ neznám v GZM ani v Krakově (ZTP, MLD). Zkontrolujte pravopis nebo zadejte adresu — hledám i adresy.", "noneHere": "Zastávku „{q}“ v {c} neznám.", "toAll": "Hledat ve všech sítích (GZM + Krakov)", "mine": "(vaše volba)", "cross": "(vlakem mezi nimi)", "any": "(síť vyberu po zadání odkud a kam)", "lbl": "Hledám v:", "change": "změnit ▾", "chip": "vybrat automaticky"}, 
+  "gzm": {
+    "measBad": "📊 měření za {n} dní: {bad}× pozdě, {tight}× těsně (autobus zpožděn až {max} min)",
+    "measOk": "📊 měření za {n} dní: vždy stihl","safeSame": "jistější přestup, stejný příjezd", "safeLoss": "jistější přestup (+{n} min)", "riskyFast": "rychleji, ale přestup na hraně", "altHead": "Kdyby přestup nevyšel — od: {s}", "altSame": "bez ztráty", "altArr": "příjezd {t}", "altStay": "jeďte dál linkou {l} do: {s}", "lineAll": "Jízdní řád linky {l}", "auto": {"none": "Zastávku „{q}“ neznám v GZM ani v Krakově (ZTP, MLD). Zkontrolujte pravopis nebo zadejte adresu — hledám i adresy.", "noneHere": "Zastávku „{q}“ v {c} neznám.", "toAll": "Hledat ve všech sítích (GZM + Krakov)", "mine": "(vaše volba)", "cross": "(vlakem mezi nimi)", "any": "(síť vyberu po zadání odkud a kam)", "lbl": "Hledám v:", "change": "změnit ▾", "chip": "vybrat automaticky"}, 
     "title": "🚌 Přestupy GZM",
     "subtitle": "autobusy a tramvaje, které stihnete z nástupiště",
     "pickStation": "Vyberte stanici…",

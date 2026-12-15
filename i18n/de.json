@@ -1384,7 +1384,9 @@
     "liveArrFc": "Ankunft in {s} ca. {t}",
     "liveFcBlock": "der Bus beendet noch seine vorige Fahrt"
   },
-  "gzm": {"safeSame": "sicherer Umstieg, gleiche Ankunft", "safeLoss": "sicherer Umstieg (+{n} Min.)", "riskyFast": "schneller, aber knapper Umstieg", "altHead": "Falls der Anschluss nicht klappt — ab: {s}", "altSame": "ohne Verlust", "altArr": "Ankunft {t}", "altStay": "weiter mit {l} bis: {s}", "lineAll": "Fahrplan der Linie {l}", "auto": {"none": "Die Haltestelle „{q}“ kenne ich weder in GZM noch in Krakau (ZTP, MLD). Prüfe die Schreibweise oder gib eine Adresse ein — ich suche auch Adressen.", "noneHere": "Die Haltestelle „{q}“ kenne ich in {c} nicht.", "toAll": "In allen Netzen suchen (GZM + Krakau)", "mine": "(deine Wahl)", "cross": "(mit dem Zug dazwischen)", "any": "(Netz wähle ich nach Start und Ziel)", "lbl": "Suche in:", "change": "ändern ▾", "chip": "automatisch"}, 
+  "gzm": {
+    "measBad": "📊 Messung an {n} Tagen: {bad}× zu spät, {tight}× knapp (Bus bis {max} Min. verspätet)",
+    "measOk": "📊 Messung an {n} Tagen: immer geschafft","safeSame": "sicherer Umstieg, gleiche Ankunft", "safeLoss": "sicherer Umstieg (+{n} Min.)", "riskyFast": "schneller, aber knapper Umstieg", "altHead": "Falls der Anschluss nicht klappt — ab: {s}", "altSame": "ohne Verlust", "altArr": "Ankunft {t}", "altStay": "weiter mit {l} bis: {s}", "lineAll": "Fahrplan der Linie {l}", "auto": {"none": "Die Haltestelle „{q}“ kenne ich weder in GZM noch in Krakau (ZTP, MLD). Prüfe die Schreibweise oder gib eine Adresse ein — ich suche auch Adressen.", "noneHere": "Die Haltestelle „{q}“ kenne ich in {c} nicht.", "toAll": "In allen Netzen suchen (GZM + Krakau)", "mine": "(deine Wahl)", "cross": "(mit dem Zug dazwischen)", "any": "(Netz wähle ich nach Start und Ziel)", "lbl": "Suche in:", "change": "ändern ▾", "chip": "automatisch"}, 
     "title": "🚌 GZM-Anschlüsse",
     "subtitle": "Busse und Straßenbahnen, die du vom Bahnsteig aus erreichst",
     "pickStation": "Bahnhof wählen…",

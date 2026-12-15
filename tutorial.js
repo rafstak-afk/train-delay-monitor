@@ -184,7 +184,7 @@
 
   // TODO 205 (15.12): krótki samouczek dla nowych — 3 najważniejsze funkcje (kroki „top”, inaczej pierwsze 3),
   // a na końcu wskazanie przycisku 🎓, pod którym jest pełny samouczek. Najpierw podgląd autora: ?samouczek=krotki.
-  function shortOn() { return false; }
+  function shortOn() { return true; }   // 15.12: dla nowych użytkowników (decyzja autora)
   function shortSteps() {
     const all = getSteps("full"), top = all.filter(function (s) { return s.def.top; });
     const pick = (top.length >= 3 ? top : all).slice(0, 3);
