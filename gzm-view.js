@@ -3292,6 +3292,40 @@
       });
       return out;
     }
+    // TODO 229 (A, 15.12; autor + testerzy): planer Pociąg + komunikacja — przesiadka z pociągu na autobus/tramwaj.
+    // Dojazdy od stacji (c.egr) są już policzone ze wszystkich słupków przy stacji; zapas = odjazd − (przyjazd pociągu + dojście).
+    function egrSlack(e, poles, arr) {
+      var r0 = e.legs.find(function (l) { return l.type === "ride"; }); if (!r0) return 99;
+      var wk = 0; e.legs.some(function (l) { if (l.type === "walk") { wk += l.min; return false; } return true; });
+      var p0 = e.legs[0].type === "walk" ? e.legs[0].from : r0.from, pw = (poles.find(function (q) { return q.s === p0; }) || {}).walk || 0;
+      return r0.dep - arr - wk - pw;
+    }
+    function egrRisky(e, poles, arr) { var st = ceXst(egrSlack(e, poles, arr)); return st === "edge" || st === "missed"; }
+    function saferEgr(list, poles, arr) {
+      if (!altOn() || !list.length || !egrRisky(list[0], poles, arr)) return list;
+      var safe = list.find(function (e) { return !egrRisky(e, poles, arr); });
+      if (!safe || safe.arr - list[0].arr > SAFE_MAX_LOSS) return list;
+      var out = [safe].concat(list.filter(function (e) { return e !== safe; }));
+      safe._why = safe.arr <= list[0].arr ? T("gzm.safeSame", null, "pewniejsza przesiadka, ten sam przyjazd") : T("gzm.safeLoss", { n: safe.arr - list[0].arr }, "pewniejsza przesiadka (+{n} min)").replace("{n}", safe.arr - list[0].arr);
+      return out;
+    }
+    // blok „🔀 Gdyby przesiadka nie wyszła” pod pociągiem, gdy przesiadka na autobus/tramwaj jest na granicy, a pewniejszej bez dużej straty nie ma
+    function altFromTrain(x) {
+      if (!altOn() || x.net || !x.c || !x.c.egr || x.c.egr.length < 2 || !x.p || !cState || !cState.net) return null;
+      if (x._altT !== undefined) return x._altT;
+      x._altT = null;
+      try {
+        var poles = polesOf(x.p.cb.e.st), e0 = x.c.egr[0];
+        if (!egrRisky(e0, poles, x.arr)) return null;
+        var seen = {}, sig = function (j) { return j.legs.filter(function (q) { return q.type === "ride"; }).map(function (q) { return q.trip; }).join(">"); };
+        seen[sig(e0)] = 1;
+        var alts = x.c.egr.slice(1).filter(function (e) { var s = sig(e); if (seen[s] || egrRisky(e, poles, x.arr)) return false; seen[s] = 1; return true; })
+          .sort(function (a, b) { return a.arr - b.arr; }).slice(0, 3);
+        if (!alts.length) return null;
+        x._altT = { at: x.p.cb.e.st.n, line: "", alts: alts.map(function (j) { return { arr: j.arr, diff: j.arr - x.final, stayTo: "", txt: altLegsTxt(j, cState.net) }; }) };
+      } catch (e) { x._altT = null; }
+      return x._altT;
+    }
     function altFrom(x) {
       if (!x.net || !altOn() || !cState || !cState.netO || !cState.net) return null;
       var jn = x.net; if (jn._alt !== undefined) return jn._alt;
@@ -3375,9 +3409,10 @@
           arr: { time: C.fmt(q.arrDelay ? q.arr : (q.arrPlan != null ? q.arrPlan : q.arr)), plan: C.fmt(q.arrPlan != null ? q.arrPlan : q.arr), station: q.to, plat: q.train ? (p99 && p99.a) || "" : stand(q.toSt) },
           xfer: xq ? { status: XS[xq.st] || "ok", slack: xq.slack } : null, details: det.join("<br>"), warn: warn, key: "f|" + detKey(x) + "|" + i, after: after }));
         var alt229 = altFrom(x); if (alt229 && q.trip && q.trip === alt229.trip) out.push(altHtml(alt229));
+        if (q.train && x.it && x.it.legs && q.leg === x.it.legs[x.it.legs.length - 1]) { var altT = altFromTrain(x); if (altT) out.push(altHtml(altT)); }
         prevArr = q.arr;
       });
-      out.push(line(C.fmt(x.final), "🏁", "<b>" + esc(T("gzm.fThere", null, "Na miejscu")) + "</b>" + (x.why ? ' <span style="color:var(--muted)">· ' + esc(x.why) + "</span>" : "")));
+      out.push(line(C.fmt(x.final), "🏁", "<b>" + esc(T("gzm.fThere", null, "Na miejscu")) + "</b>" + ((x.why || (x.c && x.c.egr && x.c.egr[0] && x.c.egr[0]._why)) ? ' <span style="color:var(--muted)">· ' + esc(x.why || x.c.egr[0]._why) + "</span>" : "")));
       var nx99 = steps.filter(function (q) { return q.k === "xfer"; }).length;
       var m99 = '<div style="font-size:13.5px;color:var(--muted);margin-top:2px">⏱️ ' + esc(v2Total(x.final - leave)) + " · " + esc(nx99 ? T("gzm.c99X", { n: nx99 }, "przesiadki: {n}").replace("{n}", nx99) : T("gzm.c99Direct", null, "bez przesiadek")) + "</div>";
       return '<div class="c-head" style="display:block">' + fR1(x, steps, leave) + m99 + '</div><div class="f-ja">' + out.join("") + (nx99 && StopsView.xNote ? StopsView.xNote() : "") + "</div>";
@@ -3545,6 +3580,7 @@
               c.eo = eo;
               c.egr = GzmRaptor.search(S.net, eo).map(function (jn) { return withPlaceWalks(jn, null, S.toPlace); }).sort(function (a, b) { return a.arr - b.arr; });
               if (!c.egr.length) { S.cache[ck] = { skip: true }; return; }
+              c.egr = saferEgr(c.egr, eP, arr);   // TODO 229 (A): wyniki z pociągiem — pewniejsza przesiadka pociąg → autobus/tramwaj
             }
             S.cache[ck] = c;
           }
