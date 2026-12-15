@@ -355,7 +355,7 @@ html.moje-k h1{text-align:center}html.moje-k .back,html.moje-k #app>.panel,html.
     h += '<div class="list">';
     p[1].forEach(function (s, k) {
       var tm = t0 + p[2][2 * k + 1], open = S.open === n.stops[s][0], nm = nameOf(n, s);
-      h += '<button type="button" class="st' + (tm < now ? " past" : "") + (open ? " open" : "") + '" data-k="' + n.stops[s][0] + '" aria-expanded="' + open + '"><span class="t">' + (lvD && (lvCur == null || k >= lvCur - 1) ? '<s style="opacity:.6;font-size:12px">' + hm(tm) + '</s> <span style="color:' + (lvD >= 3 ? '#fbbf24' : '#34d399') + '">' + hm(tm + lvD) + '</span>' : hm(tm)) + "</span><span>" + esc(nm) + "</span></button>";
+      h += '<button type="button" class="st' + (tm + lvD < now ? " past" : "") + (open ? " open" : "") + '" data-k="' + n.stops[s][0] + '" aria-expanded="' + open + '"><span class="t">' + (lvD ? '<s style="opacity:.6;font-size:12px">' + hm(tm) + '</s> <span style="color:' + (lvD >= 3 ? '#fbbf24' : '#34d399') + '">' + hm(tm + lvD) + '</span>' : hm(tm)) + "</span><span>" + esc(nm) + "</span></button>";
       if (open) {
         var deps = k < p[1].length - 1 ? depsAt(n, d, n.stops[s][0]) : [], nx = -1;
         for (var j = 0; j < deps.length; j++) if (deps[j] >= now) { nx = j; break; }
