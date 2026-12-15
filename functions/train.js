@@ -803,8 +803,6 @@ function kmAlongRoute(stations,bi,ai){
   if(!Array.isArray(stations)||bi==null||ai==null||!(ai>bi)||!stations[bi]||!stations[ai])return null;
   const direct=kmFromJournal(stations[bi].stationName,stations[ai].stationName);
   if(direct!=null)return direct;
-  let author=false;try{author=localStorage.getItem('showVersionBadge')==='1'}catch(e){}
-  if(!author)return null;   // najpierw profil autora
   const best={};best[bi]={km:0,n:0};
   for(let i=bi+1;i<=ai;i++)for(let j=bi;j<i;j++){
     if(!best[j]||!stations[j]||!stations[i])continue;

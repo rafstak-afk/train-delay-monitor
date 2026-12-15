@@ -268,7 +268,7 @@
       }
       return rs;
     }
-    function t168On() { try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }
+    function t168On() { return true; }   // 15.12: dla wszystkich
     function findFaster(c, res) {
       if (!t168On()) return;
       var nm = nowWarsawMin(c.date), o = G.fasterOrigin(c, res, nm), p = fast[c.id];
@@ -338,7 +338,7 @@
     }
     // ===== TODO 229 + notatka 14.12 xe88yz (autor + testerzy): plan B z autobusami/tramwajami policzony od razu w aplikacji —
     // od stacji przesiadki (przystanki w pobliżu, z dojściem) o przewidywanej godzinie dotarcia, do przystanku końcowego podróży.
-    function betaOn() { try { return localStorage.getItem('showVersionBadge') === '1' || localStorage.getItem('earlyTester') === '1'; } catch (e) { return false; } }
+    function betaOn() { return true; }   // 15.12: dla wszystkich
     var cityNets = {};
     function cityNet(dir, date) {
       var k = dir + date; if (cityNets[k]) return cityNets[k];
@@ -463,7 +463,7 @@
     // TODO 197 (15.12, decyzja autora): obieg sprawdzony przed odjazdem zostaje w „▸ szczegóły” jako historia, gdy pociąg
     // już wyruszył/dojechał — z pamięci telefonu, bez dodatkowych zapytań do PLK. Najpierw profil autora.
     var ROT_HIST_KEY = 'guardRotHist';
-    function t197On() { try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }
+    function t197On() { return true; }   // 15.12: dla wszystkich
     function rotHistAll() { try { var v = JSON.parse(localStorage.getItem(ROT_HIST_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
     function rotHistSave(date, num, rot, st) {
       if (!date || !num || !rot || !rot.label) return;

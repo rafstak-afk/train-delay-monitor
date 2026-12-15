@@ -214,7 +214,7 @@
   }
   // ✅ Jechałem — wpisy (tylko zaznaczone odcinki) do dzienniczka.
   // TODO 237: suma km odcinków po trasie pociągu — najpierw profil autora
-  function authorKm() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  function authorKm() { return true; }   // 15.12: dla wszystkich
   function recordTrip(conn, readings, checked) {
     var gz = true;   // odcinki GZM w dzienniczku — dla wszystkich od v5.25
     // km z ulubionych tras / poprzednich wpisów — dla wszystkich od v5.68

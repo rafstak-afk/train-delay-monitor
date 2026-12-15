@@ -993,9 +993,9 @@ async function runGuard(env, origin, token, profile, subs, conns, fetchTrain, su
     }
     // TODO 168 (profil autora): przesiadka OK, ale pociąg ≥ 10 min spóźniony, a inny dowiezie ≥ 10 min wcześniej. Szukamy przy odjeździe
     // w ciągu 60 min, ponownie po zmianie opóźnienia o ≥ 10 min albo po 15 min; ta sama propozycja — jedno powiadomienie.
-    if (!kind && subs.length && profile.showVersion === true) {
+    if (!kind && subs.length) {   // 15.12: dla wszystkich
       const o = GuardCore.fasterOrigin(conn, res, relF), pf = prev && prev.fast;
-      if (o && GuardCore.hm(conn.legs[o.keep].board.time) - relF <= 60 && GuardCore.fasterAgain(pf, o, relF, 15) && await isAuthor(env, token)) {
+      if (o && GuardCore.hm(conn.legs[o.keep].board.time) - relF <= 60 && GuardCore.fasterAgain(pf, o, relF, 15)) {
         const api = (p, q) => fetchJson(origin, "/api/" + p + "?" + new URLSearchParams(q).toString());
         const best = (await GuardCore.fasterFind(conn, o, relF, q => api("planner", Object.assign({ live: "0" }, q)), q => api("departures", q), fetchTrain))[0];
         summary.guardFastSearches = (summary.guardFastSearches || 0) + 1;

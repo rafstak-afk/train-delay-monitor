@@ -1068,8 +1068,7 @@ async function fillGzmKm(){
 // (np. Tarnowskie Góry → Katowice przez Chorzów Batory): km = znane km obu odcinków (ulubione trasy / wcześniejsze wpisy).
 // Tylko przez stację przesiadki (leg1 → leg2), bo bez trasy pociągu nie wiemy, czy inna stacja leży po drodze. Najpierw profil autora.
 function fillTrainKmViaTransfer(){
-  let author=false;try{author=localStorage.getItem('showVersionBadge')==='1'}catch(e){}
-  if(!author||!window.GuardCore||!GuardCore.kmFor)return;
+  if(!window.GuardCore||!GuardCore.kmFor)return;
   const n=x=>String(x||'').trim().toLowerCase();
   const trips=getTypicalTrips();
   const via=[...new Set((Array.isArray(trips)?trips:[]).map(t=>t&&t.leg1&&t.leg2&&n(t.leg1.alight)===n(t.leg2.board)?t.leg1.alight:null).filter(Boolean))];

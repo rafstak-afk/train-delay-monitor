@@ -111,7 +111,7 @@ html.moje-k h1{text-align:center}html.moje-k .back,html.moje-k #app>.panel,html.
 <script>
 (function () {
   "use strict";
-  var author = false; try { author = (localStorage.getItem("showVersionBadge")==="1"||localStorage.getItem("earlyTester")==="1"); } catch (e) {}
+  var author = true;   // 15.12: dla wszystkich
   if (!author) { document.getElementById("off").hidden = false; return; }
   document.getElementById("app").hidden = false;
 

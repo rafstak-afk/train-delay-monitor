@@ -201,7 +201,7 @@
     });
   }
   // TODO 178 (8.12, profil autora): widok „Kraków” razem z autobusami MLD — zestaw mlp/ zamiast krk/ (kursy „krkL:…”, słupki „L…”, sam rozkład)
-  function authorFlag() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }   // TODO 199: najpierw profil autora
+  function authorFlag() { return true; }   // 15.12: dla wszystkich (TODO 238)   // TODO 199: najpierw profil autora
   function mldOn() { /* 10.12.2026: dla wszystkich (decyzja autora „wypychamy wszystko”) */ return true; }
   function mount(root, opts) {
     opts = opts || {};
@@ -416,7 +416,6 @@
     }
     // TODO 225 (profil autora): z biegu kursu do rozkładu całej linii (/linie/) — ten sam kierunek, kurs i przystanek
     function lineLink(net, pat, tr, date, boardName) {
-      try { if (!(localStorage.getItem("showVersionBadge")==="1"||localStorage.getItem("earlyTester")==="1")) return ""; } catch (e) { return ""; }
       var ln = net.j.lines[pat[0]]; if (!ln) return "";
       var area = krk || ln[3] === 1 ? "krk" : "gzm", clean = function (s) { return String(s || "").replace(/ \((Kraków|MLD)\)$/, ""); };
       var q = "?linia=" + encodeURIComponent(ln[0]) + "&obszar=" + area + "&kier=" + encodeURIComponent(ln[2]) + "&t=" + tr[1] + (boardName ? "&przyst=" + encodeURIComponent(clean(boardName)) : "") + (date !== warsawNow().date ? "&data=" + date : "");
@@ -3238,7 +3237,7 @@
     // ===== TODO 229 (autor + testerzy): alternatywy od zagrożonej przesiadki — liczone od nowa do celu,
     // ze startem na przystanku przesiadki ORAZ na każdym dalszym przystanku pojazdu, którym jedziesz (godziny na żywo):
     // „podjedź dalej tym samym i przejdź kawałek” wychodzi samo. Zapas na przesiadkę +1 min (jak przy wysiadaniu).
-    function altOn() { try { return localStorage.getItem("showVersionBadge") === "1" || localStorage.getItem("earlyTester") === "1"; } catch (e) { return false; } }
+    function altOn() { return true; }   // 15.12: dla wszystkich
     function altLegsTxt(jn, net) {
       var p = [];
       mergeWalks(jn.legs).forEach(function (l) {

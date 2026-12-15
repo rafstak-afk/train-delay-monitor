@@ -2,7 +2,7 @@
    Dane: /data/nazwy-pociagow.json { names: { NAZWA: { d: opis z odnośnikami [tekst](https://pl.wikipedia.org/…), p: sure|prob|multi } } }.
    Użycie: element z atrybutem data-tn="MATEJKO" → NazwyPociagow.scan(root) dopisuje przycisk 💡, gdy znamy nazwę. */
 (function () {
-  function on() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  function on() { return true; }   // 15.12: dla wszystkich
   var dataP = null;
   function load() {
     if (!dataP) dataP = fetch("/data/nazwy-pociagow.json").then(function (r) { return r.ok ? r.json() : { names: {} }; }).catch(function () { dataP = null; return { names: {} }; });

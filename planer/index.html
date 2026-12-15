@@ -506,7 +506,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
   if(splitTabs){
     TAB_HASH={search:'',guard:'pilnowane',saved:'zapisane',history:'ostatnie'};
     // TODO 234 (autor i testerzy): Moje › Połączenia — pilnowane i zapisane na jednej liście
-    try{if(localStorage.getItem('showVersionBadge')==='1'||localStorage.getItem('earlyTester')==='1')TAB_HASH.mine='polaczenia'}catch(e){}
+    TAB_HASH.mine='polaczenia';
     HASH_ALIAS={moje:'saved'};
     $('tabGuard').hidden=false;
     var lbl=document.querySelector('#tabSaved [data-i18n="planer.tabMine"]');lbl.setAttribute('data-i18n','planer.tabSaved');lbl.textContent=T('planer.tabSaved');
@@ -2286,7 +2286,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
   // TODO 230 etap 2 (14.12.2026, makieta zatwierdzona przez autora): jedno wyszukiwanie „Połączenia” zamiast „Pociąg” i „Pociąg + komunikacja”.
   // Na razie autor i testerzy. Dolny pasek bez zmian. Wpisany przystanek komunikacji (nie stacja PLK) → szukanie z komunikacją miejską,
   // stacje kolejowe → planer kolejowy jak dotąd.
-  function uniOn(){try{return PV2&&(localStorage.getItem('showVersionBadge')==='1'||localStorage.getItem('earlyTester')==='1')}catch(e){return false}}
+  function uniOn(){return !!PV2}   // 15.12: dla wszystkich
   var plkNamesP=null,uniPass=false;
   function uniFold(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').replace(/\s+/g,' ').trim()}
   function plkNames(){return plkNamesP||(plkNamesP=fetch('/data/stations-pl.json').then(function(r){return r.json()}).then(function(d){var s={};(d.stations||[]).forEach(function(x){s[uniFold(x[1])]=1});return s}).catch(function(){return {}}))}
@@ -2382,7 +2382,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     seg.innerHTML=(uniOn()?'<button type="button" data-tab="search">🧭 <span data-i18n="planer.uni.tab">'+escapeHtml(TT('planer.uni.tab',null,'Połączenia'))+'</span></button>':'<button type="button" data-tab="search">🚆 <span data-i18n="planer.tabTrain">'+escapeHtml(T('planer.tabTrain'))+'</span></button>')+
       (gzmView&&!uniOn()?'<button type="button" data-tab="gzm">🚆🚌 <span data-i18n="planer.pv2.tabTrainCity">'+escapeHtml(T('planer.pv2.tabTrainCity'))+'</span></button>':'')+
       // TODO 225 (profil autora): „Linia” — rozkład linii komunikacji miejskiej (/linie/)
-      (gzmView&&(localStorage.getItem('showVersionBadge')==='1'||localStorage.getItem('earlyTester')==='1')?'<button type="button" data-href="/rozklady/">🕒 <span data-i18n="common.burger.linesShort">'+escapeHtml(TT('common.burger.linesShort',null,'Rozkłady'))+'</span></button>':'');
+      (gzmView?'<button type="button" data-href="/rozklady/">🕒 <span data-i18n="common.burger.linesShort">'+escapeHtml(TT('common.burger.linesShort',null,'Rozkłady'))+'</span></button>':'');
     tabs.after(seg);
     seg.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.href){location.href=b.dataset.href;return}showTab(b.dataset.tab);window.scrollTo({top:0,behavior:'smooth'})});
     var back=document.createElement('button');back.type='button';back.className='pv2-back';back.id='pv2Back';

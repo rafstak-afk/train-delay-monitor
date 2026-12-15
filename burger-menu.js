@@ -41,7 +41,7 @@
   // TODO 149 (decyzja autora 3.12): w pasku „Pilnowane” zamiast „Dziennik”, Dziennik przechodzi do menu ☰. Dla wszystkich od 7.12 17:00.
   function t149On() { if (Date.now() >= Date.parse('2026-12-07T17:00:00+01:00')) return true; try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
   // TODO 234 (14.12, autor i testerzy): „Moje” = trzy zakładki — Pociągi · Połączenia · Komunikacja miejska
-  function mojeOn() { try { return localStorage.getItem("showVersionBadge") === "1" || localStorage.getItem("earlyTester") === "1"; } catch (e) { return false; } }
+  function mojeOn() { return true; }   // 15.12: dla wszystkich
   var MOJE_CSS = ".moje-tabs{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:4px;background:#1c2833;border:1px solid #34495e;border-radius:14px;padding:4px;margin:8px 0 12px}" +
     ".moje-tabs a{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;border-radius:10px;color:#d8e2ee;font:700 13.5px Arial,sans-serif;text-decoration:none;line-height:1.15;padding:4px 6px}" +
     ".moje-tabs a[aria-current]{background:#ffcc00;color:#101820;font-weight:800}";
@@ -100,11 +100,11 @@
     { href: "/opoznienia/tgzm.html", key: "common.burger.tgzm", fallback: "🚋 TGZM" },
     { href: "https://l.plk-sa.pl/#qr-generator", external: true, key: "common.burger.qr", fallback: "▣ Generator QR PLK" },
     { href: "/bilety/", key: "common.burger.tickets", fallback: "🎫 Dobierz bilet" },
-    { href: "/rozklady/", key: "common.burger.lines", fallback: "🕒 Odjazdy i rozkłady", requiresTester: true },   // TODO 225 — na razie profil autora
+    { href: "/rozklady/", key: "common.burger.lines", fallback: "🕒 Odjazdy i rozkłady" },   // TODO 225 — na razie profil autora
     { action: "health", key: "common.burger.apiHealth", fallback: "🩺 API", requiresHealthBox: true },
     { action: "limit", key: "common.burger.apiLimit", fallback: "📊 Limit", requiresHealthBox: true },
     { href: "/planer/#pilnowane", key: "common.burger.guard", fallback: "🛡️ Pilnowane połączenia", not149: true },
-    { href: "/nowosci/", key: "common.burger.news", fallback: "✨ Nowości", requiresTester: true, news: true },   // 14.12: strona Nowości — na razie autor i testerzy (wspólne wydanie)
+    { href: "/nowosci/", key: "common.burger.news", fallback: "✨ Nowości", news: true },   // 14.12: strona Nowości — na razie autor i testerzy (wspólne wydanie)
     { href: "/jak-dziala/", key: "common.burger.howItWorks", fallback: "📖 Jak działa aplikacja" },
     { action: "install", key: "common.burger.install", fallback: "📲 Jak zainstalować" },
     { href: "/kontakt/", key: "common.burger.contact", fallback: "💬 Uwagi i kontakt" },
@@ -122,7 +122,6 @@
   var NEWS_LATEST = "n5";
   function newsUnseen() {
     try {
-      if (!(localStorage.getItem("showVersionBadge") === "1" || localStorage.getItem("earlyTester") === "1")) return false;   // na razie autor i testerzy
       if (location.pathname.indexOf("/nowosci") === 0) return false;
       return localStorage.getItem("newsSeen") !== NEWS_LATEST;
     } catch (e) { return false; }
