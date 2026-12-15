@@ -61,7 +61,7 @@
   //  1  znaczki (emoji, strzałki, gwiazdki) w przyciskach, linkach i nagłówkach nie są czytane — w osobnym <span aria-hidden>;
   //     przycisk z samym znakiem dostaje nazwę z title; aria-label bez emoji
   function a11yOn() { return true; }   // etap 1: dla wszystkich od 15.12 (v10.105)
-  function a11yBeta() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }   // etap 2: najpierw profil autora
+  function a11yBeta() { return true; }   // etapy 2–3 + pkt 6: dla wszystkich od 15.12 (v10.109)
   var EMO = /(?:\p{Extended_Pictographic}|[←-⇿■-◿☀-➿⬀-⯿×⋮])(?:️|‍(?:\p{Extended_Pictographic}|[☀-➿]))*|\p{Regional_Indicator}{2}/gu;
   var EMO1 = new RegExp(EMO.source, "u");
   var CLICK = "button,a[href],summary,[role=button],[role=link],[role=tab],label,h1,h2,h3,h4,th";
