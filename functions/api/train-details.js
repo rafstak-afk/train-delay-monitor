@@ -427,7 +427,9 @@ export async function onRequestGet(context) {
     const opStations = Array.isArray(operation.stations) ? operation.stations : [];
 
     const stops = buildStops(routeStations, opStations, stationNames, operatingDate);
-    try { absorbDwell(stops); } catch (e) {}   // TODO 141
+    // TODO 244 (15.12, decyzja autora „C”): wyłączone — surowa prognoza PLK. S82 40213: 9 min postoju w Bytomiu „zjadło” +5,
+    // a pociąg odjechał z +5 (mijanka, nie zapas). Funkcja zostaje; włączenie z powrotem = odkomentować linię niżej.
+    // try { absorbDwell(stops); } catch (e) {}   // TODO 141
     // (2) tablica stacji: potwierdzenie albo prognoza tylko dla stacji, z której otwarto stronę
     let boardDelay = null;
     const stBoard = url.searchParams.get("station") || "";
