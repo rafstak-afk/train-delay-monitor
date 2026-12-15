@@ -229,7 +229,7 @@ html.moje-k h1{text-align:center}html.moje-k .back,html.moje-k #app>.panel,html.
     $("dd").hidden = true; $("q").setAttribute("aria-expanded", "false"); $("q").blur();
     S.to = $("q2").value.trim(); S.pickTo = true;
     if (it.k === "station") { location.href = S.to ? "/planer/?from=" + encodeURIComponent(it.v) + "&to=" + encodeURIComponent(S.to) : "/?station=" + encodeURIComponent(it.v); return; }
-    S.dir = 0; S.trip = -1; S.open = -1; S.limit = 40;
+    S.dir = 0; S.trip = -1; S.open = -1; S.limit = 40; S.back = 0;
     if (it.k === "line") { S.mode = "line"; S.label = it.v; } else { S.mode = "stop"; S.stop = it.v; }
     $("q").value = it.v; show();
   }
@@ -408,14 +408,15 @@ html.moje-k h1{text-align:center}html.moje-k .back,html.moje-k #app>.panel,html.
     if (S.lf && !lines[S.lf]) S.lf = "";
     var list = deps.filter(function (d) { return !S.lf || d.l === S.lf; }), first = 0;
     while (first < list.length && list[first].m < now) first++;
+    var bk = Math.min(S.back || 0, first); first -= bk;   // notatka 15.12 rarf50: wcześniejsze odjazdy
     var shown = list.slice(first, first + S.limit);
     var h = '<div class="head"><span class="badge" style="background:#34495e">🚏</span><div><div class="k">' + esc(aName(S.area)) + " · " + esc(dayName()) + '</div><div class="h">' + esc(S.stop) + "</div></div></div>";
     h += starHtml("stop", S.stop);
     h += '<div class="chips" id="lf"><button type="button" class="chip' + (S.lf ? "" : " on") + '" data-lf="">' + esc(T("allLines", null, "Wszystkie linie")) + "</button>" + labs.map(function (l) { return '<button type="button" class="chip' + (S.lf === l ? " on" : "") + '" data-lf="' + esc(l) + '">' + esc(l) + "</button>"; }).join("") + "</div>";
     if (!shown.length) h += '<div class="info">' + esc(T("noMoreDeps", { d: dayName() }, "Na {d} nie ma już odjazdów z tego przystanku.")) + "</div>";
     else {
-      h += '<div class="list">' + shown.map(function (d) {
-        return '<button type="button" class="dep" data-l="' + esc(d.l) + '" data-h="' + esc(d.h) + '" data-t0="' + d.t0 + '"><span class="t">' + hm(d.m) + '</span><span class="sb b' + d.ty + '">' + esc(d.l) + "</span><span>→ " + esc(d.h) + "</span></button>";
+      h += '<div class="list">' + (first > 0 ? earlierBtn() : "") + shown.map(function (d) {
+        return '<button type="button" class="dep' + (d.m < now ? ' past" style="opacity:.55' : '') + '" data-l="' + esc(d.l) + '" data-h="' + esc(d.h) + '" data-t0="' + d.t0 + '"><span class="t">' + hm(d.m) + '</span><span class="sb b' + d.ty + '">' + esc(d.l) + "</span><span>→ " + esc(d.h) + "</span></button>";
       }).join("") + (list.length > first + S.limit ? '<button type="button" class="more" id="more">' + esc(T("moreDeps", null, "Pokaż kolejne odjazdy")) + "</button>" : "") + "</div>";
     }
     h += '<div style="margin-top:10px"><a class="btn" style="display:inline-block;text-decoration:none" href="/planer/?gzFrom=' + encodeURIComponent(S.stop) + "&city=" + CITY[S.area] + '">' + esc(T("planFrom", null, "Planuj stąd")) + "</a></div>";
@@ -423,6 +424,7 @@ html.moje-k h1{text-align:center}html.moje-k .back,html.moje-k #app>.panel,html.
     $("out").onclick = function (e) {
       var c = e.target.closest("[data-lf]"); if (c) { S.lf = c.dataset.lf; S.limit = 40; renderStop(n); return; }
       if (e.target.id === "more") { S.limit += 40; renderStop(n); return; }
+      if (e.target.id === "earlier") { S.back = (S.back || 0) + 10; S.limit += 10; renderStop(n); return; }
       var d = e.target.closest(".dep"); if (d) { P = { kier: d.dataset.h, t: +d.dataset.t0, przyst: S.stop }; S.mode = "line"; S.label = d.dataset.l; S.dir = 0; S.trip = -1; S.open = -1; $("q").value = S.label; show(); window.scrollTo({ top: 0 }); }
     };
   }
@@ -489,21 +491,26 @@ html.moje-k h1{text-align:center}html.moje-k .back,html.moje-k #app>.panel,html.
       out.innerHTML = h;
     });
   }
+  function earlierBtn() { return '<button type="button" class="more" id="earlier" style="margin:0 0 6px">▲ ' + esc(T("earlierDeps", null, "Wcześniejsze odjazdy")) + "</button>"; }
   function renderStopTo(n, ni) {
     var ti = n.names.indexOf(S.to), now = nowMin();
     var plan = '<a class="btn" style="display:inline-block;text-decoration:none" href="/planer/?gzFrom=' + encodeURIComponent(S.stop) + "&gzTo=" + encodeURIComponent(S.to) + "&city=" + CITY[S.area] + '">' + esc(T("planTo", null, "Zaplanuj z przesiadkami")) + "</a>";
     var h = '<div class="head"><span class="badge" style="background:#34495e">🚏</span><div><div class="k">' + esc(aName(S.area)) + " · " + esc(dayName()) + '</div><div class="h">' + esc(S.stop) + " → " + esc(S.to) + "</div></div></div>";
     if (ti < 0) { $("out").innerHTML = h + '<div class="info">' + esc(T("toNotStop", { s: S.to }, "„{s}” nie jest przystankiem w tym obszarze — sprawdź połączenie w planerze.")) + "</div>" + plan; return; }
     var all = stopDepsTo(n, ni, ti), first = 0; while (first < all.length && all[first].m < now) first++;
+    var bk = Math.min(S.back || 0, first); first -= bk;   // notatka 15.12 rarf50: wcześniejsze odjazdy + ⇅
     var shown = all.slice(first, first + S.limit);
+    h += '<div style="margin:-2px 0 8px"><button type="button" class="btn sec" id="swapDir">⇅ ' + esc(T("swapDir", { a: S.to, b: S.stop }, "Odwrotnie: {a} → {b}")) + "</button></div>";
     if (!shown.length) h += '<div class="info">' + esc(all.length ? T("noMoreDirect", { d: dayName() }, "Na {d} nie ma już bezpośrednich kursów.") : T("noDirect", null, "Nie ma bezpośredniej linii — potrzebna przesiadka.")) + "</div>";
-    else h += '<div class="list">' + shown.map(function (d) {
-      return '<button type="button" class="dep" data-l="' + esc(d.l) + '" data-h="' + esc(d.h) + '" data-t0="' + d.t0 + '"><span class="t">' + hm(d.m) + '</span><span class="sb b' + d.ty + '">' + esc(d.l) + "</span><span>→ " + esc(S.to) + " <b>" + hm(d.a) + '</b> <span style="color:var(--muted)">(' + (d.a - d.m) + " min)</span></span></button>";
+    else h += '<div class="list">' + (first > 0 ? earlierBtn() : "") + shown.map(function (d) {
+      return '<button type="button" class="dep' + (d.m < now ? ' past" style="opacity:.55' : '') + '" data-l="' + esc(d.l) + '" data-h="' + esc(d.h) + '" data-t0="' + d.t0 + '"><span class="t">' + hm(d.m) + '</span><span class="sb b' + d.ty + '">' + esc(d.l) + "</span><span>→ " + esc(S.to) + " <b>" + hm(d.a) + '</b> <span style="color:var(--muted)">(' + (d.a - d.m) + " min)</span></span></button>";
     }).join("") + (all.length > first + S.limit ? '<button type="button" class="more" id="more">' + esc(T("moreDeps", null, "Pokaż kolejne odjazdy")) + "</button>" : "") + "</div>";
     h += '<div style="margin-top:10px">' + plan + "</div>";
     $("out").innerHTML = h;
     $("out").onclick = function (e) {
       if (e.target.id === "more") { S.limit += 40; renderStopTo(n, ni); return; }
+      if (e.target.id === "earlier") { S.back = (S.back || 0) + 10; S.limit += 10; renderStopTo(n, ni); return; }
+      if (e.target.closest("#swapDir")) { var a = S.stop; S.stop = S.to; S.to = a; S.back = 0; S.limit = 40; $("q").value = S.stop; $("q2").value = S.to; show(); return; }
       var d = e.target.closest(".dep"); if (d) { P = { kier: d.dataset.h, t: +d.dataset.t0, przyst: S.stop }; S.mode = "line"; S.label = d.dataset.l; S.dir = 0; S.trip = -1; S.open = -1; $("q").value = S.label; show(); window.scrollTo({ top: 0 }); }
     };
   }

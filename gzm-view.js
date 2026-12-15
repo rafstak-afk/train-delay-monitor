@@ -257,14 +257,24 @@
         return krkLast[f] && Date.now() - krkLast[f].at < 120000 ? krkLast[f].j : null;   // chwilowa przerwa — ostatnie dane, do 2 min
       }); })).then(function (l) { return l.filter(Boolean); });
     }
+    // notatka 15.12 bxxv5j (632 bez danych na żywo przy pierwszym szukaniu): jedno ponowienie po 2 s, a przy chwilowej
+    // przerwie ostatnie dobre dane GZM do 2 min (jak Kraków) — wcześniej nieudane pierwsze pobranie = rozkład aż do kolejnej próby po 25 s
+    var gzLast = null;
+    function gzRtOnce(q) { return fetch("/api/gzm-rt" + q, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) { return j && j.ok && j.age != null && j.age < 120 ? j : null; }).catch(function () { return null; }); }
+    function gzRt(q) {
+      return gzRtOnce(q).then(function (j) { return j || new Promise(function (res) { setTimeout(res, 2000); }).then(function () { return gzRtOnce(q); }); }).then(function (j) {
+        if (j) { gzLast = { at: Date.now(), j: j }; return j; }
+        return gzLast && Date.now() - gzLast.at < 120000 ? gzLast.j : null;
+      });
+    }
     function getRt() {
-      if (!gzm) return Promise.all([rtKrk(), mix ? fetch("/api/gzm-rt?fc=1", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) { return j && j.ok && j.age != null && j.age < 120 ? fcMerge(j) : null; }).catch(function () { return null; }) : null]).then(function (r) {
+      if (!gzm) return Promise.all([rtKrk(), mix ? gzRt("?fc=1").then(function (j) { return j ? fcMerge(j) : null; }) : null]).then(function (r) {
         var l = r[0].concat(r[1] || []);
         rtOk = l.length > 0; rt = rtOk ? { ok: true, trips: Object.assign.apply(null, [{}].concat(l.map(function (j) { return j.trips; }))) } : null; rtAt = Date.now();
       });
-      return fetch("/api/gzm-rt" + (fc161On() ? "?fc=1" : ""), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
-        rtOk = !!(j && j.ok && j.age != null && j.age < 120); rt = rtOk ? fcMerge(j) : null; rtAt = Date.now();
-      }).catch(function () { rtOk = false; rt = null; });
+      return gzRt(fc161On() ? "?fc=1" : "").then(function (j) {
+        rtOk = !!j; rt = rtOk ? fcMerge(j) : null; rtAt = Date.now();
+      });
     }
     // Pociąg: planowy przyjazd + opóźnienie na stacji wysiadki, peron.
     function getTrain() {

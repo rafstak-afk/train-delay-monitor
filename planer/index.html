@@ -705,6 +705,19 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
       return '<button type="button" class="station-dd-item" data-id="'+escapeHtml(s.id)+'" data-name="'+escapeHtml(s.name)+'"><span class="station-dd-name">'+escapeHtml(s.name)+'</span><span class="station-dd-id">'+escapeHtml(s.flag?s.flag:s.id)+'</span></button>';
     }).join('');
     el.classList.add('open');
+    if((side==='from'||side==='to')&&uniOn())railStopAppend(side,el);
+  }
+  // notatka 15.12 bxxv5j: „Awf” → tylko „Gdańsk Żabianka-AWFiS”, bez przystanku Katowice AWF — przystanki komunikacji
+  // dopisywane pod stacjami zawsze (wcześniej tylko, gdy PLK nie znał żadnej stacji)
+  function railStopAppend(side,el){
+    var inp=$(side+'Input'),q=inp?inp.value.trim():'';
+    if(q.length<3||!gzmView||!gzmView.stopHint)return;
+    gzmView.stopHint(q).then(function(m){
+      if(!m.length||inp.value.trim()!==q||!el.classList.contains('open')||el.querySelector('.rail-stop-go'))return;
+      var nm=function(x){return x.net==='k'?TT('planer.pv2.netK',null,'Kraków'):'GZM'};
+      el.insertAdjacentHTML('beforeend',m.map(function(x){
+        return '<button type="button" class="station-dd-item rail-stop-go" data-stop="'+escapeHtml(x.n)+'"><span class="station-dd-name">🚏 '+escapeHtml(x.n)+'</span><span class="station-dd-id">'+escapeHtml(nm(x))+'</span></button>'}).join(''));
+    }).catch(function(){});
   }
 
   // 10.12 (TODO 114, profil autora; makieta zatwierdzona 10.12): w „🚆 Pociąg” wpisany przystanek komunikacji zamiast stacji —
