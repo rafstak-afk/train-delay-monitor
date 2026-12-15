@@ -1110,6 +1110,10 @@
               .then(function (rs) { return call(j.messages.concat(j.partial || [], rs)); });
           }
           done(); rzSave(j.messages);
+          // notatka 15.12 b09b0g: link Markdown [tekst](/strona) był nieklikalnym tekstem — tekst zostaje, adres → przycisk (tylko strony aplikacji)
+          var rzLinks = [];
+          j.text = String(j.text || "").replace(/\[([^\]\n]{1,80})\]\(([^)\s]+)\)/g, function (m, t, u) { if (u.charAt(0) === "/" && u.charAt(1) !== "/") rzLinks.push({ t: t, u: u }); return t; });
+          if (rzLinks.length) setTimeout(function () { addOptions(rzLinks.slice(0, 3).map(function (x, k) { return { label: x.t.slice(0, 60), primary: !k, onClick: function () { closePanel(); location.href = x.u; } }; })); }, 0);
           addMsg(String(j.text || "").replace(/\*\*|__/g, "").replace(/^#{1,6}\s*/gm, "").replace(/^\s*[-*]\s+/gm, "• "), "bot");   // bez Markdown
         });
     };

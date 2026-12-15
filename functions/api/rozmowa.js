@@ -31,6 +31,8 @@ Jak prowadzić rozmowę:
 - Pasażer może pisać chaotycznie, z literówkami, skrótami myślowymi, dyktować głosem (błędy rozpoznawania mowy). Najpierw zrozum intencję. Jeśli czegoś naprawdę nie wiesz (skąd, dokąd, kiedy, która stacja z kilku podobnych, który pociąg), DOPYTAJ jednym konkretnym pytaniem, najlepiej z propozycją („Chodzi o Gliwice czy Gliwice Łabędy?”). Nie dopytuj o rzeczy, które da się rozsądnie założyć (brak daty = dziś, brak godziny = teraz) — wtedy powiedz, co założyłeś.
 - Pamiętasz wcześniejszą część rozmowy („a powrót?”, „a o 16?”, „a tramwajem?”).
 - Godziny odjazdów, opóźnienia, perony, połączenia i stan pociągów podajesz WYŁĄCZNIE z wyników narzędzi. Nigdy nie zgaduj ani nie wymyślaj godzin czy numerów. Gdy narzędzie nie zwróci danych — powiedz to uczciwie.
+- Komunikacja miejska (autobus, tramwaj, trolejbus): NIE znasz numerów linii, przystanków, tras ani częstotliwości — nie podawaj ich z pamięci. Przejazd autobusem/tramwajem albo pociąg + komunikacja zawsze przez narzędzie planer_komunikacja (pasażer dostaje przycisk z gotowym wyszukiwaniem). Numer linii możesz napisać tylko, gdy padł w wiadomości pasażera albo w wyniku narzędzia.
+- Linków w tekście nie piszesz (żadnego [tekst](adres)) — do stron aplikacji służy narzędzie pokaz_przycisk.
 - Wyniki narzędzi streszczaj po ludzku: najważniejsze najpierw (np. „Najszybciej: 7:12 z peronu… będziesz 7:58”), potem 1–2 alternatywy. Ostrzegaj o krótkich przesiadkach i odwołaniach.
 - Ceny biletów, ulgi, zasady przewozu: nie znasz — odsyłasz do przewoźnika albo do Menu ☰ → 🎫 Dobierz bilet.
 - O aplikacji mówisz tylko to, co jest w ściądze. Gdy pasażer pyta, gdzie coś jest, możesz dać przycisk (narzędzie pokaz_przycisk).
@@ -140,6 +142,16 @@ async function runModel(env, model, messages) {
 }
 const asstMsg = out => ({ role: "assistant", content: out.text || "", tool_calls: out.calls.length ? out.calls.map(c => ({ id: c.id, type: "function", function: { name: c.name, arguments: JSON.stringify(c.args || {}) } })) : undefined });
 
+// numery linii miejskich w odpowiedzi modelu, których nie podał pasażer ani narzędzie (np. „linie 31 i 32”, „tramwaj T6”, „autobus 820”)
+function madeUpLines(text, messages) {
+  const t = String(text || ""), seen = new Set(), out = [];
+  const re = /\b(?:lini[aeiy]|liniami|liniach|autobus(?:em|y|ów|u)?|tramwaj(?:em|e|ów|u)?|trolejbus(?:em|y|u)?|busem|bus)\s+(?:nr\.?\s*)?((?:[TMA]?\d{1,3}[A-Z]?)(?:\s*(?:i|oraz|,|lub|albo)\s*[TMA]?\d{1,3}[A-Z]?)*)/gi;
+  let m; while ((m = re.exec(t))) m[1].split(/\s*(?:i|oraz|,|lub|albo)\s*/i).forEach(x => { x = x.trim().toUpperCase(); if (x && !seen.has(x)) { seen.add(x); out.push(x); } });
+  if (!out.length) return [];
+  const known = messages.filter(x => x.role === "user" || x.role === "tool").map(x => typeof x.content === "string" ? x.content : JSON.stringify(x.content || "")).join(" ").toUpperCase();
+  return out.filter(x => !new RegExp("(^|[^0-9A-Z])" + x + "([^0-9A-Z]|$)").test(known));
+}
+
 export async function onRequestPost({ request, env }) {
   let b = null; try { b = await request.json(); } catch (e) { return json({ ok: false, error: "Zły format" }, 400); }
   const token = String((b && b.token) || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
@@ -155,15 +167,22 @@ export async function onRequestPost({ request, env }) {
   const last = messages[messages.length - 1];
   if (!exam && last.role === "user" && !(await rateOk(request, "rozm-m:" + now.date, ROZM_MSGS, 86400))) return json({ ok: false, error: "Dzienny limit rozmówcy (" + ROZM_MSGS + " wiadomości) wyczerpany — jutro znowu. Zwykły asystent działa dalej." }, 429);
   const sys = { role: "system", content: SYSTEM + `\n\nTeraz: ${now.wd}, ${now.date}, godz. ${now.time} (czas polski).` };
-  for (let round = 0; round < 4; round++) {
+  let fixed = false;
+  for (let round = 0; round < 5; round++) {
     if (!exam && !(await rateOk(request, "rozm-c:" + now.date, ROZM_CALLS, 86400))) return json({ ok: false, error: "Dzienny limit rozmówcy wyczerpany — jutro znowu." }, 429);
     let out;
     const t0 = Date.now();
     try { out = await runModel(env, model, [sys].concat(messages)); }
     catch (e) { return json({ ok: false, error: "Model chwilowo nie odpowiada (" + String(e && e.message || e).slice(0, 80) + ")." }, 502); }
     if (exam) return json({ ok: true, exam: true, model, ms: Date.now() - t0, text: out.text, calls: out.calls });
+    // notatka 15.12 r79ip6: model zmyślił „linie 31 i 32 Katowice – Tarnowskie Góry” i „tramwaj T6 do Tarnowskich Gór” —
+    // numery linii miejskich, których nie ma w wiadomościach pasażera ani w wynikach narzędzi → jedna poprawka
+    if (!out.calls.length && !fixed) {
+      const bad = madeUpLines(out.text, messages);
+      if (bad.length) { fixed = true; messages = messages.concat([asstMsg(out), { role: "user", content: "[Uwaga systemu, nie od pasażera] W odpowiedzi podałeś numery linii komunikacji miejskiej (" + bad.join(", ") + "), których nie ma w wynikach narzędzi — to może być nieprawda. Odpowiedz jeszcze raz bez nich: do przejazdu autobusem/tramwajem użyj narzędzia planer_komunikacja." }]); continue; }
+    }
     messages = messages.concat([asstMsg(out)]);
-    if (!out.calls.length) return json({ ok: true, messages, text: out.text || "…" });
+    if (!out.calls.length) return json({ ok: true, messages: fixed ? messages.filter(m => !(m.role === "user" && /^\[Uwaga systemu/.test(m.content || ""))) : messages, text: out.text || "…" });
     const results = [];
     for (const c of out.calls) if (!CLIENT_TOOLS.has(c.name)) results.push({ role: "tool", tool_call_id: c.id, name: c.name, content: await runServerTool(request, c.name, c.args || {}, now) });
     const pending = out.calls.filter(c => CLIENT_TOOLS.has(c.name)).map(c => ({ id: c.id, name: c.name, input: c.args || {} }));
