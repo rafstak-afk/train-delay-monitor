@@ -555,7 +555,11 @@
       "finish": "Dokončit",
       "show": "Zobrazit průvodce",
       "whatsNew": "Co je nového",
-      "howto": "Jak na to?"
+      "howto": "Jak na to?",
+      "more": {
+        "title": "🎓 Další tipy",
+        "text": "To byly 3 nejdůležitější věci. Celého průvodce — s upozorněními, deníkem a profilem — kdykoli otevřete tímto tlačítkem 🎓 vpravo nahoře. Je na každé stránce."
+      }
     },
     "guide": {
       "s0": {

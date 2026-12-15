@@ -70,9 +70,13 @@ const TOOLS = [
   { name: "opoznienia_linii_miejskiej", description: "Opóźnienia linii autobusu, tramwaju lub trolejbusu na żywo: kursy teraz na trasie wg kierunku. GZM: tramwaje mają literę T (T6).",
     input_schema: { type: "object", additionalProperties: false, required: ["linia", "obszar", "rodzaj", "kierunek"], properties: { linia: { type: "string" }, obszar: { type: "string", enum: ["gzm", "krk"] },
       rodzaj: { type: "string", enum: ["tramwaj", "autobus", "trolejbus", "nieznany"], description: "„nieznany”, gdy pasażer nie powiedział, czy to tramwaj, autobus czy trolejbus — nie zgaduj" }, kierunek: { type: ["string", "null"] } } } },
-  { name: "pokaz_przycisk", description: "Pokazuje pasażerowi przycisk do strony aplikacji.",
+  { name: "pokaz_przycisk", description: "Pokazuje pasażerowi przycisk do strony aplikacji. Dla /rozklady/ podaj linię ALBO przystanek (tylko z wyników narzędzi lub słów pasażera), obszar i dzień — przycisk otworzy od razu ten rozkład.",
     input_schema: { type: "object", additionalProperties: false, required: ["etykieta", "adres"], properties: { etykieta: { type: "string" },
-      adres: { type: "string", enum: ["/", "/moje-pociagi/", "/planer/", "/planer/#pilnowane", "/dziennik/", "/profil/", "/rozklady/", "/bilety/", "/jak-dziala/", "/kontakt/", "/kontakt/#rodo"] } } } }
+      adres: { type: "string", enum: ["/", "/moje-pociagi/", "/planer/", "/planer/#pilnowane", "/dziennik/", "/profil/", "/rozklady/", "/bilety/", "/jak-dziala/", "/kontakt/", "/kontakt/#rodo"] },
+      linia: { type: ["string", "null"], description: "tylko dla /rozklady/: numer linii, np. 6, T6, 632" },
+      przystanek: { type: ["string", "null"], description: "tylko dla /rozklady/: nazwa przystanku" },
+      obszar: { type: ["string", "null"], enum: ["gzm", "krk", null] },
+      dzien: { type: ["string", "null"], enum: ["dzis", "jutro", null] } } } }
 ];
 const CLIENT_TOOLS = new Set(["planer_komunikacja", "opoznienia_linii_miejskiej", "pokaz_przycisk"]);
 

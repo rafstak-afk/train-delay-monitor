@@ -555,7 +555,11 @@
       "finish": "Zakończ",
       "show": "Pokaż samouczek",
       "whatsNew": "Co nowego",
-      "howto": "Jak to zrobić?"
+      "howto": "Jak to zrobić?",
+      "more": {
+        "title": "🎓 Więcej podpowiedzi",
+        "text": "To były 3 najważniejsze rzeczy. Pełny samouczek — z alarmami, dzienniczkiem i profilem — otworzysz w każdej chwili tym przyciskiem 🎓 w prawym górnym rogu. Jest na każdej stronie."
+      }
     },
     "guide": {
       "s0": {

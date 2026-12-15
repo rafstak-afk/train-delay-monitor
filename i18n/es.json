@@ -555,7 +555,11 @@
       "finish": "Terminar",
       "show": "Ver el tutorial",
       "whatsNew": "Novedades",
-      "howto": "¿Cómo se hace?"
+      "howto": "¿Cómo se hace?",
+      "more": {
+        "title": "🎓 Más consejos",
+        "text": "Esas eran las 3 cosas más importantes. Abre el tutorial completo — con alarmas, diario y perfil — en cualquier momento con este botón 🎓 arriba a la derecha. Está en todas las páginas."
+      }
     },
     "guide": {
       "s0": {

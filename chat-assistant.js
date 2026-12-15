@@ -1072,6 +1072,13 @@
     var i = u.input || {};
     if (u.name === "pokaz_przycisk") {
       var href = String(i.adres || "/"); if (href.charAt(0) !== "/" || href.charAt(1) === "/") return Promise.resolve("Odrzucono adres.");
+      // TODO 242 (15.12): przycisk do rozkładu konkretnej linii / przystanku i dnia (np. /rozklady/?linia=6&obszar=gzm&dzien=1)
+      if (href === "/rozklady/" && (i.linia || i.przystanek)) {
+        var rq = new URLSearchParams();
+        if (i.przystanek) rq.set("przystanek", String(i.przystanek).slice(0, 80)); else rq.set("linia", String(i.linia).toUpperCase().replace(/\s/g, "").slice(0, 12));
+        rq.set("obszar", i.obszar === "krk" ? "krk" : "gzm"); if (i.dzien === "jutro") rq.set("dzien", "1");
+        href = "/rozklady/?" + rq.toString();
+      }
       addOptions([{ label: String(i.etykieta || "Otwórz").slice(0, 60), primary: true, onClick: function () { closePanel(); location.href = href; } }]);
       return Promise.resolve("Przycisk pokazany.");
     }

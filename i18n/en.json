@@ -555,7 +555,11 @@
       "finish": "Finish",
       "show": "Show the tutorial",
       "whatsNew": "What's new",
-      "howto": "How to do it?"
+      "howto": "How to do it?",
+      "more": {
+        "title": "🎓 More tips",
+        "text": "Those were the 3 most important things. Open the full tour — with alerts, the journal and your profile — at any time with this 🎓 button in the top right corner. It is on every page."
+      }
     },
     "guide": {
       "s0": {

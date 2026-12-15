@@ -555,7 +555,11 @@
       "finish": "Fertig",
       "show": "Anleitung anzeigen",
       "whatsNew": "Was ist neu",
-      "howto": "Wie geht das?"
+      "howto": "Wie geht das?",
+      "more": {
+        "title": "🎓 Weitere Tipps",
+        "text": "Das waren die 3 wichtigsten Dinge. Die vollständige Einführung — mit Alarmen, Reisetagebuch und Profil — öffnest du jederzeit mit dieser 🎓-Schaltfläche oben rechts. Sie ist auf jeder Seite."
+      }
     },
     "guide": {
       "s0": {

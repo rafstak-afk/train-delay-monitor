@@ -38,10 +38,10 @@
       steps: [
         { id: "tt27", sel: ".tt27", news: "2026-12-11", highlight: true, newsOnly: true, title: "🗓️ Od niedzieli 13.12 nowy rozkład jazdy", text: "Część pociągów zmienia godziny, numery albo przestaje jeździć. W „Moich pociągach” pokażę, co zmienia się w Twoich pociągach, i podpowiem zastępstwo. Zapisane i pilnowane połączenia ze starego rozkładu oznaczę 🗓️, a Planer szuka już w nowym rozkładzie." },
         { id: "install", sel: "h1", title: "📲 Zainstaluj na ekranie", text: "📲 Dodaj „Czy zdążę?” do ekranu jak zwykłą aplikację — otworzysz ją jednym dotknięciem, bez paska przeglądarki. Na iPhonie dopiero wtedy działają powiadomienia o opóźnieniach.\n• Android (Chrome): menu ⋮ → „Dodaj do ekranu głównego” albo „Zainstaluj aplikację”.\n• iPhone / iPad (Safari): przycisk Udostępnij □↑ → „Do ekranu początkowego” → Dodaj.\n• Komputer (Chrome / Edge): ikona instalacji ⊕ w pasku adresu albo menu ⋮ → „Zainstaluj Czy zdążę?” (w Edge: Aplikacje → Zainstaluj tę witrynę jako aplikację)." },
-        { sel: ".search-box", title: "Zacznij tutaj", text: "Wpisz nazwę dowolnej stacji, żeby sprawdzić jej odjazdy." },
-        { sel: "#v2When, .btn-api", title: "Żywa tablica", text: "Kliknij „Pokaż z API”, żeby zobaczyć odjazdy z realnymi opóźnieniami, nie tylko planem." },
+        { sel: ".search-box", top: true, title: "Zacznij tutaj", text: "Wpisz nazwę dowolnej stacji, żeby sprawdzić jej odjazdy." },
+        { sel: "#v2When, .btn-api", top: true, title: "Żywa tablica", text: "Kliknij „Pokaż z API”, żeby zobaczyć odjazdy z realnymi opóźnieniami, nie tylko planem." },
         { sel: "#v2Stations, #stationButtons", title: "Ulubione stacje", text: "Twoje przypięte stacje. Dodaj własne gwiazdką ☆ przy tablicy poniżej." },
-        { sel: '.cz-nav a[href="/moje-pociagi/"]', title: "Ulubione pociągi", text: "⭐ Gwiazdka przy każdym odjeździe (i w szczegółach pociągu) dodaje go do „Moich pociągów” — stamtąd jednym rzutem oka, bez dodatkowych kliknięć, zobaczysz gdzie ostatnio potwierdził się na stacji i czy jedzie punktualnie. Dodaj ich kilka, żeby śledzić całą podróż — jednorazową wycieczkę albo codzienny dojazd do pracy." },
+        { sel: '.cz-nav a[href="/moje-pociagi/"]', top: true, title: "Ulubione pociągi", text: "⭐ Gwiazdka przy każdym odjeździe (i w szczegółach pociągu) dodaje go do „Moich pociągów” — stamtąd jednym rzutem oka, bez dodatkowych kliknięć, zobaczysz gdzie ostatnio potwierdził się na stacji i czy jedzie punktualnie. Dodaj ich kilka, żeby śledzić całą podróż — jednorazową wycieczkę albo codzienny dojazd do pracy." },
         { sel: ".action-head", title: "Więcej opcji w jednym miejscu", text: "Przytrzymaj palcem (albo kliknij prawym przyciskiem myszy) dowolny wiersz — otworzy się menu z wszystkimi akcjami: szczegóły, ulubione, kalendarz i dzienniczek naraz." },
         { sel: "#v3MoreBtn, #alertButton", title: "Alarm opóźnień", text: "Włącz, żeby dostać powiadomienie o opóźnieniu lub odwołaniu na wybranej stacji — działa tylko dopóki ta karta jest otwarta. Jeśli PLK poda przyczynę (np. „Awaria taboru”), zobaczysz ją pod wpisem alarmu po kliknięciu małego ⓘ." },
         { sel: "#watchStationBtn", title: "Alarm w tle dla tej stacji", text: "👁 Obserwuj w tle — w odróżnieniu od „Alarm opóźnień” powyżej, to działa NAWET przy zamkniętej karcie albo aplikacji: dostaniesz powiadomienie push o opóźnieniu lub odwołaniu na tej stacji, gdziekolwiek będziesz. Wymaga założonego profilu — powiadomienia push mieszkają na serwerze pod Twoim tokenem." },
@@ -182,7 +182,18 @@
     return cs.visibility !== "hidden" && cs.display !== "none";
   }
 
+  // TODO 205 (15.12): krótki samouczek dla nowych — 3 najważniejsze funkcje (kroki „top”, inaczej pierwsze 3),
+  // a na końcu wskazanie przycisku 🎓, pod którym jest pełny samouczek. Najpierw podgląd autora: ?samouczek=krotki.
+  function shortOn() { return false; }
+  function shortSteps() {
+    const all = getSteps("full"), top = all.filter(function (s) { return s.def.top; });
+    const pick = (top.length >= 3 ? top : all).slice(0, 3);
+    const btn = document.querySelector(".tutorial-demo-btn");
+    if (btn && isVisible(btn)) pick.push({ def: { k: "tutorial.ui.more", sel: ".tutorial-demo-btn", title: "🎓 Więcej podpowiedzi", text: "To były 3 najważniejsze rzeczy. Pełny samouczek — z alarmami, dzienniczkiem i profilem — otworzysz w każdej chwili tym przyciskiem 🎓 w prawym górnym rogu. Jest na każdej stronie." }, el: btn });
+    return pick;
+  }
   function getSteps(m) {
+    if (m === "short") return shortSteps();
     const page = pageDef();
     if (!page) return [];
     const defs = m === "news"
@@ -377,7 +388,7 @@
   function startTour(m) {
     guided = false;
     backTo = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
-    mode = m === "news" ? "news" : "full";
+    mode = m === "news" ? "news" : m === "short" ? "short" : "full";
     const steps = getSteps(mode);
     if (!steps.length) return;
     ensureTourUI();
@@ -421,6 +432,7 @@
     btn.textContent = "🎓";
     btn.addEventListener("click", function () { startTour("full"); });
     document.body.appendChild(btn);
+    return btn;
   }
 
   function maybeAutoShow() {
@@ -429,7 +441,7 @@
     // pole tutorialSeen jest ustawione.
     let seen = false;
     try { seen = !!localStorage.getItem(SEEN_KEY); } catch (e) {}
-    if (!hasToken() && !seen) { startTour("full"); return true; }
+    if (!hasToken() && !seen) { startTour(shortOn() ? "short" : "full"); return true; }
     // Już znasz aplikację (albo masz profil) — pokażemy tylko „Co nowego”.
     if (!newsSeen() && getSteps("news").length) { startTour("news"); return true; }
     return false;
@@ -481,8 +493,13 @@
       return;
     }
     function proceed() {
+      // przycisk 🎓 najpierw — krótki samouczek na końcu go wskazuje
+      const btn = injectDemoButton(false);
+      var prev = false;
+      try { prev = new URLSearchParams(location.search).get("samouczek") === "krotki"; } catch (e) {}
+      if (prev) { startTour("short"); return; }
       const autoShown = maybeAutoShow();
-      injectDemoButton(!autoShown);
+      if (!autoShown) btn.classList.add("pulse");
     }
     // Na /train nagłówek pociągu (razem z gwiazdką #mtStarBtn) doczytuje się
     // asynchronicznie, już po DOMContentLoaded — gdyby samouczek wystartował
