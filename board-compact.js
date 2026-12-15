@@ -23,8 +23,9 @@
     R + ".mobile-time .time-rows," + R + ".mobile-dcol .time-rows{display:flex;flex-direction:column-reverse}" +
     R + ".mobile-time .trow:first-child .time-real{font-size:12px!important;font-weight:400;color:var(--ink2,#b8c6d6)}" +
     R + ".mobile-time .trow:first-child .time-real:empty{display:none}" +
-    R + ".mobile-time .trow:first-child .time-real::before{display:inline!important;content:attr(data-l) ' '!important;font-size:11px}" +
-    R + ".mobile-time .trow:last-child .time-real::before{display:none!important}" +
+    // etykiety „odj./przyj.” są z home-v3 (::before na .trow): „odj.” zbędne przy dużej godzinie, „przyj.” w jednej linii z godziną
+    R + ".mobile-time .trow:last-child::before{display:none!important}" +
+    R + ".mobile-time .trow:first-child{display:flex;gap:3px;align-items:baseline}" + R + ".mobile-time .trow:first-child::before{display:inline!important;font-weight:400!important}" +
     // kalendarz i gwiazdka: obok siebie pod kierunkiem (zamiast w kolumnie peronu — tam wydłużały wiersz)
     R + ".b208act{display:flex;gap:8px;margin-top:4px}" + R + ".b208act .btn-cal-mobile{margin:0!important}" +
     R + ".mobile-dcol .trow:first-child .time-real{font-size:11px!important;font-weight:400}" +
@@ -50,9 +51,8 @@
     var t = document.getElementById("apiPanelTitle");
     if (t && / · /.test(t.textContent)) t.textContent = t.textContent.split(" · ").slice(1).join(" · ");
     var body = document.getElementById("apiDeparturesBody"); if (!body) return;
-    var lArr = T("arr", "przyj."), lVia = T("via", "przez");
+    var lVia = T("via", "przez");
     body.querySelectorAll("td.mobile-only").forEach(function (td) {
-      var tr = td.querySelector(".mobile-time .trow .time-real"); if (tr && tr.getAttribute("data-l") !== lArr) tr.setAttribute("data-l", lArr);
       var dir = td.querySelector(".mobile-direction"), bs = td.querySelectorAll(".mobile-side .btn-cal-mobile");
       if (dir && bs.length) { var a = dir.querySelector(".b208act"); if (!a) { a = document.createElement("div"); a.className = "b208act"; dir.appendChild(a); } [].forEach.call(bs, function (b) { a.appendChild(b); }); }
       var v = td.querySelector(".mobile-direction .direction-via");
