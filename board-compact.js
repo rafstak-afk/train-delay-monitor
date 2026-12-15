@@ -1,0 +1,69 @@
+// ===== TODO 208 (15.12.2026): kompaktowa tablica — PROFIL AUTORA (decyzja: „zrób na moim profilu”).
+// Makieta: notatki/raporty/tablica-kompakt/makieta-208.png. Kolory (granat) i czcionka BEZ ZMIAN (zasada TODO 188).
+// Tylko rozmiary i układ: mniejsze pigułki (dotyk ≥ 44 px), nagłówek = sama nazwa stacji, duża tylko godzina odjazdu
+// (przyjazd małym pod nią), „przez” w jednej linii: 2 ważne stacje + „+N” (pełna lista dla czytnika ekranu i w podpowiedzi).
+(function () {
+  "use strict";
+  var on = false;
+  try { on = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
+  if (!on) return;
+  var H = document.documentElement;
+  H.classList.add("b208");
+  function T(k, def) { var v = null; try { v = window.I18n && I18n.t("index.b208." + k); } catch (e) {} return v && v !== "index.b208." + k ? v : def; }
+
+  var R = "html.b208 ";
+  var css =
+    // pigułki ulubionych stacji: mniejsze litery, dotyk nadal 44 px
+    R + ".v2-c .n{font-size:13px!important;padding:0 12px!important}" +
+    R + ".station-buttons .btn{font-size:12px}" +
+    // nagłówek tablicy
+    R + "#apiPanelTitle{font-size:18px!important;line-height:1.2}" +
+    "@media(max-width:760px){" +
+    // godzina: odjazd duży na górze, przyjazd mały pod nim
+    R + ".mobile-time .time-rows," + R + ".mobile-dcol .time-rows{display:flex;flex-direction:column-reverse}" +
+    R + ".mobile-time .trow:first-child .time-real{font-size:12px!important;font-weight:400;color:var(--ink2,#b8c6d6)}" +
+    R + ".mobile-time .trow:first-child .time-real:empty{display:none}" +
+    R + ".mobile-time .trow:first-child[data-l] .time-real::before{content:attr(data-l) ' '}" +
+    R + ".mobile-dcol .trow:first-child .time-real{font-size:11px!important;font-weight:400}" +
+    R + ".mobile-time .muted{display:none}" +
+    R + ".mobile-train .train-main{font-size:15px!important}" +
+    R + ".mobile-direction .direction-main{font-size:16px!important}" +
+    R + ".mobile-direction .direction-via.b208v{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px!important}" +
+    R + ".b208n{color:var(--c-on,#ffd400);font-weight:700}" +
+    R + "#apiDeparturesBody td.mobile-only{padding-top:6px!important;padding-bottom:6px!important}" +
+    "}";
+  var st = document.createElement("style"); st.id = "board-compact-css"; st.textContent = css; document.head.appendChild(st);
+
+  // ważne stacje na „przez”: główne, węzły (kolejność trasy zachowana)
+  var HUB = /Główn|Centraln|Katowice$|Gliwice$|Bytom$|Chorzów Batory|Zabrze$|Sosnowiec|Tychy$|Rybnik$|Opole Gł|Częstochowa$|Kraków|Wrocław|Łódź|Warszawa|Poznań|Kielce$|Lubliniec$|Tarnowskie Góry$|Zawiercie$|Kędzierzyn|Racibórz$|Bielsko-Biała Gł|Oświęcim$|Pszczyna$|Czechowice/;
+  function pick(list) {
+    var hubs = list.filter(function (s) { return HUB.test(s); }).slice(0, 2), out = hubs.slice();
+    for (var i = 0; out.length < 2 && i < list.length; i++) if (out.indexOf(list[i]) < 0) out.push(list[i]);
+    return list.filter(function (s) { return out.indexOf(s) >= 0; });
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  function apply() {
+    var t = document.getElementById("apiPanelTitle");
+    if (t && / · /.test(t.textContent)) t.textContent = t.textContent.split(" · ").slice(1).join(" · ");
+    var body = document.getElementById("apiDeparturesBody"); if (!body) return;
+    var lArr = T("arr", "przyj."), lVia = T("via", "przez");
+    body.querySelectorAll("td.mobile-only").forEach(function (td) {
+      var tr = td.querySelector(".mobile-time .trow"); if (tr && tr.getAttribute("data-l") !== lArr) tr.setAttribute("data-l", lArr);
+      var v = td.querySelector(".mobile-direction .direction-via");
+      if (!v || v.classList.contains("b208v")) return;
+      var full = v.textContent.trim(); if (!full) return;
+      var list = full.split(/\s*,\s*/).filter(Boolean), sh = pick(list), more = list.length - sh.length;
+      v.classList.add("b208v"); v.title = full;
+      v.innerHTML = '<span aria-hidden="true">' + esc(lVia + " " + sh.join(", ")) + (more > 0 ? ' <span class="b208n">+' + more + "</span>" : "") +
+        '</span><span class="cz-sr">' + esc(lVia + " " + full) + "</span>";
+    });
+  }
+  var raf = 0;
+  function later() { if (!raf) raf = requestAnimationFrame(function () { raf = 0; apply(); }); }
+  function start() {
+    apply();
+    new MutationObserver(later).observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();

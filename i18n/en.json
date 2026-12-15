@@ -97,6 +97,7 @@
     "refreshBtn2": "↻ Refresh"
   },
   "index": {
+    "b208": {"arr":"arr.","via":"via"},
     "pageTitle": "Czy zdążę? – live train delays and departure board in Poland",
     "v4": {
       "pick": "Choose a station",
