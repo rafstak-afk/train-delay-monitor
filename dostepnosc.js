@@ -66,35 +66,25 @@
   var EMO1 = new RegExp(EMO.source, "u");
   var CLICK = "button,a[href],summary,[role=button],[role=link],[role=tab],label,h1,h2,h3,h4,th";
   function bare(s) { return String(s || "").replace(EMO, "").replace(/[️‍]/g, "").replace(/\s+/g, " ").trim(); }
+  // 15.12 v10.112: BEZ zmiany budowy strony (wcześniej emoji szły do osobnego <span> — kod stron, który wpisuje tekst
+  // do „pierwszego spana”, nadpisywał wtedy ikonę: „Dziś Dziś” w Komunikacji). Teraz nazwa dla czytnika = aria-label
+  // z tekstu bez znaków; ustawiona przez nas (data-czal) jest odświeżana, gdy tekst się zmieni, i zdejmowana, gdy znaków już nie ma.
+  function visText(el) {
+    var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null), out = "", n;
+    while ((n = w.nextNode())) { var p = n.parentNode; if (p && p.closest && p.closest("[aria-hidden=true],svg,style,script")) continue; out += n.nodeValue; }
+    return out;
+  }
+  function setAl(el, v) { el.setAttribute("data-czal", v); if (el.getAttribute("aria-label") !== v) el.setAttribute("aria-label", v); }
   function fixEl(el) {
     if (!el || el.nodeType !== 1 || el.closest("[aria-hidden=true],svg,select,option,textarea")) return;
-    var al = el.getAttribute("aria-label");
-    if (al && EMO1.test(al)) { var c = bare(al); if (c) el.setAttribute("aria-label", c); }
-    var txt = el.textContent || "";
-    if (!EMO1.test(txt)) return;
-    if (!bare(txt) && !el.getAttribute("aria-label") && !el.getAttribute("aria-labelledby")) {
-      var ti = bare(el.getAttribute("title"));
-      if (!ti) return;              // sam znak bez opisu — zostawiamy (lepiej „gwiazdka” niż nic)
-      el.setAttribute("aria-label", ti);
-    }
-    var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null), nodes = [], n;
-    while ((n = w.nextNode())) {
-      var p = n.parentNode;
-      if (p && p.classList && p.classList.contains("cz-emo")) continue;
-      if (p && p.closest && p.closest("[aria-hidden=true],svg,.cz-sr")) continue;
-      if (EMO1.test(n.nodeValue)) nodes.push(n);
-    }
-    nodes.forEach(function (tn) {
-      var s = tn.nodeValue, frag = document.createDocumentFragment(), last = 0, m;
-      EMO.lastIndex = 0;
-      while ((m = EMO.exec(s))) {
-        if (m.index > last) frag.appendChild(document.createTextNode(s.slice(last, m.index)));
-        var sp = document.createElement("span"); sp.className = "cz-emo"; sp.setAttribute("aria-hidden", "true"); sp.textContent = m[0];
-        frag.appendChild(sp); last = m.index + m[0].length;
-      }
-      if (last < s.length) frag.appendChild(document.createTextNode(s.slice(last)));
-      tn.parentNode.replaceChild(frag, tn);
-    });
+    if (el.getAttribute("aria-labelledby")) return;
+    var al = el.getAttribute("aria-label"), ours = al != null && el.getAttribute("data-czal") === al;   // strona zmieniła opis → już nie nasz
+    if (al && !ours) { if (EMO1.test(al)) { var c = bare(al); if (c) el.setAttribute("aria-label", c); } return; }   // opis strony — tylko bez znaków
+    if (el.matches("label") || el.querySelector("input,select,textarea")) return;   // etykieta pola: nazwa idzie z pola
+    var txt = visText(el);
+    if (!EMO1.test(txt)) { if (ours) { el.removeAttribute("aria-label"); el.removeAttribute("data-czal"); } return; }
+    var name = bare(txt) || bare(el.getAttribute("title"));
+    if (name) setAl(el, name);
   }
   var pend = [], raf = 0;
   function scan(root) {
