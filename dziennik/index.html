@@ -1064,7 +1064,28 @@ async function fillGzmKm(){
   let m=0;for(const e of cur){const k=(e&&e._key||'')+'|'+(e&&e.createdAt||'');if(e&&e.mode==='gzm'&&(e.distanceKm==null||e.distanceKm==='')&&byKey.has(k)){e.distanceKm=byKey.get(k);e.kmSource='ztm';m++}}
   if(m){saveJournalEntries(cur);if(!editMode)renderEntries()}
 }
-(window.I18n?I18n.ready:Promise.resolve()).then(refreshFromProfile).then(()=>setTimeout(fillGzmKm,800)).catch(()=>{});
+// TODO 237 (15.12): starsze wpisy pociągiem bez km, jadące bez przesiadki PRZEZ stację przesiadki z ulubionej trasy
+// (np. Tarnowskie Góry → Katowice przez Chorzów Batory): km = znane km obu odcinków (ulubione trasy / wcześniejsze wpisy).
+// Tylko przez stację przesiadki (leg1 → leg2), bo bez trasy pociągu nie wiemy, czy inna stacja leży po drodze. Najpierw profil autora.
+function fillTrainKmViaTransfer(){
+  let author=false;try{author=localStorage.getItem('showVersionBadge')==='1'}catch(e){}
+  if(!author||!window.GuardCore||!GuardCore.kmFor)return;
+  const n=x=>String(x||'').trim().toLowerCase();
+  const trips=getTypicalTrips();
+  const via=[...new Set((Array.isArray(trips)?trips:[]).map(t=>t&&t.leg1&&t.leg2&&n(t.leg1.alight)===n(t.leg2.board)?t.leg1.alight:null).filter(Boolean))];
+  if(!via.length)return;
+  const cur=getJournalEntries();let m=0;
+  for(const e of cur){
+    if(!e||e.mode==='gzm'||(e.distanceKm!=null&&e.distanceKm!=='')||!e.boardStation||!e.alightStation)continue;
+    for(const x of via){
+      if(n(x)===n(e.boardStation)||n(x)===n(e.alightStation))continue;
+      const k1=GuardCore.kmFor(e.boardStation,x,trips,cur),k2=GuardCore.kmFor(x,e.alightStation,trips,cur);
+      if(k1&&k2){e.distanceKm=Math.round((k1.km+k2.km)*10)/10;e.kmSource='suma';m++;break}
+    }
+  }
+  if(m){saveJournalEntries(cur);if(!editMode)renderEntries()}
+}
+(window.I18n?I18n.ready:Promise.resolve()).then(refreshFromProfile).then(()=>setTimeout(fillGzmKm,800)).then(()=>setTimeout(fillTrainKmViaTransfer,1500)).catch(()=>{});
 // Zmiana języka: przerysowujemy wszystko, co zbudował JS (karty tras
 // przebudowujemy tylko poza edycją pola, żeby nie zgubić wpisywanego tekstu).
 window.addEventListener('langchange',function(){
