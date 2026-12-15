@@ -1079,6 +1079,15 @@
         rq.set("obszar", i.obszar === "krk" ? "krk" : "gzm"); if (i.dzien === "jutro") rq.set("dzien", "1");
         href = "/rozklady/?" + rq.toString();
       }
+      // 15.12: przycisk do planera z trasą (z modelu albo z ostatniego wyszukiwania pociągów) — od razu szuka, nie pusty formularz
+      if (href === "/planer/" && i.skad && i.dokad) {
+        var pq = new URLSearchParams(); pq.set("from", String(i.skad).slice(0, 80)); pq.set("to", String(i.dokad).slice(0, 80));
+        if (/^\d{4}-\d{2}-\d{2}$/.test(i.data || "")) pq.set("date", i.data);
+        var hh = /^\d{1,2}:\d{2}$/.test(i.przyjazd_na || "") ? i.przyjazd_na : /^\d{1,2}:\d{2}$/.test(i.godzina || "") ? i.godzina : null;
+        if (hh) { pq.set("time", hh.length === 4 ? "0" + hh : hh); if (hh === i.przyjazd_na) pq.set("by", "1"); }
+        pq.set("auto", "1");
+        href = "/planer/?" + pq.toString();
+      }
       addOptions([{ label: String(i.etykieta || "Otwórz").slice(0, 60), primary: true, onClick: function () { closePanel(); location.href = href; } }]);
       return Promise.resolve("Przycisk pokazany.");
     }

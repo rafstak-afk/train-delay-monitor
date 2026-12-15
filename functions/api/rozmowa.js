@@ -76,7 +76,12 @@ const TOOLS = [
       linia: { type: ["string", "null"], description: "tylko dla /rozklady/: numer linii, np. 6, T6, 632" },
       przystanek: { type: ["string", "null"], description: "tylko dla /rozklady/: nazwa przystanku" },
       obszar: { type: ["string", "null"], enum: ["gzm", "krk", null] },
-      dzien: { type: ["string", "null"], enum: ["dzis", "jutro", null] } } } }
+      dzien: { type: ["string", "null"], enum: ["dzis", "jutro", null] },
+      skad: { type: ["string", "null"], description: "tylko dla /planer/: stacja startu — przycisk otworzy planer z gotowym wyszukiwaniem" },
+      dokad: { type: ["string", "null"], description: "tylko dla /planer/: stacja celu" },
+      data: { type: ["string", "null"], description: "tylko dla /planer/: RRRR-MM-DD albo null" },
+      godzina: { type: ["string", "null"], description: "tylko dla /planer/: GG:MM odjazdu albo null" },
+      przyjazd_na: { type: ["string", "null"], description: "tylko dla /planer/: GG:MM, na którą być na miejscu, albo null" } } } }
 ];
 const CLIENT_TOOLS = new Set(["planer_komunikacja", "opoznienia_linii_miejskiej", "pokaz_przycisk"]);
 
@@ -144,6 +149,19 @@ async function runModel(env, model, messages) {
   const r = await env.AI.run(model, { messages, tools: AI_TOOLS, max_tokens: 1500, temperature: 0.3 });
   return parseOut(r);
 }
+// 15.12 (zgłoszenie autora: „po kliknięciu w przycisk w asystencie pokazał się pusty formularz planera”):
+// przycisk /planer/ bez trasy → bierzemy trasę z ostatniego szukaj_polaczenia_kolej w tej rozmowie
+function planerFill(c, messages) {
+  const a = Object.assign({}, c.args || {});
+  if (c.name !== "pokaz_przycisk" || a.adres !== "/planer/" || (a.skad && a.dokad)) return a;
+  for (let k = messages.length - 1; k >= 0; k--) {
+    const tc = (messages[k].tool_calls || []).filter(t => t.function && t.function.name === "szukaj_polaczenia_kolej").pop();
+    if (!tc) continue;
+    let p = {}; try { p = JSON.parse(tc.function.arguments || "{}"); } catch (e) {}
+    if (p.skad && p.dokad) return Object.assign(a, { skad: p.skad, dokad: p.dokad, data: a.data || p.data || null, godzina: a.godzina || p.godzina || null, przyjazd_na: a.przyjazd_na || p.przyjazd_na || null });
+  }
+  return a;
+}
 const asstMsg = out => ({ role: "assistant", content: out.text || "", tool_calls: out.calls.length ? out.calls.map(c => ({ id: c.id, type: "function", function: { name: c.name, arguments: JSON.stringify(c.args || {}) } })) : undefined });
 
 // numery linii miejskich w odpowiedzi modelu, których nie podał pasażer ani narzędzie (np. „linie 31 i 32”, „tramwaj T6”, „autobus 820”)
@@ -189,7 +207,7 @@ export async function onRequestPost({ request, env }) {
     if (!out.calls.length) return json({ ok: true, messages: fixed ? messages.filter(m => !(m.role === "user" && /^\[Uwaga systemu/.test(m.content || ""))) : messages, text: out.text || "…" });
     const results = [];
     for (const c of out.calls) if (!CLIENT_TOOLS.has(c.name)) results.push({ role: "tool", tool_call_id: c.id, name: c.name, content: await runServerTool(request, c.name, c.args || {}, now) });
-    const pending = out.calls.filter(c => CLIENT_TOOLS.has(c.name)).map(c => ({ id: c.id, name: c.name, input: c.args || {} }));
+    const pending = out.calls.filter(c => CLIENT_TOOLS.has(c.name)).map(c => ({ id: c.id, name: c.name, input: planerFill(c, messages) }));
     if (pending.length) return json({ ok: true, messages, pending, partial: results });
     messages = messages.concat(results);
   }
