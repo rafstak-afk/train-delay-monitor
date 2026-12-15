@@ -24,7 +24,7 @@
     css();
     var old = document.getElementById("tnPop"); if (old) old.remove();
     var p = document.createElement("div"); p.id = "tnPop"; p.className = "tn-pop"; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Skąd nazwa pociągu " + name);
-    var note = it.p === "multi" ? "Nazwa ma kilka możliwych znaczeń — przewoźnik nie podaje, o które chodzi." : it.p === "prob" ? "Najbardziej prawdopodobne wyjaśnienie — przewoźnik go nie podaje." : "";
+    var note = it.p === "prob" ? "Najbardziej prawdopodobne wyjaśnienie — przewoźnik go nie podaje." : "";
     p.innerHTML = '<button type="button" class="tn-x" aria-label="Zamknij">×</button><h3><span aria-hidden="true">💡</span> Skąd nazwa „' + esc(name) + '”?</h3><div>' + descHtml(it.d) + "</div>" +
       (note ? '<div class="tn-m">' + esc(note) + "</div>" : "") + '<div class="tn-m">Opis: Czy zdążę? · odnośniki: Wikipedia</div>';
     p.querySelector(".tn-x").onclick = function () { p.remove(); };
