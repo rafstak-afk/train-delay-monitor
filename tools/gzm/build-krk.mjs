@@ -109,8 +109,13 @@ async function fresh() {
   const n = Math.max(3, (dow === 0 ? 7 : 7 - dow) + 1), days = Array.from({ length: n + 1 }, (_, i) => G.addDays(today, i - 1)), dates = days.slice(1);
   const z = await zips(), feeds = [];
   for (const f of FEEDS) feeds.push(await readFeed(f, z[f], days));
-  const nets = dates.map((d, i) => network(feeds, i + 1, days));
-  nets.forEach((x, i) => { if (x.trips.length < 3000) throw new Error("za mało kursów " + dates[i] + ": " + x.trips.length); });
+  let nets = dates.map((d, i) => network(feeds, i + 1, days));
+  // TODO 232 (15.12): po zmianie rozkładu ZTP miało 19.12 tylko 2577 kursów i cały świeży rozkład był odrzucany (od 14.12 zostawał stary z 13.12,
+  // a dane na żywo tramwajów nie pasowały do kursów). Teraz: odrzucamy tylko, gdy za mało kursów dziś albo jutro; dalsze dni od pierwszego
+  // „chudego” odcinamy (następne pobranie jutro uzupełni zakres).
+  const thin = nets.findIndex(x => x.trips.length < 3000);
+  if (thin >= 0 && thin < 2) throw new Error("za mało kursów " + dates[thin] + ": " + nets[thin].trips.length);
+  if (thin >= 2) { console.log("Kraków: za mało kursów " + dates[thin] + " (" + nets[thin].trips.length + ") — zakres do " + dates[thin - 1]); nets = nets.slice(0, thin); dates.length = thin; }
   build(nets, dates, new Date().toISOString());
   dates.slice(0, 3).forEach((d, i) => plan(feeds, i + 1, days, put));
 }
