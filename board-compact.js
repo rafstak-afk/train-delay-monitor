@@ -35,6 +35,12 @@
     R + ".mobile-direction .direction-via.b208v{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px!important}" +
     R + ".b208n{color:var(--c-on,#ffd400);font-weight:700}" +
     R + "#apiDeparturesBody td.mobile-only{padding-top:6px!important;padding-bottom:6px!important}" +
+    // 15.12 notatka bzkubk: (1) tekst dla czytnika uciekał poza ekran → strona przewijała się w bok (pusty ciemny pas);
+    // (2) drugie „+14” (opóźnienie przyjazdu) pod spodem wydłużało kartę pustym miejscem; (3) mniejsze odstępy między kartami i przed datą
+    R + ".mobile-direction .direction-via.b208v{position:relative}" +
+    R + ".mobile-dcol .trow:first-child{display:none}" +
+    R + "#apiDeparturesBody tr.row-clickable{margin-bottom:8px!important;padding-top:8px!important;padding-bottom:8px!important}" +
+    R + "#apiDeparturesBody tr.board-day{margin:0 0 4px!important;padding:0!important}" + R + "#apiDeparturesBody tr.board-day td{padding:6px 8px 2px!important}" +
     "}";
   var st = document.createElement("style"); st.id = "board-compact-css"; st.textContent = css; document.head.appendChild(st);
 
