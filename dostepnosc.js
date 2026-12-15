@@ -60,7 +60,8 @@
   // ----- TODO 243 etap 1 (15.12, uwagi PZN po teście NVDA) — najpierw profil autora -----
   //  1  znaczki (emoji, strzałki, gwiazdki) w przyciskach, linkach i nagłówkach nie są czytane — w osobnym <span aria-hidden>;
   //     przycisk z samym znakiem dostaje nazwę z title; aria-label bez emoji
-  function a11yOn() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  function a11yOn() { return true; }   // etap 1: dla wszystkich od 15.12 (v10.105)
+  function a11yBeta() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }   // etap 2: najpierw profil autora
   var EMO = /(?:\p{Extended_Pictographic}|[←-⇿■-◿☀-➿⬀-⯿×⋮])(?:️|‍(?:\p{Extended_Pictographic}|[☀-➿]))*|\p{Regional_Indicator}{2}/gu;
   var EMO1 = new RegExp(EMO.source, "u");
   var CLICK = "button,a[href],summary,[role=button],[role=link],[role=tab],label,h1,h2,h3,h4,th";
@@ -110,12 +111,71 @@
   }
   window.CzA11y = {
     on: a11yOn,
+    beta: a11yBeta,
     say: function (t) { if (a11yOn()) say(String(t || "")); },
     // tekst tylko dla czytnika (wizualnie ukryty)
     sr: function (t) { return '<span class="cz-sr">' + String(t || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }) + "</span>"; }
   };
 
+  // ----- TODO 243 etap 2 (3): podpowiedzi stacji jako combobox (tablica, planer, Rozkłady) — najpierw profil autora -----
+  // pole: role=combobox, aria-expanded, aria-controls, aria-activedescendant; lista: role=listbox, pozycje role=option;
+  // ↓/↑ przesuwa zaznaczenie (tam, gdzie strona sama tego nie robi), Enter wybiera zaznaczoną; czytnik słyszy „8 podpowiedzi”.
+  var COMBO_LIST = ".station-dropdown,.dd[id]", COMBO_ITEM = ".station-dd-item,[role=option]", comboN = 0;
+  function comboTr(k, n, fb) { try { if (window.I18n && I18n.tp) { var v = I18n.tp(k, n); if (v && v !== k) return v; } } catch (e) {} return fb; }
+  function comboWire(list) {
+    if (list._czCombo) return;
+    var inp = list.parentElement && list.parentElement.querySelector("input[type=text],input:not([type]),input[type=search]");
+    if (!inp) return;
+    list._czCombo = 1;
+    var ownKeys = /^\/planer/.test(location.pathname);   // planer ma już ↓/↑/Enter (klasa .active) — tylko opisujemy
+    if (!list.id) list.id = "czList" + (++comboN);
+    var lastCount = -1;
+    function items() { return [].slice.call(list.querySelectorAll(COMBO_ITEM)); }
+    function open() { return !list.hidden && list.offsetParent !== null && (list.classList.contains("open") || list.classList.contains("dd")) && items().length > 0; }
+    function sync() {
+      inp.setAttribute("role", "combobox"); inp.setAttribute("aria-autocomplete", "list"); inp.setAttribute("aria-controls", list.id);
+      list.setAttribute("role", "listbox");
+      var it = items(), act = null;
+      it.forEach(function (b, i) {
+        if (b.getAttribute("role") !== "option") b.setAttribute("role", "option");
+        if (!b.id) b.id = list.id + "-o" + i;
+        var on = b.classList.contains("active"); b.setAttribute("aria-selected", on ? "true" : "false"); if (on) act = b;
+        if (b.tabIndex !== -1) b.tabIndex = -1;
+      });
+      [].forEach.call(list.children, function (c) { if (!c.matches(COMBO_ITEM) && !c.querySelector(COMBO_ITEM)) c.setAttribute("role", "presentation"); });
+      var o = open();
+      inp.setAttribute("aria-expanded", o ? "true" : "false");
+      if (act && o) inp.setAttribute("aria-activedescendant", act.id); else inp.removeAttribute("aria-activedescendant");
+      var n = o ? it.length : 0;
+      if (n !== lastCount) { lastCount = n; if (n && document.activeElement === inp) say(comboTr("a11y.suggestions", n, n + " podpowiedzi")); }
+    }
+    var t = 0;
+    new MutationObserver(function () { clearTimeout(t); t = setTimeout(sync, 80); }).observe(list, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "hidden"] });
+    inp.addEventListener("blur", function () { lastCount = -1; });
+    if (!ownKeys) inp.addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "Enter" && e.key !== "Escape") return;
+      if (!open()) return;
+      var it = items(), cur = it.findIndex(function (b) { return b.classList.contains("active"); });
+      if (e.key === "Enter") { if (cur < 0) return; e.preventDefault(); e.stopImmediatePropagation(); it[cur].click(); return; }
+      if (e.key === "Escape") { it.forEach(function (b) { b.classList.remove("active"); }); list.hidden = list.classList.contains("dd") ? true : list.hidden; list.classList.remove("open"); sync(); return; }
+      e.preventDefault(); e.stopImmediatePropagation();
+      var nx = e.key === "ArrowDown" ? Math.min(cur + 1, it.length - 1) : Math.max(cur - 1, 0);
+      it.forEach(function (b, i) { b.classList.toggle("active", i === nx); });
+      it[nx].scrollIntoView({ block: "nearest" }); sync();
+    }, true);
+    sync();
+  }
+  function comboScan() { if (a11yBeta()) [].forEach.call(document.querySelectorAll(COMBO_LIST), comboWire); }
+
   ready(function () {
+    if (a11yBeta()) {
+      var cs = document.createElement("style");
+      cs.textContent = ".station-dd-item.active,.dd [role=option].active{outline:2px solid #ffd400;outline-offset:-2px}";
+      document.head.appendChild(cs);
+      comboScan();
+      var ct = 0;
+      new MutationObserver(function () { clearTimeout(ct); ct = setTimeout(comboScan, 300); }).observe(document.body, { childList: true, subtree: true });
+    }
     if (a11yOn()) {
       scan(document.body);
       new MutationObserver(function (ms) {

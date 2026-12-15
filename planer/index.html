@@ -1425,6 +1425,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     entry.querySelectorAll('.itin-det-btn').forEach(function(b){
       if(b.hasAttribute('data-det77-route'))b.textContent=T(!box.hidden&&det77Stops[key]?'planer.det.routeHide':'planer.det.route');
       else b.textContent=T(!box.hidden?'planer.det.close':'planer.det.open');
+      if(b.hasAttribute('aria-expanded'))b.setAttribute('aria-expanded',!box.hidden&&(!b.hasAttribute('data-det77-route')||det77Stops[key])?'true':'false');
     });
   }
   function det77Toggle(key,btn,silent){
@@ -1509,9 +1510,13 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     var dateLine=savedQ&&savedQ.date?'<div class="saved-date'+(savedPast?' past':'')+'">'+escapeHtml(T(savedPast?'planer.savedPast':'planer.savedFor',{date:shortDate(savedQ.date)}))+'</div>':'';
     var savedLine=opts.savedAt?'<div class="saved-at">'+escapeHtml(T('planer.savedAt',{date:new Date(opts.savedAt).toLocaleString(dateLocale())}))+'</div>':'';
     var detKey=opts.index!=null?'i:'+opts.index:(opts.savedKey?'s:'+opts.savedKey:'');
-    var detBtn=detKey&&det77On()?'<span style="margin-left:auto;display:inline-flex;gap:6px"><button type="button" class="btn-sm secondary itin-det-btn" data-det77="'+escapeHtml(detKey)+'">'+escapeHtml(T('planer.det.open'))+'</button><button type="button" class="btn-sm secondary itin-det-btn" data-det77="'+escapeHtml(detKey)+'" data-det77-route="1">'+escapeHtml(T('planer.det.route'))+'</button></span>':'';
+    /* TODO 243 etap 2 (5): każdy wynik z nagłówkiem dla czytnika („12:07–18:30, 2 przesiadki”), szczegóły z aria-expanded — najpierw profil autora */
+    var a11yB=!!(window.CzA11y&&CzA11y.beta&&CzA11y.beta()),a11yWhen=it.departureTime+'–'+it.arrivalTime,a11yX=Array.isArray(it.legs)&&it.legs.length?it.legs.length-1:(Array.isArray(it.transfers)?it.transfers.length:0);
+    var a11yH=a11yB?'<h3 class="cz-sr">'+escapeHtml((a11yX?I18n.tp('a11y.itinHead',a11yX,{when:a11yWhen}):I18n.t('a11y.itinDirect',{when:a11yWhen}))+', '+shortDur(it.durationMinutes))+'</h3>':'';
+    var a11yDet=a11yB?' aria-expanded="false" aria-label="'+escapeHtml(I18n.t('a11y.detFor',{when:a11yWhen}))+'"':'',a11yRoute=a11yB?' aria-expanded="false" aria-label="'+escapeHtml(I18n.t('a11y.routeFor',{when:a11yWhen}))+'"':'';
+    var detBtn=detKey&&det77On()?'<span style="margin-left:auto;display:inline-flex;gap:6px"><button type="button" class="btn-sm secondary itin-det-btn" data-det77="'+escapeHtml(detKey)+'"'+a11yDet+'>'+escapeHtml(T('planer.det.open'))+'</button><button type="button" class="btn-sm secondary itin-det-btn" data-det77="'+escapeHtml(detKey)+'" data-det77-route="1"'+a11yRoute+'>'+escapeHtml(T('planer.det.route'))+'</button></span>':'';
     var cxl=cxlLine(it,opts),lv=cxl?'':liveLine(it,opts),lst=lv?liveState(it):'';
-    return '<div class="entry'+(savedPast?' pv2-past':'')+(cxl?' x-cxl':lst==='broken'?' x-live-broken':lst==='risk'?' x-live-risk':'')+'"'+(opts.index!=null?' id="itin-'+opts.index+'"':'')+(detKey?' data-det77-entry="'+escapeHtml(detKey)+'"':'')+'>'+cxl+lv+
+    return '<div class="entry'+(savedPast?' pv2-past':'')+(cxl?' x-cxl':lst==='broken'?' x-live-broken':lst==='risk'?' x-live-risk':'')+'"'+(opts.index!=null?' id="itin-'+opts.index+'"':'')+(detKey?' data-det77-entry="'+escapeHtml(detKey)+'"':'')+'>'+a11yH+cxl+lv+
       '<div class="itin-head">'+
         '<span class="itin-time">'+escapeHtml(it.departureTime)+'</span><span class="itin-arrow">→</span><span class="itin-time">'+escapeHtml(it.arrivalTime)+'</span>'+
         (it.arrivalNextDay?'<span class="itin-nextday">'+escapeHtml(T('planer.nextDay'))+'</span>':'')+

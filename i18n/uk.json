@@ -2057,6 +2057,21 @@
       "few": "{station}, {n} відправлення",
       "many": "{station}, {n} відправлень",
       "other": "{station}, {n} відправлення"
-    }
+    },
+    "suggestions": {
+      "one": "{n} підказка",
+      "few": "{n} підказки",
+      "many": "{n} підказок",
+      "other": "{n} підказки"
+    },
+    "itinHead": {
+      "one": "{when}, {n} пересадка",
+      "few": "{when}, {n} пересадки",
+      "many": "{when}, {n} пересадок",
+      "other": "{when}, {n} пересадки"
+    },
+    "itinDirect": "{when}, без пересадок",
+    "detFor": "Деталі з’єднання {when}",
+    "routeFor": "Маршрут з’єднання {when}"
   }
 }

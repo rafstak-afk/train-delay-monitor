@@ -2057,6 +2057,21 @@
       "few": "{station}, {n} odjezdy",
       "many": "{station}, {n} odjezdu",
       "other": "{station}, {n} odjezdů"
-    }
+    },
+    "suggestions": {
+      "one": "{n} návrh",
+      "few": "{n} návrhy",
+      "many": "{n} návrhu",
+      "other": "{n} návrhů"
+    },
+    "itinHead": {
+      "one": "{when}, {n} přestup",
+      "few": "{when}, {n} přestupy",
+      "many": "{when}, {n} přestupu",
+      "other": "{when}, {n} přestupů"
+    },
+    "itinDirect": "{when}, bez přestupu",
+    "detFor": "Podrobnosti spojení {when}",
+    "routeFor": "Trasa spojení {when}"
   }
 }

@@ -2053,6 +2053,17 @@
     "boardLoaded": {
       "one": "{station}, {n} Abfahrt",
       "other": "{station}, {n} Abfahrten"
-    }
+    },
+    "suggestions": {
+      "one": "{n} Vorschlag",
+      "other": "{n} Vorschläge"
+    },
+    "itinHead": {
+      "one": "{when}, {n} Umstieg",
+      "other": "{when}, {n} Umstiege"
+    },
+    "itinDirect": "{when}, ohne Umstieg",
+    "detFor": "Details der Verbindung {when}",
+    "routeFor": "Route der Verbindung {when}"
   }
 }

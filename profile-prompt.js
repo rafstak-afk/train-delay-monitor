@@ -38,7 +38,7 @@
     return !!(t && t.style.display !== "none");
   }
 
-  function a11yPop() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }   // TODO 243 (8): nie razem z zachętą do instalacji
+  function a11yPop() { return true; }   // 15.12 v10.105: dla wszystkich   // TODO 243 (8): nie razem z zachętą do instalacji
   function blocked() {
     return !!(tourOpen() || (a11yPop() && document.querySelector(".pwa-bar")) ||
       document.getElementById("profilePromptCard") ||

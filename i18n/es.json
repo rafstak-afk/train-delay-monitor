@@ -2055,6 +2055,19 @@
       "one": "{station}, {n} salida",
       "many": "{station}, {n} salidas",
       "other": "{station}, {n} salidas"
-    }
+    },
+    "suggestions": {
+      "one": "{n} sugerencia",
+      "many": "{n} sugerencias",
+      "other": "{n} sugerencias"
+    },
+    "itinHead": {
+      "one": "{when}, {n} transbordo",
+      "many": "{when}, {n} transbordos",
+      "other": "{when}, {n} transbordos"
+    },
+    "itinDirect": "{when}, directo",
+    "detFor": "Detalles de la conexión {when}",
+    "routeFor": "Recorrido de la conexión {when}"
   }
 }

@@ -2053,6 +2053,17 @@
     "boardLoaded": {
       "one": "{station}, {n} departure",
       "other": "{station}, {n} departures"
-    }
+    },
+    "suggestions": {
+      "one": "{n} suggestion",
+      "other": "{n} suggestions"
+    },
+    "itinHead": {
+      "one": "{when}, {n} change",
+      "other": "{when}, {n} changes"
+    },
+    "itinDirect": "{when}, direct",
+    "detFor": "Details of connection {when}",
+    "routeFor": "Route of connection {when}"
   }
 }

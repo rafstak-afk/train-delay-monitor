@@ -65,7 +65,7 @@
 
   // TODO 243 (8), 15.12 — uwaga PZN: okienka nie naraz i rzadziej. Najpierw profil autora:
   // ankieta i zachęta do instalacji nie wyskakują razem ani obok prośby o profil; najwyżej jedno takie okienko na wizytę.
-  function a11yPop() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  function a11yPop() { return true; }   // 15.12 v10.105: dla wszystkich
   function popTaken(me) { try { var v = sessionStorage.getItem("czPopup"); return !!(a11yPop() && v && v !== me); } catch (e) { return false; } }
   function popTake(me) { try { if (a11yPop()) sessionStorage.setItem("czPopup", me); } catch (e) {} }
   function blockedByOtherUi() {

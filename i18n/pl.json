@@ -2057,6 +2057,21 @@
       "few": "{station}, {n} odjazdy",
       "many": "{station}, {n} odjazdów",
       "other": "{station}, {n} odjazdu"
-    }
+    },
+    "suggestions": {
+      "one": "{n} podpowiedź",
+      "few": "{n} podpowiedzi",
+      "many": "{n} podpowiedzi",
+      "other": "{n} podpowiedzi"
+    },
+    "itinHead": {
+      "one": "{when}, {n} przesiadka",
+      "few": "{when}, {n} przesiadki",
+      "many": "{when}, {n} przesiadek",
+      "other": "{when}, {n} przesiadki"
+    },
+    "itinDirect": "{when}, bez przesiadek",
+    "detFor": "Szczegóły połączenia {when}",
+    "routeFor": "Trasa połączenia {when}"
   }
 }
