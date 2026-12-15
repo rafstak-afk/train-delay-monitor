@@ -306,6 +306,7 @@ button.mt-star{background:transparent;border:0;color:#8fa6bf;cursor:pointer;padd
 </div>
 <script src="/i18n.js"></script>
 <script src="/dostepnosc.js"></script>
+<script src="/nazwy-pociagow.js" defer></script>
 <script src="/burger-menu.js"></script>
 <script src="/profile-sync.js"></script>
 <script src="/tutorial.js"></script>
@@ -1456,7 +1457,7 @@ function renderTrain(train,data){
   const mtTrainNum=String(data.trainNumber||train||'').trim();
   const mtFilled=isInMyTrains(mtStation,mtTrainNum);
   mtCtx={station:mtStation,trainNum:mtTrainNum};
-  let html='<div class="panel"><div class="card"><div class="label">'+esc(T('train.trainLabel'))+'</div><div class="big"><span role="heading" aria-level="1">'+esc(title||T('train.trainN',{train:train}))+'</span> <button type="button" id="mtStarBtn" class="mt-star'+(mtFilled?' star-filled':'')+'" title="'+esc(mtFilled?T('index.myTrains.removeTitle'):T('index.myTrains.addTitle'))+'" onclick="addToMyTrains(this)">'+(mtFilled?'★':'☆')+'</button></div><div class="hint'+(isCancelledTrain?' hint-cancelled':'')+'">'+esc(T('train.statusLabel'))+': '+esc(st[0])+(st[1]?' <span class="station-meta">('+esc(st[1])+')</span>':'')+'</div><div class="last-station"><div class="label">'+esc(T('train.lastConfirmed'))+'</div><div class="last-line"><span class="big">'+esc(lastStationText)+'</span><span class="hint">'+esc(lastTimeText)+'</span></div></div></div>';
+  let html='<div class="panel"><div class="card"><div class="label">'+esc(T('train.trainLabel'))+'</div><div class="big"><span role="heading" aria-level="1">'+esc(title||T('train.trainN',{train:train}))+'</span>'+((data.name||qs('name'))?'<span data-tn="'+esc(data.name||qs('name'))+'" hidden></span>':'')+' <button type="button" id="mtStarBtn" class="mt-star'+(mtFilled?' star-filled':'')+'" title="'+esc(mtFilled?T('index.myTrains.removeTitle'):T('index.myTrains.addTitle'))+'" onclick="addToMyTrains(this)">'+(mtFilled?'★':'☆')+'</button></div><div class="hint'+(isCancelledTrain?' hint-cancelled':'')+'">'+esc(T('train.statusLabel'))+': '+esc(st[0])+(st[1]?' <span class="station-meta">('+esc(st[1])+')</span>':'')+'</div><div class="last-station"><div class="label">'+esc(T('train.lastConfirmed'))+'</div><div class="last-line"><span class="big">'+esc(lastStationText)+'</span><span class="hint">'+esc(lastTimeText)+'</span></div></div></div>';
   if(Array.isArray(data.disruptions)&&data.disruptions.length){
     html+='<div class="panel disruption-note"><div class="disruption-title">'+esc(T('train.disruptionTitle'))+'</div>'+data.disruptions.map(function(d){
       const stTxt=(d.stations&&d.stations.length)?d.stations.join(', '):'';
@@ -1502,7 +1503,7 @@ function renderTrain(train,data){
   });
 
   if(fr.a>=0&&fr.a<stations.length-1&&foldOpen.a)html+=foldBtn('a',stations.length-1-fr.a);
-  html+='</div></div>';document.getElementById('content').innerHTML=html;updateMarkButtons();waitCause(data,stations);recoveryNote(data,stations);addGzmButtons();renderJournalBar();apply176();setTimeout(()=>{let el=document.getElementById('station-'+focusIdx);if(el&&el.classList.contains('folded'))el=document.getElementById('station-'+fr.b);if(el)el.scrollIntoView({behavior:'smooth',block:'center'})},150);
+  html+='</div></div>';document.getElementById('content').innerHTML=html;try{window.NazwyPociagow&&NazwyPociagow.scan(document.getElementById('content'))}catch(e){}updateMarkButtons();waitCause(data,stations);recoveryNote(data,stations);addGzmButtons();renderJournalBar();apply176();setTimeout(()=>{let el=document.getElementById('station-'+focusIdx);if(el&&el.classList.contains('folded'))el=document.getElementById('station-'+fr.b);if(el)el.scrollIntoView({behavior:'smooth',block:'center'})},150);
 }
 // "Moje pociągi" trzyma prostą listę {station,trainNum,planTime} pod tym
 // samym kluczem co moje-pociagi/index.html. Stacją jest ta, z której ktoś
