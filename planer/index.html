@@ -1505,7 +1505,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
         '<span class="itin-dur">'+shortDur(it.durationMinutes)+'</span>'+
         badgeHtml(it)+(PV2&&(opts.index!=null||opts.savedKey)?'':detBtn)+
       '</div>'+
-      '<div class="itin-legs">'+legsHtml+'</div>'+(opts.index!=null&&uniOn()?uniLegs(it):'')+(PV2&&(opts.index!=null||opts.savedKey)&&!(opts.index!=null&&uniOn())?pv2LegsLine(it)+(savedQ?'<div class="pv2-legs"><span class="pv2-rt">'+escapeHtml(savedQ.from+' → '+savedQ.to)+'</span>'+(guardHtml.indexOf('itin-guarded')>=0?'<span class="pv2-tag">🛡️ '+escapeHtml(TT('planer.pv2.guarded',null,'pilnowane'))+'</span>':'')+'</div>':'')+'<div class="pv2-more">'+detBtn+'</div>':'')+'<div class="itin-det77" hidden></div>'+
+      '<div class="itin-legs">'+legsHtml+'</div>'+(opts.index!=null&&uniOn()?uniLegs(it)+(detBtn?'<div class="uni-more" style="display:flex;margin-top:8px">'+detBtn+'</div>':''):'')+(PV2&&(opts.index!=null||opts.savedKey)&&!(opts.index!=null&&uniOn())?pv2LegsLine(it)+(savedQ?'<div class="pv2-legs"><span class="pv2-rt">'+escapeHtml(savedQ.from+' → '+savedQ.to)+'</span>'+(guardHtml.indexOf('itin-guarded')>=0?'<span class="pv2-tag">🛡️ '+escapeHtml(TT('planer.pv2.guarded',null,'pilnowane'))+'</span>':'')+'</div>':'')+'<div class="pv2-more">'+detBtn+'</div>':'')+'<div class="itin-det77" hidden></div>'+
       (opts.index!=null?fasterHintHtml(opts.index)+transferHintHtml(opts.index):'')+
       dateLine+savedLine+
       (actionHtml?'<div class="itin-actions">'+actionHtml+'</div>':'')+
