@@ -2040,5 +2040,19 @@
     "ddHeadDe": "🇩🇪 Deutschland (Fahrplan)",
     "ddHead": "🇨🇿🇸🇰 Tschechien und Slowakei (Fahrplan)"
   },
-  "news": {"pageTitle":"Neuigkeiten – Czy zdążę?","back":"← Tafel","title":"✨ Neuigkeiten","subtitle":"Was zuletzt in der App dazukam"}
+  "news": {"pageTitle":"Neuigkeiten – Czy zdążę?","back":"← Tafel","title":"✨ Neuigkeiten","subtitle":"Was zuletzt in der App dazukam"},
+  "a11y": {
+    "calAria": "{train} um {time} nach {dest} zum Kalender hinzufügen",
+    "starAdd": "{train} um {time} nach {dest} zu Meinen Zügen hinzufügen",
+    "starRemove": "{train} um {time} nach {dest} aus Meinen Zügen entfernen",
+    "platform": "Bahnsteig",
+    "delay": {
+      "one": "{n} Minute Verspätung",
+      "other": "{n} Minuten Verspätung"
+    },
+    "boardLoaded": {
+      "one": "{station}, {n} Abfahrt",
+      "other": "{station}, {n} Abfahrten"
+    }
+  }
 }

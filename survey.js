@@ -63,7 +63,13 @@
     timer = setTimeout(function () { timer = null; maybeShow(); }, SHOW_DELAY_MS);
   }
 
+  // TODO 243 (8), 15.12 — uwaga PZN: okienka nie naraz i rzadziej. Najpierw profil autora:
+  // ankieta i zachęta do instalacji nie wyskakują razem ani obok prośby o profil; najwyżej jedno takie okienko na wizytę.
+  function a11yPop() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  function popTaken(me) { try { var v = sessionStorage.getItem("czPopup"); return !!(a11yPop() && v && v !== me); } catch (e) { return false; } }
+  function popTake(me) { try { if (a11yPop()) sessionStorage.setItem("czPopup", me); } catch (e) {} }
   function blockedByOtherUi() {
+    if (a11yPop() && document.querySelector(".pwa-bar")) return true;
     if (document.hidden) return true;
     var tip = document.querySelector(".spot-tooltip");
     if (tip && tip.style.display !== "none") return true;
@@ -101,10 +107,12 @@
       } catch (e) {}
     }
 
+    if (popTaken("survey")) return;   // inne okienko było już w tej wizycie — zapytamy następnym razem
     if (blockedByOtherUi()) {
       if (retries++ < MAX_RETRIES) setTimeout(maybeShow, RETRY_MS);
       return;
     }
+    popTake("survey");
     render();
   }
 

@@ -57,7 +57,77 @@
     new MutationObserver(f).observe(el, { childList: true, characterData: true, subtree: true });
     if (toast) f();
   }
+  // ----- TODO 243 etap 1 (15.12, uwagi PZN po teście NVDA) — najpierw profil autora -----
+  //  1  znaczki (emoji, strzałki, gwiazdki) w przyciskach, linkach i nagłówkach nie są czytane — w osobnym <span aria-hidden>;
+  //     przycisk z samym znakiem dostaje nazwę z title; aria-label bez emoji
+  function a11yOn() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  var EMO = /(?:\p{Extended_Pictographic}|[←-⇿■-◿☀-➿⬀-⯿×⋮])(?:️|‍(?:\p{Extended_Pictographic}|[☀-➿]))*|\p{Regional_Indicator}{2}/gu;
+  var EMO1 = new RegExp(EMO.source, "u");
+  var CLICK = "button,a[href],summary,[role=button],[role=link],[role=tab],label,h1,h2,h3,h4,th";
+  function bare(s) { return String(s || "").replace(EMO, "").replace(/[️‍]/g, "").replace(/\s+/g, " ").trim(); }
+  function fixEl(el) {
+    if (!el || el.nodeType !== 1 || el.closest("[aria-hidden=true],svg,select,option,textarea")) return;
+    var al = el.getAttribute("aria-label");
+    if (al && EMO1.test(al)) { var c = bare(al); if (c) el.setAttribute("aria-label", c); }
+    var txt = el.textContent || "";
+    if (!EMO1.test(txt)) return;
+    if (!bare(txt) && !el.getAttribute("aria-label") && !el.getAttribute("aria-labelledby")) {
+      var ti = bare(el.getAttribute("title"));
+      if (!ti) return;              // sam znak bez opisu — zostawiamy (lepiej „gwiazdka” niż nic)
+      el.setAttribute("aria-label", ti);
+    }
+    var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null), nodes = [], n;
+    while ((n = w.nextNode())) {
+      var p = n.parentNode;
+      if (p && p.classList && p.classList.contains("cz-emo")) continue;
+      if (p && p.closest && p.closest("[aria-hidden=true],svg,.cz-sr")) continue;
+      if (EMO1.test(n.nodeValue)) nodes.push(n);
+    }
+    nodes.forEach(function (tn) {
+      var s = tn.nodeValue, frag = document.createDocumentFragment(), last = 0, m;
+      EMO.lastIndex = 0;
+      while ((m = EMO.exec(s))) {
+        if (m.index > last) frag.appendChild(document.createTextNode(s.slice(last, m.index)));
+        var sp = document.createElement("span"); sp.className = "cz-emo"; sp.setAttribute("aria-hidden", "true"); sp.textContent = m[0];
+        frag.appendChild(sp); last = m.index + m[0].length;
+      }
+      if (last < s.length) frag.appendChild(document.createTextNode(s.slice(last)));
+      tn.parentNode.replaceChild(frag, tn);
+    });
+  }
+  var pend = [], raf = 0;
+  function scan(root) {
+    if (!root) return;
+    if (root.nodeType === 3) root = root.parentNode;
+    if (!root || root.nodeType !== 1) return;
+    var up = root.closest && root.closest(CLICK); if (up) fixEl(up);
+    if (root.querySelectorAll) [].forEach.call(root.querySelectorAll(CLICK), fixEl);
+  }
+  function queue(nodes) {
+    pend.push.apply(pend, nodes);
+    if (raf) return;
+    raf = setTimeout(function () { raf = 0; var l = pend; pend = []; l.forEach(scan); }, 120);
+  }
+  window.CzA11y = {
+    on: a11yOn,
+    say: function (t) { if (a11yOn()) say(String(t || "")); },
+    // tekst tylko dla czytnika (wizualnie ukryty)
+    sr: function (t) { return '<span class="cz-sr">' + String(t || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }) + "</span>"; }
+  };
+
   ready(function () {
+    if (a11yOn()) {
+      scan(document.body);
+      new MutationObserver(function (ms) {
+        var l = [];
+        ms.forEach(function (m) {
+          if (m.type === "characterData") l.push(m.target);
+          else if (m.type === "attributes") l.push(m.target);
+          else [].forEach.call(m.addedNodes, function (x) { if (!(x.classList && x.classList.contains("cz-emo"))) l.push(x); });
+        });
+        if (l.length) queue(l);
+      }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["aria-label"] });
+    }
     live = document.createElement("div"); live.className = "cz-sr"; live.setAttribute("role", "status"); live.setAttribute("aria-live", "polite"); document.body.appendChild(live);
     var main = document.querySelector("main,[role=main]") || document.querySelector(".container,.wrap,.app");
     if (main && main.tagName !== "MAIN") main.setAttribute("role", "main");

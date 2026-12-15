@@ -1239,7 +1239,7 @@
         if (by) tc.querySelector(".gzc-by>span").textContent = (by.options[by.selectedIndex] || {}).text || "";
       };
       [dIn, tIn].forEach(function (i) {
-        i.addEventListener("click", function () { if (i.showPicker) { try { i.showPicker(); } catch (e) {} } });
+        if (i === dIn) i.addEventListener("click", function () { if (i.showPicker) { try { i.showPicker(); } catch (e) {} } });   // 15.12: godzinę się wpisuje (jak na tablicy)
         i.addEventListener("change", refresh); i.addEventListener("input", refresh);
       });
       if (by) by.addEventListener("change", refresh);

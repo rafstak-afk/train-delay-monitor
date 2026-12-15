@@ -2411,7 +2411,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     $('pv2Date').appendChild($('dateInput'));
     $('pv2Time').querySelector('.pv2-t').appendChild($('timeInput'));
     $('pv2Adv').onclick=function(){toggleAdv();pv2Chips()};
-    [$('dateInput'),$('timeInput')].forEach(function(i){i.addEventListener('click',function(){if(i.showPicker){try{i.showPicker()}catch(e){}}});i.addEventListener('change',pv2Chips);i.addEventListener('input',pv2Chips)});
+    [$('dateInput'),$('timeInput')].forEach(function(i){if(i.type==='date')i.addEventListener('click',function(){if(i.showPicker){try{i.showPicker()}catch(e){}}});   /* 15.12: godzinę wpisuje się jak na tablicy — bez automatycznego wybieraka */i.addEventListener('change',pv2Chips);i.addEventListener('input',pv2Chips)});
     var byW=$('pv2Time').querySelector('.pv2-by');
     var attachBy=function(){var s=$('byInput');if(s&&s.parentNode!==byW){byW.appendChild(s);s.addEventListener('change',pv2Chips)}pv2Chips()};
     (window.I18n?I18n.ready:Promise.resolve()).then(function(){setTimeout(attachBy,0)});

@@ -2040,5 +2040,23 @@
     "ddHeadDe": "🇩🇪 Německo (jízdní řád)",
     "ddHead": "🇨🇿🇸🇰 Česko a Slovensko (jízdní řád)"
   },
-  "news": {"pageTitle":"Novinky – Czy zdążę?","back":"← Tabule","title":"✨ Novinky","subtitle":"Co v aplikaci nedávno přibylo"}
+  "news": {"pageTitle":"Novinky – Czy zdążę?","back":"← Tabule","title":"✨ Novinky","subtitle":"Co v aplikaci nedávno přibylo"},
+  "a11y": {
+    "calAria": "Přidat {train} v {time}, směr {dest}, do kalendáře",
+    "starAdd": "Přidat {train} v {time}, směr {dest}, do Mých vlaků",
+    "starRemove": "Odebrat {train} v {time}, směr {dest}, z Mých vlaků",
+    "platform": "Nástupiště",
+    "delay": {
+      "one": "zpoždění {n} minuta",
+      "few": "zpoždění {n} minuty",
+      "many": "zpoždění {n} minuty",
+      "other": "zpoždění {n} minut"
+    },
+    "boardLoaded": {
+      "one": "{station}, {n} odjezd",
+      "few": "{station}, {n} odjezdy",
+      "many": "{station}, {n} odjezdu",
+      "other": "{station}, {n} odjezdů"
+    }
+  }
 }

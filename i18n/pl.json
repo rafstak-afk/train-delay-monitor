@@ -2040,5 +2040,23 @@
     "ddHeadDe": "🇩🇪 Niemcy (rozkład)",
     "ddHead": "🇨🇿🇸🇰 Czechy i Słowacja (rozkład)"
   },
-  "news": {"pageTitle":"Nowości – Czy zdążę?","back":"← Tablica","title":"✨ Nowości","subtitle":"Co ostatnio przybyło w aplikacji"}
+  "news": {"pageTitle":"Nowości – Czy zdążę?","back":"← Tablica","title":"✨ Nowości","subtitle":"Co ostatnio przybyło w aplikacji"},
+  "a11y": {
+    "calAria": "Dodaj {train} o {time}, kierunek {dest}, do kalendarza",
+    "starAdd": "Dodaj {train} o {time}, kierunek {dest}, do Moich pociągów",
+    "starRemove": "Usuń {train} o {time}, kierunek {dest}, z Moich pociągów",
+    "platform": "Peron",
+    "delay": {
+      "one": "opóźnienie {n} minuta",
+      "few": "opóźnienie {n} minuty",
+      "many": "opóźnienie {n} minut",
+      "other": "opóźnienie {n} minuty"
+    },
+    "boardLoaded": {
+      "one": "{station}, {n} odjazd",
+      "few": "{station}, {n} odjazdy",
+      "many": "{station}, {n} odjazdów",
+      "other": "{station}, {n} odjazdu"
+    }
+  }
 }

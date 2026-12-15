@@ -2040,5 +2040,21 @@
     "ddHeadDe": "🇩🇪 Alemania (horario)",
     "ddHead": "🇨🇿🇸🇰 Chequia y Eslovaquia (horario)"
   },
-  "news": {"pageTitle":"Novedades – Czy zdążę?","back":"← Panel","title":"✨ Novedades","subtitle":"Lo último que llegó a la app"}
+  "news": {"pageTitle":"Novedades – Czy zdążę?","back":"← Panel","title":"✨ Novedades","subtitle":"Lo último que llegó a la app"},
+  "a11y": {
+    "calAria": "Añadir {train} de las {time} a {dest} al calendario",
+    "starAdd": "Añadir {train} de las {time} a {dest} a Mis trenes",
+    "starRemove": "Quitar {train} de las {time} a {dest} de Mis trenes",
+    "platform": "Andén",
+    "delay": {
+      "one": "{n} minuto de retraso",
+      "many": "{n} minutos de retraso",
+      "other": "{n} minutos de retraso"
+    },
+    "boardLoaded": {
+      "one": "{station}, {n} salida",
+      "many": "{station}, {n} salidas",
+      "other": "{station}, {n} salidas"
+    }
+  }
 }

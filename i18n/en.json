@@ -2040,5 +2040,19 @@
     "ddHeadDe": "🇩🇪 Germany (timetable)",
     "ddHead": "🇨🇿🇸🇰 Czechia and Slovakia (timetable)"
   },
-  "news": {"pageTitle":"What's new – Czy zdążę?","back":"← Board","title":"✨ What's new","subtitle":"Recently added to the app"}
+  "news": {"pageTitle":"What's new – Czy zdążę?","back":"← Board","title":"✨ What's new","subtitle":"Recently added to the app"},
+  "a11y": {
+    "calAria": "Add {train} at {time} to {dest} to calendar",
+    "starAdd": "Add {train} at {time} to {dest} to My trains",
+    "starRemove": "Remove {train} at {time} to {dest} from My trains",
+    "platform": "Platform",
+    "delay": {
+      "one": "{n} minute late",
+      "other": "{n} minutes late"
+    },
+    "boardLoaded": {
+      "one": "{station}, {n} departure",
+      "other": "{station}, {n} departures"
+    }
+  }
 }

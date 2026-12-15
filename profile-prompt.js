@@ -38,8 +38,9 @@
     return !!(t && t.style.display !== "none");
   }
 
+  function a11yPop() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }   // TODO 243 (8): nie razem z zachętą do instalacji
   function blocked() {
-    return !!(tourOpen() ||
+    return !!(tourOpen() || (a11yPop() && document.querySelector(".pwa-bar")) ||
       document.getElementById("profilePromptCard") ||
       document.getElementById("surveyCard") ||
       document.querySelector(".ca-panel.open")); // otwarty czat asystenta
