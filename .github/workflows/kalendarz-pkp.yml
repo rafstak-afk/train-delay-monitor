@@ -49,6 +49,15 @@ jobs:
           ls tools/kalendarz/out/t | wc -l
           cat tools/kalendarz/out/index.json
 
+      - name: Nazwy pociągów (TODO 235)
+        run: node tools/kalendarz/nazwy.mjs tools/kalendarz/out nazwy-pociagow.json >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nazwy-pociagow
+          path: nazwy-pociagow.json
+          retention-days: 30
+
       - name: Zapis w prywatnym repozytorium czy-zdaze-dane
         env:
           TOKEN: ${{ secrets.DANE_REPO_TOKEN }}

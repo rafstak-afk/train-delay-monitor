@@ -206,7 +206,7 @@
             };
             var getBoard = function (q) { var s = new URLSearchParams(q).toString(); return cached('rot|' + s, '/api/departures?' + s); };
             var getTrain = function (r, date) { var s = new URLSearchParams({ scheduleId: r.scheduleId, orderId: r.orderId, operatingDate: date, train: r.train }).toString(); return cached('rt|' + s, '/api/train-details?' + s); };
-            return rotPairsP().then(function () { return G.rotationResolve(rd, (l.train && l.train.number) || rd.train, c.date, getBoard, getTrain); }).then(function (rot) { rd._rot = rot; rd._rotTried = true; });
+            return rotPairsP().then(function () { return G.rotationResolve(rd, (l.train && l.train.number) || rd.train, c.date, getBoard, getTrain); }).then(function (rot) { rd._rot = rot; rd._rotTried = true; if (rot) rotHistSave(c.date, (l.train && l.train.number) || rd.train, rot, rd.route[0] && rd.route[0].stationName); });
           }));
           if (!early || !Object.keys(pend).length) return rotP.then(function () { return rs; });
           rotPend[c.id] = pend;
@@ -460,6 +460,24 @@
     // ===== 26.11 wariant A (dla wszystkich od 15:00, wcześniej profil autora): numer pociągu nad wszystkim, linia odjazdu i przyjazdu,
     // odpowiedź o przesiadce w linii przyjazdu; reszta w „▸ szczegóły”
     var rotPend = {};   // TODO 124: odcinki, dla których obieg składu jeszcze się wczytuje
+    // TODO 197 (15.12, decyzja autora): obieg sprawdzony przed odjazdem zostaje w „▸ szczegóły” jako historia, gdy pociąg
+    // już wyruszył/dojechał — z pamięci telefonu, bez dodatkowych zapytań do PLK. Najpierw profil autora.
+    var ROT_HIST_KEY = 'guardRotHist';
+    function t197On() { try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }
+    function rotHistAll() { try { var v = JSON.parse(localStorage.getItem(ROT_HIST_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
+    function rotHistSave(date, num, rot, st) {
+      if (!date || !num || !rot || !rot.label) return;
+      try {
+        var all = rotHistAll(), lim = new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10);
+        Object.keys(all).forEach(function (k) { if (k.slice(0, 10) < lim) delete all[k]; });
+        all[date + '|' + num] = { st: st || '', tr: rot.label, d: rot.delay || 0, cx: !!rot.cancelled };
+        localStorage.setItem(ROT_HIST_KEY, JSON.stringify(all));
+      } catch (e) {}
+    }
+    function rotHistLine(date, num) {
+      var h = num && rotHistAll()[date + '|' + num]; if (!h || !G.gx) return '';
+      return '🔁 ' + G.gx(curLang(), 'rotHist', { st: h.st, tr: h.tr, d: h.cx ? G.gx(curLang(), 'rotCan') : h.d ? ' (+' + h.d + ' min)' : '' });
+    }
     function rotEarly() { if (Date.now() >= Date.parse("2026-11-27T16:00:00+01:00")) return true; try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }   // TODO 124, 132: dla wszystkich od 27.11 16:00
     function layoutA() { if (!window.StopsView || !StopsView.legA) return false; if (Date.now() >= Date.parse("2026-11-26T16:00:00+01:00")) return true; try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }
     function srcTxt(src) { return src === 'live' || src === 'confirmed' ? T('guard.srcLive', null, 'na żywo') : src === 'forecast' ? T('guard.srcForecast', null, 'prognoza PLK') : src === 'fcBlock' ? T('guard.src.fcBlock', null, 'prognoza — autobus kończy poprzedni kurs') : ''; }
@@ -562,6 +580,7 @@
       else if (rr && rr.cancelled) { warn = true; tag = ' <b style="color:#fff;background:#000;padding:1px 6px;border-radius:6px;font-size:13px">⚫ ' + esc(rr.cancelLikely ? T('guard.likelyCancel', null, 'prawdopodobnie odwołany') : T('guard.status.cancelled', null, 'pociąg odwołany')) + '</b>'; if (rr.cancelSection) det.push(esc(rr.cancelSection.from + ' → ' + rr.cancelSection.to)); }
       var rotWait = !!(rotPend[c.id] && rotPend[c.id][i] && d && !rr.rotation);
       if (rotWait) det.push('<span style="color:#9fb0c2">🔁 ' + esc(T('guard.rotLoading', null, 'Sprawdzam, skąd przyjeżdża skład')) + '<span class="jl-dots"></span></span>');
+      if (d && rr.started && t197On()) { var rh = rotHistLine(c.date, (l.train && l.train.number) || ''); if (rh) det.push('<span style="color:#9fb0c2">' + esc(rh) + '</span>'); }
       if (d && rr.rotation && !rr.started) {
         var bad = G.rotationRisk(rr), rl = '🔁 ' + esc(G.rotationLine(rr.rotation, rr.originName, curLang(), rotOpt()));
         if (bad) { warn = true; tag += '<div style="flex-basis:100%;font-size:13px;color:var(--yellow);font-weight:700">' + rl + '</div>'; } else det.push(rl);
