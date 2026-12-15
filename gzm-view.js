@@ -3049,6 +3049,7 @@
           out.push('<div class="v3t-b v3t-x ' + cls + '"><div class="v3t-xl ' + cls + '">' + (isBad ? "(!) " : "🔁 ") + esc(T("gzm.v3tX", { s: q.at }, "Przesiadka: {s}").replace("{s}", q.at || "")) + " · " + esc(lbl) + "</div>" +
             (pendW ? '<div class="v3t-xs">🚶 ' + esc(T("xfer.walk", { a: pendW.from, b: pendW.to }, "Przejście: {a} → {b}").replace("{a}", pendW.from || "").replace("{b}", pendW.to || "")) + " · " + pendW.min + " min" + fMk(pendW) + (pendW.mb || "") + (pendW.pw ? myWalkHtml(pendW.pw) : "") + "</div>" : "") +
             (inLive && (anyLive || (pr && pr.live)) ? '<div class="v3t-xs">' + esc(T("gzm.v3tXLive", null, "zapas liczony z opóźnieniami na żywo")) + "</div>" : "") + "</div>");
+          if (isBad && pr && pr.train && nxR && !nxR.train) { var altT3 = altFromTrain(x); if (altT3) out.push(altHtml(altT3)); }   // TODO 229 (A)
           pendW = null; return;
         }
         if (q.k !== "ride") return;
