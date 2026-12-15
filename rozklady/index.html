@@ -150,7 +150,9 @@ html.moje-k h1{text-align:center}html.moje-k .back,html.moje-k #app>.panel,html.
     var byLabel = {}, patsOf = {}, tripsOf = {};
     n.lines.forEach(function (l, i) { (byLabel[l[0]] = byLabel[l[0]] || []).push(i); });
     n.pats.forEach(function (p, i) { (patsOf[p[0]] = patsOf[p[0]] || []).push(i); });
-    n.trips.forEach(function (t) { (tripsOf[t[0]] = tripsOf[t[0]] || []).push(t[1]); });
+    var tidOf = {};
+    n.trips.forEach(function (t) { (tripsOf[t[0]] = tripsOf[t[0]] || []).push(t[1]); var kk = t[0] + "|" + t[1]; if (!(kk in tidOf)) tidOf[kk] = t[2]; });
+    n.tidOf = tidOf;   // notatka 15.12 l08tk6: kurs → id GTFS (dane na żywo)
     Object.keys(tripsOf).forEach(function (k) { tripsOf[k].sort(function (a, b) { return a - b; }); });
     n.byLabel = byLabel; n.patsOf = patsOf; n.tripsOf = tripsOf;
     n.labels = Object.keys(byLabel).sort(function (a, b) { var x = parseInt(a.replace(/^\D+/, ""), 10), y = parseInt(b.replace(/^\D+/, ""), 10); return (isNaN(x) ? 1e6 : x) - (isNaN(y) ? 1e6 : y) || a.localeCompare(b); });
@@ -290,7 +292,41 @@ html.moje-k h1{text-align:center}html.moje-k .back,html.moje-k #app>.panel,html.
     }, function () { $("out").innerHTML = '<div class="info err">' + esc(T("loadErr", null, "Nie udało się wczytać rozkładu. Sprawdź połączenie i spróbuj ponownie.")) + "</div>"; });
   }
 
+  // --- dane na żywo kursu (notatka 15.12 l08tk6) ---
+  var RT = { gzm: null, krk: null }, rtBusy = {};
+  function rtKind(tid) { return /^krk/.test(tid) ? "krk" : S.area === "gzm" ? "gzm" : null; }
+  function liveOf(tid, n, label) {
+    var kind = rtKind(tid); if (!kind) return null;
+    var c = RT[kind];
+    if ((!c || Date.now() - c.at > 30000) && !rtBusy[kind]) {
+      rtBusy[kind] = true;
+      var urls = kind === "gzm" ? ["/api/gzm-rt"] : ["/api/krk-rt?f=A", "/api/krk-rt?f=M", "/api/krk-rt?f=T"];
+      Promise.all(urls.map(function (u) { return fetch(u, { cache: "no-store" }).then(function (r) { return r.json(); }).catch(function () { return null; }); })).then(function (l) {
+        var ok = l.filter(function (j) { return j && j.ok && j.age != null && j.age < 180; });
+        RT[kind] = { at: Date.now(), ok: ok.length > 0, trips: Object.assign.apply(null, [{}].concat(ok.map(function (j) { return j.trips || {}; }))) };
+      }).then(function () { rtBusy[kind] = false; if (S.mode === "line" && S.label === label) render(n, label); }, function () { rtBusy[kind] = false; });
+    }
+    if (!c) return { loading: true };
+    return { ok: c.ok, t: c.trips[tid] || null, at: c.at };
+  }
+  function liveHtml(lv, n, p) {
+    var st = 'data-live="1" style="margin:0 2px 8px;font-size:14px;line-height:1.45"';
+    if (lv.loading) return '<div class="m" ' + st + '>' + esc(T("rtLoad", null, "📡 sprawdzam dane na żywo…")) + "</div>";
+    if (!lv.ok) return '<div class="m" ' + st + '>' + esc(T("rtOff", null, "📡 dane na żywo chwilowo niedostępne — godziny wg rozkładu")) + "</div>";
+    var t = lv.t;
+    if (!t) return '<div class="m" ' + st + '>' + esc(T("rtNone", null, "📡 brak danych na żywo dla tego kursu (pojazd jeszcze nie wyruszył albo nie nadaje) — godziny wg rozkładu")) + "</div>";
+    if (t[1] === "X") return '<div ' + st + '><b style="color:#f87171">🚫 ' + esc(T("rtX", null, "kurs odwołany")) + "</b></div>";
+    var d = Math.round((t[1] || 0) / 60), near = "";
+    if (t[2] != null) { var bd = 1e9, bi = -1; p[1].forEach(function (sx, i) { var q = n.stops[sx], d2 = Math.pow(q[1] - t[2], 2) + Math.pow((q[2] - t[3]) * 0.64, 2); if (d2 < bd) { bd = d2; bi = i; } }); if (bi >= 0) near = nameOf(n, p[1][bi]); }
+    var ago = t[4] ? Math.max(0, Math.round((Date.now() / 1000 - t[4]) / 60)) : null;
+    var dTxt = d >= 1 ? T("rtLate", { n: d }, "opóźnienie +{n} min") : d <= -1 ? T("rtEarly", { n: -d }, "przed czasem {n} min") : T("rtOnTime", null, "jedzie planowo");
+    var col = d >= 3 ? "#fbbf24" : d <= -1 ? "#60a5fa" : "#34d399";
+    return '<div ' + st + '><b style="color:' + col + '">🟢 ' + esc(T("rtNow", null, "Na żywo:")) + " " + esc(dTxt) + "</b>" + (near ? "<br><span style=\"color:var(--muted)\">📍 " + esc(T("rtNear", { s: near }, "pojazd w pobliżu: {s}")) + (ago != null ? " · " + esc(T("rtAgo", { n: ago }, "{n} min temu")) : "") + "</span>" : "") + "</div>";
+  }
+
+  setInterval(function () { if (!document.hidden && S._rr && $("out").querySelector("[data-live]")) S._rr(); }, 30000);   // na żywo co 30 s
   function render(n, label) {
+    S._rr = function () { render(n, label); };
     var ds = directions(n, label);
     if (!ds.length) { $("out").innerHTML = '<div class="info">' + esc(T("notRunning", { l: label, d: dayName() }, "Linia {l} nie kursuje {d}.")) + "</div>"; return; }
     if (P) { var pk = P; P = null; ds.forEach(function (x, i) { if (x.head === pk.kier) S.dir = i; }); S.pend = pk; }
@@ -312,10 +348,14 @@ html.moje-k h1{text-align:center}html.moje-k .back,html.moje-k #app>.panel,html.
     h += toMiss + starHtml("line", label);
     h += '<div class="dirs">' + ds.map(function (x, i) { return '<button type="button" class="dir' + (i === S.dir ? " on" : "") + '" data-dir="' + i + '">→ ' + esc(x.head) + (ds.length > 2 ? ' <span style="font-weight:400;opacity:.8">(' + x.count + ")</span>" : "") + "</button>"; }).join("") + "</div>";
     h += '<div class="trip"><button type="button" id="tp" aria-label="' + esc(T("prevTrip", null, "Wcześniejszy kurs")) + '"' + (S.trip ? "" : " disabled") + '>◀</button><span>' + esc(T("tripOf", { s: first, t: "§" }, "kurs z {s} o {t}")).replace("§", '<b style="color:#fff">' + hm(t0) + "</b>") + " · " + esc(T("nOfM", { i: S.trip + 1, n: trips.length }, "{i} z {n}")) + '</span><button type="button" id="tn" aria-label="' + esc(T("nextTrip", null, "Późniejszy kurs")) + '"' + (S.trip < trips.length - 1 ? "" : " disabled") + ">▶</button></div>";
+    // notatka 15.12 l08tk6: „czy jedzie planowo?” — dane na żywo kursu (dziś, od 30 min przed startem do 30 min po końcu)
+    var tid = n.tidOf[pi + "|" + t0], tEnd = t0 + p[2][2 * (p[1].length - 1)], lv = null;
+    if (tid && !S.day && now >= t0 - 30 && now <= tEnd + 30) { lv = liveOf(tid, n, label); h += liveHtml(lv, n, p); }
+    var lvD = lv && lv.ok && lv.t && lv.t[1] !== "X" ? Math.round((lv.t[1] || 0) / 60) : 0, lvCur = lv && lv.ok && lv.t ? lv.t[0] : null;
     h += '<div class="list">';
     p[1].forEach(function (s, k) {
       var tm = t0 + p[2][2 * k + 1], open = S.open === n.stops[s][0], nm = nameOf(n, s);
-      h += '<button type="button" class="st' + (tm < now ? " past" : "") + (open ? " open" : "") + '" data-k="' + n.stops[s][0] + '" aria-expanded="' + open + '"><span class="t">' + hm(tm) + "</span><span>" + esc(nm) + "</span></button>";
+      h += '<button type="button" class="st' + (tm < now ? " past" : "") + (open ? " open" : "") + '" data-k="' + n.stops[s][0] + '" aria-expanded="' + open + '"><span class="t">' + (lvD && (lvCur == null || k >= lvCur - 1) ? '<s style="opacity:.6;font-size:12px">' + hm(tm) + '</s> <span style="color:' + (lvD >= 3 ? '#fbbf24' : '#34d399') + '">' + hm(tm + lvD) + '</span>' : hm(tm)) + "</span><span>" + esc(nm) + "</span></button>";
       if (open) {
         var deps = k < p[1].length - 1 ? depsAt(n, d, n.stops[s][0]) : [], nx = -1;
         for (var j = 0; j < deps.length; j++) if (deps[j] >= now) { nx = j; break; }
