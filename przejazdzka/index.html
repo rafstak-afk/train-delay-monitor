@@ -295,7 +295,7 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
     if(!H.r){var a=H.after;return '<div class="home w">🏠 <b>Powrót przed '+esc(S.back)+" niemożliwy</b>"+(a?" — najbliższy "+esc(a.it.departureTime)+" → "+esc(a.it.arrivalTime):"")+"</div>"}
     var r=H.r.it,w=m(r.departureTime)-H.ea,warn=w<10,lbl=r.legs.length>1?(r.legs.length-1)+" przesiadka":String(r.legs[0].train.name||"").split(" ")[0]+" bezpośrednio";
     if(!full)return '<div class="home'+(warn?" w":"")+'">🏠 <b>'+(warn?"Powrót na styk":"Powrót")+"</b> "+esc(r.departureTime)+" → "+esc(r.arrivalTime)+" · "+esc(lbl)+" · zapas "+w+" min"+(warn?"":" ✓")+(H.next&&warn?'<br><span class="o">następny: '+esc(H.next.it.departureTime)+" → "+esc(H.next.it.arrivalTime)+"</span>":"")+midLine(c)+"</div>";
-    var h='<div class="home'+(warn?" w":"")+'" style="margin-top:12px">🏠 <b>Powrót do '+esc(S.from)+(warn?" — na styk":"")+"</b> · "+w+" min zapasu";
+    var h='<div class="home'+(warn?" w":"")+'" style="margin-top:12px">🏠 <b>Powrót → '+esc(S.from)+(warn?" — na styk":"")+"</b> · "+w+" min zapasu";
     r.legs.forEach(function(l,i){
       var d=i===0&&H.r.d,dp=null,ap=null;
       if(d&&d.route){var ia=idxOf(d.route,l.board.stationName),ib=idxOf(d.route,l.alight.stationName,ia+1);if(ia>=0)dp=d.route[ia];if(ib>=0)ap=d.route[ib]}
@@ -316,7 +316,7 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
   }
   function midList(c){
     var L=midFor(c);if(!L)return '<div class="spin">↩ zbieram trasy pociągów powrotnych…</div>';
-    var h='<div class="lbl" style="margin-top:14px">↩ GDZIE WYSIĄŚĆ I ZŁAPAĆ POWRÓT DO '+esc(S.from.toUpperCase())+" PRZED "+esc(S.back)+"?</div>";
+    var h='<div class="lbl" style="margin-top:14px">↩ GDZIE WYSIĄŚĆ I ZŁAPAĆ POWRÓT? (→ '+esc(S.from.toUpperCase())+", PRZED "+esc(S.back)+")</div>";
     h+='<div class="sub"><i style="display:inline-block;width:10px;height:5px;background:var(--grn);border-radius:2px"></i> postój '+S.stop+' min &nbsp; <i style="display:inline-block;width:10px;height:5px;background:#60a5fa;border-radius:2px"></i> czekanie ponad postój · max '+(S.wait?S.wait+" min":"bez limitu")+"</div>";
     var trains={};
     L.forEach(function(s){
