@@ -134,11 +134,13 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     <div id="msg"></div>
     <div id="out"></div>
     <div class="note" data-i18n="linie.note">Rozkład z danych przewoźników (GZM — ZTM, Kraków — ZTP, autobusy MLD). Godziny według rozkładu, bez opóźnień. Położenie z „Według GPS” sprawdzamy tylko po stuknięciu i nie wysyłamy go nigdzie.</div>
+    <div class="note" id="miaSrc" hidden></div>
   </div>
 </div>
 <script src="/dostepnosc.js"></script>
 <script src="/burger-menu.js"></script>
 <script src="/chat-assistant.js"></script>
+<script src="/miasta.js"></script>
 <script>
 (function () {
   "use strict";
@@ -152,12 +154,16 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   var TYPE = { 0: ["tram", "Tramwaj"], 3: ["bus", "Autobus"], 11: ["trolley", "Trolejbus"] };
   var typeName = function (t) { var x = TYPE[t] || TYPE[3]; return T(x[0], null, x[1]); };
   var AREA = { gzm: { k: "areaGzm", name: "GZM", dirs: ["", "mlp/"], c: [50.26, 19.02] }, krk: { k: "areaKrk", name: "Kraków i Małopolska", dirs: ["mlp/", "krk/"], c: [50.06, 19.94] } };
+  // TODO 267 (16.12, profil autora): kolejne miasta ze spisu miasta.js — sam rozkład, bez danych na żywo
+  var MIA = window.Miasta ? Miasta.list() : [];
+  MIA.forEach(function (k) { var m = Miasta.get(k); AREA[k] = { k: "areaM_" + k, name: m.n, dirs: [k + "/"], c: m.c, lic: m.lic }; });
   var aName = function (a) { return a === "gzm" ? "GZM" : T(AREA[a].k, null, AREA[a].name); };
   var dayName = function () {
     if (S.day > 1) { try { return new Intl.DateTimeFormat(document.documentElement.lang || "pl", { weekday: "short", day: "numeric", month: "numeric", timeZone: "UTC" }).format(new Date(warsaw(S.day).date + "T12:00:00Z")) + (S.time != null ? " " + T("fromT", { t: hm(S.time) }, "od {t}") : ""); } catch (e) { return warsaw(S.day).date; } }
     return (S.day ? T("tomorrowL", null, "jutro") : T("todayL", null, "dziś")) + (S.time != null ? " " + T("fromT", { t: hm(S.time) }, "od {t}") : "");
   };
-  var CITY = { gzm: "gzm", krk: "krk" };
+  var CITY = { gzm: "gzm", krk: "krk" }; MIA.forEach(function (k) { CITY[k] = k; });
+  (function () { var gp = document.querySelector('#areas [data-a="gps"]'); MIA.forEach(function (k) { var b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.dataset.a = k; b.textContent = AREA[k].name; gp.parentNode.insertBefore(b, gp); }); })();
   var S = { area: null, gps: false, day: 0, mode: "", label: "", stop: "", to: "", dir: 0, trip: 0, open: -1, limit: 40 };
   var nets = {};
   // 16.12 rozkłady v2 — najpierw profil autora
@@ -226,6 +232,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
 
   // --- widok ---
   function setChips() {
+    var src = $("miaSrc"); if (src) { var ml = AREA[S.area] && AREA[S.area].lic; src.hidden = !ml; src.textContent = ml ? "Źródło rozkładu: " + ml + ". Przejścia piesze: © OpenStreetMap contributors." : ""; }
     document.querySelectorAll("#areas .chip").forEach(function (b) { b.classList.toggle("on", S.gps ? b.dataset.a === "gps" : b.dataset.a === S.area); });
     document.querySelectorAll("#days .chip").forEach(function (b) { b.classList.toggle("on", +b.dataset.d === S.day); });
     if (RZ2 && $("rzDate")) {
@@ -243,8 +250,9 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   // TODO 261 (16.12, profil autora): przystanki z DRUGIEGO obszaru z małej listy samych nazw (stop-names.json, ~23 KB) — wybór przełącza obszar
   var ONAMES = {}, OSYNC = {};
   function otherArea() { return S.area === "gzm" ? "krk" : "gzm"; }
+  function otherAreas() { return [otherArea()].concat(["krk"].concat(MIA).filter(function (a) { return a !== S.area && a !== otherArea() && MIA.length; })); }   // z miastami: wszystkie pozostałe obszary
   function otherNames(a) {
-    if (!ONAMES[a]) ONAMES[a] = fetch(a === "gzm" ? "/api/gzm-data/stop-names.json" : "/api/gzm-data/mlp/stop-names.json").then(function (r) { return r.json(); })
+    if (!ONAMES[a]) ONAMES[a] = fetch(a === "gzm" ? "/api/gzm-data/stop-names.json" : "/api/gzm-data/" + (a === "krk" ? "mlp" : a) + "/stop-names.json").then(function (r) { return r.json(); })
       .then(function (j) { OSYNC[a] = j.names || []; return OSYNC[a]; }).catch(function () { delete ONAMES[a]; return []; });
     return ONAMES[a];
   }
@@ -271,13 +279,12 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     }
     if (st) st.slice(0, 7).forEach(function (nm) { out.push({ k: "stop", v: nm, t: nm }); });
     if (RZ2 && S.area !== "gps" && qn.length >= 2) {
-      var oa = otherArea();
-      if (OSYNC[oa]) {
+      otherAreas().forEach(function (oa) { if (OSYNC[oa]) {
         var ws2 = qn.split(/\s+/), mine = {}; (st || []).forEach(function (nm) { mine[nm] = 1; });
         var os = OSYNC[oa].filter(function (nm) { if (mine[nm]) return false; var ws = nrm(nm).split(/[\s\-\/.,()]+/); return ws2.every(function (w) { return ws.some(function (x) { return x.indexOf(w) === 0; }); }); });
         os.sort(function (a, b) { var x = nrm(a).indexOf(qn) === 0 ? 0 : 1, y = nrm(b).indexOf(qn) === 0 ? 0 : 1; return x - y || a.length - b.length; });
         os.slice(0, (st && st.length) ? 3 : 7).forEach(function (nm) { out.push({ k: "ostop", v: nm, t: nm, a: oa }); });
-      } else otherNames(oa).then(function () { if (!$("dd").hidden || document.activeElement === $("q")) drawDd(); });
+      } else otherNames(oa).then(function () { if (!$("dd").hidden || document.activeElement === $("q")) drawDd(); }); });
     }
     return out;
   }
@@ -291,10 +298,10 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     ddItems = items;
     if (!items.length) { dd.hidden = true; $("q").setAttribute("aria-expanded", "false"); return; }
     var G = { line: "🚋 " + T("gLines", null, "Linie"), stop: "🚏 " + T("gStops", null, "Przystanki") + " · " + aName(S.area), station: "🚆 " + T("gStations", null, "Stacje kolejowe — tablica odjazdów") }, h = "", last = "";
-    G.ostop = "🚏 " + T("gStops", null, "Przystanki") + " · " + aName(otherArea());
+    otherAreas().forEach(function (a) { G["ostop" + a] = "🚏 " + T("gStops", null, "Przystanki") + " · " + aName(a); });
     if (rec) { G.stop = G.station = "🕘 " + T("recent", null, "Ostatnio wybrane"); }
     items.forEach(function (it, i) {
-      if (G[it.k] !== last) { h += '<div class="g">' + esc(G[it.k]) + "</div>"; last = G[it.k]; }
+      var gk = G[it.k === "ostop" ? "ostop" + it.a : it.k]; if (gk !== last) { h += '<div class="g">' + esc(gk) + "</div>"; last = gk; }
       h += '<button type="button" role="option" data-i="' + i + '">' + (it.k === "line" ? '<span class="sb b' + it.type + '">' + esc(it.v) + "</span><span>" + esc(it.t.replace(/^[^→]*→ /, "→ ")) + "</span>" : "<span>" + esc(it.t) + "</span>") + "</button>";
     });
     dd.innerHTML = h; dd.hidden = false; $("q").setAttribute("aria-expanded", "true");
@@ -621,7 +628,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     var G = [["fav", "⭐ " + T("gFav", null, "Moje")], ["t", T("gTram", null, "Tramwaje")], ["tr", T("gTrolley", null, "Trolejbusy")], ["m", T("gMetro", null, "Metrolinie")], ["b", T("gBus", null, "Autobusy")], ["mld", T("gMld", null, "Małopolskie Linie Dowozowe (MLD)")], ["n", T("gNight", null, "Nocne")]], by = {};
     var typeOf = function (l) { return n.lines[n.byLabel[l][0]][1]; };
     n.labels.forEach(function (l) {
-      var ty = typeOf(l), u = l.toUpperCase(), g = ty === 0 ? "t" : ty === 11 ? "tr" : (S.area === "krk" && /^A\d+$/.test(u)) ? "mld" : /^M\d/.test(u) ? "m" : (/N$|^N\d/.test(u) || (S.area === "krk" && /^6\d\d$/.test(u))) ? "n" : "b";
+      var ty = typeOf(l), u = l.toUpperCase(), g = ty === 0 ? "t" : ty === 11 ? "tr" : (S.area === "krk" && /^A\d+$/.test(u)) ? "mld" : /^M\d/.test(u) ? "m" : (/N$|^N\d/.test(u) || (S.area === "krk" && /^6\d\d$/.test(u)) || (S.area === "wro" && /^2[45]\d$/.test(u))) ? "n" : "b";
       (by[g] = by[g] || []).push(l);
     });
     by.fav = favs().filter(function (f) { return f.k === "line" && f.a === S.area && n.byLabel[f.v]; }).map(function (f) { return f.v; });
