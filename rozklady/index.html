@@ -72,7 +72,11 @@ html.rz2 a.back{display:none}
 .rz-seg a.on{background:var(--yel);color:#101820}
 html.rz2 #areas{margin:0 0 8px}html.rz2 #areas .lbl{display:none}
 html.rz2 .chip{padding:6px 11px;font-size:13.5px}
-html.rz2 #days{gap:6px}
+html.rz2 #days{gap:6px}html.rz2 #days .lbl{display:none}
+.post{display:inline-block;font-size:11.5px;font-weight:800;color:#cfd8e3;background:#34495e;border-radius:5px;padding:1px 5px;margin-left:6px;vertical-align:1px}
+.nr{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin:0 0 8px;cursor:pointer;display:block;width:100%;text-align:left;color:#fff;font:inherit}
+.nr-h{display:flex;gap:8px;align-items:baseline}.nr-h b{font-size:15px}.nr-h .k{margin-left:auto;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.nr-d{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:13.5px;padding:3px 0}.nr-d .sb{min-width:34px;text-align:center;border-radius:6px;padding:2px 6px;font-weight:900;font-size:12.5px}.nr-d .w{color:#d8e2ee;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rz-dt{position:relative;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;padding:0 11px;min-height:32px;font-size:13.5px;color:#fff;background:var(--card);cursor:pointer}
 .rz-dt.on{background:var(--yel);border-color:var(--yel);color:#101820;font-weight:800}
 .rz-dt input[type=date]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
@@ -206,6 +210,10 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     return Object.keys(by).map(function (k) { return by[k]; }).filter(function (d) { return d.count; }).sort(function (a, b) { return b.count - a.count; });
   }
   function nameOf(n, s) { return n.names[n.stops[s][0]]; }
+  // TODO 252: numer stanowiska z identyfikatora przystanku (GZM „2469011-00601t” → 1, Kraków „802-06” → 6)
+  function postOf(n, s) { var c = String((n.stops[s] || [])[3] || "").replace(/[a-z]+$/i, ""), m = /(\d{2})$/.exec(c); return m ? String(+m[1]) : ""; }
+  function postHtml(n, s) { var p = RZ2 ? postOf(n, s) : ""; return p ? '<span class="post" title="' + esc(T("postT", null, "stanowisko")) + '">' + esc(T("postS", { n: p }, "st. {n}")) + "</span>" : ""; }
+  function kmTo(a, b, c, d) { var r = Math.PI / 180, x = Math.pow(Math.sin((c - a) * r / 2), 2) + Math.cos(a * r) * Math.cos(c * r) * Math.pow(Math.sin((d - b) * r / 2), 2); return 12742 * Math.asin(Math.sqrt(x)); }
   // odjazdy kierunku z przystanku (po nazwie, wszystkie warianty trasy)
   function depsAt(n, d, nameIdx) {
     var out = [];
@@ -318,6 +326,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     $("out").innerHTML = '<div class="info">⏳ ' + esc(T("loading", null, "Wczytuję rozkład…")) + "</div>";
     load(area, S.day).then(function (n) {
       fillList(n);
+      if (S.mode === "near" && S.pos) { renderNear(n); return; }
       if (S.mode === "stop") { renderStop(n); return; }
       if (!S.label) { $("out").innerHTML = RZ2 ? lineGrid(n) : ""; return; }
       var label = findLabel(n, S.label);
@@ -396,7 +405,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     h += '<div class="list">';
     p[1].forEach(function (s, k) {
       var tm = t0 + p[2][2 * k + 1], open = S.open === n.stops[s][0], nm = nameOf(n, s);
-      h += '<button type="button" class="st' + (tm + lvD < now ? " past" : "") + (open ? " open" : "") + '" data-k="' + n.stops[s][0] + '" aria-expanded="' + open + '"><span class="t">' + (lvD ? '<s style="opacity:.6;font-size:12px">' + hm(tm) + '</s> <span style="color:' + (lvD >= 3 ? '#fbbf24' : '#34d399') + '">' + hm(tm + lvD) + '</span>' : hm(tm)) + "</span><span>" + esc(nm) + "</span></button>";
+      h += '<button type="button" class="st' + (tm + lvD < now ? " past" : "") + (open ? " open" : "") + '" data-k="' + n.stops[s][0] + '" aria-expanded="' + open + '"><span class="t">' + (lvD ? '<s style="opacity:.6;font-size:12px">' + hm(tm) + '</s> <span style="color:' + (lvD >= 3 ? '#fbbf24' : '#34d399') + '">' + hm(tm + lvD) + '</span>' : hm(tm)) + "</span><span>" + esc(nm) + postHtml(n, s) + "</span></button>";
       if (open) {
         var deps = k < p[1].length - 1 ? depsAt(n, d, n.stops[s][0]) : [], nx = -1;
         for (var j = 0; j < deps.length; j++) if (deps[j] >= now) { nx = j; break; }
@@ -440,7 +449,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
       var st = p[1];
       for (var k = 0; k < st.length - 1; k++) if (n.stops[st[k]][0] === ni) {
         var ln = n.lines[p[0]], off = p[2][2 * k + 1];
-        (n.tripsOf[pi] || []).forEach(function (t0) { deps.push({ m: t0 + off, l: ln[0], ty: ln[1], h: ln[2], t0: t0, pi: pi, k: k }); });
+        (n.tripsOf[pi] || []).forEach(function (t0) { deps.push({ m: t0 + off, l: ln[0], ty: ln[1], h: ln[2], t0: t0, pi: pi, k: k, s: st[k] }); });
         lines[ln[0]] = ln[1];
       }
     });
@@ -480,7 +489,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
         var tm = hm(d.m), tag = "";
         if (d.x) tm += '<span class="d x">' + esc(T("rtXs", null, "odwołany")) + "</span>";
         else if (d.dl != null) tm += '<span class="d ' + (d.dl >= 2 ? "late" : d.dl <= -1 ? "early" : "ok") + '">' + esc(d.dl >= 1 ? "+" + d.dl + " min" : d.dl <= -1 ? "−" + -d.dl + " min" : T("rtOnTimeS", null, "planowo")) + "</span>";
-        return '<button type="button" class="dep' + ((d.e != null ? d.e : d.m) < now ? ' past" style="opacity:.55' : '') + '" data-l="' + esc(d.l) + '" data-h="' + esc(d.h) + '" data-t0="' + d.t0 + '"><span class="t">' + tm + '</span><span class="sb b' + d.ty + '">' + esc(d.l) + "</span><span>→ " + esc(d.h) + tag + "</span></button>";
+        return '<button type="button" class="dep' + ((d.e != null ? d.e : d.m) < now ? ' past" style="opacity:.55' : '') + '" data-l="' + esc(d.l) + '" data-h="' + esc(d.h) + '" data-t0="' + d.t0 + '"><span class="t">' + tm + '</span><span class="sb b' + d.ty + '">' + esc(d.l) + "</span><span>→ " + esc(d.h) + (d.s != null ? postHtml(n, d.s) : "") + tag + "</span></button>";
       }).join("") + (list.length > first + S.limit ? '<button type="button" class="more" id="more">' + esc(T("moreDeps", null, "Pokaż kolejne odjazdy")) + "</button>" : "") + "</div>";
       if (live) h += '<div class="note" data-live="1">' + esc(rtOk ? T("rtStopNote2", null, "Opóźnienie pod godziną = na żywo z danych przewoźnika (odświeżane co 30 s). Bez dopisku — godzina z rozkładu.") : T("rtStopLoad", null, "📡 sprawdzam dane na żywo…")) + "</div>";
     }
@@ -624,7 +633,45 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   })();
   function MOJE_EARLY() { return /[?&]moje=1/.test(location.search); }
   function pickArea(a) { S.area = a; S.dir = 0; S.trip = -1; S.open = -1; try { localStorage.setItem("linieObszar", a); } catch (e) {} show(); }
+  // ===== TODO 251 (profil autora): 📍 GPS = najbliższe przystanki w promieniu ~400 m (wszystkie stanowiska) + stacje kolejowe
+  var geoP = null;
+  function stationsGeo() { return geoP || (geoP = fetch("/data/stations-geo.json").then(function (r) { return r.json(); }).then(function (d) { return d.stations || []; }).catch(function () { geoP = null; return []; })); }
+  function renderNear(n) {
+    var p = S.pos, now = warsaw(0).min, g = {};
+    n.stops.forEach(function (st, i) { var d = kmTo(p.lat, p.lon, st[1], st[2]); if (d > 2) return; var nm = n.names[st[0]], e = g[nm] || (g[nm] = { nm: nm, d: 9, posts: [] }); if (d < e.d) e.d = d; var pp = postOf(n, i); if (pp && e.posts.indexOf(pp) < 0) e.posts.push(pp); });
+    var all = Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return a.d - b.d; });
+    var list = all.filter(function (e) { return e.d <= 0.4; }); if (list.length < 3) list = all.slice(0, 5);
+    stationsGeo().then(function (sts) {
+      var rail = sts.map(function (x) { return { nm: x[1], d: kmTo(p.lat, p.lon, x[2], x[3]) }; }).filter(function (x) { return x.d <= 0.8; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 2);
+      var m = function (d) { return d < 1 ? Math.round(d * 1000 / 10) * 10 + " m" : (Math.round(d * 10) / 10).toString().replace(".", ",") + " km"; };
+      var h = '<div class="head"><span class="badge" style="background:#34495e">📍</span><div><div class="k">' + esc(aName(S.area)) + " · " + esc(T("nearAcc", { m: Math.round(p.acc || 0) }, "dokładność ok. {m} m")) + '</div><div class="h">' + esc(T("nearT", null, "Najbliższe przystanki")) + "</div></div></div>";
+      h += rail.map(function (r) { return '<a class="nr" style="text-decoration:none" href="/?station=' + encodeURIComponent(r.nm) + '"><div class="nr-h"><b>🚆 ' + esc(r.nm) + '</b><span class="k">' + m(r.d) + '</span></div><div style="font-size:13px;color:var(--muted)">' + esc(T("nearRail", null, "stacja kolejowa — tablica odjazdów ›")) + "</div></a>"; }).join("");
+      if (!list.length) h += '<div class="info">' + esc(T("nearNone", null, "W pobliżu nie ma przystanków z tego obszaru.")) + "</div>";
+      h += list.map(function (e) {
+        var deps = (stopDeps(n, e.nm) || []).filter(function (d) { return d.m >= now; }).slice(0, 3);
+        return '<button type="button" class="nr" data-near="' + esc(e.nm) + '"><div class="nr-h"><b>🚏 ' + esc(e.nm) + "</b>" + (e.posts.length ? '<span class="post">' + esc(T("postS", { n: e.posts.sort(function (a, b) { return a - b; }).join(", ") }, "st. {n}")) + "</span>" : "") + '<span class="k">' + m(e.d) + "</span></div>" +
+          (deps.length ? deps.map(function (d) { return '<div class="nr-d"><span class="sb b' + d.ty + '">' + esc(d.l) + '</span><span class="w">→ ' + esc(d.h) + "</span><b>" + esc(inMin(d.m, now)) + "</b></div>"; }).join("") : '<div style="font-size:13px;color:var(--muted)">' + esc(T("noMoreDeps", { d: T("todayL", null, "dziś") }, "Na {d} nie ma już odjazdów z tego przystanku.")) + "</div>") + "</button>";
+      }).join("");
+      h += '<div class="note">' + esc(T("nearNote", null, "Odległość w linii prostej. Stuknij przystanek, by zobaczyć wszystkie odjazdy (na żywo). Położenie nie jest nigdzie wysyłane.")) + "</div>";
+      if (S.mode !== "near") return;
+      $("out").innerHTML = h;
+      $("out").onclick = function (e) { var b = e.target.closest("[data-near]"); if (!b) return; S.mode = "stop"; S.stop = b.dataset.near; S.lf = ""; S.limit = 40; S.back = 0; $("q").value = S.stop; show(); window.scrollTo({ top: 0 }); };
+    });
+  }
   function gps() {
+    if (RZ2) {
+      S.gps = true; setChips();
+      if (!navigator.geolocation) { msg('<div class="info err">' + esc(T("gpsNo", null, "Ta przeglądarka nie podaje położenia. Wybierz obszar ręcznie.")) + "</div>"); S.gps = false; setChips(); return; }
+      $("out").innerHTML = '<div class="info">📍 ' + esc(T("gpsWait", null, "Sprawdzam położenie…")) + "</div>"; msg("");
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        var la = pos.coords.latitude, lo = pos.coords.longitude, best = null, bd = 1e9;
+        Object.keys(AREA).forEach(function (k) { var c = AREA[k].c, dd = Math.pow(la - c[0], 2) + Math.pow((lo - c[1]) * 0.64, 2); if (dd < bd) { bd = dd; best = k; } });
+        S.area = best; S.pos = { lat: la, lon: lo, acc: pos.coords.accuracy }; S.mode = "near"; S.day = 0; S.time = null; $("q").value = "";
+        try { localStorage.setItem("linieObszar", best); } catch (e) {}
+        show();
+      }, function () { S.gps = false; setChips(); $("out").innerHTML = '<div class="info err">' + esc(T("gpsErr", null, "Nie udało się odczytać położenia (brak zgody albo sygnału). Wybierz obszar ręcznie.")) + "</div>"; }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+      return;
+    }
     S.gps = true; setChips();
     if (!navigator.geolocation) { msg('<div class="info err">' + esc(T("gpsNo", null, "Ta przeglądarka nie podaje położenia. Wybierz obszar ręcznie.")) + "</div>"); S.gps = false; setChips(); return; }
     msg('<div class="info">📍 ' + esc(T("gpsWait", null, "Sprawdzam położenie…")) + "</div>");
