@@ -10,7 +10,7 @@ on:
     types: [completed]
   push:
     branches: [main]
-    paths: ["tools/miasta/*.mjs", "tools/miasta/miasta.json", ".github/workflows/miasta-data.yml"]
+    paths: ["tools/miasta/*.mjs", "tools/miasta/miasta.json", "tools/gzm/krk-walk.mjs", ".github/workflows/miasta-data.yml"]
   schedule:
     - cron: "40 9 * * *"
   workflow_dispatch:

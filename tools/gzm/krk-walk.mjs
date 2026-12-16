@@ -22,13 +22,13 @@ const sts = json(path.join(KRK, "index.json")).stations.map(st => ({ id: st.id, 
 for (const st of sts) st.cands = stops.map(s => ({ s, straight: Math.round(W.haversine(st, s)) })).filter(c => c.straight <= CFG.candidateRadiusM && !cache.entries[st.id + "|" + c.s.code]);
 const todo = sts.filter(st => st.cands.length), sw = { entries: cache.pairs }, pairs = SW.pairsOf(stops), keys = pairs.map(([a, b]) => SW.keyOf(stops[a].code, stops[b].code));
 const miss = keys.filter(k => !cache.pairs[k]).length;
-console.log(`Kraków, przejścia: stacje do policzenia ${todo.length}, pary przystanków ${miss} z ${pairs.length}`);
+console.log(`${process.env.WALK_CACHE ? path.basename(KRK) : "Kraków"}, przejścia: stacje do policzenia ${todo.length}, pary przystanków ${miss} z ${pairs.length}`);
 if (process.argv[2] === "--need") process.exit(todo.length || miss ? 0 : 1);
 
 const m = 0.012, la = stops.concat(sts).map(s => s.lat), lo = stops.concat(sts).map(s => s.lon);
 const osm = readPbf(process.argv[2], { s: Math.min(...la) - m, n: Math.max(...la) + m, w: Math.min(...lo) - 1.6 * m, e: Math.max(...lo) + 1.6 * m });
 const node = new Map(); osm.elements.forEach(e => { if (e.type === "node") node.set(e.id, e); });
-if (node.size < 200000) throw new Error("plik mapy niepełny: węzłów " + node.size);
+if (node.size < (process.env.WALK_CACHE ? 40000 : 200000)) throw new Error("plik mapy niepełny: węzłów " + node.size);
 // wycinek wokół stacji — jak zapytanie Overpass w walk.mjs: cała droga, gdy choć jeden jej węzeł leży w promieniu
 function around(st) {
   const dLa = R_GRAPH / 111000, dLo = dLa * 1.56, near = new Set(), keep = new Set(), out = [];

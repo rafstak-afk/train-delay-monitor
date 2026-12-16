@@ -217,7 +217,8 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   }
   function nameOf(n, s) { return n.names[n.stops[s][0]]; }
   // TODO 252: numer stanowiska z identyfikatora przystanku (GZM „2469011-00601t” → 1, Kraków „802-06” → 6)
-  function postOf(n, s) { var c = String((n.stops[s] || [])[3] || "").replace(/[a-z]+$/i, ""), m = /(\d{2})$/.exec(c); return m ? String(+m[1]) : ""; }
+  function postOf(n, s) { if (window.Miasta && Miasta.ofPole((n.stops[s] || [])[3])) return "";   // nowe miasta: z kodu nie da się pewnie odczytać numeru stanowiska
+    var c = String((n.stops[s] || [])[3] || "").replace(/[a-z]+$/i, ""), m = /(\d{2})$/.exec(c); return m ? String(+m[1]) : ""; }
   function postHtml(n, s) { var p = RZ2 ? postOf(n, s) : ""; return p ? '<span class="post" title="' + esc(T("postT", null, "stanowisko")) + '">' + esc(T("postS", { n: p }, "st. {n}")) + "</span>" : ""; }
   function kmTo(a, b, c, d) { var r = Math.PI / 180, x = Math.pow(Math.sin((c - a) * r / 2), 2) + Math.cos(a * r) * Math.cos(c * r) * Math.pow(Math.sin((d - b) * r / 2), 2); return 12742 * Math.asin(Math.sqrt(x)); }
   // odjazdy kierunku z przystanku (po nazwie, wszystkie warianty trasy)
