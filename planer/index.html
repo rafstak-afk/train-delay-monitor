@@ -497,6 +497,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
   // „Moje” = pilnowane (beta, na żywo) + zapisane wyniki. Stare adresy
   // #zapisane i #pilnowane (powiadomienia, menu, dzienniczek) też tu prowadzą.
   var TAB_HASH={search:'',saved:'moje',history:'ostatnie'};
+  function p203On(){try{return localStorage.getItem('showVersionBadge')==='1'}catch(e){return false}}
   var HASH_ALIAS={zapisane:'saved',pilnowane:'saved'};
   // 🛡️ Pilnowane (guard-view.js): odpytuje PLK tylko, gdy jego zakładka jest pokazana.
   var guardOn=!!(window.GuardStore&&window.GuardView&&GuardStore.enabled());
@@ -510,6 +511,13 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     TAB_HASH.mine='polaczenia';
     HASH_ALIAS={moje:'saved'};
     $('tabGuard').hidden=false;
+    // TODO 203 wariant B, krok 1 (16.12, najpierw profil autora): planer tylko do szukania — Szukaj · (Pociąg + miasto) · Ostatnie;
+    // pilnowane i zapisane mieszkają w Moje › Połączenia. Stare adresy #pilnowane / #zapisane / #moje prowadzą tam.
+    if(p203On()){
+      $('tabGuard').hidden=true;$('tabSaved').hidden=true;
+      HASH_ALIAS={moje:'mine',pilnowane:'mine',zapisane:'mine'};
+      TAB_HASH.guard='polaczenia';TAB_HASH.saved='polaczenia';
+    }
     var lbl=document.querySelector('#tabSaved [data-i18n="planer.tabMine"]');lbl.setAttribute('data-i18n','planer.tabSaved');lbl.textContent=T('planer.tabSaved');
     $('myHead').innerHTML='<b data-i18n="planer.saved">'+escapeHtml(T('planer.saved'))+'</b> · <span data-i18n="planer.savedSummary">'+escapeHtml(T('planer.savedSummary'))+'</span>';
   }else{
@@ -558,6 +566,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
   }
   function showTab(name){
     if(!TAB_HASH.hasOwnProperty(name))name='search';
+    if(TAB_HASH.mine&&p203On()&&(name==='guard'||name==='saved'))name='mine';   // TODO 203 krok 1
     if(name!=='gzm'&&typeof uniM!=='undefined'&&uniM&&uniM.w)uniUnmerge();
     if(window.Usage)Usage.hit('tab.'+name);   // TODO 107
     if(guardView){if(name===GUARD_TAB||name==='mine')guardView.start();else guardView.stop()}
