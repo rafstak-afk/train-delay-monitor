@@ -2723,6 +2723,18 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     if(lastItineraries.length)renderVisibleItineraries();
   });
   window.addEventListener('pageshow',function(e){if(e.persisted)refreshFromProfile()});
+  // TODO 260 (profil autora): odświeżenie / powrót do zapamiętanej strony = puste wyszukiwanie (formularz i wyniki)
+  function p260Clear(){
+    if(new URLSearchParams(location.search).get('from'))return;
+    ['from','to'].forEach(function(sd){$(sd+'Input').value='';selected[sd]={id:'',name:''};updateClearVisibility(document.querySelector('.field-clear[data-side="'+sd+'"]'),$(sd+'Input'))});
+    if(typeof viaRows!=='undefined'&&viaRows.length){viaRows.forEach(function(r){r.name='';r.id=''});try{renderViaRows()}catch(e){}}
+    setDefaultDateTime();
+    var c=$('pv2Clear');if(c&&PV2)c.click();else{$('resultsList').innerHTML='';$('resultsStatus').textContent='';lastItineraries=[];lastCounts=null}
+  }
+  if(p203On()){
+    window.addEventListener('pageshow',function(e){if(e.persisted)p260Clear()});
+    try{var nv=performance.getEntriesByType('navigation')[0];if(nv&&nv.type==='reload')setTimeout(p260Clear,0)}catch(e){}
+  }
 })();
 </script>
 <nav class="site-foot" style="max-width:900px;margin:28px auto 70px;padding:12px 14px;border-top:1px solid #2a3a4c;text-align:center;font-size:13px;line-height:2;color:#93a4b8"><b style="color:#cfe0f5">Czy zdążę?</b> · <a href="/" data-i18n="common.foot.board" style="color:#8fb8f5;text-decoration:none;margin:0 6px">Tablica odjazdów</a>·<a href="/moje-pociagi/" data-i18n="common.foot.myTrains" style="color:#8fb8f5;text-decoration:none;margin:0 6px">Moje pociągi</a>·<a href="/dziennik/" data-i18n="common.foot.diary" style="color:#8fb8f5;text-decoration:none;margin:0 6px">Dzienniczek</a>·<a href="/jak-dziala/" data-i18n="common.foot.how" style="color:#8fb8f5;text-decoration:none;margin:0 6px">Jak działa</a>·<a href="/kontakt/" data-i18n="common.foot.contact" style="color:#8fb8f5;text-decoration:none;margin:0 6px">Kontakt</a></nav>

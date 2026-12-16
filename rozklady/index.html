@@ -264,12 +264,19 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     if (st) st.slice(0, 7).forEach(function (nm) { out.push({ k: "stop", v: nm, t: nm }); });
     return out;
   }
+  // TODO 265 (16.12, profil autora): ostatnio wybrane przystanki/stacje — tylko w telefonie (localStorage)
+  var REC = "rzOstatnie";
+  function recList() { try { var v = JSON.parse(localStorage.getItem(REC) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+  function recAdd(it) { if (!RZ2 || (it.k !== "stop" && it.k !== "station")) return; var a = recList().filter(function (x) { return !(x.v === it.v && x.k === it.k && x.a === (it.k === "stop" ? S.area : "")); }); a.unshift({ k: it.k, v: it.v, a: it.k === "stop" ? S.area : "" }); try { localStorage.setItem(REC, JSON.stringify(a.slice(0, 5))); } catch (e) {} }
   function drawDd() {
-    var q = $("q").value, items = suggestions(q), dd = $("dd"); ddItems = items;
+    var q = $("q").value, items = suggestions(q), dd = $("dd"), rec = false;
+    if (RZ2 && !q.trim()) { rec = true; items = recList().filter(function (x) { return x.k === "station" || x.a === S.area; }).map(function (x) { return { k: x.k, v: x.v, t: x.v }; }); }
+    ddItems = items;
     if (!items.length) { dd.hidden = true; $("q").setAttribute("aria-expanded", "false"); return; }
     var G = { line: "🚋 " + T("gLines", null, "Linie"), stop: "🚏 " + T("gStops", null, "Przystanki") + " · " + aName(S.area), station: "🚆 " + T("gStations", null, "Stacje kolejowe — tablica odjazdów") }, h = "", last = "";
+    if (rec) { G.stop = G.station = "🕘 " + T("recent", null, "Ostatnio wybrane"); }
     items.forEach(function (it, i) {
-      if (it.k !== last) { h += '<div class="g">' + esc(G[it.k]) + "</div>"; last = it.k; }
+      if (G[it.k] !== last) { h += '<div class="g">' + esc(G[it.k]) + "</div>"; last = G[it.k]; }
       h += '<button type="button" role="option" data-i="' + i + '">' + (it.k === "line" ? '<span class="sb b' + it.type + '">' + esc(it.v) + "</span><span>" + esc(it.t.replace(/^[^→]*→ /, "→ ")) + "</span>" : "<span>" + esc(it.t) + "</span>") + "</button>";
     });
     dd.innerHTML = h; dd.hidden = false; $("q").setAttribute("aria-expanded", "true");
@@ -277,6 +284,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   function choose(it) {
     $("dd").hidden = true; $("q").setAttribute("aria-expanded", "false"); $("q").blur();
     S.to = $("q2").value.trim(); S.pickTo = true;
+    recAdd(it);
     if (it.k === "station") { location.href = S.to ? "/planer/?from=" + encodeURIComponent(it.v) + "&to=" + encodeURIComponent(S.to) : "/?station=" + encodeURIComponent(it.v); return; }
     S.dir = 0; S.trip = -1; S.open = -1; S.limit = 40; S.back = 0;
     if (it.k === "line") { S.mode = "line"; S.label = it.v; } else { S.mode = "stop"; S.stop = it.v; }
@@ -591,10 +599,10 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   }
   // ===== 16.12 rozkłady v2: linie pod okienkiem (grupy, długie zwinięte), ⭐ Moje na górze
   function lineGrid(n) {
-    var G = [["fav", "⭐ " + T("gFav", null, "Moje")], ["t", T("gTram", null, "Tramwaje")], ["tr", T("gTrolley", null, "Trolejbusy")], ["m", T("gMetro", null, "Metrolinie")], ["b", T("gBus", null, "Autobusy")], ["n", T("gNight", null, "Nocne")]], by = {};
+    var G = [["fav", "⭐ " + T("gFav", null, "Moje")], ["t", T("gTram", null, "Tramwaje")], ["tr", T("gTrolley", null, "Trolejbusy")], ["m", T("gMetro", null, "Metrolinie")], ["b", T("gBus", null, "Autobusy")], ["mld", T("gMld", null, "Małopolskie Linie Dowozowe (MLD)")], ["n", T("gNight", null, "Nocne")]], by = {};
     var typeOf = function (l) { return n.lines[n.byLabel[l][0]][1]; };
     n.labels.forEach(function (l) {
-      var ty = typeOf(l), u = l.toUpperCase(), g = ty === 0 ? "t" : ty === 11 ? "tr" : /^M\d/.test(u) ? "m" : (/N$|^N\d/.test(u) || (S.area === "krk" && /^6\d\d$/.test(u))) ? "n" : "b";
+      var ty = typeOf(l), u = l.toUpperCase(), g = ty === 0 ? "t" : ty === 11 ? "tr" : (S.area === "krk" && /^A\d+$/.test(u)) ? "mld" : /^M\d/.test(u) ? "m" : (/N$|^N\d/.test(u) || (S.area === "krk" && /^6\d\d$/.test(u))) ? "n" : "b";
       (by[g] = by[g] || []).push(l);
     });
     by.fav = favs().filter(function (f) { return f.k === "line" && f.a === S.area && n.byLabel[f.v]; }).map(function (f) { return f.v; });
@@ -603,7 +611,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
       var a = by[g[0]]; if (!a || !a.length) return;
       var cap = g[0] === "b" ? 24 : g[0] === "fav" ? 99 : 30, open = S.exp[g[0]], vis = open ? a : a.slice(0, cap);
       h += '<div class="lg-h">' + esc(g[1].toUpperCase()) + " · " + a.length + '</div><div class="lg">' + vis.map(function (l) { var ty = typeOf(l); return '<button type="button" class="lc ' + (g[0] === "n" ? "nn" : "b" + ty) + '" data-lc="' + esc(l) + '">' + esc(l) + "</button>"; }).join("") + "</div>";
-      if (a.length > cap) h += '<button type="button" class="lg-more" data-lg="' + g[0] + '">' + (open ? "▴ " + esc(T("less", null, "mniej")) : "+" + (a.length - cap) + " ▾") + "</button>";
+      if (a.length > cap) h += '<button type="button" class="lg-more" data-lg="' + g[0] + '">' + (open ? esc(T("less", null, "mniej")) + " ▴" : esc(T("moreL", null, "więcej")) + " ▾") + "</button>";
     });
     setTimeout(function () {
       $("out").onclick = function (e) {
@@ -700,7 +708,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   $("q2").addEventListener("focus", function () { if ($("q2").value) drawDd2(); });
   $("dd2").addEventListener("mousedown", function (e) { e.preventDefault(); });
   $("dd2").addEventListener("click", function (e) { var b = e.target.closest("[data-i]"); if (b) choose2(dd2Items[+b.dataset.i]); });
-  $("q").addEventListener("focus", function () { if ($("q").value) drawDd(); });
+  $("q").addEventListener("focus", function () { if ($("q").value || RZ2) drawDd(); });
   $("dd").addEventListener("mousedown", function (e) { e.preventDefault(); });
   $("dd").addEventListener("click", function (e) { var b = e.target.closest("[data-i]"); if (b) choose(ddItems[+b.dataset.i]); });
   document.addEventListener("click", function (e) { if (!e.target.closest(".bar")) { $("dd").hidden = true; $("q").setAttribute("aria-expanded", "false"); $("dd2").hidden = true; $("q2").setAttribute("aria-expanded", "false"); } });
