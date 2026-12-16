@@ -8,7 +8,16 @@
     if (!dataP) dataP = fetch("/data/nazwy-pociagow.json").then(function (r) { return r.ok ? r.json() : { names: {} }; }).catch(function () { dataP = null; return { names: {} }; });
     return dataP;
   }
-  function key(n) { return String(n || "").replace(/\(.*?\)/g, "").replace(/\s+/g, " ").trim().toUpperCase(); }
+  function key(n) { return String(n || "").replace(/\(.*?\)/g, "").replace(/[{}]/g, "").replace(/\s+/g, " ").trim().toUpperCase(); }
+  // 16.12 (partia 2): „ZKA 601 WETLINA”, „440 UZNAM”, „BIESZCZADY BIS”, „WIT STWOSZ SĄDECKI” → nazwa podstawowa
+  function find(names, n) {
+    if (!names || !n) return null;
+    if (names[n]) return { k: n, it: names[n] };
+    var b = n.replace(/^(ZKA\s+)?\d*\s*/, "").replace(/\s+BIS$/, "");
+    if (names[b]) return { k: b, it: names[b] };
+    var w = b.split(" "); if (w.length > 1 && names[w.slice(0, -1).join(" ")]) return { k: w.slice(0, -1).join(" "), it: names[w.slice(0, -1).join(" ")] };
+    return null;
+  }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   // opis → HTML: tylko odnośniki do Wikipedii stają się linkami, reszta to zwykły tekst
   function descHtml(d) {
@@ -39,8 +48,9 @@
       css();
       Array.prototype.forEach.call(els, function (el) {
         el.setAttribute("data-tn-done", "1");
-        var n = key(el.getAttribute("data-tn")), it = j.names && j.names[n];
-        if (!it) return;
+        var n0 = key(el.getAttribute("data-tn")), hit = find(j.names, n0);
+        if (!hit) return;
+        var n = n0, it = hit.it;
         var b = document.createElement("button"); b.type = "button"; b.className = "tn-btn"; b.textContent = "💡";
         b.setAttribute("aria-label", "Skąd nazwa „" + n + "”?"); b.title = "Skąd ta nazwa?";
         b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); show(n, it); };
@@ -48,6 +58,33 @@
       });
     });
   }
+  // 16.12 (TODO 235): na tablicy i w Moich pociągach nazwa pociągu (.train-name) sama jest przyciskiem 💡 — bez dodatkowego
+  // miejsca w wąskiej kolumnie; kropkowane podkreślenie, stuknięcie nie otwiera wiersza
+  var TN_CSS = ".train-name.tn-tap{text-decoration:underline dotted;text-underline-offset:3px;cursor:help}";
+  function scanNames(root) {
+    if (!on()) return;
+    var els = (root || document).querySelectorAll(".train-name:not([data-tn-done])");
+    if (!els.length) return;
+    load().then(function (j) {
+      if (!document.getElementById("tnCss2")) { var st = document.createElement("style"); st.id = "tnCss2"; st.textContent = TN_CSS; document.head.appendChild(st); }
+      Array.prototype.forEach.call(els, function (el) {
+        el.setAttribute("data-tn-done", "1");
+        var n0 = key(el.textContent), hit = n0.length > 2 && find(j.names, n0);
+        if (!hit) return;
+        el.classList.add("tn-tap"); el.setAttribute("role", "button"); el.tabIndex = 0;
+        el.setAttribute("aria-label", n0 + " — skąd ta nazwa?"); el.title = "💡 Skąd ta nazwa?";
+        var go = function (e) { e.preventDefault(); e.stopPropagation(); show(n0, hit.it); };
+        el.addEventListener("click", go);
+        el.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") go(e); });
+      });
+    });
+  }
+  var raf = 0;
+  function watch() {
+    scanNames(document);
+    new MutationObserver(function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; scanNames(document); }); }).observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watch); else watch();
   window.NazwyPociagow = { scan: scan, on: on };
   // skrypt ładuje się z defer — strona mogła się już narysować
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { scan(document); }); else scan(document);
