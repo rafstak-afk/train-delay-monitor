@@ -3603,7 +3603,7 @@
             S.cache[ck] = c;
           }
           if (c.skip) return;
-          var final = c.walkE ? arr + c.walkE.min : c.egr ? Math.min.apply(null, c.egr.map(function (x) { return x.arr; })) : arr;
+          var final = c.walkE ? arr + c.walkE.min : c.egr ? c.egr[0].arr : arr;   // 16.12: godzina tej podróży, którą pokazuje karta (od saferEgr pierwsza bywa późniejsza, ale pewniejsza)
           (bm ? bkOut : out).push({ mm: true, bk: bm, p: p, it: it, dep: dep, arr: arr, tDelay: tD, c: c, final: final, start: c.walkA ? c.walkA.leave : c.latest ? (c.latest.jn.leave != null ? c.latest.jn.leave : c.latest.jn.dep) : dep });
         };
         (S.by != null ? p.its.slice(-10) : p.its.slice(0, 5)).forEach(function (it) { mk1(it, 0); if (bE.a) mk1(it, 1); if (bE.e) mk1(it, 2); if (bE.a && bE.e) mk1(it, 3); });
@@ -4324,7 +4324,7 @@
     root.parentNode.insertBefore(bar, root);
     // 10.12 (TODO 114, profil autora; makieta zatwierdzona 10.12): sieć dobiera się sama — widok „GZM + Kraków” zna obie sieci
     // i układa każdą podróż (w GZM, w Krakowie i między nimi); ręczny wybór zostaje pod „zmień ▾”.
-    var auto = mldOn(), manual = false, autoBox = null;
+    var auto = mldOn(), manual = false, byCity = false, autoBox = null;
     function toAll(id, q) { manual = false; show("mix"); autoLbl(); view("mix").setField(id, q); }
     function view(c) {
       if (!views[c]) { var el = document.createElement("div"); el.hidden = true; root.after(el); views[c] = { v: mount(el, { city: c, multi: true, toAll: auto ? toAll : null }), el: el }; if (auto && c === "mix") el.addEventListener("input", autoLater); el.addEventListener("click", autoLater); }
@@ -4362,7 +4362,7 @@
       if (shown) { Object.keys(views).forEach(function (k) { if (k !== c) views[k].v.stop(); }); view(c).start(); }
     }
     bar.addEventListener("click", function (e) {
-      var b = e.target.closest("[data-city]"); if (!b) return;
+      var b = e.target.closest("[data-city]"); if (!b) return; byCity = false;
       if (b.dataset.city === "auto") { manual = false; show("mix"); autoLbl(); return; }
       if (auto) { manual = true; show(b.dataset.city); autoLbl(); return; }
       if (b.dataset.city === cur) return; save(CITY, b.dataset.city); show(b.dataset.city);
@@ -4378,7 +4378,8 @@
       // TODO 230: czy nazwa leży w sieci komunikacji (GZM / Kraków) — do wspólnej listy w planerze
       netOf: function (q) { if (!auto) return Promise.resolve(null); var v = view("mix"); return v.ddReady().then(function () { return v.netOf(q) || (v.known(q) ? "s" : null); }); },
       fill: function (q) { opened = true; manual = false; show(auto ? "mix" : cur); view(auto ? "mix" : cur).fill(q); if (auto) setTimeout(autoLbl, 300); },
-      rerun: function (q) { opened = true; var mc = miasto(q.city) ? q.city : null, c = mc || (auto && !manual ? "mix" : known(q.city)); if (mc) manual = true; show(c); view(c).rerun(q); if (auto) setTimeout(autoLbl, 300); },
+      rerun: function (q) { opened = true; var mc = miasto(q.city) ? q.city : null; if (!mc && byCity) manual = false; byCity = !!mc && (byCity || !manual);
+        var c = mc || (auto && !manual ? "mix" : known(q.city)); if (mc) manual = true; show(c); view(c).rerun(q); if (auto) setTimeout(autoLbl, 300); },
       open: function (o) { opened = true; show("gzm"); gz.open(o); }
     };
   }
