@@ -148,6 +148,7 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
     var LOOP=S.mode==="loop";
     h+='<div class="lbl">'+(LOOP?"START I META (🏠)":"SKĄD I KIEDY")+'</div><div class="dd"><input id="fFrom" value="'+esc(S.from)+'" placeholder="Stacja startowa" style="width:100%"><div class="dd-l" id="ddFrom" hidden></div></div>';
     h+='<div class="chips" style="margin-top:8px">'+chip(S.day===0,'data-day="0"',"Dziś")+chip(S.day===1,'data-day="1"',"Jutro")+chip(S.day===2,'data-day="2"',"Pojutrze")+
+       '<span class="chip'+(S.day>2?" on":"")+'">📅 <input type="date" id="fDate" min="'+ymd(0)+'" max="'+ymd(7)+'" value="'+(S.day>2?ymd(S.day):"")+'" style="width:128px"></span>'+
        '<span class="chip'+(S.time?" on":"")+'">🕒 od <input type="time" id="fTime" value="'+esc(S.time)+'"></span>'+(S.time?chip(false,'data-now="1"',"teraz"):"")+"</div>";
     if(LOOP){
       h+='<div class="lbl">PRZEZ (w tej kolejności)</div>'+S.via.map(function(v,i){return '<div class="via"><span class="n">'+(i+1)+"</span><span>"+esc(v)+'</span><span class="ctl"><input type="number" min="0" max="600" class="vst" data-vs="'+esc(v)+'" placeholder="postój" value="'+(S.vstop[v]!=null?esc(S.vstop[v]):"")+'" title="postój na tej stacji (min)"><button type="button" class="vb" data-up="'+i+'">↑</button><button type="button" class="vb" data-dn="'+i+'">↓</button><button type="button" class="vb" data-delvia="'+i+'">✕</button></span></div>'}).join("")+
@@ -179,6 +180,7 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
     if($("fVia")){wireSuggest($("fVia"),$("ddVia"),function(n){addVia(n)});$("fViaAdd").onclick=function(){resolveName($("fVia").value).then(addVia)};$("fVia").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();resolveName(this.value).then(addVia)}}}
     [].forEach.call(f.querySelectorAll(".vst"),function(inp){inp.onchange=function(){var v=this.value.trim();if(v==="")delete S.vstop[this.dataset.vs];else S.vstop[this.dataset.vs]=Math.max(0,parseInt(v,10)||0);save()}});
     $("fFrom").onchange=function(){S.from=this.value.trim();save()};
+    $("fDate").onchange=function(){for(var k=0;k<=7;k++)if(ymd(k)===this.value){S.day=k;break}save();renderForm()};
     $("fTime").onchange=function(){S.time=this.value;save();renderForm()};
     if($("fBack"))$("fBack").onchange=function(){S.back=this.value||null;save();renderForm()};
     if($("fStop"))$("fStop").onchange=function(){var v=parseInt(this.value,10);if(v>=0){S.stop=v;save();renderForm();rerender()}};
