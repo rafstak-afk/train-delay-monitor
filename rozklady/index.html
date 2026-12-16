@@ -240,6 +240,14 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   var curNet = null, ddItems = [];
   function nrm(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").trim(); }
   function stopNames(n) { if (!n._names) { var seen = {}; n._names = []; n.stops.forEach(function (s) { if (!seen[s[0]]) { seen[s[0]] = 1; n._names.push(n.names[s[0]]); } }); } return n._names; }
+  // TODO 261 (16.12, profil autora): przystanki z DRUGIEGO obszaru z małej listy samych nazw (stop-names.json, ~23 KB) — wybór przełącza obszar
+  var ONAMES = {}, OSYNC = {};
+  function otherArea() { return S.area === "gzm" ? "krk" : "gzm"; }
+  function otherNames(a) {
+    if (!ONAMES[a]) ONAMES[a] = fetch(a === "gzm" ? "/api/gzm-data/stop-names.json" : "/api/gzm-data/mlp/stop-names.json").then(function (r) { return r.json(); })
+      .then(function (j) { OSYNC[a] = j.names || []; return OSYNC[a]; }).catch(function () { delete ONAMES[a]; return []; });
+    return ONAMES[a];
+  }
   function suggestions(q) {
     var out = [], qn = nrm(q), st = null; if (!qn) return out;
     var n = curNet;
@@ -262,6 +270,15 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
       else StationSuggest.ready().then(function () { if (!$("dd").hidden) drawDd(); }).catch(function () {});
     }
     if (st) st.slice(0, 7).forEach(function (nm) { out.push({ k: "stop", v: nm, t: nm }); });
+    if (RZ2 && S.area !== "gps" && qn.length >= 2) {
+      var oa = otherArea();
+      if (OSYNC[oa]) {
+        var ws2 = qn.split(/\s+/), mine = {}; (st || []).forEach(function (nm) { mine[nm] = 1; });
+        var os = OSYNC[oa].filter(function (nm) { if (mine[nm]) return false; var ws = nrm(nm).split(/[\s\-\/.,()]+/); return ws2.every(function (w) { return ws.some(function (x) { return x.indexOf(w) === 0; }); }); });
+        os.sort(function (a, b) { var x = nrm(a).indexOf(qn) === 0 ? 0 : 1, y = nrm(b).indexOf(qn) === 0 ? 0 : 1; return x - y || a.length - b.length; });
+        os.slice(0, (st && st.length) ? 3 : 7).forEach(function (nm) { out.push({ k: "ostop", v: nm, t: nm, a: oa }); });
+      } else otherNames(oa).then(function () { if (!$("dd").hidden || document.activeElement === $("q")) drawDd(); });
+    }
     return out;
   }
   // TODO 265 (16.12, profil autora): ostatnio wybrane przystanki/stacje — tylko w telefonie (localStorage)
@@ -274,6 +291,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     ddItems = items;
     if (!items.length) { dd.hidden = true; $("q").setAttribute("aria-expanded", "false"); return; }
     var G = { line: "🚋 " + T("gLines", null, "Linie"), stop: "🚏 " + T("gStops", null, "Przystanki") + " · " + aName(S.area), station: "🚆 " + T("gStations", null, "Stacje kolejowe — tablica odjazdów") }, h = "", last = "";
+    G.ostop = "🚏 " + T("gStops", null, "Przystanki") + " · " + aName(otherArea());
     if (rec) { G.stop = G.station = "🕘 " + T("recent", null, "Ostatnio wybrane"); }
     items.forEach(function (it, i) {
       if (G[it.k] !== last) { h += '<div class="g">' + esc(G[it.k]) + "</div>"; last = G[it.k]; }
@@ -284,6 +302,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   function choose(it) {
     $("dd").hidden = true; $("q").setAttribute("aria-expanded", "false"); $("q").blur();
     S.to = $("q2").value.trim(); S.pickTo = true;
+    if (it.k === "ostop") { S.area = it.a; try { localStorage.setItem("linieObszar", it.a); } catch (e) {} it = { k: "stop", v: it.v, t: it.v }; }
     recAdd(it);
     if (it.k === "station") { location.href = S.to ? "/planer/?from=" + encodeURIComponent(it.v) + "&to=" + encodeURIComponent(S.to) : "/?station=" + encodeURIComponent(it.v); return; }
     S.dir = 0; S.trip = -1; S.open = -1; S.limit = 40; S.back = 0;
@@ -294,7 +313,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   // ===== 14.12: drugie pole „Dokąd” — przystanek albo stacja (bez linii); zawęża odjazdy do kursów, które tam dojeżdżają
   var dd2Items = [];
   function drawDd2() {
-    var q = $("q2").value, items = suggestions(q).filter(function (it) { return it.k !== "line"; }), dd = $("dd2"); dd2Items = items;
+    var q = $("q2").value, items = suggestions(q).filter(function (it) { return it.k !== "line" && it.k !== "ostop"; }), dd = $("dd2"); dd2Items = items;
     if (!items.length) { dd.hidden = true; $("q2").setAttribute("aria-expanded", "false"); return; }
     var G = { stop: "🚏 " + T("gStops", null, "Przystanki") + " · " + aName(S.area), station: "🚆 " + T("gStations2", null, "Stacje kolejowe") }, h = "", last = "";
     items.forEach(function (it, i) { if (it.k !== last) { h += '<div class="g">' + esc(G[it.k]) + "</div>"; last = it.k; } h += '<button type="button" role="option" data-i="' + i + '"><span>' + esc(it.t) + "</span></button>"; });
