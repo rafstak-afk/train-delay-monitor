@@ -306,8 +306,11 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
     if(L.dep.d>0)return '<span class="lv y">⏳ prognoza odjazdu '+hm(L.dep.ex)+" ("+sgn(L.dep.d)+")</span>";
     return R.date===ymd(0)?'<span class="lv m">prognoza planowo</span>':"";
   }
+  // znaczek linii: S9 / SKA3 / dla ŁKA (kategoria „Ł”, bez nazwy) — skrót przewoźnika
+  function lineLbl(t){var n=String(t.name||"").split(" ")[0];if(n&&!/^\d+$/.test(n))return n;var c=String(t.category||"");return c.length>1?c:String(t.carrier||c)}
+  function dayLbl(){var d=R.date;if(d===ymd(0))return"dziś";var dt=new Date(d+"T12:00:00");var w=["niedz.","pon.","wt.","śr.","czw.","pt.","sob."][dt.getDay()];return(d===ymd(1)?"jutro ":"")+w+" "+d.slice(8)+"."+d.slice(5,7)}
   function legRow(c,i){
-    var l=c.it.legs[i],t=l.train,name=String(t.name||"").split(" ")[0];
+    var l=c.it.legs[i],t=l.train,name=lineLbl(t);
     return '<div class="lg"><span class="tt">'+esc(l.board.time)+'</span><span class="ln">'+esc(name||t.category)+'</span><span><b>'+esc(l.board.stationName)+" → "+esc(l.alight.stationName)+"</b> "+esc(l.alight.time)+
       '<span class="s">'+esc(t.category+" "+t.number+(t.name&&t.name.indexOf(" ")>0?" "+t.name.slice(t.name.indexOf(" ")+1):""))+" · "+esc(t.carrier)+"</span>"+liveLine(c,i)+"</span></div>";
   }
@@ -318,7 +321,7 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
     if(!H.r){var a=H.after,mi=H.miss;return '<div class="home w">🏠 <b>Powrót przed '+esc(S.back)+" niemożliwy</b>"+
       (mi?'<br><span class="o">'+rdepTxt(mi)+" → "+hm(rarr(mi))+" odjeżdża "+(rdep(mi)<H.ea?"przed Twoim przyjazdem":"zaraz po przyjeździe")+" (przyjazd "+(H.ea!==m(c.it.arrivalTime)?"wg prognozy ":"")+hm(H.ea)+")</span>":"")+
       (a?'<br><span class="o">najbliższy: '+rdepTxt(a)+" → "+hm(rarr(a))+"</span>":'<br><span class="o">dziś już nie ma powrotu tą drogą</span>')+"</div>"}
-    var r=H.r.it,w=rdep(H.r)-H.ea,warn=w<Math.max(10,S.stop||0),lbl=r.legs.length>1?(r.legs.length-1)+" przesiadka":String(r.legs[0].train.name||"").split(" ")[0]+" bezpośrednio";
+    var r=H.r.it,w=rdep(H.r)-H.ea,warn=w<Math.max(10,S.stop||0),lbl=r.legs.length>1?(r.legs.length-1)+" przesiadka":lineLbl(r.legs[0].train)+" bezpośrednio";
     if(!full)return '<div class="home'+(warn?" w":"")+'">🏠 <b>'+(warn?"Powrót na styk"+(w<(S.stop||0)?" (bez postoju)":""):"Powrót")+"</b> "+rdepTxt(H.r)+" → "+hm(rarr(H.r))+" · "+esc(lbl)+" · zapas "+w+" min"+(warn?"":" ✓")+(H.next&&warn?'<br><span class="o">następny: '+esc(H.next.it.departureTime)+" → "+esc(H.next.it.arrivalTime)+"</span>":"")+midLine(c)+"</div>";
     var h='<div class="home'+(warn?" w":"")+'" style="margin-top:12px">🏠 <b>Powrót → '+esc(S.from)+(warn?" — na styk":"")+"</b> · "+w+" min zapasu";
     r.legs.forEach(function(l,i){
@@ -347,7 +350,7 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
     L.forEach(function(s){
       var cls=s.end?"end":(s.b&&(!S.wait||s.w<=S.wait))?"ok":"no",sub;
       if(s.b){var r=s.b.x.it,l0=r.legs[0];trains[l0.train.category+" "+l0.train.number+" "+l0.train.name]=1;
-        sub="wysiadasz "+hm(s.ex)+" · powrót "+esc(String(l0.train.name||"").split(" ")[0])+" <b style=\"color:#fff\">"+hm(s.b.dep)+"</b>"+(s.b.pf?" (peron "+esc(s.b.pf)+")":"")+" → "+esc(r.arrivalTime)+(r.legs.length>1?" · przesiadka "+esc(r.legs[0].alight.stationName):"")+(cls==="no"?" · za długo":"");}
+        sub="wysiadasz "+hm(s.ex)+" · powrót "+esc(lineLbl(l0.train))+" <b style=\"color:#fff\">"+hm(s.b.dep)+"</b>"+(s.b.pf?" (peron "+esc(s.b.pf)+")":"")+" → "+esc(r.arrivalTime)+(r.legs.length>1?" · przesiadka "+esc(r.legs[0].alight.stationName):"")+(cls==="no"?" · za długo":"");}
       else sub="wysiadasz "+hm(s.ex)+" · brak powrotu tą trasą przed "+esc(S.back);
       var sc=Math.min(s.w||0,S.stop),scale=Math.max(60,S.wait||90)/100;
       h+='<div class="rw '+cls+'"><span class="dot"></span><span><span class="nm">'+esc(s.name)+'</span><span class="sb">'+sub+"</span>"+(s.b?'<span class="pb"><i style="width:'+Math.min(100,sc/scale)+'%"></i><u style="left:'+Math.min(100,sc/scale)+"%;width:"+Math.max(0,Math.min(100-sc/scale,(s.w-sc)/scale))+'%"></u></span>':"")+'</span><span class="w">'+(s.end?"🏁 ":"")+(s.b?s.w+" min":"—")+"</span></div>";
@@ -395,7 +398,7 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
     if(!R)return;
     var past=R.date===ymd(0)?nowM():-1;
     var h='<div class="top"><button type="button" class="btn sec" data-sh="-120">◀ wcześniej</button><button type="button" class="btn sec" data-sh="120">▶ później</button><button type="button" class="btn sec" data-edit="1">✎ zmień</button></div>';
-    h+='<div class="found">'+esc(S.from)+", "+(R.date===ymd(0)?"dziś":R.date)+" od "+hm(R.t0)+" · → "+S.dirs.map(esc).join(", ")+" · "+S.car.map(esc).join(", ")+" · "+(S.tr?"do "+S.tr+" przesiadki":"bez przesiadek")+(S.back?" · 🏠 do "+esc(S.back):"")+"</div>";
+    h+='<div class="found">'+esc(S.from)+", "+dayLbl()+" od "+hm(R.t0)+" · → "+S.dirs.map(esc).join(", ")+" · "+S.car.map(esc).join(", ")+" · "+(S.tr?"do "+S.tr+" przesiadki":"bez przesiadek")+(S.back?" · 🏠 do "+esc(S.back):"")+"</div>";
     if(S.back&&S.mid)h+='<div class="knobs"><div class="chips"><b>postój:</b>'+[0,5,10,20].map(function(v){return chip(S.stop===v,'data-stop="'+v+'"',v===10?"🛒 10":String(v))}).join("")+'</div><div class="chips"><b>czekanie max:</b>'+[30,45,60,0].map(function(v){return chip(S.wait===v,'data-wait="'+v+'"',v?String(v):"∞")}).join("")+"</div></div>";
     if(!R.cards.length)h+='<div class="msg">Brak pociągów Twoich przewoźników w tych kierunkach od '+hm(R.t0)+". Spróbuj „▶ później”, innej daty albo dodaj przewoźnika.</div>";
     h+=R.cards.map(card).join("");
