@@ -38,7 +38,7 @@ if(!j.ok){document.getElementById('out').textContent='Błąd: '+(j.error||'?');r
 var v=(j.liczniki||[]).filter(function(r){return /^view\./.test(r.licznik)}),t=(j.liczniki||[]).filter(function(r){return /^tab\./.test(r.licznik)}),ac=(j.liczniki||[]).filter(function(r){return /^act\./.test(r.licznik)});
 var nm=function(x){return NAMES[x]||x};
 document.getElementById('out').innerHTML='<h2>Telefony na dzień</h2>'+tbl(j.telefonyNaDzien,'dzien')+'<h2>Widoki</h2>'+tbl(v,'licznik',nm)+'<h2>Zakładki planera</h2>'+tbl(t,'licznik',nm)+'<h2>Akcje</h2>'+tbl(ac,'licznik',nm)+
-'<h2>Język</h2>'+tbl(j.jezyk,'jezyk')+'<h2>Zainstalowana (PWA)</h2>'+tbl(j.pwa,'pwa')+'<h2>Profil</h2>'+tbl(j.profil,'profil')+'<h2>Zgoda na powiadomienia</h2>'+tbl(j.powiadomienia,'powiadomienia')+
+'<h2>Język</h2>'+tbl(j.jezyk,'jezyk')+'<h2>Zainstalowana (PWA)</h2>'+tbl(j.pwa,'pwa')+'<h2>Profil</h2>'+tbl(j.profil,'profil')+'<h2>Zgoda na powiadomienia</h2>'+tbl(j.powiadomienia,'powiadomienia',function(v){return v==='na'?'brak w przeglądarce (np. iPhone poza zainstalowaną aplikacją, przeglądarka w Messengerze)':v==='nie'?'nie (odmowa albo jeszcze nie pytany)':v})+
 '<p class="muted">Liczby w „Język”, „PWA”, „Profil”, „Powiadomienia” to telefono-dni (1 telefon × liczba dni z użyciem).</p>'}).catch(function(e){document.getElementById('out').textContent='Błąd: '+e})}
 document.getElementById('days').onchange=load;document.getElementById('autor').onchange=load;load();
 </script>

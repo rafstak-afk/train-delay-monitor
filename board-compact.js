@@ -42,6 +42,14 @@
     R + "#apiDeparturesBody tr.row-clickable{margin-bottom:8px!important;padding-top:8px!important;padding-bottom:8px!important}" +
     R + "#apiDeparturesBody tr.board-day{margin:0 0 4px!important;padding:0!important}" + R + "#apiDeparturesBody tr.board-day td{padding:6px 8px 2px!important}" +
     "}";
+  // 16.12 notatka w3szlh (pusta tablica „nie jest ładna, nie zachęca”; 15.12: „ta nicość jest taka nachalna”):
+  // bez szarej ramki w ramce i bez nagłówka — pytanie, „Ostatnio” i „Najbliższa stacja” leżą wprost na tle aplikacji
+  var E = "html.b208.v4-is-empty ";
+  css += E + "#apiPanel{background:transparent!important;box-shadow:none!important;padding:0!important}" +
+    E + "#apiPanelTitle," + E + "#apiMeta," + E + ".v4-e-ic{display:none!important}" +
+    E + "#apiDeparturesBody tr{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}" +
+    E + ".v4-empty{padding:6px 0 4px!important}" + E + ".v4-empty h3{font-size:17px!important;margin:0 0 2px!important}" +
+    E + ".v4-e-sub{font-size:13px!important;margin:0 0 12px!important}";
   var st = document.createElement("style"); st.id = "board-compact-css"; st.textContent = css; document.head.appendChild(st);
 
   // ważne stacje na „przez”: główne, węzły (kolejność trasy zachowana)
