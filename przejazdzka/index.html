@@ -151,7 +151,7 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
       }
     }
     h+='<div class="lbl">PRZESIADKI</div><div class="chips">'+[0,1,2].map(function(v){return chip(S.tr===v,'data-tr="'+v+'"',v?"do "+v:"bez")}).join("")+"</div>";
-    h+='<button type="button" class="btn big" id="go">🚂 Pokaż, dokąd pojadę</button>';
+    h+='<button type="button" class="btn big" id="go">🚂 Pokaż, dokąd pojadę</button><div id="goMsg" class="msg" hidden></div>';
     h+='<div class="note">Zapamiętuję ustawienia. Jedno szukanie to ok. 1 zapytanie na kierunek + 1 na powroty, a potem szczegóły pociągów (perony, opóźnienia, stacje po drodze).</div>';
     f.innerHTML=h;
     wireSuggest($("fFrom"),$("ddFrom"),function(n){S.from=n;save()});
@@ -160,10 +160,27 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
     $("fTime").onchange=function(){S.time=this.value;save();renderForm()};
     if($("fBack"))$("fBack").onchange=function(){S.back=this.value||null;save();renderForm()};
     if($("fStop"))$("fStop").onchange=function(){var v=parseInt(this.value,10);if(v>=0){S.stop=v;save();renderForm();rerender()}};
-    $("fDirAdd").onclick=function(){addDir($("fDir").value)};
-    $("fDir").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();addDir(this.value)}};
+    $("fDirAdd").onclick=function(){resolveName($("fDir").value).then(addDir)};
+    $("fDir").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();resolveName(this.value).then(addDir)}};
     $("carMore").onclick=function(){$("carRest").hidden=!$("carRest").hidden};
-    $("go").onclick=function(){S.from=$("fFrom").value.trim();save();search(0)};
+    // notatka 1cpzpf: tekst wpisany w pole kierunku bez „dodaj” też się liczy; niepełne nazwy uzupełniamy („Zawier” → Zawiercie)
+    $("go").onclick=function(){
+      var dirTxt=$("fDir").value.trim();
+      Promise.all([resolveName($("fFrom").value),dirTxt?resolveName(dirTxt):Promise.resolve("")]).then(function(r){
+        S.from=r[0];if(r[1]&&S.dirs.indexOf(r[1])<0)S.dirs.push(r[1]);save();
+        if(!S.from||!S.dirs.length){renderForm();var g=$("goMsg");g.hidden=false;g.textContent=!S.from?"Wpisz stację startową.":"Wpisz kierunek (np. Zawiercie) — może być kilka.";(S.from?$("fDir"):$("fFrom")).focus();return}
+        renderForm();search(0);
+      });
+    };
+  }
+  // pełna nazwa stacji: dokładna, potem jedyna/pierwsza zaczynająca się od wpisanego tekstu
+  function resolveName(t){
+    t=String(t||"").trim();if(!t)return Promise.resolve("");
+    return loadStations().then(function(all){
+      var q=norm(t),ex=all.filter(function(s){return s.k===q})[0];if(ex)return ex.n;
+      var pre=all.filter(function(s){return s.k.indexOf(q)===0}).sort(function(a,b){return a.n.length-b.n.length});
+      return pre.length?pre[0].n:t;
+    });
   }
   function addDir(n){n=String(n||"").trim();if(!n||S.dirs.indexOf(n)>=0)return;S.dirs.push(n);save();renderForm()}
   $("form").addEventListener("click",function(e){
