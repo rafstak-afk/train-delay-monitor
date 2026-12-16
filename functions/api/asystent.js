@@ -167,7 +167,7 @@ export async function solve(request, p, now, lang, author) {
   const isCx = it => (it.legs || []).some(l => cxO.has(l.orderId));
   const cxNote = cxO.size ? X.cxl([...new Set(cxO.values())].join(", ")) : "";
   // 12.12 (notatka txn5um): trasa wraca do czatu, żeby „a teraz powrót” wiedział, skąd i dokąd
-  const q = { from: { id: A.id, name: A.name }, to: { id: B.id, name: B.name }, date };
+  const q = { from: { id: A.id, name: A.name }, to: { id: B.id, name: B.name }, date, time: time || null, arrive: p.arrive || null };   // 16.12: + godzina → przyciski planera w czacie
   if (itsOf(base).length && itsOf(base).every(isCx)) return { ok: true, q, text: X.cxlAll(A.name, B.name, [...new Set(cxO.values())].join(", ")) };
   if (base && Array.isArray(base.itineraries)) base.itineraries = base.itineraries.filter(x => !isCx(x));
   const its = itsOf(base).sort((a, b) => hm(a.arrivalTime) - hm(b.arrivalTime) || hm(b.departureTime) - hm(a.departureTime));
@@ -183,7 +183,8 @@ export async function solve(request, p, now, lang, author) {
   }
   if (by && arrPick) best = arrPick;
   else out.push(X.best(best.departureTime, best.arrivalTime, durMin(best)) + `\n   ${itTxt(best)}`);
-  const others = itsOf(base).filter(x => x !== best && x !== arrPick).slice(0, 3);
+  // 16.12 (czat autora): „Inne” bez połączeń sprzed szukanej godziny (pokazywało 09:27 i 12:26 przy „od 14:30”)
+  const others = itsOf(base).filter(x => x !== best && x !== arrPick && (!time || hm(x.departureTime) == null || hm(x.departureTime) >= hm(time))).slice(0, 3);
   if (others.length) out.push(X.other + "\n" + others.map(x => `   ${x.departureTime} → ${x.arrivalTime} · ${itTxt(x)}`).join("\n"));
   // objazdy przez wskazane stacje
   for (const v of (p.via || []).slice(0, 2)) {

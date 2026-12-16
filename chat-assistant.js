@@ -1165,6 +1165,20 @@
           if (j.chat) return;   // TODO 231 (a): odpowiedź rozmowy — bez dalszych kroków
           // 12.12: trasa z odpowiedzi serwera → stan rozmowy („a teraz sprawdź powrót”)
           if (j.q && j.q.from && j.q.to && st) { st.from = j.q.from; st.to = j.q.to; st.via = null; if (j.q.date) st.date = j.q.date; st.time = null; st.pending = null; saveCtxSoon(); }
+          // 16.12 (czat autora: „nie wyświetlamy już wyników w planerze? nie pojawia się przycisk planera”): pod wynikiem
+          // przyciski — ten sam wynik w planerze oraz wariant z komunikacją miejską (pociąg + autobus/tramwaj, sama dobiera sieć)
+          if (j.q && j.q.from && j.q.to) {
+            var hh = /^\d{1,2}:\d{2}$/.test(j.q.arrive || "") ? j.q.arrive : /^\d{1,2}:\d{2}$/.test(j.q.time || "") ? j.q.time : null, by = !!(hh && hh === j.q.arrive);
+            if (hh && hh.length === 4) hh = "0" + hh;
+            var pq = new URLSearchParams(); pq.set("from", j.q.from.name); if (j.q.from.id) pq.set("fromId", j.q.from.id); pq.set("to", j.q.to.name); if (j.q.to.id) pq.set("toId", j.q.to.id);
+            var gq = new URLSearchParams(); gq.set("gzFrom", j.q.from.name); gq.set("gzTo", j.q.to.name);
+            [pq, gq].forEach(function (u) { if (j.q.date) u.set("date", j.q.date); if (hh) { u.set("time", hh); if (by) u.set("by", "1"); } });
+            pq.set("auto", "1");
+            addOptions([
+              { label: "🔎 Pokaż w planerze", primary: true, onClick: function () { closePanel(); location.href = "/planer/?" + pq.toString(); } },
+              { label: "🚆🚌 Z komunikacją miejską", onClick: function () { closePanel(); location.href = "/planer/?" + gq.toString() + "#gzm"; } }
+            ]);
+          }
           return;
         }
         if (j && j.error && !j.reason) { addMsg("🧠 " + j.error, "bot"); }
