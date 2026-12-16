@@ -13,9 +13,7 @@
     E + ".v4-empty{padding:6px 0 4px!important}" + E + ".v4-empty h3{font-size:17px!important;margin:0 0 2px!important}" +
     E + ".v4-e-sub{font-size:13px!important;margin:0 0 12px!important}";
   var es = document.createElement("style"); es.id = "board-empty-css"; es.textContent = ecss; document.head.appendChild(es);
-  var on = false;
-  try { on = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
-  if (!on) return;
+  // 16.12: TODO 208 DLA WSZYSTKICH (autor: „208 mi pasuje wydaj dla wszystkich”)
   var H = document.documentElement;
   H.classList.add("b208");
   function T(k, def) { var v = null; try { v = window.I18n && I18n.t("index.b208." + k); } catch (e) {} return v && v !== "index.b208." + k ? v : def; }
