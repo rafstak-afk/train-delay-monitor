@@ -328,8 +328,8 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
   function midOk(list){return (list||[]).filter(function(s){return !s.end&&s.b&&(!S.wait||s.w<=S.wait)})}
   function midLine(c){
     if(!S.mid)return"";var L=midFor(c);if(!L)return'<div class="mid spin">↩ sprawdzam stacje po drodze…</div>';
-    var ok=midOk(L);
-    return '<div class="mid">↩ po drodze: '+(ok.length?ok.map(function(s){return "<b>"+esc(s.name)+"</b> ("+s.w+" min)"}).join(" · "):"brak powrotu w "+(S.wait||"∞")+" min")+"</div>";
+    var ok=midOk(L).slice().sort(function(a,b){return a.w-b.w}),top=ok.slice(0,4);
+    return '<div class="mid">↩ po drodze: '+(ok.length?top.map(function(s){return "<b>"+esc(s.name)+"</b> ("+s.w+" min)"}).join(" · ")+(ok.length>4?" · +"+(ok.length-4)+" innych (w szczegółach)":""):"brak powrotu w "+(S.wait||"∞")+" min")+"</div>";
   }
   function midList(c){
     var L=midFor(c);if(!L)return '<div class="spin">↩ zbieram trasy pociągów powrotnych…</div>';
