@@ -1,0 +1,97 @@
+name: miasta-data
+
+# TODO 267 (16.12.2026): rozkłady kolejnych miast (Rybnik, Częstochowa, Wrocław — lista w tools/miasta/miasta.json).
+# Osobna akcja i osobna gałąź `miasta-data` (zawsze JEDEN commit bez historii) — awaria tutaj nie dotyka GZM ani Krakowa.
+# Rusza sama po każdej akcji gzm-data (tę budzi codziennie o 7:00 Cloudflare Worker); zegar GitHuba to tylko zapas.
+# Miasto, którego nie uda się zbudować, zostaje z poprzednimi danymi.
+on:
+  workflow_run:
+    workflows: [gzm-data]
+    types: [completed]
+  push:
+    branches: [main]
+    paths: ["tools/miasta/*.mjs", "tools/miasta/miasta.json", ".github/workflows/miasta-data.yml"]
+  schedule:
+    - cron: "40 9 * * *"
+  workflow_dispatch:
+    inputs:
+      all_walks:
+        description: "Przelicz od nowa wszystkie przejścia piesze"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: miasta-data
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      MIASTA: ryb cze wro
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+
+      - name: Rozkłady i publikacja
+        run: &publikuj |
+          set -eo pipefail
+          P=$(mktemp -d); O=$(mktemp -d)
+          if git fetch --depth 1 origin miasta-data; then git archive FETCH_HEAD | tar -x -C "$P"; fi
+          for m in $MIASTA; do
+            node tools/miasta/build.mjs --miasto=$m --out="$O/$m" --prev="$P/$m" || { echo "::error::$m: brak danych"; rm -f "$O/$m/index.json"; }
+          done
+          ls "$O"/*/index.json
+          cp tools/miasta/LICENCJE.md "$O/LICENCJE.md"
+          cd "$O"
+          git init -q -b miasta-data
+          git config user.name "miasta-data bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "dane miast $(date -u +%FT%TZ)"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" miasta-data
+          echo "DANE=$O" >> "$GITHUB_ENV"
+
+      # plik mapy pobierany tylko, gdy są nowe przystanki (albo 1. dnia miesiąca — wszystko od nowa)
+      - name: Przejścia piesze (plik mapy OSM)
+        id: piesze
+        continue-on-error: true
+        timeout-minutes: 80
+        run: |
+          export ALL=$( { [ "$(date -u +%d)" = "01" ] || [ "${{ inputs.all_walks }}" = "true" ]; } && echo 1 || echo 0)
+          T=$(mktemp -d)
+          for m in $MIASTA; do
+            [ -f "$DANE/$m/index.json" ] || continue
+            export WALK_CACHE=tools/miasta/walk-$m.json
+            node tools/gzm/krk-walk.mjs --need "$DANE/$m" || continue
+            W=$(node -p "require('./tools/miasta/miasta.json')['$m'].osm")
+            [ -s "$T/$W.osm.pbf" ] ||
+              curl -sSfL --retry 3 --retry-connrefused --retry-delay 10 -o "$T/$W.osm.pbf" https://download.geofabrik.de/europe/poland/$W-latest.osm.pbf ||
+              curl -sSfL --retry 3 --retry-connrefused --retry-delay 10 -o "$T/$W.osm.pbf" https://download.openstreetmap.fr/extracts/europe/poland/$W-latest.osm.pbf
+            NODE_OPTIONS=--max-old-space-size=10000 node tools/gzm/krk-walk.mjs "$T/$W.osm.pbf" "$DANE/$m" && echo "nowe=1" >> "$GITHUB_OUTPUT" || echo "::warning::$m: przejścia niepoliczone"
+          done
+
+      - name: Zapis pamięci przejść na main
+        if: steps.piesze.outputs.nowe == '1'
+        run: |
+          git config user.name "miasta-data bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add tools/miasta/walk-*.json
+          git diff --cached --quiet && exit 0
+          git commit -q -m "miasta: przejścia piesze ($(date -u +%F))"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 5; done
+          echo "::warning::nie udało się zapisać przejść — przeliczą się następnym razem"
+
+      - name: Ponowna publikacja z nowymi przejściami
+        if: steps.piesze.outputs.nowe == '1'
+        run: *publikuj

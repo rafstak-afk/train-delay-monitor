@@ -10,7 +10,7 @@ import * as SW from "./stop-walk.mjs";
 import { stationWalks } from "./station-walk.mjs";
 import { readPbf } from "./osm-pbf.mjs";
 const DIR = path.dirname(fileURLToPath(import.meta.url)), all = process.env.ALL === "1";
-const KRK = path.resolve(process.argv[3] || path.join(DIR, "out/krk")), F = path.join(DIR, "krk-walk-cache.json");
+const KRK = path.resolve(process.argv[3] || path.join(DIR, "out/krk")), F = process.env.WALK_CACHE ? path.resolve(process.env.WALK_CACHE) : path.join(DIR, "krk-walk-cache.json");   // WALK_CACHE: inne miasta (tools/miasta)
 const json = f => JSON.parse(fs.readFileSync(f, "utf8"));
 const CFG = json(path.join(DIR, "config.json")), R_GRAPH = CFG.overpassRadiusM;
 const cache = fs.existsSync(F) && !all ? json(F) : { v: 1, stations: {}, entries: {}, pairs: {} };
