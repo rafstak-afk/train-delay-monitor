@@ -69,10 +69,15 @@ export function buildTrips(f, upd, veh, plans, now, mid) {
       for (let i = 0; i < ss.length; i++) {
         if (ss[i] !== si) continue;
         const d = at - mid - (t0 + off[i]) * 60;
-        if (!best || Math.abs(d) < Math.abs(best.d)) best = { d, i, t0, day };
+        if (!best || Math.abs(d) < Math.abs(best.d)) best = { d, i, t0, day, last: i === ss.length - 1 };
       }
     }
     if (!best || Math.abs(best.d) > 7200) continue;
+    // 16.12 (czat autora: tramwaje rano „+52/+64/+80 min”): po dojeździe na pętlę ZTP dalej podaje kurs z samym ostatnim
+    // przystankiem i godziną „teraz” — rosnące, fałszywe opóźnienie postoju. Ostatni przystanek z godziną ≤ teraz + 90 s → kurs skończony.
+    if (best.last && at <= now + 90 && best.d >= 180) continue;
+    // ponad 8 min przed rozkładem to w Krakowie zawsze złe przypisanie wozu do kursu (np. 16.12: autobus „−27 min” na całej trasie)
+    if (best.d < -480) continue;
     const key = "krk" + f + ":" + id + "~" + best.day, v = veh[id];
     if (rel === 3) trips[key] = [null, "X", null, null, null];
     else if (v) trips[key] = [best.i, best.d, v[0], v[1], v[2]];
