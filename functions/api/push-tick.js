@@ -849,7 +849,7 @@ async function ksNotices(today) {
 async function carrierNotices(origin, conns, today) {
   const nums = new Set(), lines = new Set(), trips = new Set();
   for (const c of conns) for (const l of c.legs || []) {
-    if (/^(krk|ryb|cze|wro)/.test(l.trip || "")) continue;   // komunikaty ZTM nie dotyczą linii krakowskich
+    if (/^(krk|ryb|cze|wro|opo)/.test(l.trip || "")) continue;   // komunikaty ZTM nie dotyczą linii krakowskich
     if (l.mode === "gzm") { if (l.trip) trips.add(String(l.trip)); if (l.train && l.train.number) lines.add(String(l.train.number)); }
     else if (l.train && l.train.number) nums.add(String(l.train.number));
   }

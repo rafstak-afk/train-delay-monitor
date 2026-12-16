@@ -180,6 +180,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   function urlTail() { return (S.day ? "&dzien=" + S.day : "") + (S.time != null ? "&godz=" + hm(S.time) : ""); }
 
   // --- dane ---
+  var miaF = {};   // 267: skąd i z kiedy są dane miasta (podpis źródła)
   function load(area, day) {
     var date = warsaw(day).date, key = area + date;
     if (nets[key]) return nets[key];
@@ -188,7 +189,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
       return fetch("/api/gzm-data/" + dirs[i] + "network/" + date + ".json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
         .catch(function (e) { if (i + 1 < dirs.length) return tryDir(i + 1); throw e; });
     }
-    nets[key] = tryDir(0).then(prep, function (e) { delete nets[key]; throw e; });
+    nets[key] = tryDir(0).then(function (n) { if (AREA[area] && AREA[area].lic) { miaF[area] = { made: n.made, generated: n.generated }; if (S.area === area && $("miaSrc")) $("miaSrc").textContent = Miasta.src(area, n) + " Przejścia piesze: © OpenStreetMap contributors."; } return prep(n); }, function (e) { delete nets[key]; throw e; });
     return nets[key];
   }
   function prep(n) {
@@ -233,7 +234,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
 
   // --- widok ---
   function setChips() {
-    var src = $("miaSrc"); if (src) { var ml = AREA[S.area] && AREA[S.area].lic; src.hidden = !ml; src.textContent = ml ? "Źródło rozkładu: " + ml + ". Przejścia piesze: © OpenStreetMap contributors." : ""; }
+    var src = $("miaSrc"); if (src) { var ml = AREA[S.area] && AREA[S.area].lic; src.hidden = !ml; src.textContent = ml ? Miasta.src(S.area, miaF[S.area]) + " Przejścia piesze: © OpenStreetMap contributors." : ""; }
     document.querySelectorAll("#areas .chip").forEach(function (b) { b.classList.toggle("on", S.gps ? b.dataset.a === "gps" : b.dataset.a === S.area); });
     document.querySelectorAll("#days .chip").forEach(function (b) { b.classList.toggle("on", +b.dataset.d === S.day); });
     if (RZ2 && $("rzDate")) {

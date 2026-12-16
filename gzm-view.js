@@ -250,7 +250,7 @@
         // ta sama stacja w obu zestawach (Oświęcim, Chrzanów Śródmieście, Zator) — jedna pozycja z przystankami z obu
         var A = {}, add = {}; a.stations.forEach(function (x) { A[x.id] = x; });
         b.stations.forEach(function (x) { var g = A[x.id]; if (g) add[x.id] = (g.s || []).concat(x.s || []); if (!g || !(g.s || []).length) krkIds[x.id] = 1; });
-        return Object.assign({}, a, { mld: b.mld, stations: a.stations.map(function (x) { return add[x.id] ? Object.assign({}, x, { s: add[x.id] }) : x; }).concat(b.stations.filter(function (x) { return !A[x.id]; })), range: [a.range[0] > b.range[0] ? a.range[0] : b.range[0], a.range[1] < b.range[1] ? a.range[1] : b.range[1]] });
+        return Object.assign({}, a, { mld: b.mld, mia: b.city && miasto(b.city) ? { k: b.city, made: b.made, generated: b.generated } : null, stations: a.stations.map(function (x) { return add[x.id] ? Object.assign({}, x, { s: add[x.id] }) : x; }).concat(b.stations.filter(function (x) { return !A[x.id]; })), range: [a.range[0] > b.range[0] ? a.range[0] : b.range[0], a.range[1] < b.range[1] ? a.range[1] : b.range[1]] });
       }).then(function (j) { index = j; return j; }, function (e) { if (KD !== "mlp/" || e instanceof TypeError) throw e; KD = "krk/"; return getIndex(); });   // brak zestawu z MLD → sam Kraków (11.12: brak internetu to nie brak zestawu — MLD zostaje)
     }
     function getStation(id) {
@@ -316,7 +316,7 @@
         '<div><label for="gzWin">' + esc(T("gzm.window", null, "Pokaż")) + '</label><select id="gzWin"><option value="30">30 min</option><option value="60">60 min</option><option value="120">120 min</option></select></div>' +
         "</div>" +
         '<div id="gzBody"></div>' +
-        '<div class="gz-lic">' + esc(T("gzm.license", null, "Źródło danych rozkładowych: ZTM GZM (CC BY 4.0)") + (index.mld ? " · MLD: Koleje Małopolskie / Województwo Małopolskie (CC BY 4.0), " + index.mld.slice(0, 10) : "")) + ' — <a href="' + esc(index.dataset || "#") + '" target="_blank" rel="noopener">' + esc(T("gzm.dataset", null, "zbiór danych")) + "</a>. " + esc(T("gzm.walkNote", null, "Czas dojścia z peronu wg mapy OpenStreetMap (© OpenStreetMap contributors).")) + "</div>";
+        '<div class="gz-lic">' + esc(T("gzm.license", null, "Źródło danych rozkładowych: ZTM GZM (CC BY 4.0)") + (index.mld ? " · MLD: Koleje Małopolskie / Województwo Małopolskie (CC BY 4.0), " + index.mld.slice(0, 10) : "")) + (index.mia && index.mia.made ? esc(" — " + Miasta.src(index.mia.k, index.mia)) : "") + ' — <a href="' + esc(index.dataset || "#") + '" target="_blank" rel="noopener">' + esc(T("gzm.dataset", null, "zbiór danych")) + "</a>. " + esc(T("gzm.walkNote", null, "Czas dojścia z peronu wg mapy OpenStreetMap (© OpenStreetMap contributors).")) + "</div>";
       root.querySelector("#gzWin").value = String(st.windowMin);
       root.querySelector("#gzSt").addEventListener("change", function () { cfg.stationId = this.value; cfg.train = null; trainInfo = null; st.stationId = this.value; save(LS, st); showMore = 0; load1(); });
       root.querySelector("#gzArr").addEventListener("change", function () { cfg.arr = this.value; cfg.train = null; trainInfo = null; cfg.alighted = false; render(); });

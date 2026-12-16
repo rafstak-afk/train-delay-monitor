@@ -10,6 +10,7 @@ import { fileURLToPath } from "url";
 import * as G from "../gzm/gtfs.mjs";
 import { addFar } from "../gzm/far.mjs";
 import { simplify } from "../gzm/stop-walk.mjs";
+import { readTxc } from "./txc.mjs";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(DIR, "../..");
 const args = Object.fromEntries(process.argv.slice(2).map(a => { const m = /^--([^=]+)(?:=(.*))?$/.exec(a); return m ? [m[1], m[2] == null ? true : m[2]] : [a, true]; }));
@@ -36,6 +37,11 @@ async function sources(days) {
   if (Z.typ === "strona") {
     const m = new RegExp(Z.wzor).exec((await get(Z.url)).toString("utf8")); if (!m) throw new Error("brak linku do pliku na stronie");
     return [{ zip: save("0", await get(m[0].replace(/&amp;/g, "&"))), from: null }];
+  }
+  if (Z.typ === "wydania") {   // strona z listą plików RRRR.MM.DD.zip (Opole, TransXChange): obowiązujące wydanie i te, które wejdą w życie w zakresie dni
+    const all = new Map([...(await get(Z.url)).toString("utf8").matchAll(new RegExp(Z.wzor, "g"))].map(m => [m.slice(1, 4).join("-"), new URL(m[0], Z.url).href])), ds = [...all.keys()].sort();
+    const use = [...ds.filter(d => d <= days[0]).slice(-1), ...ds.filter(d => d > days[0] && d <= days[days.length - 1])]; if (!use.length) throw new Error("brak wydania na dziś: " + ds.join(" "));
+    const out = []; for (const d of use) out.push({ zip: save(d, await get(all.get(d))), from: d }); return out;
   }
   const auth = { Authorization: "Basic " + Buffer.from(Z.token + ":").toString("base64") }, base = Z.url + encodeURIComponent(Z.katalog) + "/";   // publiczne udostępnienie, bez hasła
   const list = async (u, depth) => [...(await get(u, { method: "PROPFIND", headers: { ...auth, Depth: depth } })).toString("utf8").matchAll(/<d:href>([^<]+)/g)].map(x => decodeURIComponent(x[1]));
@@ -65,6 +71,12 @@ const tidy = s => {
 };
 
 async function readFeed(f, src, next, days) {
+  if (M.format === "txc") {
+    const { stops, trips, made } = await readTxc(src.zip, days, days.map((d, i) => !(src.from && i > 0 && d < src.from) && !(next && d >= next.from)));
+    if (made && !(MADE > made)) MADE = made;
+    for (const t of trips.values()) t.head = tidy(t.head || stops.get(t.rows[t.rows.length - 1][1]).stop_name);
+    return { f, stops, trips };
+  }
   const cal = G.readTable(src.zip, "calendar.txt"), cd = G.readTable(src.zip, "calendar_dates.txt"), byD = new Map(); for (const r of cd) (byD.get(r.date) || byD.set(r.date, []).get(r.date)).push(r);
   const on = days.map((d, i) => (src.from && i > 0 && d < src.from) || (next && d >= next.from) ? new Set() : G.activeServices(cal, byD.get(G.ymd(d)) || [], d));
   const routes = new Map(G.readTable(src.zip, "routes.txt").map(r => { const t = +r.route_type; return [r.route_id, [r.route_short_name.trim(), t === 900 || t === 0 ? 0 : t === 800 || t === 11 ? 11 : 3]]; }));
@@ -78,7 +90,7 @@ async function readFeed(f, src, next, days) {
   return { f, stops, trips };
 }
 
-const poles = new Map();
+const poles = new Map(); let MADE = null;   // dzień wytworzenia danych u źródła (Opole wymaga podania)
 function poleKey(f, s) {
   if (s._k) return s._k;
   const lat = +s.stop_lat, lon = +s.stop_lon; let k = KOD + "_" + (s.stop_code || s.stop_id).trim().replace(/[|\s]/g, "-");
@@ -123,7 +135,7 @@ async function fresh() {
 function build(nets, dates, gen) {
   const range = [dates[0], dates[dates.length - 1]];
   const geo = JSON.parse(fs.readFileSync(path.join(ROOT, "data/stations-geo.json"), "utf8")).stations, pass = new Set(JSON.parse(fs.readFileSync(path.join(ROOT, "data/stations-pl.json"), "utf8")).stations.map(s => s[0]));
-  const index = { v: 1, city: KOD, name: M.nazwa, generated: gen, range, missingDays: [], sources: [KOD], license: M.licencja, dataset: M.strona, maxWalkMin: MAX_WALK, walks: WALK.at, stations: [] };
+  const index = { v: 1, city: KOD, name: M.nazwa, generated: gen, range, missingDays: [], sources: [KOD], license: M.licencja, dataset: M.strona, made: MADE || undefined, maxWalkMin: MAX_WALK, walks: WALK.at, stations: [] };
   const feeders = new Map(), egress = new Map(), note = (m, nm, id, off) => { const e = m.get(nm) || m.set(nm, new Map()).get(nm); if (!(e.get(id) <= off)) e.set(id, off); };
   const used = new Set(); nets.forEach(x => x.stops.forEach(s => used.add(s[3])));
   for (const [id, name, lat, lon] of geo) {
@@ -179,7 +191,7 @@ function build(nets, dates, gen) {
   put("feeders.json", { v: 1, generated: gen, stops: top(feeders) });
   put("egress.json", { v: 1, generated: gen, stops: top(egress) });
   put("stop-names.json", { v: 1, date: dates[0], names: [...new Set(nets[0].names)].sort((x, y) => x.localeCompare(y, "pl")) });
-  nets.forEach((x, i) => put("network/" + dates[i] + ".json", { ...x, v: 1, date: dates[i], generated: gen }));
+  nets.forEach((x, i) => put("network/" + dates[i] + ".json", { ...x, v: 1, date: dates[i], generated: gen, made: MADE || undefined }));
   put("index.json", index);
   console.log(M.nazwa + ":", range.join(" – "), "kursów:", nets.map(x => x.trips.length).join(" "), "stacje:", index.stations.map(s => s.n + " " + s.s.length).join(", "));
 }
