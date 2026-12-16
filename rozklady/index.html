@@ -161,7 +161,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   var S = { area: null, gps: false, day: 0, mode: "", label: "", stop: "", to: "", dir: 0, trip: 0, open: -1, limit: 40 };
   var nets = {};
   // 16.12 rozkłady v2 — najpierw profil autora
-  var RZ2 = (function () { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } })();
+  var RZ2 = true; // 16.12 TODO 266: wydane wszystkim (wcześniej profil autora)
   S.time = null; S.exp = {};
   var MAXD = 4;
 

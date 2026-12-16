@@ -2075,7 +2075,7 @@
     try {
       var au = localStorage.getItem("showVersionBadge") === "1";
       if (!sessionStorage.getItem("caSess")) { sessionStorage.setItem("caSess", "1"); var nv = +(localStorage.getItem("caVisits") || 0) + 1; localStorage.setItem("caVisits", String(nv)); }
-      if (au && +(localStorage.getItem("caVisits") || 0) >= 2) quiet = true;
+      if (+(localStorage.getItem("caVisits") || 0) >= 2) quiet = true; // 16.12 TODO 266: wszyscy
     } catch (e) {}
 
     // Zawartość budujemy raz, a wygaszenie to tylko zmiana klasy — podmiana

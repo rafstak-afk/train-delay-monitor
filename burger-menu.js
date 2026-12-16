@@ -66,8 +66,7 @@
   };
   // 16.12 TODO 250 (najpierw profil autora): na zakładkach Moje przyciski 🌐 i 🎓 mniejsze, w jednej linii z tytułem, maksymalnie z prawej
   function hdr250() {
-    var au = false; try { au = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
-    if (!au) return;
+    // 16.12 TODO 266: wydane wszystkim
     if (!document.getElementById("hdr250css")) { var st = document.createElement("style"); st.id = "hdr250css"; st.textContent = "html.hdr250 .lang-switch-btn,html.hdr250 .tutorial-demo-btn{width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;font-size:15px!important;padding:0!important}"; document.head.appendChild(st); }
     document.documentElement.classList.add("hdr250");
     var place = function () {
@@ -80,7 +79,7 @@
     [0, 300, 1000, 2500].forEach(function (t) { setTimeout(place, t); });
     window.addEventListener("resize", place);
   }
-  function moje203() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  function moje203() { return true; } // 16.12 TODO 266: wydane wszystkim
   function navItems() {
     if (!t149On()) return NAV;
     var guardHash = function () { var h = location.hash || ""; return h === "#pilnowane" || (mojeOn() && h === "#polaczenia"); };
