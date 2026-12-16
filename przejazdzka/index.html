@@ -268,7 +268,7 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
   function rdepTxt(x){var d=rshift(x);return esc(x.it.departureTime)+(d?' <span class="lv y" style="display:inline">('+sgn(d)+")</span>":"")}
   function homeFor(c){
     var X=R.ret[c.dir];if(!X)return{wait:1};
-    var ea=expArr(c),need=ea+stopMin(),back=S.back?m(S.back):9999;
+    var ea=expArr(c),need=ea+2,back=S.back?m(S.back):9999;
     var fits=X.list.filter(function(x){return rdep(x)>=need});
     var ok=fits.filter(function(x){return rarr(x)<=back});
     var miss=X.list.filter(function(x){return rdep(x)<need&&rdep(x)>=ea-20&&rarr(x)<=back}).pop()||null;
@@ -286,7 +286,7 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
           if(!x.d||!x.d.route)return;var rr=x.d.route,l0=x.it.legs[0];
           var ia=idxOf(rr,l0.board.stationName),ib=idxOf(rr,l0.alight.stationName,ia+1);if(ia<0||ib<0)return;
           var j=name===fin?ia:idxOf(rr,name,ia);if(j<0||j>=ib)return;
-          var dp=depInfo(rr[j]).ex;if(dp==null||dp<ex+stopMin())return;
+          var dp=depInfo(rr[j]).ex;if(dp==null||dp<ex+(name===fin?2:stopMin()))return;
           if(rarr(x)>back)return;
           if(!best||dp<best.dep)best={dep:dp,pf:rr[j].platform,x:x};
         });
@@ -316,10 +316,10 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
     var H=homeFor(c);
     if(H.wait)return '<div class="home"><span class="spin">🏠 szukam powrotu…</span></div>';
     if(!H.r){var a=H.after,mi=H.miss;return '<div class="home w">🏠 <b>Powrót przed '+esc(S.back)+" niemożliwy</b>"+
-      (mi?'<br><span class="o">'+rdepTxt(mi)+" → "+hm(rarr(mi))+" odjeżdża "+(rdep(mi)<H.ea?"przed Twoim przyjazdem":"zaraz po przyjeździe")+" (przyjazd "+(H.ea!==m(c.it.arrivalTime)?"wg prognozy ":"")+hm(H.ea)+(S.stop?", postój "+S.stop+" min":"")+")</span>":"")+
+      (mi?'<br><span class="o">'+rdepTxt(mi)+" → "+hm(rarr(mi))+" odjeżdża "+(rdep(mi)<H.ea?"przed Twoim przyjazdem":"zaraz po przyjeździe")+" (przyjazd "+(H.ea!==m(c.it.arrivalTime)?"wg prognozy ":"")+hm(H.ea)+")</span>":"")+
       (a?'<br><span class="o">najbliższy: '+rdepTxt(a)+" → "+hm(rarr(a))+"</span>":'<br><span class="o">dziś już nie ma powrotu tą drogą</span>')+"</div>"}
-    var r=H.r.it,w=rdep(H.r)-H.ea,warn=w<10,lbl=r.legs.length>1?(r.legs.length-1)+" przesiadka":String(r.legs[0].train.name||"").split(" ")[0]+" bezpośrednio";
-    if(!full)return '<div class="home'+(warn?" w":"")+'">🏠 <b>'+(warn?"Powrót na styk":"Powrót")+"</b> "+rdepTxt(H.r)+" → "+hm(rarr(H.r))+" · "+esc(lbl)+" · zapas "+w+" min"+(warn?"":" ✓")+(H.next&&warn?'<br><span class="o">następny: '+esc(H.next.it.departureTime)+" → "+esc(H.next.it.arrivalTime)+"</span>":"")+midLine(c)+"</div>";
+    var r=H.r.it,w=rdep(H.r)-H.ea,warn=w<Math.max(10,S.stop||0),lbl=r.legs.length>1?(r.legs.length-1)+" przesiadka":String(r.legs[0].train.name||"").split(" ")[0]+" bezpośrednio";
+    if(!full)return '<div class="home'+(warn?" w":"")+'">🏠 <b>'+(warn?"Powrót na styk"+(w<(S.stop||0)?" (bez postoju)":""):"Powrót")+"</b> "+rdepTxt(H.r)+" → "+hm(rarr(H.r))+" · "+esc(lbl)+" · zapas "+w+" min"+(warn?"":" ✓")+(H.next&&warn?'<br><span class="o">następny: '+esc(H.next.it.departureTime)+" → "+esc(H.next.it.arrivalTime)+"</span>":"")+midLine(c)+"</div>";
     var h='<div class="home'+(warn?" w":"")+'" style="margin-top:12px">🏠 <b>Powrót → '+esc(S.from)+(warn?" — na styk":"")+"</b> · "+w+" min zapasu";
     r.legs.forEach(function(l,i){
       var d=i===0&&H.r.d,dp=null,ap=null;
@@ -378,7 +378,7 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
     return h+"</div>";
   }
   function card(c){
-    var it=c.it,n=it.legs.length-1,H=S.back?homeFor(c):null,warn=H&&!H.wait&&(!H.r||rdep(H.r)-H.ea<10);
+    var it=c.it,n=it.legs.length-1,H=S.back?homeFor(c):null,warn=H&&!H.wait&&(!H.r||rdep(H.r)-H.ea<Math.max(10,S.stop||0));
     var h='<div class="it'+(warn?" warn":"")+'" data-id="'+esc(c.id)+'"><div class="it-h"><b>'+esc(it.departureTime)+" → "+esc(it.arrivalTime)+'</b><span class="du">'+dur(it.durationMinutes)+'</span><span class="bd '+(n?"ch":"dir")+'">'+(n?n+" PRZESIADK"+(n>1?"I":"A"):"BEZPOŚREDNIO")+"</span></div>";
     h+='<div class="dr">→ '+esc(c.dir)+"</div>";
     it.legs.forEach(function(l,i){
