@@ -640,9 +640,9 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     var p = S.pos, now = warsaw(0).min, g = {};
     n.stops.forEach(function (st, i) { var d = kmTo(p.lat, p.lon, st[1], st[2]); if (d > 2) return; var nm = n.names[st[0]], e = g[nm] || (g[nm] = { nm: nm, d: 9, posts: [] }); if (d < e.d) e.d = d; var pp = postOf(n, i); if (pp && e.posts.indexOf(pp) < 0) e.posts.push(pp); });
     var all = Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return a.d - b.d; });
-    var list = all.filter(function (e) { return e.d <= 0.4; }); if (list.length < 3) list = all.slice(0, 5);
+    var R = [0.4, 1, 2][S.nearR || 0], list = all.filter(function (e) { return e.d <= R; }); if (list.length < 3) list = all.slice(0, 5);   // 16.12 TODO 251: „Pokaż dalej” 400 m → 1 km → 2 km
     stationsGeo().then(function (sts) {
-      var rail = sts.map(function (x) { return { nm: x[1], d: kmTo(p.lat, p.lon, x[2], x[3]) }; }).filter(function (x) { return x.d <= 0.8; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 2);
+      var rail = sts.map(function (x) { return { nm: x[1], d: kmTo(p.lat, p.lon, x[2], x[3]) }; }).filter(function (x) { return x.d <= 3; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 2);
       var m = function (d) { return d < 1 ? Math.round(d * 1000 / 10) * 10 + " m" : (Math.round(d * 10) / 10).toString().replace(".", ",") + " km"; };
       var h = '<div class="head"><span class="badge" style="background:#34495e">📍</span><div><div class="k">' + esc(aName(S.area)) + " · " + esc(T("nearAcc", { m: Math.round(p.acc || 0) }, "dokładność ok. {m} m")) + '</div><div class="h">' + esc(T("nearT", null, "Najbliższe przystanki")) + "</div></div></div>";
       h += rail.map(function (r) { return '<a class="nr" style="text-decoration:none" href="/?station=' + encodeURIComponent(r.nm) + '"><div class="nr-h"><b>🚆 ' + esc(r.nm) + '</b><span class="k">' + m(r.d) + '</span></div><div style="font-size:13px;color:var(--muted)">' + esc(T("nearRail", null, "stacja kolejowa — tablica odjazdów ›")) + "</div></a>"; }).join("");
@@ -652,10 +652,11 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
         return '<button type="button" class="nr" data-near="' + esc(e.nm) + '"><div class="nr-h"><b>🚏 ' + esc(e.nm) + "</b>" + (e.posts.length ? '<span class="post">' + esc(T("postS", { n: e.posts.sort(function (a, b) { return a - b; }).join(", ") }, "st. {n}")) + "</span>" : "") + '<span class="k">' + m(e.d) + "</span></div>" +
           (deps.length ? deps.map(function (d) { return '<div class="nr-d"><span class="sb b' + d.ty + '">' + esc(d.l) + '</span><span class="w">→ ' + esc(d.h) + "</span><b>" + esc(inMin(d.m, now)) + "</b></div>"; }).join("") : '<div style="font-size:13px;color:var(--muted)">' + esc(T("noMoreDeps", { d: T("todayL", null, "dziś") }, "Na {d} nie ma już odjazdów z tego przystanku.")) + "</div>") + "</button>";
       }).join("");
+      if ((S.nearR || 0) < 2 && all.length > list.length) h += '<button type="button" class="lg-more" id="nearMore">' + esc(T("nearMore", { r: ["1 km", "2 km"][S.nearR || 0] }, "Pokaż dalej (do {r}) ▾")) + "</button>";
       h += '<div class="note">' + esc(T("nearNote", null, "Odległość w linii prostej. Stuknij przystanek, by zobaczyć wszystkie odjazdy (na żywo). Położenie nie jest nigdzie wysyłane.")) + "</div>";
       if (S.mode !== "near") return;
       $("out").innerHTML = h;
-      $("out").onclick = function (e) { var b = e.target.closest("[data-near]"); if (!b) return; S.mode = "stop"; S.stop = b.dataset.near; S.lf = ""; S.limit = 40; S.back = 0; $("q").value = S.stop; show(); window.scrollTo({ top: 0 }); };
+      $("out").onclick = function (e) { if (e.target.id === "nearMore") { S.nearR = (S.nearR || 0) + 1; renderNear(n); return; } var b = e.target.closest("[data-near]"); if (!b) return; S.mode = "stop"; S.stop = b.dataset.near; S.lf = ""; S.limit = 40; S.back = 0; $("q").value = S.stop; show(); window.scrollTo({ top: 0 }); };
     });
   }
   function gps() {
@@ -666,7 +667,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
       navigator.geolocation.getCurrentPosition(function (pos) {
         var la = pos.coords.latitude, lo = pos.coords.longitude, best = null, bd = 1e9;
         Object.keys(AREA).forEach(function (k) { var c = AREA[k].c, dd = Math.pow(la - c[0], 2) + Math.pow((lo - c[1]) * 0.64, 2); if (dd < bd) { bd = dd; best = k; } });
-        S.area = best; S.pos = { lat: la, lon: lo, acc: pos.coords.accuracy }; S.mode = "near"; S.day = 0; S.time = null; $("q").value = "";
+        S.area = best; S.pos = { lat: la, lon: lo, acc: pos.coords.accuracy }; S.mode = "near"; S.nearR = 0; S.day = 0; S.time = null; $("q").value = "";
         try { localStorage.setItem("linieObszar", best); } catch (e) {}
         show();
       }, function () { S.gps = false; setChips(); $("out").innerHTML = '<div class="info err">' + esc(T("gpsErr", null, "Nie udało się odczytać położenia (brak zgody albo sygnału). Wybierz obszar ręcznie.")) + "</div>"; }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
