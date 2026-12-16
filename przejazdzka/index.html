@@ -440,6 +440,12 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
     var u="/api/planner?from="+encodeURIComponent(from)+"&to="+encodeURIComponent(to)+"&date="+date+"&time="+time+"&maxTransfers=1&maxResults=3";
     return lim(function(){return getJR(u)});
   }
+  // planer PLK szuka w kilkugodzinnym oknie — gdy pusto (np. niedziela, rzadkie pociągi), pytamy dalej co 3 h aż do mety
+  function plannerWide(a,b,date,t,mt,max,filt){
+    var lim2=S.back?m(S.back):1439;
+    function go(tm,k){return planner(a,b,date,hm(tm),mt,max).then(function(j){var its=filt((j.itineraries||[]).filter(okCar).filter(function(x){return !x.arrivalNextDay}));if(its.length||k>=4||tm+180>lim2)return its;return go(tm+180,k+1)})}
+    return go(t,0);
+  }
   function sameTrain(a,b){var x=a.legs[a.legs.length-1].train,y=b.legs[0].train;return x.number===y.number}
   function chainLoop(st,first,date,gen){
     var segs=[first];
@@ -448,9 +454,8 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
       if(i>=st.length-1)return Promise.resolve({segs:segs,ok:true});
       var prev=segs[segs.length-1];if(prev.arrivalNextDay)return Promise.resolve({segs:segs,ok:false,fail:{a:st[i],b:st[i+1],t:"po północy"}});
       var arr=m(prev.arrivalTime),sv=stopFor(st[i]),t=hm(arr+sv);
-      return planner(st[i],st[i+1],date,t,S.tr,4).then(function(j){
-        var its=(j.itineraries||[]).filter(okCar).filter(function(x){return !x.arrivalNextDay});
-        var n=its.filter(function(x){var d=m(x.departureTime);return d>=arr+Math.max(3,sv)||(sv===0&&d>=arr&&sameTrain(prev,x))})[0];
+      return plannerWide(st[i],st[i+1],date,arr+sv,S.tr,4,function(its){return its.filter(function(x){var d=m(x.departureTime);return d>=arr+Math.max(3,sv)||(sv===0&&d>=arr&&sameTrain(prev,x))})}).then(function(its){
+        var n=its[0];
         if(!n)return{segs:segs,ok:false,fail:{a:st[i],b:st[i+1],t:t}};
         segs.push(n);return step(i+1);
       },function(){return{segs:segs,ok:false,fail:{a:st[i],b:st[i+1],t:t,err:1}}});
@@ -466,8 +471,8 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
     $("res").innerHTML='<div class="msg">🔄 Składam kółka: '+st.map(esc).join(" → ")+(orders.length>1?" (i odwrotnie)":"")+"… liczę odcinek po odcinku.</div>";
     $("res").scrollIntoView({behavior:"smooth"});
     Promise.all(orders.map(function(o,oi){
-      return planner(o[0],o[1],date,hm(t0),S.tr,5).then(function(j){
-        var its=(j.itineraries||[]).filter(okCar).filter(function(x){return !x.arrivalNextDay}),seen={},firsts=[];
+      return plannerWide(o[0],o[1],date,t0,S.tr,5,function(x){return x}).then(function(its){
+        var seen={},firsts=[];
         its.forEach(function(x){if(!seen[x.departureTime]&&firsts.length<3){seen[x.departureTime]=1;firsts.push(x)}});
         if(!firsts.length){R.fails.push({oi:oi,fail:{a:o[0],b:o[1],t:hm(t0)}});return}
         return Promise.all(firsts.map(function(f){return chainLoop(o,f,date,gen).then(function(r){if(!r||gen!==R.gen)return;r.oi=oi;r.st=o;if(r.ok){r.end=m(r.segs[r.segs.length-1].arrivalTime);r.start=m(r.segs[0].departureTime);r.id="L"+oi+"-"+r.segs[0].departureTime+"-"+r.end;R.loops.push(r);R.loops.sort(function(x,y){return x.end-y.end})}else R.fails.push(r);rerender()})}));
@@ -480,7 +485,7 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
       R.loops.forEach(function(L,i){L.id="L"+L.oi+"-"+L.segs[0].departureTime+"-"+L.end});
       // niedomknięte: jeden wpis na odcinek + kto tam jeździ
       var fk={};R.fails=R.fails.filter(function(f){var k=f.oi+"|"+f.fail.a+"|"+f.fail.b;if(fk[k])return false;fk[k]=1;return true});
-      if(!R.loops.length)R.fails.forEach(function(f){if(f.fail.err||f.fail.t==="po północy")return;plannerAny(f.fail.a,f.fail.b,R.date,f.fail.t).then(function(j){f.any=(j.itineraries||[]).slice(0,3);rerender()}).catch(function(){})});
+      if(!R.loops.length)R.fails.forEach(function(f){if(f.fail.err||f.fail.t==="po północy")return;(function pr(tm,k){plannerAny(f.fail.a,f.fail.b,R.date,hm(tm)).then(function(j){var a=(j.itineraries||[]).slice(0,3);if(!a.length&&k<3)return pr(tm+180,k+1);f.any=a;rerender()})})(m(f.fail.t),0).catch(function(){})});
       rerender();loopLive(gen);
     });
   }
