@@ -603,8 +603,7 @@ html.rz2 #days{gap:6px}
     seg.innerHTML = '<a href="/planer/">🧭 ' + esc(T("segConn", null, "Połączenia")) + '</a><a class="on" href="/rozklady/" aria-current="page">🕒 ' + esc(T("segTt", null, "Rozkłady")) + "</a>";
     h1.after(seg);
     var pn = document.querySelector("#app > .panel"); pn.parentNode.insertBefore($("areas"), pn);
-    document.querySelector('#areas [data-a="krk"]').textContent = "Kraków";
-    document.querySelector('#areas [data-a="gps"]').textContent = "📍 GPS";
+    [["krk", "Kraków"], ["gps", "📍 GPS"]].forEach(function (x) { var e = document.querySelector('#areas [data-a="' + x[0] + '"]'); e.removeAttribute("data-i18n"); e.textContent = x[1]; });
     var days = $("days");
     days.insertAdjacentHTML("beforeend", '<label class="rz-dt" id="rzDate">📅 <span id="rzDateL"></span> ▾<input type="date" aria-label="' + esc(T("pickDate2", null, "Wybierz datę")) + '"></label>' +
       '<span class="rz-dt" id="rzTime">🕒 ' + esc(T("fromL", null, "od")) + ' <input type="time" aria-label="' + esc(T("pickTime", null, "Od godziny")) + '"><button type="button" class="x" id="rzTimeX" aria-label="' + esc(T("nowL", null, "Teraz")) + '">✕</button></span>');
