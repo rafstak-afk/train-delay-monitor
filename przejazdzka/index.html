@@ -119,8 +119,8 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
   // ---------- pobieranie (z pamięcią) ----------
   var CACHE={};
   function getJ(url){if(!CACHE[url])CACHE[url]=fetch(url,{headers:{Accept:"application/json"}}).then(function(r){return r.json()}).catch(function(e){delete CACHE[url];throw e});return CACHE[url]}
-  // ponowienie przy błędzie serwera / PLK (strona błędu zamiast JSON, plkError bez wyników)
-  function getJR(u,n){n=n||0;return getJ(u).then(function(j){if(j&&j.plkError&&!(j.itineraries||[]).length&&n<2){delete CACHE[u];return wait(3000).then(function(){return getJR(u,n+1)})}return j},function(e){if(n<2)return wait(3000).then(function(){return getJR(u,n+1)});throw e})}
+  // ponowienie przy błędzie serwera / PLK (strona błędu zamiast JSON, plkError lub wynik częściowy — brakowało np. JANOSIK 09:16)
+  function getJR(u,n){n=n||0;return getJ(u).then(function(j){if(j&&(j.plkError||j.partial)&&n<2){delete CACHE[u];return wait(3000).then(function(){return getJR(u,n+1)})}return j},function(e){if(n<2)return wait(3000).then(function(){return getJR(u,n+1)});throw e})}
   var Q=[],act=0;
   function lim(fn){return new Promise(function(res,rej){Q.push([fn,res,rej]);pump()})}
   function pump(){while(act<2&&Q.length){var x=Q.shift();act++;x[0]().then(x[1],x[2]).then(function(){act--;pump()})}}
