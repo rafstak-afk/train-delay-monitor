@@ -617,7 +617,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     document.documentElement.classList.add("rz2");
     var h1 = document.querySelector("h1"); h1.removeAttribute("data-i18n"); h1.textContent = "🧭 " + T("plannerT", null, "Planer");
     var seg = document.createElement("nav"); seg.className = "rz-seg";
-    seg.innerHTML = '<a href="/planer/">🧭 ' + esc(T("segConn", null, "Połączenia")) + '</a><a class="on" href="/rozklady/" aria-current="page">🕒 ' + esc(T("segTt", null, "Rozkłady")) + "</a>";
+    seg.innerHTML = '<a href="/planer/">🧭 ' + esc(T("segConn", null, "Połączenia")) + '</a><a class="on" href="/rozklady/" aria-current="page">🕒 ' + esc(T("segTt", null, "Rozkłady")) + "</a>" + (localStorage.getItem("showVersionBadge") === "1" ? "<a href=\"/przejazdzka/\">🚂 Przejażdżka</a>" : "");
     h1.after(seg);
     var pn = document.querySelector("#app > .panel"); pn.parentNode.insertBefore($("areas"), pn);
     [["krk", "Kraków"], ["gps", "📍 GPS"]].forEach(function (x) { var e = document.querySelector('#areas [data-a="' + x[0] + '"]'); e.removeAttribute("data-i18n"); e.textContent = x[1]; });
