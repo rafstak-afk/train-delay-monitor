@@ -874,7 +874,38 @@ function combineViaChain(chosen, waypoints) {
 // odpowiada k=1..N+1). Ten sam fizyczny kurs, raz "wsiadany", jedzie dalej
 // za darmo (bez buforu) aż do wysiadki — klasyczna właściwość CSA.
 // railDate (TODO 171): „tylko bezpośrednie” — odcinki autobusu zastępczego w tym dniu pomijamy, zostają prawdziwe pociągi
-function flattenConnections(routes, excludeCarrierSet, railDate) {
+// ix (TODO 194, 16.12): numery zamiast napisów — stacje (ix.st) i kursy (ix.tr) w obrębie jednego wyszukiwania
+function stopNo(ix, id) {
+  const key = String(id);
+  let n = ix.st.get(key);
+  if (n === undefined) { n = ix.ids.length; ix.st.set(key, n); ix.ids.push(key); }
+  return n;
+}
+// minuty z „GG:MM…” albo „RRRR-MM-DDTGG:MM…”, -1 = brak; nietypowe zapisy jak dawniej przez shortTime
+function fastMin(v) {
+  if (!v) return -1;
+  if (typeof v === "string") {
+    const p = v.charCodeAt(2) === 58 ? 0 : v.charCodeAt(10) === 84 && v.charCodeAt(13) === 58 ? 11 : -1;
+    if (p >= 0) {
+      const a = v.charCodeAt(p) - 48, b = v.charCodeAt(p + 1) - 48, c = v.charCodeAt(p + 3) - 48, d = v.charCodeAt(p + 4) - 48;
+      if (a >= 0 && a < 10 && b >= 0 && b < 10 && c >= 0 && c < 10 && d >= 0 && d < 10) return (a * 10 + b) * 60 + c * 10 + d;
+    }
+  }
+  const t = shortTime(v);
+  return t ? minutesFromTime(t) : -1;
+}
+// stabilne sortowanie po minucie odjazdu (kubełki 0…1439) — ten sam wynik co sort((a, b) => a.depMin - b.depMin)
+function sortByDep(conns) {
+  let max = 0;
+  for (const c of conns) if (c.depMin > max) max = c.depMin;
+  const at = new Int32Array(max + 2), out = new Array(conns.length);
+  for (const c of conns) at[c.depMin + 1]++;
+  for (let i = 1; i < at.length; i++) at[i] += at[i - 1];
+  for (const c of conns) out[at[c.depMin]++] = c;
+  return out;
+}
+
+function flattenConnections(routes, excludeCarrierSet, railDate, ix) {
   const conns = [];
   for (const r of routes) {
     if (excludeCarrierSet && excludeCarrierSet.has(carrierCodeOf(r.cc))) continue;
@@ -891,6 +922,8 @@ function flattenConnections(routes, excludeCarrierSet, railDate) {
     // zmiany składu — a krótkie odstępy w OBU zbadanych przypadkach
     // wskazują, że to pierwsze jest normą, nie wyjątkiem.
     const tripId = r.sid + "|" + r.oid;
+    const tn = ix.tr++;
+    let depMin = -1, depNo = -1;
     // Niektóre przystanki w środku trasy mają puste `dtm` (brak odjazdu) —
     // najpewniej punkty "tylko wysiadanie" (por. /dictionaries/stop-types),
     // gdzie PLK nie publikuje czasu odjazdu, bo nikt stamtąd nie wsiada.
@@ -905,43 +938,42 @@ function flattenConnections(routes, excludeCarrierSet, railDate) {
     // tworzą normalny "cel" skoku, gdyby ktoś akurat tam wysiadał.
     let depIdx = -1;
     for (let i = 0; i < stops.length; i++) {
-      const dtm = shortTime(stops[i].dtm);
+      const dtm = fastMin(stops[i].dtm);
+      const no = stopNo(ix, stops[i].id);
       if (depIdx !== -1) {
-        const arrTime = shortTime(stops[i].atm);
-        if (arrTime) {
-          const depMin = minutesFromTime(shortTime(stops[depIdx].dtm));
-          const arrMin = minutesFromTime(arrTime);
+        const arrMin = fastMin(stops[i].atm);
+        if (arrMin >= depMin) { // przejście przez północ na JEDNYM skoku — pomijamy, jak dotąd
           const byBus = railDate && ((busFlag(stops[depIdx], railDate) & 2) || (busFlag(stops[i], railDate) & 1));
-          if (arrMin >= depMin && !byBus) { // przejście przez północ na JEDNYM skoku — pomijamy, jak dotąd
-            conns.push({ depStop: String(stops[depIdx].id), depMin, arrStop: String(stops[i].id), arrMin, tripId, route: r });
-          }
+          if (!byBus) conns.push({ depStop: ix.ids[depNo], depMin, arrStop: ix.ids[no], arrMin, tripId, route: r, dn: depNo, an: no, tn });
         }
       }
-      if (dtm) depIdx = i;
+      if (dtm >= 0) { depIdx = i; depMin = dtm; depNo = no; }
     }
   }
   return conns;
 }
 
-function runMultiLabelCSA(sortedConnections, sourceId, sourceMin, maxTransfers, transferMinutes) {
-  const SIZE = maxTransfers + 2;
-  const labels = new Map();
-  const parent = new Map();
-  const tripInfo = new Map();
+// TODO 194 (16.12): ten sam algorytm co wcześniej, ale na tablicach liczb zamiast map z napisami, od pierwszego odjazdu po
+// sourceMin (wyszukiwanie połówkowe), a gdy znamy stację docelową (destId) — tylko do chwili, gdy późniejsze odjazdy nie mogą już
+// poprawić przyjazdu. Wynik identyczny, sprawdzony na pełnym rozkładzie krajowym ze starą wersją.
+const CSA_INF = 1e9;
+function runMultiLabelCSA(sortedConnections, sourceId, sourceMin, maxTransfers, transferMinutes, ix, destId) {
+  const SIZE = maxTransfers + 2, N = ix.ids.length;
+  const labels = new Int32Array(N * SIZE).fill(CSA_INF);
+  const parent = new Array(N * SIZE);
+  const tOut = new Int8Array(ix.tr), tLevel = new Int8Array(ix.tr), tMin = new Int16Array(ix.tr), tStop = new Int32Array(ix.tr);
+  const src = stopNo(ix, sourceId), dest = destId == null ? -1 : stopNo(ix, destId);
+  const seen = new Uint8Array(N + 2), order = [src];
+  if (src >= N || dest >= N) return { labels: new Int32Array(ix.ids.length * SIZE).fill(CSA_INF), parent, order, SIZE };
+  seen[src] = 1;
+  for (let k = 0; k < SIZE; k++) labels[src * SIZE + k] = sourceMin;
+  let bestDest = CSA_INF;
+  let lo = 0, hi = sortedConnections.length;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (sortedConnections[mid].depMin < sourceMin) lo = mid + 1; else hi = mid; }
 
-  function getLabels(id) {
-    let a = labels.get(id);
-    if (!a) {
-      a = new Array(SIZE).fill(Infinity);
-      labels.set(id, a);
-    }
-    return a;
-  }
-  const src = getLabels(sourceId);
-  for (let k = 0; k < SIZE; k++) src[k] = sourceMin;
-
-  for (const c of sortedConnections) {
-    if (c.depMin < sourceMin) continue;
+  for (let ci = lo; ci < sortedConnections.length; ci++) {
+    const c = sortedConnections[ci];
+    if (c.depMin > bestDest) break;
     // Na KAŻDYM przystanku kursu (nie tylko pierwszym napotkanym w tej
     // pętli) sprawdzamy, czy wsiadanie WŁAŚNIE TU dałoby MNIEJ przesiadek
     // niż poziom, na którym kurs został już "złapany" wcześniej — bez tego
@@ -951,67 +983,40 @@ function runMultiLabelCSA(sortedConnections, sourceId, sourceMin, maxTransfers, 
     // z zerem przesiadek zamiast jechać tam najpierw innym pociągiem i
     // dopiero w Chorzowie Mieście łapać ten sam kurs z 1 przesiadką,
     // czyli dosłownie jechać ten sam odcinek dwa razy).
-    const existing = tripInfo.get(c.tripId);
-    const depLabels = labels.get(c.depStop);
-    let freshBoardLevel = null;
-    if (depLabels) {
-      for (let k = 0; k < SIZE - 1; k++) {
-        const avail = depLabels[k];
-        if (avail === Infinity) continue;
-        const needed = c.depStop === sourceId ? avail : avail + transferMinutes;
-        if (needed <= c.depMin) {
-          freshBoardLevel = k;
-          break;
-        }
-      }
+    const base = c.dn * SIZE, limit = c.dn === src ? c.depMin : c.depMin - transferMinutes;
+    let fresh = -1;
+    if (seen[c.dn]) for (let k = 0; k < SIZE - 1; k++) if (labels[base + k] <= limit) { fresh = k; break; }
+    let out = tOut[c.tn];
+    if (!out || (fresh >= 0 && tLevel[c.tn] > fresh)) {
+      if (fresh < 0) continue;
+      out = tOut[c.tn] = fresh + 1; tLevel[c.tn] = fresh; tMin[c.tn] = c.depMin; tStop[c.tn] = c.dn;
     }
-    let outputLevel;
-    if (existing && (freshBoardLevel === null || existing.boardLevel <= freshBoardLevel)) {
-      outputLevel = existing.outputLevel;
-    } else if (freshBoardLevel !== null) {
-      outputLevel = freshBoardLevel + 1;
-      tripInfo.set(c.tripId, { outputLevel, boardStop: c.depStop, boardMin: c.depMin, boardLevel: freshBoardLevel });
-    } else {
-      continue;
-    }
-    const arrLabels = getLabels(c.arrStop);
-    if (c.arrMin < arrLabels[outputLevel]) {
-      arrLabels[outputLevel] = c.arrMin;
-      const ti = tripInfo.get(c.tripId);
-      parent.set(`${c.arrStop}|${outputLevel}`, {
-        tripId: c.tripId,
-        route: c.route,
-        boardStop: ti.boardStop,
-        boardMin: ti.boardMin,
-        boardLevel: ti.boardLevel,
-        alightStop: c.arrStop,
-        alightMin: c.arrMin
-      });
+    if (!seen[c.an]) { seen[c.an] = 1; order.push(c.an); }
+    const at = c.an * SIZE + out;
+    if (c.arrMin < labels[at]) {
+      labels[at] = c.arrMin;
+      parent[at] = { tripId: c.tripId, route: c.route, boardStop: ix.ids[tStop[c.tn]], boardMin: tMin[c.tn], boardLevel: tLevel[c.tn], alightStop: c.arrStop, alightMin: c.arrMin };
+      if (c.an === dest && c.arrMin < bestDest) bestDest = c.arrMin;
     }
   }
-  return { labels, parent };
+  return { labels, parent, order, SIZE };
 }
 
-function reconstructPath(parent, labels, destId) {
-  const destLabels = labels.get(destId);
-  if (!destLabels) return null;
-  let bestK = null;
-  let bestArr = Infinity;
-  for (let k = 1; k < destLabels.length; k++) {
-    if (destLabels[k] < bestArr) {
-      bestArr = destLabels[k];
-      bestK = k;
-    }
+function reconstructPath(run, destId, ix) {
+  const { labels, parent, SIZE } = run;
+  let cur = stopNo(ix, destId), bestK = 0, bestArr = CSA_INF;
+  for (let k = 1; k < SIZE; k++) {
+    const v = labels[cur * SIZE + k];
+    if (v < bestArr) { bestArr = v; bestK = k; }
   }
-  if (bestK === null) return null;
+  if (!bestK) return null;
   const legs = [];
-  let curStation = destId;
   let curK = bestK;
   while (curK > 0) {
-    const p = parent.get(`${curStation}|${curK}`);
+    const p = parent[cur * SIZE + curK];
     if (!p) return null;
     legs.unshift(p);
-    curStation = p.boardStop;
+    cur = stopNo(ix, p.boardStop);
     curK = p.boardLevel;
   }
   return legs;
@@ -1024,14 +1029,13 @@ function reconstructPath(parent, labels, destId) {
 // wariantu — klasyczna technika "profile search przez powtórzenia".
 const CSA_FLOOR_ADVANCE_MAX_ITERATIONS = 40;
 
-function findMultipleItineraries(sortedConnections, sourceId, destId, floorMin, maxTransfers, transferMinutes, maxResults) {
+function findMultipleItineraries(sortedConnections, sourceId, destId, floorMin, maxTransfers, transferMinutes, maxResults, ix) {
   const results = [];
   let curFloor = floorMin;
   let iterations = 0;
   while (results.length < maxResults && iterations < CSA_FLOOR_ADVANCE_MAX_ITERATIONS && curFloor <= 1439) {
     iterations++;
-    const { labels, parent } = runMultiLabelCSA(sortedConnections, sourceId, curFloor, maxTransfers, transferMinutes);
-    const legs = reconstructPath(parent, labels, destId);
+    const legs = reconstructPath(runMultiLabelCSA(sortedConnections, sourceId, curFloor, maxTransfers, transferMinutes, ix, destId), destId, ix);
     if (!legs || !legs.length) break;
     results.push(legs);
     curFloor = legs[0].boardMin + 1;
@@ -1138,6 +1142,7 @@ async function searchWithCSA({
   const fetchedIds = new Set();
   const seenRouteKeys = new Set();
   let allConnections = [];
+  const ix = { st: new Map(), ids: [], tr: 0 };
   let totalRoutesVolume = 0;
   let fetchedCount = 0;
   let subrequestsUsed = budgetUsedSoFar;
@@ -1177,7 +1182,7 @@ async function searchWithCSA({
       return true;
     });
     totalRoutesVolume += routes.length;
-    allConnections = mergeByDep(allConnections, flattenConnections(routes, excludeCarrierSet, maxTransfers === 0 ? date : "").sort((a, b) => a.depMin - b.depMin));
+    allConnections = mergeByDep(allConnections, sortByDep(flattenConnections(routes, excludeCarrierSet, maxTransfers === 0 ? date : "", ix)));
     return toFetch.length;
   }
 
@@ -1208,12 +1213,14 @@ async function searchWithCSA({
 
     round++;
     const sorted = allConnections;   // już posortowane (mergeByDep)
-    const { labels } = runMultiLabelCSA(sorted, String(from.id), floorMin, maxTransfers, transferMinutes);
+    const { labels, order, SIZE } = runMultiLabelCSA(sorted, String(from.id), floorMin, maxTransfers, transferMinutes, ix);
     const frontier = [];
-    for (const [stationId, labelArr] of labels) {
+    for (const no of order) {
+      const stationId = ix.ids[no];
       if (fetchedIds.has(stationId)) continue;
-      const earliest = Math.min(...labelArr);
-      if (earliest !== Infinity) frontier.push([stationId, earliest]);
+      let earliest = CSA_INF;
+      for (let k = 0; k < SIZE; k++) if (labels[no * SIZE + k] < earliest) earliest = labels[no * SIZE + k];
+      if (earliest !== CSA_INF) frontier.push([stationId, earliest]);
     }
     if (!frontier.length) break;
     // Gdy trzeba przyciąć do budżetu: najpierw stacje bezpośrednio łączące
@@ -1242,7 +1249,8 @@ async function searchWithCSA({
     floor,
     maxTransfers,
     transferMinutes,
-    maxResults
+    maxResults,
+    ix
   );
   // arrive (TODO 184): najpierw ostatnie 2,5 h przed godziną przyjazdu, a gdy mało wyników — całe okno; te same pobrane rozkłady
   const near = arriveMin == null ? floorMin : Math.max(floorMin, arriveMin - 150);
