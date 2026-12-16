@@ -144,7 +144,7 @@ html.rz2 #days{gap:6px}
   var AREA = { gzm: { k: "areaGzm", name: "GZM", dirs: ["", "mlp/"], c: [50.26, 19.02] }, krk: { k: "areaKrk", name: "Kraków i Małopolska", dirs: ["mlp/", "krk/"], c: [50.06, 19.94] } };
   var aName = function (a) { return a === "gzm" ? "GZM" : T(AREA[a].k, null, AREA[a].name); };
   var dayName = function () {
-    if (S.day > 1) { try { return new Intl.DateTimeFormat(document.documentElement.lang || "pl", { weekday: "short", day: "numeric", month: "numeric", timeZone: "UTC" }).format(new Date(warsaw(S.day).date + "T12:00:00Z")); } catch (e) { return warsaw(S.day).date; } }
+    if (S.day > 1) { try { return new Intl.DateTimeFormat(document.documentElement.lang || "pl", { weekday: "short", day: "numeric", month: "numeric", timeZone: "UTC" }).format(new Date(warsaw(S.day).date + "T12:00:00Z")) + (S.time != null ? " " + T("fromT", { t: hm(S.time) }, "od {t}") : ""); } catch (e) { return warsaw(S.day).date; } }
     return (S.day ? T("tomorrowL", null, "jutro") : T("todayL", null, "dziś")) + (S.time != null ? " " + T("fromT", { t: hm(S.time) }, "od {t}") : "");
   };
   var CITY = { gzm: "gzm", krk: "krk" };
@@ -215,7 +215,7 @@ html.rz2 #days{gap:6px}
     document.querySelectorAll("#areas .chip").forEach(function (b) { b.classList.toggle("on", S.gps ? b.dataset.a === "gps" : b.dataset.a === S.area); });
     document.querySelectorAll("#days .chip").forEach(function (b) { b.classList.toggle("on", +b.dataset.d === S.day); });
     if (RZ2 && $("rzDate")) {
-      $("rzDate").classList.toggle("on", S.day > 1); $("rzDateL").textContent = S.day > 1 ? dayName() : T("pickDate", null, "data");
+      $("rzDate").classList.toggle("on", S.day > 1); $("rzDateL").textContent = S.day > 1 ? dayName().replace(/ od .*$/, "") : T("pickDate", null, "data");
       var di = $("rzDate").querySelector("input"); di.min = warsaw(0).date; di.max = warsaw(MAXD).date; di.value = warsaw(S.day).date;
       $("rzTime").classList.toggle("on", S.time != null); var ti = $("rzTime").querySelector("input"); if (document.activeElement !== ti) ti.value = S.time != null ? hm(S.time) : "";
       $("rzTimeX").hidden = S.time == null;
