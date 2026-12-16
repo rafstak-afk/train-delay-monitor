@@ -66,6 +66,13 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
 .msg{background:#2d4258;border-radius:12px;padding:10px 12px;font-size:14px;margin:8px 0}
 .spin{color:var(--muted);font-size:12px}
 .dd{position:relative}
+.modes{display:flex;gap:6px;margin:0 0 4px}
+.via{display:grid;grid-template-columns:24px 1fr auto;gap:6px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 8px;margin:0 0 5px;font-size:15px}
+.via .n{width:22px;height:22px;border-radius:50%;background:var(--yel);color:#101820;font-weight:900;font-size:12px;display:flex;align-items:center;justify-content:center}
+.via .ctl{display:flex;gap:3px;align-items:center}.via input{width:58px;padding:5px 6px;font-size:13px}
+.vb{border:0;background:#3b4a5c;color:#fff;border-radius:7px;padding:5px 8px;font-size:13px;cursor:pointer}
+.ps{margin:3px 0 3px 18px;padding:3px 0 3px 12px;border-left:2px dotted #4a6a9a;font-size:12.5px;color:#cfd8e3}.ps b{color:var(--yel)}.ps.w{color:var(--amb)}.ps.w b{color:var(--amb)}.ps.l{color:var(--red)}.ps.l b{color:var(--red)}.ps .o{color:var(--muted)}
+.it.off{opacity:.6}
 .dd-l{position:absolute;left:0;right:0;top:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;z-index:20;max-height:260px;overflow:auto;box-shadow:0 8px 24px #0008}
 .dd-l button{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid #2b3b4c;color:#fff;padding:9px 11px;font-size:15px;cursor:pointer}
 </style>
@@ -91,8 +98,10 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
   document.getElementById("app").hidden=false;
 
   var KEY="przejazdzka1";
-  var DEF={from:"Tarnowskie Góry",dirs:["Częstochowa"],car:["KS","KMŁ","ŁKA"],back:"22:00",mid:true,stop:10,wait:45,tr:1,day:0,time:""};
+  var DEF={from:"Tarnowskie Góry",dirs:["Częstochowa"],car:["KS","KMŁ","ŁKA","PR"],back:"22:00",mid:true,stop:10,wait:45,tr:1,day:0,time:"",mode:"dir",via:[],rev:true,lstop:0,vstop:{}};
   var S=Object.assign({},DEF);try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){}
+  if(!S.prV){S.prV=1;if(S.car.indexOf("PR")<0)S.car.push("PR")}   // 16.12: bilet autora obejmuje też Polregio
+  ["via"].forEach(function(k){if(!Array.isArray(S[k]))S[k]=[]});if(!S.vstop)S.vstop={};if(S.mode!=="loop")S.mode="dir";
   function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
   var CARS=[];   // [{code,name}]
   var SHORT={"KS":"Koleje Śląskie","KMŁ":"Koleje Małopolskie","ŁKA":"ŁKA","PR":"Polregio","IC":"PKP Intercity","KD":"Koleje Dolnośląskie","KW":"Koleje Wielkopolskie","KM":"Koleje Mazowieckie","AR":"Arriva","SKMT":"SKM Trójmiasto","LEO":"Leo Express","RJ":"RegioJet","WKD":"WKD","SKM":"SKM Warszawa","ODEG":"ODEG"};
@@ -110,13 +119,15 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
   // ---------- pobieranie (z pamięcią) ----------
   var CACHE={};
   function getJ(url){if(!CACHE[url])CACHE[url]=fetch(url,{headers:{Accept:"application/json"}}).then(function(r){return r.json()}).catch(function(e){delete CACHE[url];throw e});return CACHE[url]}
+  // ponowienie przy błędzie serwera / PLK (strona błędu zamiast JSON, plkError bez wyników)
+  function getJR(u,n){n=n||0;return getJ(u).then(function(j){if(j&&j.plkError&&!(j.itineraries||[]).length&&n<2){delete CACHE[u];return wait(3000).then(function(){return getJR(u,n+1)})}return j},function(e){if(n<2)return wait(3000).then(function(){return getJR(u,n+1)});throw e})}
   var Q=[],act=0;
   function lim(fn){return new Promise(function(res,rej){Q.push([fn,res,rej]);pump()})}
   function pump(){while(act<2&&Q.length){var x=Q.shift();act++;x[0]().then(x[1],x[2]).then(function(){act--;pump()})}}
   function planner(from,to,date,time,mt,max){
     var ex=CARS.map(function(c){return c.code}).filter(function(c){return S.car.indexOf(c)<0});
     var u="/api/planner?from="+encodeURIComponent(from)+"&to="+encodeURIComponent(to)+"&date="+date+"&time="+time+"&maxTransfers="+mt+"&maxResults="+(max||6)+(ex.length?"&excludeCarriers="+encodeURIComponent(ex.join(",")):"");
-    return lim(function(){return getJ(u)});
+    return lim(function(){return getJR(u)});
   }
   function details(leg,date){
     var u="/api/train-details?train="+encodeURIComponent(leg.train.number)+"&scheduleId="+leg.scheduleId+"&orderId="+leg.orderId+"&trainOrderId="+leg.trainOrderId+"&operatingDate="+date;
@@ -133,16 +144,25 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
   function chip(on,attrs,txt){return '<button type="button" class="chip'+(on?" on":"")+'" '+attrs+">"+txt+"</button>"}
   function renderForm(){
     var f=$("form"),h="";
-    h+='<div class="lbl">SKĄD I KIEDY</div><div class="dd"><input id="fFrom" value="'+esc(S.from)+'" placeholder="Stacja startowa" style="width:100%"><div class="dd-l" id="ddFrom" hidden></div></div>';
+    h+='<div class="modes">'+chip(S.mode==="dir",'data-mode="dir"',"🎯 W kierunku")+chip(S.mode==="loop",'data-mode="loop"',"🔄 Kółko")+"</div>";
+    var LOOP=S.mode==="loop";
+    h+='<div class="lbl">'+(LOOP?"START I META (🏠)":"SKĄD I KIEDY")+'</div><div class="dd"><input id="fFrom" value="'+esc(S.from)+'" placeholder="Stacja startowa" style="width:100%"><div class="dd-l" id="ddFrom" hidden></div></div>';
     h+='<div class="chips" style="margin-top:8px">'+chip(S.day===0,'data-day="0"',"Dziś")+chip(S.day===1,'data-day="1"',"Jutro")+chip(S.day===2,'data-day="2"',"Pojutrze")+
        '<span class="chip'+(S.time?" on":"")+'">🕒 od <input type="time" id="fTime" value="'+esc(S.time)+'"></span>'+(S.time?chip(false,'data-now="1"',"teraz"):"")+"</div>";
+    if(LOOP){
+      h+='<div class="lbl">PRZEZ (w tej kolejności)</div>'+S.via.map(function(v,i){return '<div class="via"><span class="n">'+(i+1)+"</span><span>"+esc(v)+'</span><span class="ctl"><input type="number" min="0" max="600" class="vst" data-vs="'+esc(v)+'" placeholder="postój" value="'+(S.vstop[v]!=null?esc(S.vstop[v]):"")+'" title="postój na tej stacji (min)"><button type="button" class="vb" data-up="'+i+'">↑</button><button type="button" class="vb" data-dn="'+i+'">↓</button><button type="button" class="vb" data-delvia="'+i+'">✕</button></span></div>'}).join("")+
+        '<div class="dd"><div class="bar"><input id="fVia" placeholder="+ przez, np. Czechowice"><button type="button" class="btn sec" id="fViaAdd">dodaj</button></div><div class="dd-l" id="ddVia" hidden></div></div>';
+      h+='<div class="lbl">KIERUNEK KÓŁKA</div><div class="chips">'+chip(!S.rev,'data-rev="0"',"tylko jak wpisane ↻")+chip(S.rev,'data-rev="1"',"sprawdź też odwrotnie ↺")+"</div>";
+      h+='<div class="lbl">POSTÓJ NA KAŻDEJ STACJI „PRZEZ”</div><div class="chips">'+[0,5,10,20,30].map(function(v){return chip(S.lstop===v,'data-lstop="'+v+'"',v?(v===10?"🛒 10":String(v))+" min":"bez postoju")}).join("")+'</div><div class="note" style="margin-top:4px">Bez postoju = pierwszy pociąg dalej (min. 3 min na przesiadkę). Inny postój dla jednej stacji wpisz w okienku przy niej.</div>';
+    }else{
     h+='<div class="lbl">W KIERUNKU (dowolnie wiele)</div><div class="chips">'+S.dirs.map(function(d,i){return chip(true,'data-deldir="'+i+'"',esc(d)+" ✕")}).join("")+
        '</div><div class="dd" style="margin-top:6px"><div class="bar"><input id="fDir" placeholder="+ dodaj kierunek, np. Lubliniec"><button type="button" class="btn sec" id="fDirAdd">dodaj</button></div><div class="dd-l" id="ddDir" hidden></div></div>';
-    var main=["KS","KMŁ","ŁKA"],rest=CARS.map(function(c){return c.code}).filter(function(c){return main.indexOf(c)<0&&SHORT[c]});
+    }
+    var main=["KS","KMŁ","ŁKA","PR"],rest=CARS.map(function(c){return c.code}).filter(function(c){return main.indexOf(c)<0&&SHORT[c]});
     h+='<div class="lbl">PRZEWOŹNICY (Twój bilet)</div><div class="chips">'+main.concat(rest.filter(function(c){return S.car.indexOf(c)>=0})).map(function(c){return chip(S.car.indexOf(c)>=0,'data-car="'+esc(c)+'"',esc(SHORT[c]||c))}).join("")+
        '<button type="button" class="chip add" id="carMore">+ inni</button></div><div class="chips" id="carRest" hidden style="margin-top:6px">'+rest.filter(function(c){return S.car.indexOf(c)<0}).map(function(c){return chip(false,'data-car="'+esc(c)+'"',esc(SHORT[c]))}).join("")+"</div>";
-    h+='<div class="lbl">POWRÓT</div><div class="chips"><span class="chip'+(S.back?" on":"")+'">🏠 wrócić do <input type="time" id="fBack" value="'+esc(S.back||"")+'"></span>'+chip(!S.back,'data-noback="1"',"bez powrotu")+"</div>";
-    if(S.back){
+    h+='<div class="lbl">'+(LOOP?"META NAJPÓŹNIEJ":"POWRÓT")+'</div><div class="chips"><span class="chip'+(S.back?" on":"")+'">🏠 '+(LOOP?"w domu do":"wrócić do")+' <input type="time" id="fBack" value="'+esc(S.back||"")+'"></span>'+chip(!S.back,'data-noback="1"',LOOP?"bez limitu":"bez powrotu")+"</div>";
+    if(S.back&&!LOOP){
       h+='<div class="chips" style="margin-top:6px">'+chip(S.mid,'data-mid="1"',"↩ także ze stacji po drodze")+"</div>";
       if(S.mid){
         h+='<div class="sub">Postój na stacji (min.)</div><div class="chips">'+[0,5,10,20].map(function(v){return chip(S.stop===v,'data-stop="'+v+'"',v===10?"🛒 10 · Żabka":String(v))}).join("")+
@@ -150,21 +170,31 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
         h+='<div class="sub">Czekanie na powrót (max)</div><div class="chips">'+[30,45,60,0].map(function(v){return chip(S.wait===v,'data-wait="'+v+'"',v?v+" min":"bez limitu")}).join("")+"</div>";
       }
     }
-    h+='<div class="lbl">PRZESIADKI</div><div class="chips">'+[0,1,2].map(function(v){return chip(S.tr===v,'data-tr="'+v+'"',v?"do "+v:"bez")}).join("")+"</div>";
-    h+='<button type="button" class="btn big" id="go">🚂 Pokaż, dokąd pojadę</button><div id="goMsg" class="msg" hidden></div>';
+    h+='<div class="lbl">'+(LOOP?"PRZESIADKI NA ODCINKU":"PRZESIADKI")+'</div><div class="chips">'+[0,1,2].map(function(v){return chip(S.tr===v,'data-tr="'+v+'"',v?"do "+v:"bez")}).join("")+"</div>";
+    h+='<button type="button" class="btn big" id="go">'+(LOOP?"🔄 Pokaż kółka":"🚂 Pokaż, dokąd pojadę")+'</button><div id="goMsg" class="msg" hidden></div>';
     h+='<div class="note">Zapamiętuję ustawienia. Jedno szukanie to ok. 1 zapytanie na kierunek + 1 na powroty, a potem szczegóły pociągów (perony, opóźnienia, stacje po drodze).</div>';
     f.innerHTML=h;
     wireSuggest($("fFrom"),$("ddFrom"),function(n){S.from=n;save()});
-    wireSuggest($("fDir"),$("ddDir"),function(n){addDir(n)});
+    if($("fDir"))wireSuggest($("fDir"),$("ddDir"),function(n){addDir(n)});
+    if($("fVia")){wireSuggest($("fVia"),$("ddVia"),function(n){addVia(n)});$("fViaAdd").onclick=function(){resolveName($("fVia").value).then(addVia)};$("fVia").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();resolveName(this.value).then(addVia)}}}
+    [].forEach.call(f.querySelectorAll(".vst"),function(inp){inp.onchange=function(){var v=this.value.trim();if(v==="")delete S.vstop[this.dataset.vs];else S.vstop[this.dataset.vs]=Math.max(0,parseInt(v,10)||0);save()}});
     $("fFrom").onchange=function(){S.from=this.value.trim();save()};
     $("fTime").onchange=function(){S.time=this.value;save();renderForm()};
     if($("fBack"))$("fBack").onchange=function(){S.back=this.value||null;save();renderForm()};
     if($("fStop"))$("fStop").onchange=function(){var v=parseInt(this.value,10);if(v>=0){S.stop=v;save();renderForm();rerender()}};
-    $("fDirAdd").onclick=function(){resolveName($("fDir").value).then(addDir)};
-    $("fDir").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();resolveName(this.value).then(addDir)}};
+    if($("fDirAdd"))$("fDirAdd").onclick=function(){resolveName($("fDir").value).then(addDir)};
+    if($("fDir"))$("fDir").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();resolveName(this.value).then(addDir)}};
     $("carMore").onclick=function(){$("carRest").hidden=!$("carRest").hidden};
     // notatka 1cpzpf: tekst wpisany w pole kierunku bez „dodaj” też się liczy; niepełne nazwy uzupełniamy („Zawier” → Zawiercie)
     $("go").onclick=function(){
+      if(LOOP){
+        var vt=$("fVia").value.trim();
+        Promise.all([resolveName($("fFrom").value),vt?resolveName(vt):Promise.resolve("")]).then(function(r){
+          S.from=r[0];if(r[1]&&S.via.indexOf(r[1])<0)S.via.push(r[1]);save();renderForm();
+          if(!S.from||!S.via.length){var g=$("goMsg");g.hidden=false;g.textContent=!S.from?"Wpisz stację startową (to też meta).":"Dodaj co najmniej jedną stację „przez”.";(S.from?$("fVia"):$("fFrom")).focus();return}
+          loopSearch(0);
+        });return;
+      }
       var dirTxt=$("fDir").value.trim();
       Promise.all([resolveName($("fFrom").value),dirTxt?resolveName(dirTxt):Promise.resolve("")]).then(function(r){
         S.from=r[0];if(r[1]&&S.dirs.indexOf(r[1])<0)S.dirs.push(r[1]);save();
@@ -182,10 +212,17 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
       return pre.length?pre[0].n:t;
     });
   }
+  function addVia(n){n=String(n||"").trim();if(!n)return;S.via.push(n);save();renderForm()}
   function addDir(n){n=String(n||"").trim();if(!n||S.dirs.indexOf(n)>=0)return;S.dirs.push(n);save();renderForm()}
   $("form").addEventListener("click",function(e){
-    var b=e.target.closest("button.chip");if(!b)return;var d=b.dataset;
-    if(d.day!=null)S.day=+d.day;
+    var b=e.target.closest("button.chip,button.vb");if(!b)return;var d=b.dataset;
+    if(d.mode)S.mode=d.mode;
+    else if(d.rev!=null)S.rev=d.rev==="1";
+    else if(d.lstop!=null)S.lstop=+d.lstop;
+    else if(d.delvia!=null)S.via.splice(+d.delvia,1);
+    else if(d.up!=null){var i=+d.up;if(i>0){var t=S.via[i];S.via[i]=S.via[i-1];S.via[i-1]=t}}
+    else if(d.dn!=null){var i=+d.dn;if(i<S.via.length-1){var t=S.via[i];S.via[i]=S.via[i+1];S.via[i+1]=t}}
+    else if(d.day!=null)S.day=+d.day;
     else if(d.now)S.time="";
     else if(d.deldir!=null)S.dirs.splice(+d.deldir,1);
     else if(d.car){var i=S.car.indexOf(d.car);if(i>=0)S.car.splice(i,1);else S.car.push(d.car)}
@@ -394,8 +431,121 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
     h+='<div class="bt"><button type="button" data-tog="'+esc(c.id)+'">'+(open?"▴ zwiń":"▾ szczegóły"+(S.back&&S.mid?" · ↩ po drodze":""))+"</button></div></div>";
     return h;
   }
+  // ================= 🔄 KÓŁKO (16.12, pomysł autora; makieta raporty/przejazdzka/kolko.png) =================
+  function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
+  function stopFor(name){var v=S.vstop&&S.vstop[name];return v!=null&&v!==""?+v:(S.lstop||0)}
+  function plannerAny(from,to,date,time){   // bez filtra przewoźników — tylko by powiedzieć, kto tam jeździ
+    var u="/api/planner?from="+encodeURIComponent(from)+"&to="+encodeURIComponent(to)+"&date="+date+"&time="+time+"&maxTransfers=1&maxResults=3";
+    return lim(function(){return getJR(u)});
+  }
+  function sameTrain(a,b){var x=a.legs[a.legs.length-1].train,y=b.legs[0].train;return x.number===y.number}
+  function chainLoop(st,first,date,gen){
+    var segs=[first];
+    function step(i){
+      if(gen!==R.gen)return Promise.resolve(null);
+      if(i>=st.length-1)return Promise.resolve({segs:segs,ok:true});
+      var prev=segs[segs.length-1];if(prev.arrivalNextDay)return Promise.resolve({segs:segs,ok:false,fail:{a:st[i],b:st[i+1],t:"po północy"}});
+      var arr=m(prev.arrivalTime),sv=stopFor(st[i]),t=hm(arr+sv);
+      return planner(st[i],st[i+1],date,t,S.tr,4).then(function(j){
+        var its=(j.itineraries||[]).filter(okCar).filter(function(x){return !x.arrivalNextDay});
+        var n=its.filter(function(x){var d=m(x.departureTime);return d>=arr+Math.max(3,sv)||(sv===0&&d>=arr&&sameTrain(prev,x))})[0];
+        if(!n)return{segs:segs,ok:false,fail:{a:st[i],b:st[i+1],t:t}};
+        segs.push(n);return step(i+1);
+      },function(){return{segs:segs,ok:false,fail:{a:st[i],b:st[i+1],t:t,err:1}}});
+    }
+    return step(1);
+  }
+  function loopSearch(shift){
+    var date=ymd(S.day),t0;
+    if(shift&&R){t0=R.t0+shift;if(t0<0)t0=0}else t0=S.time?m(S.time):(S.day===0?nowM():0);
+    var st=[S.from].concat(S.via).concat([S.from]),orders=[st];
+    if(S.rev&&S.via.length>1)orders.push([S.from].concat(S.via.slice().reverse()).concat([S.from]));
+    R={loop:true,date:date,t0:t0,loops:[],fails:[],open:{},gen:(R&&R.gen||0)+1,orders:orders,done:0,planB:{}};var gen=R.gen;
+    $("res").innerHTML='<div class="msg">🔄 Składam kółka: '+st.map(esc).join(" → ")+(orders.length>1?" (i odwrotnie)":"")+"… liczę odcinek po odcinku.</div>";
+    $("res").scrollIntoView({behavior:"smooth"});
+    Promise.all(orders.map(function(o,oi){
+      return planner(o[0],o[1],date,hm(t0),S.tr,5).then(function(j){
+        var its=(j.itineraries||[]).filter(okCar).filter(function(x){return !x.arrivalNextDay}),seen={},firsts=[];
+        its.forEach(function(x){if(!seen[x.departureTime]&&firsts.length<3){seen[x.departureTime]=1;firsts.push(x)}});
+        if(!firsts.length){R.fails.push({oi:oi,fail:{a:o[0],b:o[1],t:hm(t0)}});return}
+        return Promise.all(firsts.map(function(f){return chainLoop(o,f,date,gen).then(function(r){if(!r||gen!==R.gen)return;r.oi=oi;r.st=o;if(r.ok){r.end=m(r.segs[r.segs.length-1].arrivalTime);r.start=m(r.segs[0].departureTime);r.id="L"+oi+"-"+r.segs[0].departureTime+"-"+r.end;R.loops.push(r);R.loops.sort(function(x,y){return x.end-y.end})}else R.fails.push(r);rerender()})}));
+      },function(){R.fails.push({oi:oi,fail:{a:o[0],b:o[1],t:hm(t0),err:1}})});
+    })).then(function(){
+      if(gen!==R.gen)return;R.done=1;
+      // to samo kółko (ta sama godzina w domu, ten sam kierunek) — zostaje najpóźniejszy wyjazd
+      var best={};R.loops.forEach(function(L){var e=L.segs[L.segs.length-1].arrivalTime,k=L.oi+"|"+e,s=m(L.segs[0].departureTime);L.end=m(e);L.start=s;if(!best[k]||s>best[k].start)best[k]=L});
+      R.loops=Object.keys(best).map(function(k){return best[k]}).sort(function(a,b){return a.end-b.end||(a.end-a.start)-(b.end-b.start)});
+      R.loops.forEach(function(L,i){L.id="L"+L.oi+"-"+L.segs[0].departureTime+"-"+L.end});
+      // niedomknięte: jeden wpis na odcinek + kto tam jeździ
+      var fk={};R.fails=R.fails.filter(function(f){var k=f.oi+"|"+f.fail.a+"|"+f.fail.b;if(fk[k])return false;fk[k]=1;return true});
+      if(!R.loops.length)R.fails.forEach(function(f){if(f.fail.err||f.fail.t==="po północy")return;plannerAny(f.fail.a,f.fail.b,R.date,f.fail.t).then(function(j){f.any=(j.itineraries||[]).slice(0,3);rerender()}).catch(function(){})});
+      rerender();loopLive(gen);
+    });
+  }
+  // na żywo (dziś): szczegóły pociągów pierwszych kółek
+  var DET={};
+  function loopLive(gen){
+    if(R.date!==ymd(0))return;
+    R.loops.slice(0,5).forEach(function(L){L.segs.forEach(function(sg){sg.legs.forEach(function(l){var k=l.orderId;if(DET[k])return;DET[k]=1;details(l,R.date).then(function(d){DET[k]=d;if(gen===R.gen)rerender()}).catch(function(){delete DET[k]})})})});
+  }
+  function lt(l,dep){var d=DET[l.orderId];if(!d||!d.route)return null;var nm=dep?l.board.stationName:l.alight.stationName,i=idxOf(d.route,nm);if(i<0)return null;return dep?depInfo(d.route[i]):arrInfo(d.route[i])}
+  function loadPlanB(L){
+    L.segs.forEach(function(sg,i){if(i===L.segs.length-1)return;var stn=L.st[i+1],k=L.id+"|"+i;if(R.planB[k])return;R.planB[k]={w:1};
+      var arr=m(sg.arrivalTime);planner(stn,S.from,R.date,hm(arr+3),S.tr,3).then(function(j){var x=(j.itineraries||[]).filter(okCar).filter(function(y){return !y.arrivalNextDay})[0];R.planB[k]={x:x||null};rerender()}).catch(function(){R.planB[k]={x:null};rerender()})});
+  }
+  function segRows(sg){
+    var h="";sg.legs.forEach(function(l,i){
+      var t=l.train,a=lt(l,false),d=lt(l,true),live="";
+      if(a&&a.real)live='<span class="lv '+(a.d>5?"r":a.d>0?"y":"g")+'">🏁 dojechał '+hm(a.ex)+(a.d?" ("+sgn(a.d)+")":" planowo")+"</span>";
+      else if(a&&a.d>0)live='<span class="lv y">⏳ prognoza '+hm(a.ex)+" ("+sgn(a.d)+")</span>";
+      else if(d&&d.d>0)live='<span class="lv y">⏳ odjazd '+hm(d.ex)+" ("+sgn(d.d)+")</span>";
+      h+='<div class="lg"><span class="tt">'+esc(l.board.time)+'</span><span class="ln">'+esc(lineLbl(t))+"</span><span><b>"+esc(l.board.stationName)+" → "+esc(l.alight.stationName)+"</b> "+esc(l.alight.time)+'<span class="s">'+esc(t.category+" "+t.number+(t.name&&t.name.indexOf(" ")>0?" "+t.name.slice(t.name.indexOf(" ")+1):""))+" · "+esc(t.carrier)+"</span>"+live+"</span></div>";
+      var tr=sg.transfers&&sg.transfers[i];if(tr)h+='<div class="xf">'+tr.bufferMinutes+" min · przesiadka: "+esc(tr.stationName)+"</div>";
+    });return h;
+  }
+  function pauseLine(L,i){
+    var a=L.segs[i],b=L.segs[i+1],stn=L.st[i+1],pl=m(b.departureTime)-m(a.arrivalTime);
+    var la=lt(a.legs[a.legs.length-1],false),ld=lt(b.legs[0],true),w=pl,live=false;
+    if(la||ld){w=(ld?ld.ex:m(b.departureTime))-(la?la.ex:m(a.arrivalTime));live=w!==pl}
+    var same=sameTrain(a,b),sv=stopFor(stn),cls=w<0?"l":w<3&&!same?"l":w>45?"w":"";
+    return '<div class="ps '+cls+'">⏸ <b>'+w+" min</b> "+(same?"— zostajesz w tym samym pociągu ("+esc(stn)+")":"w "+esc(stn))+(live?" (planowo "+pl+")":"")+(w<0?" — ucieknie!":w<3&&!same?" — na styk!":w>45?" — długie czekanie":"")+(sv&&w>=sv?' <span class="o">· postój '+sv+" min</span>":"")+"</div>";
+  }
+  function loopCard(L){
+    var n=L.segs.length,end=L.end,back=S.back?m(S.back):null,late=back!=null&&end>back,open=R.open[L.id];
+    var h='<div class="it'+(late?" off":"")+'"><div class="it-h"><b>'+esc(L.segs[0].departureTime)+" → "+hm(end)+'</b><span class="du">'+dur(end-L.start)+'</span><span class="bd ch" style="background:#12324a;color:#7cc4ff">'+(L.oi?"↺ ODWROTNIE":"↻ "+n+" ODCINK"+(n>4?"ÓW":"I"))+"</span></div>";
+    L.segs.forEach(function(sg,i){h+=segRows(sg);if(i<n-1)h+=pauseLine(L,i)});
+    h+='<div class="home'+(late?" w":"")+'">🏠 w domu <b>'+hm(end)+"</b>"+(back!=null?(late?" — "+(end-back)+" min po "+esc(S.back):" · przed "+esc(S.back)+" ✓"):"")+"</div>";
+    if(open){
+      loadPlanB(L);
+      h+='<div class="det"><div class="lbl" style="margin-top:10px">🆘 PLAN B — GDY UCIEKNIE NASTĘPNY ODCINEK, STĄD PROSTO DO DOMU</div>';
+      L.segs.forEach(function(sg,i){if(i===n-1)return;var pb=R.planB[L.id+"|"+i]||{w:1},stn=L.st[i+1];
+        h+='<div class="xf" style="font-size:12.5px;color:#cfd8e3">'+esc(stn)+": "+(pb.w?'<span class="spin">sprawdzam…</span>':pb.x?"<b>"+esc(pb.x.departureTime)+" → "+esc(pb.x.arrivalTime)+"</b> "+pb.x.legs.map(function(l){return esc(lineLbl(l.train))}).join(" + ")+(pb.x.legs.length>1?" (przez "+esc(pb.x.legs[0].alight.stationName)+")":""):"brak powrotu Twoimi przewoźnikami")+"</div>"});
+      h+='<div class="lbl">ODCINKI W PLANERZE (🛡️ Pilnuj / ☆ zapisz)</div><div class="bt" style="justify-content:flex-start">'+L.segs.map(function(sg,i){return '<a href="/planer/?from='+encodeURIComponent(L.st[i])+"&to="+encodeURIComponent(L.st[i+1])+"&date="+R.date+"&time="+sg.departureTime+'&auto=1">'+(i+1)+". "+esc(L.st[i+1].split(" ")[0])+" ›</a>"}).join("")+"</div>";
+      h+='<div class="note">⏸ = postój (Twój) + czekanie wynikające z rozkładu. Kółko liczone odcinek po odcinku: na każdej stacji pierwszy pociąg dalej po postoju (min. 3 min na przesiadkę; ten sam pociąg — bez limitu). Dane: PKP PLK.</div></div>';
+    }
+    h+='<div class="bt"><button type="button" data-tog="'+esc(L.id)+'">'+(open?"▴ zwiń":"▾ szczegóły · 🆘 plan B")+"</button></div></div>";
+    return h;
+  }
+  function failCard(f){
+    var o=R.orders[f.oi]||[],h='<div class="it warn"><div class="it-h"><b>'+(f.oi?"↺ ":"↻ ")+o.map(function(s){return esc(s.split(" ")[0])}).join(" → ")+'</b></div>';
+    if(f.segs){f.segs.forEach(function(sg,i){h+=segRows(sg);if(i<f.segs.length-1)h+=pauseLine({segs:f.segs,st:o},i)})}
+    h+='<div class="home w">❌ <b>Kółko się nie domyka:</b> brak '+esc(f.fail.a)+" → "+esc(f.fail.b)+(f.fail.t==="po północy"?" (po północy)":" od "+esc(f.fail.t))+(f.fail.err?" (błąd PLK — spróbuj ponownie)":" Twoimi przewoźnikami");
+    if(f.any&&f.any.length){var cs={};f.any.forEach(function(x){x.legs.forEach(function(l){if(S.car.indexOf(l.train.carrier)<0)cs[l.train.carrier]=1})});
+      h+='<br><span class="o">jeździ tam: '+f.any.map(function(x){return esc(x.departureTime)+" "+x.legs.map(function(l){return esc(lineLbl(l.train))+" ["+esc(l.train.carrier)+"]"}).join("+")}).join(" · ")+(Object.keys(cs).length?" — dodaj przewoźnika: "+Object.keys(cs).map(function(c){return esc(SHORT[c]||c)}).join(", "):"")+"</span>"}
+    return h+"</div></div>";
+  }
+  function renderLoops(){
+    var h='<div class="top"><button type="button" class="btn sec" data-sh="-120">◀ wcześniej</button><button type="button" class="btn sec" data-sh="120">▶ później</button><button type="button" class="btn sec" data-edit="1">✎ zmień</button></div>';
+    h+='<div class="found">🔄 '+R.orders[0].map(esc).join(" → ")+" · "+dayLbl()+" od "+hm(R.t0)+" · "+S.car.map(esc).join(", ")+(S.lstop?" · postój "+S.lstop+" min":" · bez postoju")+(S.back?" · 🏠 do "+esc(S.back):"")+"</div>";
+    if(!R.done)h+='<div class="msg spin">liczę dalsze odcinki…</div>';
+    h+=R.loops.map(loopCard).join("");
+    if(R.done&&!R.loops.length)h+=R.fails.length?R.fails.map(failCard).join(""):'<div class="msg">Nic nie znalazłem od '+hm(R.t0)+". Spróbuj „◀ wcześniej” albo innego dnia.</div>";
+    else if(R.done&&R.fails.length&&R.orders.length>1&&!R.loops.some(function(L){return L.oi===1}))h+='<div class="note">↺ Odwrotny kierunek się nie domyka (brak '+esc(R.fails.filter(function(f){return f.oi===1})[0]?R.fails.filter(function(f){return f.oi===1})[0].fail.a+" → "+R.fails.filter(function(f){return f.oi===1})[0].fail.b:"odcinka")+").</div>";
+    $("res").innerHTML=h;
+  }
+
   function rerender(){
-    if(!R)return;
+    if(!R)return;if(R.loop)return renderLoops();
     var past=R.date===ymd(0)?nowM():-1;
     var h='<div class="top"><button type="button" class="btn sec" data-sh="-120">◀ wcześniej</button><button type="button" class="btn sec" data-sh="120">▶ później</button><button type="button" class="btn sec" data-edit="1">✎ zmień</button></div>';
     h+='<div class="found">'+esc(S.from)+", "+dayLbl()+" od "+hm(R.t0)+" · → "+S.dirs.map(esc).join(", ")+" · "+S.car.map(esc).join(", ")+" · "+(S.tr?"do "+S.tr+" przesiadki":"bez przesiadek")+(S.back?" · 🏠 do "+esc(S.back):"")+"</div>";
@@ -407,7 +557,7 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
   $("res").addEventListener("click",function(e){
     var b=e.target.closest("button");if(!b)return;var d=b.dataset;
     if(d.tog){R.open[d.tog]=!R.open[d.tog];rerender()}
-    else if(d.sh)search(+d.sh);
+    else if(d.sh){if(R.loop)loopSearch(+d.sh);else search(+d.sh)}
     else if(d.edit)$("form").scrollIntoView({behavior:"smooth"});
     else if(d.stop!=null){S.stop=+d.stop;save();renderForm();rerender()}
     else if(d.wait!=null){S.wait=+d.wait;save();renderForm();rerender()}
