@@ -58,6 +58,7 @@
     '.gv .alts h4{margin:0 0 6px;font-size:13.5px}' +
     '.gv .alt{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border-radius:10px;padding:8px 10px;margin:6px 0;font-size:13px}' +
     '.gv .alt b{font-size:14px}' +
+    '.gv .alt>.btn-sm{flex:none;white-space:nowrap;padding:7px 10px;font-size:13px}.gv .alt>div:first-child{min-width:0}' +
     '.gv .ask{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}' +
     '.gv .ask h4{margin:0 0 6px;font-size:14px}' +
     '.gv .ask label{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:6px 0;color:var(--muted)}' +

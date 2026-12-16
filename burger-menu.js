@@ -80,13 +80,15 @@
     [0, 300, 1000, 2500].forEach(function (t) { setTimeout(place, t); });
     window.addEventListener("resize", place);
   }
+  function moje203() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
   function navItems() {
     if (!t149On()) return NAV;
     var guardHash = function () { var h = location.hash || ""; return h === "#pilnowane" || (mojeOn() && h === "#polaczenia"); };
     if (mojeOn()) return [NAV[0],
-      { href: "/moje-pociagi/", ic: "🚆", key: "common.bottomNav.myTrains", fallback: "Moje", m: function (p) { return p.indexOf("/moje-pociagi") === 0 || (p.indexOf("/rozklady") === 0 && /[?&]moje=1/.test(location.search)); } },
+      // 16.12 (najpierw profil autora): „Moje” otwiera domyślnie zakładkę Połączenia
+      { href: moje203() ? "/planer/#polaczenia" : "/moje-pociagi/", ik: "/moje-pociagi/", ic: "🚆", key: "common.bottomNav.myTrains", fallback: "Moje", m: function (p) { return p.indexOf("/moje-pociagi") === 0 || (p.indexOf("/rozklady") === 0 && /[?&]moje=1/.test(location.search)) || (moje203() && p.indexOf("/planer") === 0 && guardHash()); } },
       { href: "/planer/", ic: "🧭", key: "common.bottomNav.planner", fallback: "Planer", m: function (p) { return (p.indexOf("/planer") === 0 && !guardHash()) || (p.indexOf("/rozklady") === 0 && !/[?&]moje=1/.test(location.search)); } },
-      { href: "/planer/#polaczenia", ic: "🛡️", key: "planer.tabGuard", fallback: "Pilnowane", m: function (p) { return p.indexOf("/planer") === 0 && guardHash(); } }];
+      { href: "/planer/#polaczenia", ic: "🛡️", key: "planer.tabGuard", fallback: "Pilnowane", m: function (p) { return !moje203() && p.indexOf("/planer") === 0 && guardHash(); } }];
     return [NAV[0], NAV[1],
       { href: "/planer/", ic: "🧭", key: "common.bottomNav.planner", fallback: "Planer", m: function (p) { return (p.indexOf("/planer") === 0 && !guardHash()) || (p.indexOf("/rozklady") === 0 && !/[?&]moje=1/.test(location.search)); } },
       { href: "/planer/#pilnowane", ic: "🛡️", key: "planer.tabGuard", fallback: "Pilnowane", m: function (p) { return p.indexOf("/planer") === 0 && guardHash(); } }];
@@ -106,7 +108,7 @@
   function icon(k, emoji) { return v188 && LINE[k] ? '<svg viewBox="0 0 24 24" width="21" height="21" style="display:block" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + LINE[k] + "</svg>" : emoji; }
   function navHtml() {
     var p = location.pathname;
-    return navItems().map(function (n) { var cur = n.m(p); return '<a href="' + n.href + '"' + (cur ? ' aria-current="page"' : "") + '><span class="i" aria-hidden="true">' + icon(n.href, n.ic) + '</span><span class="t" data-i18n="' + n.key + '">' + n.fallback + "</span></a>"; }).join("") +
+    return navItems().map(function (n) { var cur = n.m(p); return '<a href="' + n.href + '"' + (cur ? ' aria-current="page"' : "") + '><span class="i" aria-hidden="true">' + icon(n.ik || n.href, n.ic) + '</span><span class="t" data-i18n="' + n.key + '">' + n.fallback + "</span></a>"; }).join("") +
       '<button type="button"' + (newsUnseen() ? ' class="news-new"' : "") + ' onclick="toggleBurgerMenu()"><span class="i" aria-hidden="true">' + icon("menu", "☰") + '</span><span class="t" data-i18n="common.bottomNav.menuShort">Menu</span></button>';
   }
 

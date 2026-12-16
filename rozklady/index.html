@@ -91,8 +91,8 @@ html.rz2 #days{gap:6px}html.rz2 #days .lbl{display:none}
 .rt.ok{color:#34d399}.rt.late{color:#fbbf24}.rt.x{color:#f87171}
 .dep s{color:var(--muted);font-weight:400;font-size:12px;display:block;line-height:1}
 /* TODO 253: sama gwiazdka jak na tablicy; TODO 257: opóźnienie przy godzinie */
-html.rz2 #out{position:relative}html.rz2 .head{padding-right:48px}
-.star.ic{position:absolute;right:0;top:12px;width:40px;height:40px;padding:0;margin:0;border-radius:10px;font-size:19px;line-height:1}
+html.rz2 #out{position:relative}
+.star.ic{margin-left:auto!important;flex:none;width:40px;height:40px;padding:0;margin:0;border-radius:10px;font-size:19px;line-height:1}
 html.rz2 .dep{grid-template-columns:76px auto 1fr}
 .dep .t .d{display:block;font-size:12.5px;font-weight:800;line-height:1.2;margin-top:1px}
 .dep .t .d.late{color:#fbbf24}.dep .t .d.ok{color:#34d399}.dep .t .d.early{color:#60a5fa}.dep .t .d.x{color:#f87171}
@@ -631,6 +631,8 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     ti.addEventListener("change", function () { var m = /^(\d{1,2}):(\d{2})/.exec(ti.value); S.time = m ? +m[1] * 60 + +m[2] : null; S.trip = -1; S.back = 0; S.limit = 40; show(); });
     $("rzTimeX").addEventListener("click", function (e) { e.preventDefault(); S.time = null; S.trip = -1; S.back = 0; show(); });
   })();
+  // 16.12 notatka nvoggz: gwiazdka w nagłówku (nie „uciekająca” pozycja absolutna) — przenosimy ją do .head
+  if (RZ2) new MutationObserver(function () { var st = $("out").querySelector(":scope > .star.ic"), hd = $("out").querySelector(".head"); if (st && hd) hd.appendChild(st); }).observe($("out"), { childList: true });
   function MOJE_EARLY() { return /[?&]moje=1/.test(location.search); }
   function pickArea(a) { S.area = a; S.dir = 0; S.trip = -1; S.open = -1; try { localStorage.setItem("linieObszar", a); } catch (e) {} show(); }
   // ===== TODO 251 (profil autora): 📍 GPS = najbliższe przystanki w promieniu ~400 m (wszystkie stanowiska) + stacje kolejowe
