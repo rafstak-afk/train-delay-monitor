@@ -120,7 +120,7 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
   var CACHE={};
   function getJ(url){if(!CACHE[url])CACHE[url]=fetch(url,{headers:{Accept:"application/json"}}).then(function(r){return r.json()}).catch(function(e){delete CACHE[url];throw e});return CACHE[url]}
   // ponowienie przy błędzie serwera / PLK (strona błędu zamiast JSON, plkError lub wynik częściowy — brakowało np. JANOSIK 09:16)
-  function getJR(u,n){n=n||0;return getJ(u).then(function(j){if(j&&(j.plkError||j.partial)&&n<2){delete CACHE[u];return wait(3000).then(function(){return getJR(u,n+1)})}return j},function(e){if(n<2)return wait(3000).then(function(){return getJR(u,n+1)});throw e})}
+  function getJR(u,n){n=n||0;return getJ(u).then(function(j){if(j&&(j.plkError||j.partial)&&n<2){delete CACHE[u];return wait(3000).then(function(){return getJR(u,n+1)})}return j},function(e){if(n<4)return wait(2000+n*1500).then(function(){return getJR(u,n+1)});throw e})}
   var Q=[],act=0;
   function lim(fn){return new Promise(function(res,rej){Q.push([fn,res,rej]);pump()})}
   function pump(){while(act<2&&Q.length){var x=Q.shift();act++;x[0]().then(x[1],x[2]).then(function(){act--;pump()})}}
@@ -441,9 +441,22 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
     return lim(function(){return getJR(u)});
   }
   // planer PLK szuka w kilkugodzinnym oknie — gdy pusto (np. niedziela, rzadkie pociągi), pytamy dalej co 3 h aż do mety
+  // 16.12: odpowiedź pusta i niepełna (plkError / partial) to NIE „brak pociągów” — zgłaszamy błąd zamiast skakać o 3 h
+  // (było: „387 min w Katowice”). Lista raz pobrana dla odcinka służy też innym kółkom (mniej zapytań do planera).
+  var SEG={};
   function plannerWide(a,b,date,t,mt,max,filt){
-    var lim2=S.back?m(S.back):1439;
-    function go(tm,k){return planner(a,b,date,hm(tm),mt,max).then(function(j){var its=filt((j.itineraries||[]).filter(okCar).filter(function(x){return !x.arrivalNextDay}));if(its.length||k>=4||tm+180>lim2)return its;return go(tm+180,k+1)})}
+    var lim2=S.back?m(S.back):1439,key=[a,b,date,mt,S.car.join(",")].join("|");
+    function fromMemo(tm){var L=SEG[key]||[];for(var i=0;i<L.length;i++){if(L[i].t<=tm){var r=filt(L[i].its.filter(function(x){return m(x.departureTime)>=tm}));if(r.length)return r}}return null}
+    function go(tm,k){
+      var hit=fromMemo(tm);if(hit)return Promise.resolve(hit);
+      return planner(a,b,date,hm(tm),mt,Math.max(max,8)).then(function(j){
+        if(!j||j.error)throw new Error("planer");
+        var bad=!!(j.plkError||j.partial),all=(j.itineraries||[]).filter(okCar).filter(function(x){return !x.arrivalNextDay});
+        if(bad)all.forEach(function(x){x._u=1});
+        else if(all.length)(SEG[key]=SEG[key]||[]).push({t:tm,its:all});
+        var its=filt(all);if(its.length)return its;
+        if(bad)throw new Error("niepełne dane");
+        if(k>=4||tm+180>lim2)return its;return go(tm+180,k+1)})}
     return go(t,0);
   }
   function sameTrain(a,b){var x=a.legs[a.legs.length-1].train,y=b.legs[0].train;return x.number===y.number}
@@ -515,7 +528,7 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
     var la=lt(a.legs[a.legs.length-1],false),ld=lt(b.legs[0],true),w=pl,live=false;
     if(la||ld){w=(ld?ld.ex:m(b.departureTime))-(la?la.ex:m(a.arrivalTime));live=w!==pl}
     var same=sameTrain(a,b),sv=stopFor(stn),cls=w<0?"l":w<3&&!same?"l":w>45?"w":"";
-    return '<div class="ps '+cls+'">⏸ <b>'+w+" min</b> "+(same?"— zostajesz w tym samym pociągu ("+esc(stn)+")":"w "+esc(stn))+(live?" (planowo "+pl+")":"")+(w<0?" — ucieknie!":w<3&&!same?" — na styk!":w>45?" — długie czekanie":"")+(sv&&w>=sv?' <span class="o">· postój '+sv+" min</span>":"")+"</div>";
+    return '<div class="ps '+cls+'">⏸ <b>'+w+" min</b> "+(same?"— zostajesz w tym samym pociągu ("+esc(stn)+")":"w "+esc(stn))+(live?" (planowo "+pl+")":"")+(w<0?" — ucieknie!":w<3&&!same?" — na styk!":w>45?" — długie czekanie"+(b._u?" (dane niepełne — sprawdź w planerze)":""):"")+(sv&&w>=sv?' <span class="o">· postój '+sv+" min</span>":"")+"</div>";
   }
   function loopCard(L){
     var n=L.segs.length,end=L.end,back=S.back?m(S.back):null,late=back!=null&&end>back,open=R.open[L.id];
@@ -540,7 +553,8 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
   function failCard(f){
     var o=R.orders[f.oi]||[],h='<div class="it warn"><div class="it-h"><b>'+(f.oi?"↺ ":"↻ ")+o.map(function(s){return esc(s.split(" ")[0])}).join(" → ")+'</b></div>';
     if(f.segs){f.segs.forEach(function(sg,i){h+=segRows(sg);if(i<f.segs.length-1)h+=pauseLine({segs:f.segs,st:o},i)})}
-    h+='<div class="home w">❌ <b>Kółko się nie domyka:</b> brak '+esc(f.fail.a)+" → "+esc(f.fail.b)+(f.fail.t==="po północy"?" (po północy)":" od "+esc(f.fail.t))+(f.fail.err?" (błąd PLK — spróbuj ponownie)":" Twoimi przewoźnikami");
+    if(f.fail.err)return h+'<div class="home w">⚠️ <b>Nie udało się sprawdzić odcinka</b> '+esc(f.fail.a)+" → "+esc(f.fail.b)+" — serwer nie odpowiedział w całości. To nie znaczy, że nic tam nie jeździ. Spróbuj ponownie za chwilę.</div></div>";
+    h+='<div class="home w">❌ <b>Kółko się nie domyka:</b> brak '+esc(f.fail.a)+" → "+esc(f.fail.b)+(f.fail.t==="po północy"?" (po północy)":" od "+esc(f.fail.t))+" Twoimi przewoźnikami";
     if(f.any&&f.any.length){var cs={};f.any.forEach(function(x){x.legs.forEach(function(l){if(S.car.indexOf(l.train.carrier)<0)cs[l.train.carrier]=1})});
       h+='<br><span class="o">jeździ tam: '+f.any.map(function(x){return esc(x.departureTime)+" "+x.legs.map(function(l){return esc(lineLbl(l.train))+" ["+esc(l.train.carrier)+"]"}).join("+")}).join(" · ")+(Object.keys(cs).length?" — dodaj przewoźnika: "+Object.keys(cs).map(function(c){return esc(SHORT[c]||c)}).join(", "):"")+"</span>"}
     return h+"</div></div>";
@@ -551,6 +565,7 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
     if(!R.done)h+='<div class="msg spin">liczę dalsze odcinki…</div>';
     h+=R.loops.map(loopCard).join("");
     if(R.done&&!R.loops.length)h+=R.fails.length?R.fails.map(failCard).join(""):'<div class="msg">Nic nie znalazłem od '+hm(R.t0)+". Spróbuj „◀ wcześniej” albo innego dnia.</div>";
+    else if(R.done&&R.fails.some(function(f){return f.fail.err}))h+='<div class="note">⚠️ Części kółek nie udało się sprawdzić (serwer nie odpowiedział w całości) — może istnieć lepsze. Kliknij „🔄 Pokaż kółka” jeszcze raz za chwilę.</div>';
     else if(R.done&&R.fails.length&&R.orders.length>1&&!R.loops.some(function(L){return L.oi===1}))h+='<div class="note">↺ Odwrotny kierunek się nie domyka (brak '+esc(R.fails.filter(function(f){return f.oi===1})[0]?R.fails.filter(function(f){return f.oi===1})[0].fail.a+" → "+R.fails.filter(function(f){return f.oi===1})[0].fail.b:"odcinka")+").</div>";
     $("res").innerHTML=h;
   }
