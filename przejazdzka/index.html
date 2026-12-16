@@ -520,6 +520,10 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
   function loopCard(L){
     var n=L.segs.length,end=L.end,back=S.back?m(S.back):null,late=back!=null&&end>back,open=R.open[L.id];
     var h='<div class="it'+(late?" off":"")+'"><div class="it-h"><b>'+esc(L.segs[0].departureTime)+" → "+hm(end)+'</b><span class="du">'+dur(end-L.start)+'</span><span class="bd ch" style="background:#12324a;color:#7cc4ff">'+(L.oi?"↺ ODWROTNIE":"↻ "+n+" ODCINK"+(n>4?"ÓW":"I"))+"</span></div>";
+    // notatka autora 16.12: łączny czas przejazdu — jazda pociągami vs postoje i czekanie
+    var ride=0;L.segs.forEach(function(sg){sg.legs.forEach(function(l){var d=m(l.alight.time)-m(l.board.time);ride+=d<0?d+1440:d})});
+    var tot=end-L.start,idle=Math.max(0,tot-ride);
+    h+='<div class="sum" style="display:flex;gap:6px;flex-wrap:wrap;margin:-2px 0 8px;font-size:12.5px"><span style="background:#12324a;color:#7cc4ff;border-radius:999px;padding:3px 9px;font-weight:800">⏱ łącznie '+dur(tot)+'</span><span style="background:#173a2a;color:#34d399;border-radius:999px;padding:3px 9px;font-weight:800">🚆 jazda '+dur(ride)+'</span><span style="background:#2a3644;color:#cfd8e3;border-radius:999px;padding:3px 9px;font-weight:800">⏸ postoje i czekanie '+dur(idle)+"</span></div>";
     L.segs.forEach(function(sg,i){h+=segRows(sg);if(i<n-1)h+=pauseLine(L,i)});
     h+='<div class="home'+(late?" w":"")+'">🏠 w domu <b>'+hm(end)+"</b>"+(back!=null?(late?" — "+(end-back)+" min po "+esc(S.back):" · przed "+esc(S.back)+" ✓"):"")+"</div>";
     if(open){
