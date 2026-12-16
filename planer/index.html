@@ -2417,7 +2417,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
       var gi=document.createElement('div');gi.className='pv2-howtxt';gi.id='pv2GInfoTxt';gi.hidden=true;gi.setAttribute('data-i18n','guard.subtitle');gi.textContent=TT('guard.subtitle',null,'Pilnuję Twoich przesiadek. Gdy opóźnienie zagrozi przesiadce, dostaniesz powiadomienie i propozycję zastępczą.');/* 12.12 (notatka v4zw54): bez data-i18n przed wczytaniem słownika zostawał goły klucz */
       gv.insertBefore(gi,gv.firstChild);gv.insertBefore(gh,gi);
       $('pv2GInfo').onclick=function(){gi.hidden=!gi.hidden};
-      $('pv2GSet').onclick=function(){var d=gv.querySelector('.gv-settings');if(d){d.open=!d.open;$('pv2GSet').classList.toggle('on',d.open)}};
+      $('pv2GSet').onclick=function(){var d=document.querySelector('#guardViewSplit .gv-settings')||gv.querySelector('.gv-settings');/* 16.12 TODO 255: ustawienia są w #guardViewSplit, nie w pierwszym .pview guard */if(d){d.open=!d.open;$('pv2GSet').classList.toggle('on',d.open)}};
     }
     // skrócony formularz: chipy zamiast wierszy daty, godziny i „Zaawansowane” (pola zostają te same)
     var row=document.createElement('div');row.className='pv2-chips';

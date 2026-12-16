@@ -2070,6 +2070,13 @@
     // klikać po stronie — zwijamy do zwykłej ikony (do przejścia na inną stronę).
     // Wyróżnienie wraca przy każdym wejściu na stronę (bez zapamiętywania w sesji).
     var quiet = false;
+    // 16.12 TODO 256 (najpierw profil autora): od drugiej wizyty (nowa sesja przeglądarki/aplikacji) od razu sama ikona.
+    // Bez profilu też działa — znacznik tylko w tym urządzeniu (localStorage), bez zapisu na serwerze.
+    try {
+      var au = localStorage.getItem("showVersionBadge") === "1";
+      if (!sessionStorage.getItem("caSess")) { sessionStorage.setItem("caSess", "1"); var nv = +(localStorage.getItem("caVisits") || 0) + 1; localStorage.setItem("caVisits", String(nv)); }
+      if (au && +(localStorage.getItem("caVisits") || 0) >= 2) quiet = true;
+    } catch (e) {}
 
     // Zawartość budujemy raz, a wygaszenie to tylko zmiana klasy — podmiana
     // innerHTML w trakcie kliknięcia gubiła cel i czat się nie otwierał.

@@ -59,10 +59,27 @@
         return '<a href="' + x[1] + '"' + (x[0] === cur ? ' aria-current="page"' : "") + ">" + mt(x[0], x[2]) + "</a>";
       }).join("");
       before.parentNode.insertBefore(n, before);
+      hdr250();
       return n;
     },
     title: function () { return mt("title", "Moje"); }
   };
+  // 16.12 TODO 250 (najpierw profil autora): na zakładkach Moje przyciski 🌐 i 🎓 mniejsze, w jednej linii z tytułem, maksymalnie z prawej
+  function hdr250() {
+    var au = false; try { au = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
+    if (!au) return;
+    if (!document.getElementById("hdr250css")) { var st = document.createElement("style"); st.id = "hdr250css"; st.textContent = "html.hdr250 .lang-switch-btn,html.hdr250 .tutorial-demo-btn{width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;font-size:15px!important;padding:0!important}"; document.head.appendChild(st); }
+    document.documentElement.classList.add("hdr250");
+    var place = function () {
+      var h = document.getElementById("mojeH1") || [].filter.call(document.querySelectorAll("h1"), function (x) { return x.getClientRects().length; })[0];
+      if (!h) return;
+      var r = h.getBoundingClientRect(), mid = r.top + window.scrollY + r.height / 2;
+      var bs = [document.querySelector(".tutorial-demo-btn"), document.querySelector(".lang-switch-btn")].filter(function (x) { return x && x.getClientRects().length; });
+      bs.forEach(function (b, i) { b.style.setProperty("top", Math.round(mid - 16) + "px", "important"); b.style.setProperty("right", (8 + i * 38) + "px", "important"); b.style.setProperty("left", "auto", "important"); });
+    };
+    [0, 300, 1000, 2500].forEach(function (t) { setTimeout(place, t); });
+    window.addEventListener("resize", place);
+  }
   function navItems() {
     if (!t149On()) return NAV;
     var guardHash = function () { var h = location.hash || ""; return h === "#pilnowane" || (mojeOn() && h === "#polaczenia"); };
