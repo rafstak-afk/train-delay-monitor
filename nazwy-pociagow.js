@@ -9,11 +9,11 @@
     return dataP;
   }
   function key(n) { return String(n || "").replace(/\(.*?\)/g, "").replace(/[{}]/g, "").replace(/\s+/g, " ").trim().toUpperCase(); }
-  // 16.12 (partia 2): „ZKA 601 WETLINA”, „440 UZNAM”, „BIESZCZADY BIS”, „WIT STWOSZ SĄDECKI” → nazwa podstawowa
+  // 16.12 (partie 2–3): też „S1 BRYNICA”, „KD SPRINTER ŚNIEŻKA”; „ZKA 601 WETLINA”, „440 UZNAM”, „BIESZCZADY BIS”, „WIT STWOSZ SĄDECKI” → nazwa podstawowa
   function find(names, n) {
     if (!names || !n) return null;
     if (names[n]) return { k: n, it: names[n] };
-    var b = n.replace(/^(ZKA\s+)?\d*\s*/, "").replace(/\s+BIS$/, "");
+    var b = n.replace(/^(ZKA\s+)?(S\d+(\/S\d+)?\s+)?((KD\s+)?(SUPER\s+)?SPRINTER\s+|KW\s+)?\d*\s*/, "").replace(/\s+BIS$/, "");
     if (names[b]) return { k: b, it: names[b] };
     var w = b.split(" "); if (w.length > 1 && names[w.slice(0, -1).join(" ")]) return { k: w.slice(0, -1).join(" "), it: names[w.slice(0, -1).join(" ")] };
     return null;

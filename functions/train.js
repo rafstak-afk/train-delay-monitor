@@ -306,7 +306,7 @@ button.mt-star{background:transparent;border:0;color:#8fa6bf;cursor:pointer;padd
 </div>
 <script src="/i18n.js"></script>
 <script src="/dostepnosc.js"></script>
-<script src="/nazwy-pociagow.js?v=2" defer></script>
+<script src="/nazwy-pociagow.js?v=3" defer></script>
 <script src="/burger-menu.js"></script>
 <script src="/profile-sync.js"></script>
 <script src="/tutorial.js"></script>
