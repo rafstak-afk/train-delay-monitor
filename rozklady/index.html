@@ -530,7 +530,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
         if (t[0] > d.k) { d.gone = 1; return; }
         d.dl = Math.round((t[1] || 0) / 60); d.e = d.m + d.dl;
       });
-      shown = list.slice(i0, first).filter(function (d) { return d.e != null && d.e >= real; }).concat(shown).filter(function (d) { return !d.gone; });
+      shown = list.slice(i0, first).filter(function (d) { return d.e != null && d.e >= real; }).concat(shown).filter(function (d) { return !d.gone || bk; });   // TODO 275: po „Wcześniejsze odjazdy” kursy w trasie, które minęły już przystanek, zostają (wyszarzone)
       shown.sort(function (a, b) { return (a.e != null ? a.e : a.m) - (b.e != null ? b.e : b.m); });
     }
     var h = '<div class="head"><span class="badge" style="background:#34495e">🚏</span><div><div class="k">' + esc(aName(S.area)) + " · " + esc(dayName()) + '</div><div class="h">' + esc(S.stop) + "</div></div></div>";
@@ -543,7 +543,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
         var tm = hm(d.m), tag = "";
         if (d.x) tm += '<span class="d x">' + esc(T("rtXs", null, "odwołany")) + "</span>";
         else if (d.dl != null) tm += '<span class="d ' + (d.dl >= 2 ? "late" : d.dl <= -1 ? "early" : "ok") + '">' + esc(d.dl >= 1 ? "+" + d.dl + " min" : d.dl <= -1 ? "−" + -d.dl + " min" : T("rtOnTimeS", null, "planowo")) + "</span>";
-        return '<button type="button" class="dep' + ((d.e != null ? d.e : d.m) < now ? ' past" style="opacity:.55' : '') + '" data-l="' + esc(d.l) + '" data-h="' + esc(d.h) + '" data-t0="' + d.t0 + '"><span class="t">' + tm + '</span><span class="sb b' + d.ty + '">' + esc(d.l) + "</span><span>→ " + esc(d.h) + (d.s != null ? postHtml(n, d.s) : "") + tag + "</span></button>";
+        return '<button type="button" class="dep' + (d.gone || (d.e != null ? d.e : d.m) < now ? ' past" style="opacity:.55' : '') + '" data-l="' + esc(d.l) + '" data-h="' + esc(d.h) + '" data-t0="' + d.t0 + '"><span class="t">' + tm + '</span><span class="sb b' + d.ty + '">' + esc(d.l) + "</span><span>→ " + esc(d.h) + (d.s != null ? postHtml(n, d.s) : "") + tag + "</span></button>";
       }).join("") + (list.length > first + S.limit ? '<button type="button" class="more" id="more">' + esc(T("moreDeps", null, "Pokaż kolejne odjazdy")) + "</button>" : "") + "</div>";
       if (live) h += '<div class="note" data-live="1">' + esc(rtOk ? T("rtStopNote2", null, "Opóźnienie pod godziną = na żywo z danych przewoźnika (odświeżane co 30 s). Bez dopisku — godzina z rozkładu.") : T("rtStopLoad", null, "📡 sprawdzam dane na żywo…")) + "</div>";
     }

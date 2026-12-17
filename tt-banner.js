@@ -32,7 +32,10 @@
     hit("act.tt27Shown");
     b.querySelector("a").addEventListener("click", function () { hit("act.tt27Link"); });
     b.querySelector("button").addEventListener("click", function () { hit("act.tt27Close"); b.remove(); try { localStorage.setItem(KEY, "1"); } catch (e) {} });
-    if (onPlaner) b.querySelector("a").addEventListener("click", function (ev) { ev.preventDefault(); var f = document.querySelector("#fromInput, input[type=text]"); if (f) { f.scrollIntoView({ block: "center" }); f.focus(); } });
+    if (onPlaner) b.querySelector("a").addEventListener("click", function (ev) { ev.preventDefault(); var f = document.getElementById("fromInput");
+      if (f && !f.offsetParent && window.showPlannerTab) window.showPlannerTab("search");   // 17.12 (notatka 01uibg): na Moje › Połączenia formularz jest ukryty — najpierw przejdź do szukania
+      var ed = document.getElementById("pv2Edit"); if (f && !f.offsetParent && ed) ed.click();   // formularz zwinięty po wyszukaniu — rozwiń
+      if (f) { f.scrollIntoView({ block: "center" }); f.focus(); } });
     var h1 = host.querySelector("h1");
     if (h1 && h1.parentNode === host) h1.insertAdjacentElement("afterend", b); else host.insertBefore(b, host.firstChild);
   }
