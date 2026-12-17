@@ -352,6 +352,7 @@
     },
     "alert": {
       "reasonToggleTitle": "Pokaż przyczynę opóźnienia",
+      "forecast": "prognoza",
       "boxTitle": "🔔 Alarm: opóźnienia / odwołania",
       "cancelledText": "{time} {label} ODWOŁANY",
       "delayedText": "{time} {label} +{delay} min",
@@ -2027,6 +2028,8 @@
     "loading": "Wczytuję rozkład…",
     "noLine": "Nie ma linii „{l}” w obszarze {a}.",
     "tryOther": "Sprawdź w: {a}",
+    "again": "Spróbuj ponownie",
+    "showErr": "Nie udało się pokazać tego rozkładu.",
     "loadErr": "Nie udało się wczytać rozkładu. Sprawdź połączenie i spróbuj ponownie.",
     "notRunning": "Linia {l} nie kursuje {d}.",
     "tram": "Tramwaj",

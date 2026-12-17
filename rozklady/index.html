@@ -181,12 +181,22 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
 
   // --- dane ---
   var miaF = {};   // 267: skąd i z kiedy są dane miasta (podpis źródła)
+  // TODO 270 (17.12, notatka bni902, profil autora): limit czasu i jedno ponowienie — „Wczytuję rozkład…” nie może wisieć bez końca
+  var R270 = false; try { R270 = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
+  function getNet(url) {
+    function once(ms) {
+      var c = R270 && window.AbortController ? new AbortController() : null, t = c && setTimeout(function () { c.abort(); }, ms);
+      return fetch(url, c ? { signal: c.signal } : undefined).then(function (r) { if (!r.ok) { var e = new Error(r.status); e.st = r.status; throw e; } return r.json(); })
+        .then(function (j) { clearTimeout(t); return j; }, function (e) { clearTimeout(t); throw e; });
+    }
+    return once(12000).catch(function (e) { if (!R270 || (e.st && e.st < 500)) throw e; return once(20000); });
+  }
   function load(area, day) {
     var date = warsaw(day).date, key = area + date;
     if (nets[key]) return nets[key];
     var dirs = area === "gzm" ? [""] : AREA[area].dirs;
     function tryDir(i) {
-      return fetch("/api/gzm-data/" + dirs[i] + "network/" + date + ".json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      return getNet("/api/gzm-data/" + dirs[i] + "network/" + date + ".json")
         .catch(function (e) { if (i + 1 < dirs.length) return tryDir(i + 1); throw e; });
     }
     nets[key] = tryDir(0).then(function (n) { if (AREA[area] && AREA[area].lic) { miaF[area] = { made: n.made, generated: n.generated }; if (S.area === area && $("miaSrc")) $("miaSrc").textContent = Miasta.src(area, n) + " Przejścia piesze: © OpenStreetMap contributors."; } return prep(n); }, function (e) { delete nets[key]; throw e; });
@@ -356,11 +366,18 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     return deps.sort(function (a, b) { return a.m - b.m || a.a - b.a; });
   }
 
+  function errBox(m) {
+    $("out").innerHTML = '<div class="info err">' + esc(m) + (R270 ? ' <button type="button" class="btn" id="again" style="margin-top:8px">' + esc(T("again", null, "Spróbuj ponownie")) + "</button>" : "") + "</div>";
+    if (R270) $("again").onclick = function () { show(); };
+  }
+  var showNo = 0;
   function show() {
+    var no = ++showNo;
     setChips();
     var area = S.area, other = area === "gzm" ? "krk" : "gzm";
     $("out").innerHTML = '<div class="info">⏳ ' + esc(T("loading", null, "Wczytuję rozkład…")) + "</div>";
     load(area, S.day).then(function (n) {
+      if (R270 && no !== showNo) return;   // w międzyczasie wybrano co innego
       fillList(n);
       if (S.mode === "near" && S.pos) { renderNear(n); return; }
       if (S.mode === "stop") { renderStop(n); return; }
@@ -375,7 +392,8 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
       try { history.replaceState(null, "", "?linia=" + encodeURIComponent(label) + (S.to ? "&do=" + encodeURIComponent(S.to) : "") + "&obszar=" + area + urlTail()); } catch (e) {}
       render(n, label);
       if (S.open >= 0) { var o = $("out").querySelector(".st.open"); if (o) o.scrollIntoView({ block: "center" }); }
-    }, function () { $("out").innerHTML = '<div class="info err">' + esc(T("loadErr", null, "Nie udało się wczytać rozkładu. Sprawdź połączenie i spróbuj ponownie.")) + "</div>"; });
+    }, function () { if (R270 && no !== showNo) return; errBox(T("loadErr", null, "Nie udało się wczytać rozkładu. Sprawdź połączenie i spróbuj ponownie.")); })
+      .catch(function (e) { if (!R270) throw e; console.error(e); errBox(T("showErr", null, "Nie udało się pokazać tego rozkładu.")); });
   }
 
   // --- dane na żywo kursu (notatka 15.12 l08tk6) ---
@@ -436,7 +454,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     h += '<div class="trip"><button type="button" id="tp" aria-label="' + esc(T("prevTrip", null, "Wcześniejszy kurs")) + '"' + (S.trip ? "" : " disabled") + '>◀</button><span>' + esc(T("tripOf", { s: first, t: "§" }, "kurs z {s} o {t}")).replace("§", '<b style="color:#fff">' + hm(t0) + "</b>") + " · " + esc(T("nOfM", { i: S.trip + 1, n: trips.length }, "{i} z {n}")) + '</span><button type="button" id="tn" aria-label="' + esc(T("nextTrip", null, "Późniejszy kurs")) + '"' + (S.trip < trips.length - 1 ? "" : " disabled") + ">▶</button></div>";
     // notatka 15.12 l08tk6: „czy jedzie planowo?” — dane na żywo kursu (dziś, od 30 min przed startem do 30 min po końcu)
     var tid = n.tidOf[pi + "|" + t0], tEnd = t0 + p[2][2 * (p[1].length - 1)], lv = null;
-    if (tid && !S.day && now >= t0 - 30 && now <= tEnd + 30) { lv = liveOf(tid, n, label); h += liveHtml(lv, n, p); }
+    if (tid && !S.day && now >= t0 - 30 && now <= tEnd + 30) { lv = liveOf(tid, n, label); if (lv) h += liveHtml(lv, n, p); }   // 17.12 (bni902): null = sieć bez danych na żywo (nowe miasta, MLD) — sam rozkład
     var lvD = lv && lv.ok && lv.t && lv.t[1] !== "X" ? Math.round((lv.t[1] || 0) / 60) : 0, lvCur = lv && lv.ok && lv.t ? lv.t[0] : null;
     h += '<div class="list">';
     p[1].forEach(function (s, k) {

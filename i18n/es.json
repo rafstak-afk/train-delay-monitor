@@ -352,6 +352,7 @@
     },
     "alert": {
       "reasonToggleTitle": "Ver el motivo del retraso",
+      "forecast": "previsión",
       "boxTitle": "🔔 Alarma: retrasos / cancelaciones",
       "cancelledText": "{time} {label} CANCELADO",
       "delayedText": "{time} {label} +{delay} min",
@@ -2027,6 +2028,8 @@
     "loading": "Cargando el horario…",
     "noLine": "No hay línea «{l}» en la zona {a}.",
     "tryOther": "Buscar en: {a}",
+    "again": "Reintentar",
+    "showErr": "No se pudo mostrar este horario.",
     "loadErr": "No se pudo cargar el horario. Comprueba la conexión e inténtalo de nuevo.",
     "notRunning": "La línea {l} no circula {d}.",
     "tram": "Tranvía",

@@ -602,6 +602,7 @@ function trainStatusCode(d){
 }
 function isCancelledTrain(d){return trainStatusCode(d)==='X'}
 let delayAlertsEnabled=false,lastDelayedSignature='';
+function alarm269(){try{return localStorage.getItem('showVersionBadge')==='1'}catch(e){return false}}
 function computeAlarmItems(){
   const items=[];
   currentTrains.forEach((item,idx)=>{
@@ -612,12 +613,16 @@ function computeAlarmItems(){
     if(!cancelled && !(delay>=5)) return;
     // Pociąg minął naszą stację / skończył bieg albo jeszcze nie ruszył
     // (wtedy tylko odwołanie) — patrz alarmPhase w fetchTrainByNumber.
-    if(row.alarmPhase==='done' || (row.alarmPhase==='notStarted' && !cancelled)) return;
+    // TODO 269 (17.12, notatka 1o2w5z, profil autora): pociąg jeszcze bez potwierdzonej stacji, ale z prognozą
+    // opóźnienia u Ciebie — w ramce z dopiskiem „prognoza”, bez dźwięku i bez powiadomienia.
+    const forecast=row.alarmPhase==='notStarted' && !cancelled;
+    if(row.alarmPhase==='done' || (forecast && !alarm269())) return;
     items.push({
       time:item.planTime||'--:--',
       label:[row.category,item.trainNum,row.name].filter(Boolean).join(' '),
       delay,
       cancelled,
+      forecast,
       disruptionReason:row.disruptionReason||'',
       disruptionReasonItems:row.disruptionReasonItems||null,
       url:buildDetailsUrl(item,row,row.destination||'')
@@ -632,7 +637,7 @@ function alertRowHtml(x){
   const reasonHtml=reasonText?'<button type="button" class="alert-reason-toggle" title="'+reasonTitle+'" aria-label="'+reasonTitle+'" onclick="event.preventDefault();event.stopPropagation();toggleAlertReason(this)" aria-expanded="false">i</button><div class="alert-reason" hidden>'+escapeHtml(reasonText)+'</div>':'';
   if(x.cancelled)return `<a class="alert-row" href="${escapeHtml(x.url)}"><span class="alert-time alert-cancelled">${escapeHtml(x.time)}</span><span class="alert-train alert-cancelled">${escapeHtml(x.label)}</span><span class="alert-badge alert-cancelled">${escapeHtml(I18n.t('index.badge.cancelled'))}</span>${reasonHtml}</a>`;
   const cls=getDelayClass(x.delay);
-  return `<a class="alert-row" href="${escapeHtml(x.url)}"><span class="alert-time ${cls}">${escapeHtml(x.time)}</span><span class="alert-train ${cls}">${escapeHtml(x.label)}</span><span class="alert-badge ${cls}">+${x.delay}</span>${reasonHtml}</a>`;
+  return `<a class="alert-row" href="${escapeHtml(x.url)}"><span class="alert-time ${cls}">${escapeHtml(x.time)}</span><span class="alert-train ${cls}">${escapeHtml(x.label)}</span><span class="alert-badge ${cls}">${x.forecast?escapeHtml(I18n.t('index.alert.forecast'))+' ':''}+${x.delay}</span>${reasonHtml}</a>`;
 }
 function alertPlainText(x){return x.cancelled?I18n.t('index.alert.cancelledText',{time:x.time,label:x.label}):I18n.t('index.alert.delayedText',{time:x.time,label:x.label,delay:x.delay})}
 function handleDelayAlerts(){
@@ -641,8 +646,10 @@ function handleDelayAlerts(){
   if(!items.length){box.style.display='none';box.innerHTML='';return}
   box.style.display='block';
   box.innerHTML='<div class="alert-title">'+escapeHtml(I18n.t('index.alert.boxTitle'))+'</div>'+items.map(alertRowHtml).join('');
-  const msg=items.map(alertPlainText).join(' | ');
-  const sig=items.map(x=>`${x.label}-${x.time}-${x.delay}-${x.cancelled?'X':''}`).join('|');
+  const sure=items.filter(x=>!x.forecast);
+  if(!sure.length)return;
+  const msg=sure.map(alertPlainText).join(' | ');
+  const sig=sure.map(x=>`${x.label}-${x.time}-${x.delay}-${x.cancelled?'X':''}`).join('|');
   if(!delayAlertsEnabled||sig===lastDelayedSignature)return;
   lastDelayedSignature=sig;
   // Dźwięk gra zawsze przy nowym alarmie na otwartej stronie — to nie jest
@@ -652,7 +659,7 @@ function handleDelayAlerts(){
   // deduplikacją) — lokalne powiadomienie systemowe byłoby drugą kopią.
   // Ramka alarmu na stronie (wyżej) zostaje.
   if(window.ProfileSync&&ProfileSync.hasDevicePush&&ProfileSync.hasDevicePush())return;
-  const url=items.length===1?items[0].url:'/moje-pociagi/';
+  const url=sure.length===1?sure[0].url:'/moje-pociagi/';
   showAlarmNotification(I18n.t('index.alert.notificationTitle'),msg,url);
 }
 function showAlarmNotification(title,body,url){

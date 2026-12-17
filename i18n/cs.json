@@ -352,6 +352,7 @@
     },
     "alert": {
       "reasonToggleTitle": "Zobrazit důvod zpoždění",
+      "forecast": "prognóza",
       "boxTitle": "🔔 Alarm: zpoždění / zrušení",
       "cancelledText": "{time} {label} ZRUŠEN",
       "delayedText": "{time} {label} +{delay} min",
@@ -2027,6 +2028,8 @@
     "loading": "Načítám jízdní řád…",
     "noLine": "V oblasti {a} není linka „{l}“.",
     "tryOther": "Zkusit v: {a}",
+    "again": "Zkusit znovu",
+    "showErr": "Tento jízdní řád se nepodařilo zobrazit.",
     "loadErr": "Jízdní řád se nepodařilo načíst. Zkontrolujte připojení a zkuste to znovu.",
     "notRunning": "Linka {l} {d} nejede.",
     "tram": "Tramvaj",

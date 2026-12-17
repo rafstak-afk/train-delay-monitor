@@ -352,6 +352,7 @@
     },
     "alert": {
       "reasonToggleTitle": "Show delay reason",
+      "forecast": "forecast",
       "boxTitle": "🔔 Alarm: delays / cancellations",
       "cancelledText": "{time} {label} CANCELLED",
       "delayedText": "{time} {label} +{delay} min",
@@ -2027,6 +2028,8 @@
     "loading": "Loading the timetable…",
     "noLine": "There is no line “{l}” in the {a} area.",
     "tryOther": "Check in: {a}",
+    "again": "Try again",
+    "showErr": "Could not show this timetable.",
     "loadErr": "Could not load the timetable. Check your connection and try again.",
     "notRunning": "Line {l} does not run {d}.",
     "tram": "Tram",

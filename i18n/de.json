@@ -352,6 +352,7 @@
     },
     "alert": {
       "reasonToggleTitle": "Verspätungsgrund anzeigen",
+      "forecast": "Prognose",
       "boxTitle": "🔔 Alarm: Verspätungen / Ausfälle",
       "cancelledText": "{time} {label} AUSGEFALLEN",
       "delayedText": "{time} {label} +{delay} min",
@@ -2027,6 +2028,8 @@
     "loading": "Fahrplan wird geladen…",
     "noLine": "Im Gebiet {a} gibt es keine Linie „{l}“.",
     "tryOther": "Prüfen in: {a}",
+    "again": "Erneut versuchen",
+    "showErr": "Dieser Fahrplan konnte nicht angezeigt werden.",
     "loadErr": "Der Fahrplan konnte nicht geladen werden. Prüfe die Verbindung und versuche es erneut.",
     "notRunning": "Linie {l} fährt {d} nicht.",
     "tram": "Straßenbahn",

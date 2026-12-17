@@ -36,7 +36,10 @@
     // kalendarz i gwiazdka: obok siebie pod kierunkiem (zamiast w kolumnie peronu — tam wydłużały wiersz)
     R + ".b208act{display:flex;gap:8px;margin-top:4px}" + R + ".b208act .btn-cal-mobile{margin:0!important}" +
     R + ".mobile-dcol .trow:first-child:not(:last-child) .time-real{font-size:11px!important;font-weight:400}" +
-    R + ".mobile-time .muted{display:none}" +
+    // 17.12 TODO 268 (notatka tjd4ra): przy opóźnionym odjeździe znów widać małą przekreśloną godzinę planową (przy przyjeździe dalej ukryta)
+    R + ".mobile-time .trow:first-child:not(:last-child) .muted{display:none}" +
+    // i długie „przez …” nie rozpycha karty poza ekran na telefonach od 412 px (węższe miały to już z TODO 169)
+    R + ".mobile-direction," + R + ".mobile-train{min-width:0}" +
     R + ".mobile-train .train-main{font-size:15px!important}" +
     R + ".mobile-direction .direction-main{font-size:16px!important}" +
     R + ".mobile-direction .direction-via.b208v{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px!important}" +
