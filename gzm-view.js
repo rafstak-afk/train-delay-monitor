@@ -1752,6 +1752,8 @@
       }).join("") + '<label class="gz-mode"><input type="checkbox" data-nostairs="1"' + (p.noStairs ? " checked" : "") + "> " + esc(T("gzm.noStairs", null, "♿ Unikaj schodów (wózek, wózek dziecięcy)")) + "</label>" +
         (p.noStairs ? '<span class="gz-modes-l">' + esc(T("gzm.noStairsNote", null, "Wybieram drogę bez schodów, gdy mapa ją zna (windy, pochylnie). ⚠️ przy przystanku = z części peronów tylko po schodach.")) + "</span>" : "");
     }
+    // TODO 271 (17.12): te same środki transportu ustawia też formularz „Połączenia” w planerze — odśwież pola tutaj
+    window.addEventListener("gzmmodes", function () { var bx = root.querySelector(".gz-modes"); if (bx) bx.innerHTML = modesHtml(); var sm = root.querySelector(".gz-prefs > summary"); if (sm) sm.innerHTML = prefsHead(); });
     function applyProfileModes(d) {
       if (!modesOn() || !d) return false;
       var chg = false;

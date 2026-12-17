@@ -153,6 +153,14 @@ function isRelevantForUser(data, userStation) {
   return phase === "active" || (phase === "notStarted" && cancelInfo(data, userStation).cancelled);
 }
 
+// Prognoza PLK (min) na stacji użytkownika dla kursu, który nie ma jeszcze żadnej potwierdzonej stacji; 0 = brak prognozy.
+function forecastDelay(data, userStation) {
+  if (!GuardCore || !GuardCore.stopDelay || !Array.isArray(data.route) || trainPhase(data, userStation) !== "notStarted" || cancelInfo(data, userStation).cancelled) return 0;
+  const stop = data.route.find(s => normalizeStationText(s.stationName) === normalizeStationText(userStation));
+  for (const kind of ["dep", "arr"]) { const r = GuardCore.stopDelay(stop, data, kind); if (r.source === "forecast") return Number(r.delay) || 0; }
+  return 0;
+}
+
 // Okno czasowe wokół planowego czasu na stacji użytkownika (item.planTime),
 // poza którym w ogóle nie pytamy PLK — każdy pociąg to ~5 zapytań na tick,
 // a tick jest co 5 min, więc sprawdzanie przez całą dobę zjadało ~1440
@@ -207,7 +215,7 @@ async function writeTrainState(env, token, today, state) {
 // Zwraca { lookup, done, alert }: `lookup` — świeży wynik smart-lookup do
 // zapisania (null, gdy użyto zapamiętanego), `done` — pociąg minął stację
 // użytkownika / skończył bieg, `alert` — pozycja do powiadomienia albo null.
-async function checkTrain(origin, item, cachedLookup, author, lang) {
+async function checkTrain(origin, item, cachedLookup, author, lang, fcPush) {
   let lookup = cachedLookup;
   let freshLookup = null;
   if (!lookup) {
@@ -251,10 +259,12 @@ async function checkTrain(origin, item, cachedLookup, author, lang) {
         key: item.trainNum + "|" + normalizeStationText(item.station) + "|" + (item.planTime || "") + "|rot" });
     }
   }
-  if (!isRelevantForUser(data, item.station)) return outcome(false, null);
+  // TODO 269 (17.12, zgoda autora): kurs bez potwierdzonej stacji, ale PLK prognozuje opóźnienie na stacji użytkownika → push z dopiskiem „prognoza”
+  const fcDelay = fcPush ? forecastDelay(data, item.station) : 0;
+  if (!(fcDelay >= 5) && !isRelevantForUser(data, item.station)) return outcome(false, null);
 
   const ci = cancelInfo(data, item.station), cancelled = ci.cancelled;
-  const delay = Number(data.delay || 0);
+  const delay = fcDelay >= 5 ? fcDelay : Number(data.delay || 0);
   const label = [data.category, item.trainNum, data.name].filter(Boolean).join(" ");
   // 26.11: pociąg nie jest odwołany — zapamiętaj, że żyje (do „jednak jedzie” po wcześniejszym alarmie o odwołaniu)
   if (!cancelled && !(delay >= 5)) return Object.assign(outcome(false, null), { alive: { key: `${item.trainNum}|${normalizeStationText(item.station)}|${item.planTime || ""}`, label, last: data.lastConfirmedStation || "", lastTime: data.lastConfirmedTime || "", delay } });
@@ -275,6 +285,7 @@ async function checkTrain(origin, item, cachedLookup, author, lang) {
     delay,
     cancelled,
     likely: !!(cancelled && ci.likely),
+    forecast: fcDelay >= 5 && !cancelled,
     reason,
     url: `/train?${urlParams.toString()}`,
     key: `${item.trainNum}|${normalizeStationText(item.station)}|${item.planTime || ""}`
@@ -386,17 +397,17 @@ function shortLabel(x) {
 // nie w i18n/*.json. Liczba mnoga wg reguł danego języka (Intl.PluralRules).
 function pushText(lang) {
   const T = {
-    pl: { station: "Alarm: stacja w tle", train: "Alarm: Moje pociągi", cancelled: "ODWOŁANY", likely: "prawdopodobnie odwołany (brak danych PLK)", revived: "jednak jedzie", lastAt: "ostatnio {s}", tap: "dotknij, by zobaczyć", more: "i {n} więcej",
+    pl: { station: "Alarm: stacja w tle", train: "Alarm: Moje pociągi", cancelled: "ODWOŁANY", forecast: "prognoza opóźnienia", likely: "prawdopodobnie odwołany (brak danych PLK)", revived: "jednak jedzie", lastAt: "ostatnio {s}", tap: "dotknij, by zobaczyć", more: "i {n} więcej",
       delays: { one: "opóźnienie", few: "opóźnienia", many: "opóźnień", other: "opóźnienia" } },
-    en: { station: "Alarm: watched station", train: "Alarm: My trains", cancelled: "CANCELLED", likely: "probably cancelled (no PLK data)", revived: "is running after all", lastAt: "last seen {s}", tap: "tap to see", more: "and {n} more",
+    en: { station: "Alarm: watched station", train: "Alarm: My trains", cancelled: "CANCELLED", forecast: "forecast delay", likely: "probably cancelled (no PLK data)", revived: "is running after all", lastAt: "last seen {s}", tap: "tap to see", more: "and {n} more",
       delays: { one: "delay", other: "delays" } },
-    de: { station: "Alarm: beobachteter Bahnhof", train: "Alarm: Meine Züge", cancelled: "AUSGEFALLEN", likely: "wahrscheinlich ausgefallen (keine PLK-Daten)", revived: "fährt doch", lastAt: "zuletzt {s}", tap: "tippen zum Ansehen", more: "und {n} weitere",
+    de: { station: "Alarm: beobachteter Bahnhof", train: "Alarm: Meine Züge", cancelled: "AUSGEFALLEN", forecast: "prognostizierte Verspätung", likely: "wahrscheinlich ausgefallen (keine PLK-Daten)", revived: "fährt doch", lastAt: "zuletzt {s}", tap: "tippen zum Ansehen", more: "und {n} weitere",
       delays: { one: "Verspätung", other: "Verspätungen" } },
-    cs: { station: "Alarm: stanice na pozadí", train: "Alarm: Moje vlaky", cancelled: "ZRUŠEN", likely: "pravděpodobně zrušen (bez dat PLK)", revived: "přece jede", lastAt: "naposledy {s}", tap: "klepněte pro zobrazení", more: "a {n} další",
+    cs: { station: "Alarm: stanice na pozadí", train: "Alarm: Moje vlaky", cancelled: "ZRUŠEN", forecast: "předpokládané zpoždění", likely: "pravděpodobně zrušen (bez dat PLK)", revived: "přece jede", lastAt: "naposledy {s}", tap: "klepněte pro zobrazení", more: "a {n} další",
       delays: { one: "zpoždění", few: "zpoždění", many: "zpoždění", other: "zpoždění" } },
-    es: { station: "Alarma: estación vigilada", train: "Alarma: Mis trenes", cancelled: "CANCELADO", likely: "probablemente cancelado (sin datos de PLK)", revived: "sí circula", lastAt: "visto por última vez en {s}", tap: "toca para ver", more: "y {n} más",
+    es: { station: "Alarma: estación vigilada", train: "Alarma: Mis trenes", cancelled: "CANCELADO", forecast: "retraso previsto", likely: "probablemente cancelado (sin datos de PLK)", revived: "sí circula", lastAt: "visto por última vez en {s}", tap: "toca para ver", more: "y {n} más",
       delays: { one: "retraso", other: "retrasos" } },
-    uk: { station: "Тривога: станція у фоні", train: "Тривога: Мої поїзди", cancelled: "СКАСОВАНО", likely: "ймовірно скасовано (немає даних PLK)", revived: "все ж їде", lastAt: "востаннє {s}", tap: "натисніть, щоб переглянути", more: "і ще {n}",
+    uk: { station: "Тривога: станція у фоні", train: "Тривога: Мої поїзди", cancelled: "СКАСОВАНО", forecast: "прогнозована затримка", likely: "ймовірно скасовано (немає даних PLK)", revived: "все ж їде", lastAt: "востаннє {s}", tap: "натисніть, щоб переглянути", more: "і ще {n}",
       delays: { one: "затримка", few: "затримки", many: "затримок", other: "затримки" } }
   };
   const code = T[lang] ? lang : "pl";
@@ -414,6 +425,7 @@ function plainText(x, t) {
   if (x.revived) return `${shortLabel(x)} ${t.revived}${x.last ? " (" + t.lastAt.replace("{s}", x.last + (x.lastTime ? " " + String(x.lastTime).slice(0, 5) : "")) + ")" : ""}${x.delay >= 5 ? " +" + x.delay + " min" : ""}`;
   if (x.rotation) return `${shortLabel(x)} 🔁 ${x.rotText}`;
   if (x.cancelled && x.likely) return `${shortLabel(x)} ${t.likely}`;
+  if (x.forecast) return `${shortLabel(x)} – ${t.forecast}: +${x.delay} min`;
   return x.cancelled ? `${shortLabel(x)} ${t.cancelled}` : `${shortLabel(x)} +${x.delay} min`;
 }
 
@@ -1253,6 +1265,7 @@ export async function onRequestPost(context) {
       if (useTrains) {
         const state = await readTrainState(env, token, now.date);
         let stateChanged = false;
+        const fcPush = await isAuthor(env, token);   // TODO 269: push z samej prognozy — najpierw profil autora
         for (const item of trains) {
           if (!item || !item.station || !item.trainNum) continue;
           if (guardedTrainNums.has(String(item.trainNum))) { summary.trainsSkipped++; continue; } // mówi strażnik
@@ -1263,7 +1276,7 @@ export async function onRequestPost(context) {
           }
           summary.trainsChecked++;
           try {
-            const { lookup, done, alert, missing, alive } = await checkTrain(origin, item, state.lookups[key], authorTok, typeof profile.language === "string" ? profile.language : "pl");
+            const { lookup, done, alert, missing, alive } = await checkTrain(origin, item, state.lookups[key], authorTok, typeof profile.language === "string" ? profile.language : "pl", fcPush);
             if (missing && now.date >= TT_MISS_FROM && now.date <= TT_MISS_TO) ttMissing.push(item);
             if (lookup) { state.lookups[key] = lookup; stateChanged = true; }
             if (done) { state.done.add(key); stateChanged = true; }

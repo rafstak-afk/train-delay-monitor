@@ -198,6 +198,7 @@ html.planer-uni h1{flex-wrap:wrap}html.planer-uni h1 .uni-sub{display:block;flex
 .carrier-chip{display:flex;align-items:center;gap:7px;font-size:12.5px;color:#d8e2ee;cursor:pointer}
 .carrier-chip input{width:auto;margin:0}
 .adv-section{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+html.via-now #viaToggle{display:none}html.via-now #viaPanel{border:0;background:none;padding:0;margin:14px 0 0;border-top:1px solid var(--line);border-radius:0}html.via-now #viaBody .trips-content{padding:12px 0 0}html.via-now .via-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}html.via-now .via-row .station-field{flex:1 1 180px;min-width:0}html.via-now .via-row select{flex:0 0 auto;width:auto;min-width:92px;height:42px;margin:0}.adv-modes{display:flex;flex-wrap:wrap;gap:10px 18px}.adv-modes .carrier-chip{font-size:14px;min-height:32px}
 .adv-section-title{font-size:12.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin-bottom:8px}
 </style>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "a3663c820f4e414ab15c7a64a8aa36ec"}'></script><!-- End Cloudflare Web Analytics -->
@@ -882,6 +883,8 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
   // (ku kolejnej stacji/celowi) — spójne z sensem "czas na przesiadkę
   // tutaj". Wykluczenia przewoźników na odcinku DOCHODZĄ do globalnych
   // (nie zastępują ich).
+  // TODO 273 (17.12, notatka oros08, profil autora): od razu widoczne pole „przez” z czasem na przesiadkę i plusem, bez rozwijania
+  function viaNow(){return pAuthor()}
   function viaAdvancedHtml(row){
     var transferOptions=TRANSFER_MINUTE_OPTIONS.map(function(m){
       return '<option value="'+m+'"'+(row.transferMinutes===m?' selected':'')+'>'+m+' min</option>';
@@ -891,14 +894,15 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
       return '<label class="carrier-chip"><input type="checkbox" data-code="'+escapeHtml(c.code)+'"'+checked+'> '+escapeHtml(c.name)+'</label>';
     }).join(''):'<div class="muted-note">'+escapeHtml(T('planer.carriersLoading'))+'</div>';
     return '<div class="via-advanced" data-key="'+row.key+'" style="display:none">'+
-      '<label>'+escapeHtml(T('planer.viaTransferHere'))+'</label>'+
-      '<select class="via-transfer-select" data-key="'+row.key+'"><option value="">'+escapeHtml(T('planer.viaDefault'))+'</option>'+transferOptions+'</select>'+
-      '<div class="adv-section-title" style="margin-top:12px">'+escapeHtml(T('planer.viaExtraExclusions'))+'</div>'+
+      (viaNow()?'':'<label>'+escapeHtml(T('planer.viaTransferHere'))+'</label>'+
+      '<select class="via-transfer-select" data-key="'+row.key+'"><option value="">'+escapeHtml(T('planer.viaDefault'))+'</option>'+transferOptions+'</select>')+
+      '<div class="adv-section-title"'+(viaNow()?'':' style="margin-top:12px"')+'>'+escapeHtml(T('planer.viaExtraExclusions'))+'</div>'+
       '<div class="carrier-grid" data-key="'+row.key+'">'+carrierHtml+'</div>'+
     '</div>';
   }
   function renderViaRows(){
     var container=$('viaContainer');
+    if(viaNow()&&!viaRows.length)viaRows.push({key:'via'+(viaCounter++),id:'',name:'',transferMinutes:null,excludeCarriers:[]});
     container.innerHTML=viaRows.map(function(row){
       return '<div class="station-row via-row">'+
         '<div class="station-field">'+
@@ -908,8 +912,9 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
           '</div>'+
           '<div class="station-dropdown" data-key="'+row.key+'"></div>'+
         '</div>'+
+        (viaNow()?'<select class="via-transfer-select" data-key="'+row.key+'" title="'+escapeHtml(T('planer.viaTransferHere'))+'" aria-label="'+escapeHtml(T('planer.viaTransferHere'))+'">'+TRANSFER_MINUTE_OPTIONS.map(function(m){var d=Number($('transferMinutesSelect').value),s=row.transferMinutes==null?m===d:row.transferMinutes===m;return '<option value="'+m+'"'+(s?' selected':'')+'>'+m+' min</option>'}).join('')+'</select>':'')+
         '<button type="button" class="via-advanced-toggle" data-key="'+row.key+'" title="'+escapeHtml(T('planer.viaSettings'))+'">⚙️</button>'+
-        '<button type="button" class="via-remove" data-key="'+row.key+'" title="'+escapeHtml(T('planer.remove'))+'">✕</button>'+
+        (viaNow()&&viaRows.length<2?'':'<button type="button" class="via-remove" data-key="'+row.key+'" title="'+escapeHtml(T('planer.remove'))+'">✕</button>')+
       '</div>'+
       viaAdvancedHtml(row);
     }).join('');
@@ -1005,6 +1010,35 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     renderViaRows();
   }
   window.addViaStation=addViaStation;
+
+  if(viaNow()){
+    document.documentElement.classList.add('via-now');toggleViaPanel(true);
+    $('viaBody').querySelector('.trips-content').insertAdjacentHTML('afterbegin','<div class="adv-section-title">🔀 <span data-i18n="planer.via">'+escapeHtml(T('planer.via'))+'</span></div>');
+    (window.I18n?I18n.ready:Promise.resolve()).then(function(){renderViaRows()});
+    // „przez” bez własnego czasu pokazuje zawsze ogólny „Minimalny czas na przesiadkę”
+    $('transferMinutesSelect').addEventListener('change',function(){if(!viaRows.some(function(r){return document.activeElement&&document.activeElement.getAttribute('data-key')===r.key}))renderViaRows()});
+  }
+  // === TODO 271 (17.12, notatka ha0rfw, profil autora): środki transportu wróciły do formularza „Połączenia” ===
+  // To samo ustawienie co „Moje preferencje” w wyszukiwaniu z komunikacją (gzmModesV1 + profil gzmModes)
+  var MODES_KEY='gzmModesV1',MODE_L=[['train','gzm.mTrain','🚆 Pociąg'],['bus','gzm.mBus','🚌 Autobus'],['tram','gzm.mTram','🚋 Tramwaj'],['trolley','gzm.mTrolley','🚎 Trolejbus']];
+  function modesNow(){var m={train:true,bus:true,tram:true,trolley:true},v=null;try{v=JSON.parse(localStorage.getItem(MODES_KEY)||'null')}catch(e){}if(v&&typeof v==='object'){MODE_L.forEach(function(x){if(v[x[0]]===false)m[x[0]]=false});if(typeof v.bike==='boolean')m.bike=v.bike}return m}
+  function modesOff(){var m=modesNow();return MODE_L.some(function(x){return !m[x[0]]})}
+  function modesRow(){
+    if(!pAuthor()||!gzmView)return;
+    var el=$('advModes');
+    if(!el){el=document.createElement('div');el.id='advModes';el.className='adv-section';$('viaPanel').before(el);
+      el.addEventListener('change',function(e){
+        var cb=e.target.closest('input[data-m]');if(!cb)return;var m=modesNow();m[cb.dataset.m]=cb.checked;
+        if(!MODE_L.some(function(x){return m[x[0]]})){cb.checked=true;$('advModesMsg').textContent=TT('gzm.modesMin',null,'Zostaw zaznaczony co najmniej jeden środek transportu.');return}
+        var def=MODE_L.every(function(x){return m[x[0]]})&&m.bike==null;
+        try{if(def)localStorage.removeItem(MODES_KEY);else localStorage.setItem(MODES_KEY,JSON.stringify(m))}catch(er){}
+        if(window.ProfileSync&&ProfileSync.getToken&&ProfileSync.getToken())ProfileSync.push({gzmModes:def?null:m});
+        window.dispatchEvent(new Event('gzmmodes'));$('advModesMsg').textContent='';updateAdvDot();pv2Chips();
+      })}
+    var m=modesNow(),sig=JSON.stringify(m)+(window.I18n&&I18n.getLang?I18n.getLang():'');if(el.dataset.sig===sig)return;el.dataset.sig=sig;
+    el.innerHTML='<div class="adv-section-title">'+escapeHtml(TT('gzm.modesLbl',null,'Środki transportu:'))+'</div><div class="adv-modes">'+MODE_L.map(function(x){return '<label class="carrier-chip"><input type="checkbox" data-m="'+x[0]+'"'+(m[x[0]]?' checked':'')+'> '+escapeHtml(TT(x[1],null,x[2]))+'</label>'}).join('')+'</div><div class="muted-note" id="advModesMsg" role="status"></div>';
+  }
+  (window.I18n?I18n.ready:Promise.resolve()).then(function(){modesRow();setInterval(modesRow,2000)});
 
   // === Wykluczanie przewoźników ===
   function loadCarrierPrefs(){
@@ -2147,6 +2181,11 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
       $('resultsStatus').className='status searching';$('resultsStatus').textContent=T('planer.searching');
       uniCity(from,to).then(function(city){
         if(city){$('resultsStatus').className='status';$('resultsStatus').textContent='';showTab('gzm');gzmView.rerun({from:from,to:to,date:$('dateInput').value||null,time:$('timeInput').value||null,by:byArr()});if(window.Usage)Usage.hit('act.uniCity');return}
+        // TODO 271: odznaczony pociąg, obie stacje w sieci komunikacji → same autobusy/tramwaje, bez listy pociągów
+        if(pAuthor()&&!modesNow().train){Promise.all([gzmView.netOf(from),gzmView.netOf(to)]).catch(function(){return []}).then(function(n){
+          if(n[0]&&n[1]){uniUnmerge();$('resultsStatus').className='status';$('resultsStatus').textContent='';showTab('gzm');gzmView.rerun({from:from,to:to,date:$('dateInput').value||null,time:$('timeInput').value||null,by:byArr()})}else railGo()});return}
+        railGo();
+        function railGo(){
         uniUnmerge();uniPass=true;try{search()}finally{uniPass=false}
         // obie stacje w sieci komunikacji (GZM / Kraków) → do pociągów dokładam połączenia z komunikacją: jedna wspólna lista
         Promise.all([gzmView.netOf(from),gzmView.netOf(to)]).then(function(n){if(!(n[0]&&n[1]))return;uniM={q:{from:from,to:to,date:$('dateInput').value||null,time:$('timeInput').value||null,by:byArr()},own:1};var me=uniM;gzmView.rerun(uniM.q);
@@ -2154,6 +2193,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
           var tries=0,poll=setInterval(function(){if(uniM!==me||++tries>60){clearInterval(poll);return}
             var r=[].slice.call(document.querySelectorAll('.pview[data-view="gzm"] [id=gzCRes]')).find(function(e){return [].slice.call(e.children).some(function(c){return /\d{1,2}:\d{2}\s*(\d{1,2}:\d{2}\s*[+−-]\d+\s*)?→/.test(c.innerText||'')})});
             if(r){clearInterval(poll);uniMerge(r)}},500)}).catch(function(){});
+        }
       });
       return;
     }
@@ -2588,7 +2628,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     $('pv2Time').classList.toggle('noby',!s);$('pv2Adv').classList.toggle('on',$('advPanel').classList.contains('open'));
     /* TODO 243 etap 3 (9, uwaga PZN): osobne etykiety dla czytnika — data podróży, rodzaj (odjazd od / przyjazd najpóźniej), godzina odjazdu/przyjazdu; wygląd bez zmian. Najpierw profil autora. */
     if(window.CzA11y&&CzA11y.beta&&CzA11y.beta()){var row=$('pv2Date').parentNode;row.setAttribute('role','group');row.setAttribute('aria-label',I18n.t('a11y.whenGroup'));$('dateInput').setAttribute('aria-label',I18n.t('a11y.dateLbl'));if(s)s.setAttribute('aria-label',I18n.t('a11y.byLbl'));$('timeInput').setAttribute('aria-label',I18n.t(s&&s.value==='1'?'a11y.timeArr':'a11y.timeDep'))}
-    $('pv2Adv').querySelector('span').textContent=TT('planer.pv2.xfer',{n:$('transferMinutesSelect').value},'Przesiadka {n} min').replace('{n}',$('transferMinutesSelect').value)+($('directOnlyCheckbox').checked||excludedCarriers.size||viaRows.some(function(r){return r.name})?' +':'');
+    $('pv2Adv').querySelector('span').textContent=TT('planer.pv2.xfer',{n:$('transferMinutesSelect').value},'Przesiadka {n} min').replace('{n}',$('transferMinutesSelect').value)+($('directOnlyCheckbox').checked||excludedCarriers.size||viaRows.some(function(r){return r.name})||(pAuthor()&&modesOff())?' +':'');
   }
   var pv2State='start';
   function pv2Mode(m){
