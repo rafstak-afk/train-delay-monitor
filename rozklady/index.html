@@ -401,7 +401,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
 
   // --- dane na żywo kursu (notatka 15.12 l08tk6) ---
   // ===== TODO 282/283 (18.12, notatki testera 5il945 i rhecg6; autor i testerzy): „🛡️ Pilnuj” od razu przy kursie + zwijanie listy godzin
-  var G282 = false; try { G282 = localStorage.getItem("showVersionBadge") === "1" || localStorage.getItem("earlyTester") === "1"; } catch (e) {}
+  var G282 = true;   // 18.12: dla wszystkich (decyzja autora)
   var gLoad = null;
   function guardLibs() {
     if (window.GuardCore && window.GuardStore) return Promise.resolve();

@@ -1978,7 +1978,7 @@
     }
     // TODO 274 (decyzja autora 17.12; na razie autor i testerzy): sama nazwa miasta nie jest przystankiem. Gdy ktoś wpisał tekst
     // i nie wybrał nic z listy, a pasuje kilka przystanków — pokazujemy je do wyboru zamiast zgadywać.
-    function pickOn() { try { return localStorage.getItem("showVersionBadge") === "1" || localStorage.getItem("earlyTester") === "1"; } catch (e) { return false; } }
+    function pickOn() { return true; }   // 18.12: dla wszystkich (decyzja autora)
     function askStop() {
       if (!pickOn() || !uniOn()) return Promise.resolve(false);
       var amb = ["#gzCFrom", "#gzCTo"].map(function (s) { return root.querySelector(s); }).filter(function (i) { var v = i && i.value.trim(); return v && i._typed === v && !placeKey(v); });

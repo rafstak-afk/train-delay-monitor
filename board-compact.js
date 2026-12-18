@@ -54,7 +54,7 @@
     "}";
   // TODO 280 (18.12, notatka nven8b; autor i testerzy): spóźniony pociąg — godziny jak w „Biegu pociągu”: przyjazd i odjazd osobno,
   // nad każdą przekreślony plan, obok „+N”. Pociągi o czasie zostają w układzie kompaktowym.
-  var B280 = false; try { B280 = localStorage.getItem("showVersionBadge") === "1" || localStorage.getItem("earlyTester") === "1"; } catch (e) {}
+  var B280 = true;   // 18.12: dla wszystkich (decyzja autora)
   var D = R + "td.b280 ";
   if (B280) css += "@media(max-width:760px){" +
     D + ".mobile-time .time-rows," + D + ".mobile-dcol .time-rows{flex-direction:column!important}" +
