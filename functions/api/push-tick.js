@@ -1265,7 +1265,7 @@ export async function onRequestPost(context) {
       if (useTrains) {
         const state = await readTrainState(env, token, now.date);
         let stateChanged = false;
-        const fcPush = await isAuthor(env, token);   // TODO 269: push z samej prognozy — najpierw profil autora
+        const fcPush = true;   // TODO 269: push z samej prognozy — 18.12: dla wszystkich (decyzja autora)
         for (const item of trains) {
           if (!item || !item.station || !item.trainNum) continue;
           if (guardedTrainNums.has(String(item.trainNum))) { summary.trainsSkipped++; continue; } // mówi strażnik

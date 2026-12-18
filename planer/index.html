@@ -884,7 +884,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
   // tutaj". Wykluczenia przewoźników na odcinku DOCHODZĄ do globalnych
   // (nie zastępują ich).
   // TODO 273 (17.12, notatka oros08, profil autora): od razu widoczne pole „przez” z czasem na przesiadkę i plusem, bez rozwijania
-  function viaNow(){return pAuthor()}
+  function viaNow(){return true}   // 18.12: dla wszystkich (decyzja autora)
   function viaAdvancedHtml(row){
     var transferOptions=TRANSFER_MINUTE_OPTIONS.map(function(m){
       return '<option value="'+m+'"'+(row.transferMinutes===m?' selected':'')+'>'+m+' min</option>';
@@ -1024,7 +1024,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
   function modesNow(){var m={train:true,bus:true,tram:true,trolley:true},v=null;try{v=JSON.parse(localStorage.getItem(MODES_KEY)||'null')}catch(e){}if(v&&typeof v==='object'){MODE_L.forEach(function(x){if(v[x[0]]===false)m[x[0]]=false});if(typeof v.bike==='boolean')m.bike=v.bike}return m}
   function modesOff(){var m=modesNow();return MODE_L.some(function(x){return !m[x[0]]})}
   function modesRow(){
-    if(!pAuthor()||!gzmView)return;
+    if(!gzmView)return;
     var el=$('advModes');
     if(!el){el=document.createElement('div');el.id='advModes';el.className='adv-section';$('viaPanel').before(el);
       el.addEventListener('change',function(e){
@@ -2182,7 +2182,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
       uniCity(from,to).then(function(city){
         if(city){$('resultsStatus').className='status';$('resultsStatus').textContent='';showTab('gzm');gzmView.rerun({from:from,to:to,date:$('dateInput').value||null,time:$('timeInput').value||null,by:byArr()});if(window.Usage)Usage.hit('act.uniCity');return}
         // TODO 271: odznaczony pociąg, obie stacje w sieci komunikacji → same autobusy/tramwaje, bez listy pociągów
-        if(pAuthor()&&!modesNow().train){Promise.all([gzmView.netOf(from),gzmView.netOf(to)]).catch(function(){return []}).then(function(n){
+        if(!modesNow().train){Promise.all([gzmView.netOf(from),gzmView.netOf(to)]).catch(function(){return []}).then(function(n){
           if(n[0]&&n[1]){uniUnmerge();$('resultsStatus').className='status';$('resultsStatus').textContent='';showTab('gzm');gzmView.rerun({from:from,to:to,date:$('dateInput').value||null,time:$('timeInput').value||null,by:byArr()})}else railGo()});return}
         railGo();
         function railGo(){

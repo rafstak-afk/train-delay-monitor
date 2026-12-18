@@ -602,7 +602,7 @@ function trainStatusCode(d){
 }
 function isCancelledTrain(d){return trainStatusCode(d)==='X'}
 let delayAlertsEnabled=false,lastDelayedSignature='';
-function alarm269(){try{return localStorage.getItem('showVersionBadge')==='1'}catch(e){return false}}
+function alarm269(){return true}   // 18.12: dla wszystkich (decyzja autora)
 function computeAlarmItems(){
   const items=[];
   currentTrains.forEach((item,idx)=>{

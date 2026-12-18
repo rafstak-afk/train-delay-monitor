@@ -185,7 +185,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   // --- dane ---
   var miaF = {};   // 267: skąd i z kiedy są dane miasta (podpis źródła)
   // TODO 270 (17.12, notatka bni902, profil autora): limit czasu i jedno ponowienie — „Wczytuję rozkład…” nie może wisieć bez końca
-  var R270 = false; try { R270 = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
+  var R270 = true;   // 18.12: dla wszystkich (decyzja autora)
   function getNet(url) {
     function once(ms) {
       var c = R270 && window.AbortController ? new AbortController() : null, t = c && setTimeout(function () { c.abort(); }, ms);
