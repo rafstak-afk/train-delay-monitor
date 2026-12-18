@@ -541,7 +541,12 @@
     // notatka 25.11: po dojeździe ostatniego pociągu „dojechano” tylko, gdy żadna przesiadka się nie zerwała (np. S8 odjechał 14 min przed przyjazdem S1)
     var missed = -1; if (done) transfers.forEach(function (t, k) { if (missed < 0 && t.status === "broken") missed = k; });
     if (missed >= 0) worst = missed;
-    return { status: done ? (missed >= 0 ? "missed" : "done") : status, legs: r, transfers: transfers, worst: worst, eta: eta, done: done, missed: missed };
+    // TODO 289 (18.12, notatka k1fvqu): „na styk” już w rozkładzie, a pociąg dowożący jedzie punktualnie — nic się nie pogorszyło, więc bez powiadomienia
+    var tw = worst >= 0 ? transfers[worst] : null;
+    var asPlanned = !done && status === "risk" && !r.some(function (x) { return rotationRisk(x); }) && transfers.every(function (t) {
+      return t.status !== "risk" || (!t.phase && !t.mayWait && !t.bGone && !(t.delayA > 0) && typeof t.plannedSlack === "number" && t.plannedSlack >= (t.need || 0)); });
+    var tight = !done && status === "risk" && !!tw && tw.status === "risk" && typeof tw.slack === "number" && tw.slack >= (tw.need || 0);
+    return { asPlanned: asPlanned, tight: tight, status: done ? (missed >= 0 ? "missed" : "done") : status, legs: r, transfers: transfers, worst: worst, eta: eta, done: done, missed: missed };
   }
 
   // Trend: opóźnienie A rośnie w 3 kolejnych odczytach.
@@ -571,42 +576,42 @@
   // ---------- teksty (powiadomienia i statusy) w 6 językach ----------
   var TXT = {
     pl: { title: "🛡️ Pilnowane połączenie", ok: "OK", risk: "przesiadka zagrożona", broken: "przesiadka prawdopodobnie zerwana", cancelled: "pociąg odwołany", nodata: "brak danych", done: "dojechano", missed: "przesiadka nieudana",
-      warn: "⚠️ Przesiadka na stacji {st} zagrożona: {a} ma +{d} min, na przesiadkę na {b} zostanie {s} min (potrzebne {n}).",
+      warn: "⚠️ Przesiadka na stacji {st} na styk: {a} ma +{d} min, na przesiadkę na {b} zostanie {s} min (potrzebne {n}).",
       brk: "🔴 Przesiadka na stacji {st} prawdopodobnie zerwana: {a} ma +{d} min, {b} odjeżdża {t}.",
       can: "⚫ {tr} odwołany — połączenie {from} → {to} nie dojdzie do skutku.", sec: " (odcinek {a} – {b}{z})", zka: ", komunikacja zastępcza", likely: " (prawdopodobnie — PLK nie ma danych o jego ruchu)",
       better: "✅ Przesiadka na stacji {st} znów bezpieczna ({s} min zapasu).",
       onlyB: " Zdążysz tylko, jeśli {b} nie nadrobi opóźnienia.",
       alt: " Najbliższa alternatywa: {alt}.", check: " Sprawdź alternatywy.", mixed: " Więcej możliwości (także autobusem) — stuknij." },
     en: { title: "🛡️ Guarded connection", ok: "OK", risk: "connection at risk", broken: "connection probably missed", cancelled: "train cancelled", nodata: "no data", done: "arrived", missed: "connection missed",
-      warn: "⚠️ Connection at {st} at risk: {a} is +{d} min, {s} min left to change to {b} (need {n}).",
+      warn: "⚠️ Tight connection at {st}: {a} is +{d} min, {s} min left to change to {b} (need {n}).",
       brk: "🔴 Connection at {st} probably missed: {a} is +{d} min, {b} leaves at {t}.",
       can: "⚫ {tr} cancelled — the {from} → {to} journey won't work.", sec: " (section {a} – {b}{z})", zka: ", replacement bus", likely: " (probably — PLK has no running data for it)",
       better: "✅ Connection at {st} safe again ({s} min to spare).",
       onlyB: " You'll make it only if {b} doesn't make up its delay.",
       alt: " Next alternative: {alt}.", check: " Check alternatives.", mixed: " More options (also by bus) — tap." },
     de: { title: "🛡️ Überwachte Verbindung", ok: "OK", risk: "Anschluss gefährdet", broken: "Anschluss wahrscheinlich verpasst", cancelled: "Zug fällt aus", nodata: "keine Daten", done: "angekommen", missed: "Anschluss verpasst",
-      warn: "⚠️ Anschluss in {st} gefährdet: {a} hat +{d} Min., zum Umstieg in {b} bleiben {s} Min. (nötig {n}).",
+      warn: "⚠️ Knapper Anschluss in {st}: {a} hat +{d} Min., zum Umstieg in {b} bleiben {s} Min. (nötig {n}).",
       brk: "🔴 Anschluss in {st} wahrscheinlich verpasst: {a} hat +{d} Min., {b} fährt um {t}.",
       can: "⚫ {tr} fällt aus — die Fahrt {from} → {to} klappt nicht.", sec: " (Abschnitt {a} – {b}{z})", zka: ", Ersatzverkehr", likely: " (wahrscheinlich — PLK hat keine Fahrdaten)",
       better: "✅ Anschluss in {st} wieder sicher ({s} Min. Puffer).",
       onlyB: " Klappt nur, wenn {b} die Verspätung nicht aufholt.",
       alt: " Nächste Alternative: {alt}.", check: " Prüfe Alternativen.", mixed: " Mehr Möglichkeiten (auch Bus) — tippen." },
     cs: { title: "🛡️ Hlídané spojení", ok: "OK", risk: "přestup ohrožen", broken: "přestup pravděpodobně ujede", cancelled: "vlak zrušen", nodata: "bez dat", done: "dojeto", missed: "přestup nestihnut",
-      warn: "⚠️ Přestup ve stanici {st} ohrožen: {a} má +{d} min, na přestup na {b} zbude {s} min (potřeba {n}).",
+      warn: "⚠️ Těsný přestup ve stanici {st}: {a} má +{d} min, na přestup na {b} zbude {s} min (potřeba {n}).",
       brk: "🔴 Přestup ve stanici {st} pravděpodobně ujede: {a} má +{d} min, {b} odjíždí v {t}.",
       can: "⚫ {tr} zrušen — spojení {from} → {to} nevyjde.", sec: " (úsek {a} – {b}{z})", zka: ", náhradní doprava", likely: " (pravděpodobně — PLK nemá data o jeho jízdě)",
       better: "✅ Přestup ve stanici {st} je znovu bezpečný ({s} min rezervy).",
       onlyB: " Stihneš jen, pokud {b} zpoždění nedožene.",
       alt: " Nejbližší alternativa: {alt}.", check: " Zkontroluj alternativy.", mixed: " Více možností (i autobusem) — klepni." },
     es: { title: "🛡️ Conexión vigilada", ok: "OK", risk: "transbordo en riesgo", broken: "transbordo probablemente perdido", cancelled: "tren cancelado", nodata: "sin datos", done: "llegada", missed: "transbordo perdido",
-      warn: "⚠️ Transbordo en {st} en riesgo: {a} va con +{d} min, quedarán {s} min para cambiar a {b} (se necesitan {n}).",
+      warn: "⚠️ Transbordo justo en {st}: {a} va con +{d} min, quedarán {s} min para cambiar a {b} (se necesitan {n}).",
       brk: "🔴 Transbordo en {st} probablemente perdido: {a} va con +{d} min, {b} sale a las {t}.",
       can: "⚫ {tr} cancelado: el viaje {from} → {to} no saldrá.", sec: " (tramo {a} – {b}{z})", zka: ", transporte sustitutivo", likely: " (probablemente: PLK no tiene datos de su circulación)",
       better: "✅ Transbordo en {st} seguro de nuevo ({s} min de margen).",
       onlyB: " Solo llegarás si {b} no recupera el retraso.",
       alt: " Próxima alternativa: {alt}.", check: " Revisa alternativas.", mixed: " Más opciones (también en autobús) — toca." },
     uk: { title: "🛡️ Відстежуване сполучення", ok: "OK", risk: "пересадка під загрозою", broken: "пересадку, ймовірно, втрачено", cancelled: "поїзд скасовано", nodata: "немає даних", done: "прибуття", missed: "пересадку пропущено",
-      warn: "⚠️ Пересадка на станції {st} під загрозою: {a} має +{d} хв, на пересадку на {b} лишиться {s} хв (потрібно {n}).",
+      warn: "⚠️ Пересадка на станції {st} впритул: {a} має +{d} хв, на пересадку на {b} лишиться {s} хв (потрібно {n}).",
       brk: "🔴 Пересадку на станції {st}, ймовірно, втрачено: {a} має +{d} хв, {b} відправляється о {t}.",
       can: "⚫ {tr} скасовано — поїздка {from} → {to} не відбудеться.", sec: " (ділянка {a} – {b}{z})", zka: ", замінний транспорт", likely: " (ймовірно — PLK не має даних про його рух)",
       better: "✅ Пересадка на станції {st} знову безпечна ({s} хв запасу).",

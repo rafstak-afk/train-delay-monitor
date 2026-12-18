@@ -1039,7 +1039,7 @@
       var sw = document.createElement("button"); sw.type = "button"; sw.className = "gz-swap"; sw.textContent = "⇅";
       sw.title = T("gzm.uSwap", null, "Zamień miejscami (podróż powrotna)"); sw.setAttribute("aria-label", sw.title); stack.appendChild(sw);
       sw.addEventListener("click", function () {
-        var a1 = u.querySelector("#gzCFrom"), b1 = u.querySelector("#gzCTo"), t = a1.value; a1.value = b1.value; b1.value = t;
+        var a1 = u.querySelector("#gzCFrom"), b1 = u.querySelector("#gzCTo"), t = a1.value, tt = a1._typed; a1.value = b1.value; b1.value = t; a1._typed = b1._typed; b1._typed = tt;
         if (a1.value.trim() && b1.value.trim()) searchC();
       });
       var lic = root.querySelector(".gz-lic");
@@ -1133,7 +1133,8 @@
         return h;
       }
       dd.addEventListener("click", function (e) { var a = e.target.closest("[data-all]"); if (!a || !opts.toAll) return; e.preventDefault(); close(); opts.toAll(inp.id, a.getAttribute("data-all")); }, true);
-      function pick(n) { clearTimeout(timer); inp.value = n; picked = true; pickedVal = n; pickedAt = Date.now(); close(); }
+      function pick(n) { clearTimeout(timer); inp._typed = null; inp.value = n; picked = true; pickedVal = n; pickedAt = Date.now(); close(); }
+      inp.addEventListener("input", function (e) { if (e.isTrusted && !(picked && (inp.value === pickedVal || Date.now() - pickedAt < 800))) inp._typed = inp.value.trim(); });   // TODO 274: wpisane ręcznie, jeszcze nie wybrane z listy
       inp._ddPick = pick;   // wybór z zewnątrz (🏠/🏢/📍 pod polami) — też zwija listę
       // notatka 20.11: klawiatura Androida po stuknięciu w podpowiedź zatwierdza jeszcze wpisywany tekst (zdarzenie „input”) — to nie jest nowe wpisywanie
       inp.addEventListener("input", function () { if (nearBusy && document.activeElement !== inp) return; if (picked && (inp.value === pickedVal || Date.now() - pickedAt < 800)) { if (inp.value !== pickedVal) inp.value = pickedVal; return; } picked = false; nearBusy = false; clearTimeout(timer); timer = setTimeout(show, 150); });
@@ -1152,7 +1153,7 @@
           var nx = e.key === "ArrowDown" ? Math.min(cur + 1, items.length - 1) : Math.max(cur - 1, 0);
           items.forEach(function (b, i) { b.classList.toggle("active", i === nx); }); items[nx].scrollIntoView({ block: "nearest" });
         } else if (e.key === "Enter" && items.length && cur >= 0) { pick(items[cur].dataset.n); }
-        else if (e.key === "Enter") { var ex = items.filter(function (b) { return normName(b.dataset.n || "") === normName(inp.value); })[0]; if (ex) pick(ex.dataset.n); else { nearBusy = false; close(); } }
+        else if (e.key === "Enter") { var ex = items.filter(function (b) { return normName(b.dataset.n || "") === normName(inp.value); })[0]; if (ex) { pick(ex.dataset.n); inp._typed = inp.value.trim(); } else { nearBusy = false; close(); } }
         else if (e.key === "Escape") close();
       }, true);
       dd.addEventListener("mousedown", function (e) { e.preventDefault(); });
@@ -1975,7 +1976,32 @@
       }
       return pl;
     }
-    function searchC() {
+    // TODO 274 (decyzja autora 17.12; na razie autor i testerzy): sama nazwa miasta nie jest przystankiem. Gdy ktoś wpisał tekst
+    // i nie wybrał nic z listy, a pasuje kilka przystanków — pokazujemy je do wyboru zamiast zgadywać.
+    function pickOn() { try { return localStorage.getItem("showVersionBadge") === "1" || localStorage.getItem("earlyTester") === "1"; } catch (e) { return false; } }
+    function askStop() {
+      if (!pickOn() || !uniOn()) return Promise.resolve(false);
+      var amb = ["#gzCFrom", "#gzCTo"].map(function (s) { return root.querySelector(s); }).filter(function (i) { var v = i && i.value.trim(); return v && i._typed === v && !placeKey(v); });
+      if (!amb.length) return Promise.resolve(false);
+      return ddList().then(function () {
+        for (var i = 0; i < amb.length; i++) {
+          var v = amb[i].value.trim(), n = normName(v), m = ddMatch(v).filter(function (x) { return x.k !== "pl"; });
+          var same = m.filter(function (x) { return normName(x.n) === n; }), stop = same.some(function (x) { return x.k === "stop"; });
+          if (stop || m.length < 2 || (!same.length && looksAddress(v))) continue;   // dokładna nazwa przystanku, jedyna możliwość albo adres
+          showPick(amb[i], v, m); return true;
+        }
+        return false;
+      }, function () { return false; });
+    }
+    function showPick(inp, v, m) {
+      var res = root.querySelector("#gzCRes"); clearAll();
+      res.innerHTML = '<div class="gz-warn" role="status">' + esc(T("gzm.pickStop", { q: v }, "„{q}” to za mało — wybierz konkretny przystanek albo stację:")) + '</div><div style="display:flex;flex-direction:column;gap:6px;margin:8px 0">' +
+        m.map(function (x) { return '<button type="button" class="btn-sm secondary" data-pick274="' + esc(x.n) + '" style="text-align:left;min-height:44px">' + esc(x.n) + ' <span style="opacity:.7;font-weight:400">· ' + esc(x.k === "st" ? T("gzm.ddSt", null, "stacja") : T("gzm.ddStop", null, "przystanek")) + (x.net ? " · " + (x.net === "k" ? (CX ? CX.n : "Kraków") : "GZM") : "") + "</span></button>"; }).join("") + "</div>";
+      res.querySelectorAll("[data-pick274]").forEach(function (b) { b.addEventListener("click", function (e) { e.stopPropagation(); if (inp._ddPick) inp._ddPick(b.getAttribute("data-pick274")); else inp.value = b.getAttribute("data-pick274"); inp._typed = null; searchC(); }); });
+      scrollToFirst(res);
+    }
+    function searchC() { askStop().then(function (asked) { if (!asked) searchC1(); }); }
+    function searchC1() {
       var f0 = root.querySelector("#gzCFrom").value.trim(), t0 = root.querySelector("#gzCTo").value.trim();
       if (((f0 && !stationByName(f0) && !placeKey(f0)) || (t0 && !stationByName(t0) && !placeKey(t0)))) { ensureExt([f0, t0]).then(searchCGo); return; }
       searchCGo();
@@ -2655,7 +2681,7 @@
         ".v3-x{align-self:center;color:#6b7c90;font-weight:700}.v3-x.v3-bad{color:#ff6b6b;font-weight:900;font-size:15px}" +
         "sup.v3-d{font-size:10.5px;font-weight:800;margin-left:1px;vertical-align:super;line-height:0}sup.v3-late{color:#ff8080}sup.v3-early{color:#7cc4ff}sup.v3-ok{color:#4ade80}sup.v3-plan{color:#94a3b8;font-weight:600}.v3-s sup.v3-plan{color:#cbd5e1;opacity:.8}" +
         ".v3-s sup.v3-late{color:#ffb4b4}.v3-s sup.v3-ok{color:#86efac}.v3-s sup.v3-early{color:#bae6fd}" +
-        ".v3-gone{opacity:.5;filter:grayscale(.8);cursor:default!important}.v3-gone .v3-cd b{font-size:16px;color:#cbd5e1}";
+        ".v3-gone{opacity:.5;filter:grayscale(.8)}.v3-gone .v3-cd b{font-size:16px;color:#cbd5e1}";
       document.head.appendChild(s);
     }
     // indeks przy godzinie: d = opóźnienie w min (null = brak danych na żywo → bez indeksu); znak niesie stan, nie tylko kolor
@@ -2795,7 +2821,7 @@
       if (!gone && today && inLive && !info.rides.some(function (q) { return q.dDep != null; })) meta.push('<span style="color:#94a3b8">' + esc(T("gzm.v3SchedAll", null, "wg rozkładu")) + "</span>");
       if (!gone && today && !inLive) meta.push('<span style="color:var(--muted)">' + esc(T("gzm.v3Sched", null, "wg rozkładu (na żywo od 3 h przed odjazdem)")) + "</span>");
       var cls = gone ? "v3-gone" : slw ? "" : isBad ? CE_ST.missed : CE_ST[st];
-      return '<div class="card v2c v3 ' + cls + '"' + (gone ? "" : ' data-det="' + esc(dk) + '"') + (slw ? ' style="border-left-color:#64748b"' : "") + ">" +
+      return '<div class="card v2c v3 ' + cls + '"' + ' data-det="' + esc(dk) + '"' + (slw ? ' style="border-left-color:#64748b"' : "") + ">" +
         '<div class="v3-top">' + top + tt + "</div>" + ends + leaveL + v3Chain(info, bad) +
         '<div class="f-meta">' + meta.join(" · ") + "</div>" + (gone || !isBad ? "" : v3Safer(x, S)) + (gone || typeof bkOffers !== "function" ? "" : bkOffers(info, S, bad).map(function (o) { return o.html; }).join("")) +
         (!gone && fInline() ? '<div style="text-align:right;margin-top:6px"><button type="button" class="btn-sm secondary" data-trasa="' + esc(dk) + '">' + esc(T("gzm.v2Route", null, "▼ Trasa")) + "</button></div>" : "") + "</div>";
@@ -3736,7 +3762,10 @@
       if (S.by != null) out.reverse();   // „Przyjazd do”: najpóźniejsze wyjście na górze
       var guardOk = !!(window.GuardStore && window.GuardCore && GuardStore.enabled && GuardStore.enabled());
       cState.shown = out;   // TODO 136: przed rysowaniem — karty widzą sąsiadów („➡️ Zamiast”)
-      var goneH = v3On() && S.date === warsawNow().date ? v3Gone(S, out, now).map(function (x) { try { return v3Card(x, S, detKey(x), true); } catch (e) { return ""; } }).join("") : "";
+      var goneH = v3On() && S.date === warsawNow().date ? v3Gone(S, out, now).map(function (x) {
+        // TODO 287 (18.12, notatka 1na5ed): wyszarzone (odjechane) połączenie też się rozwija — bez „Pilnuj / Zapisz”
+        try { var gk = detKey(x); if (detOpen[gk]) return '<div class="v2c-open" data-detk="' + esc(gk) + '"><button type="button" class="v2c-hide" data-det="' + esc(gk) + '">▴ ' + esc(T("gzm.v2cHide", null, "zwiń do listy")) + "</button>" + (x.net ? v2NetCard(x.net, null, x) : v2TrainCard(x, null, S)) + "</div>"; } catch (e) {}
+        try { return v3Card(x, S, detKey(x), true); } catch (e) { return ""; } }).join("") : "";
       res.innerHTML = memNote() + gpsWarn(S) + aliasNote(S) + walkTop + (!gzm ? "" : bkWhole(S, geo, base, out)) + goneH + (S.date !== warsawNow().date ? '<div class="gz-live off" style="margin:4px 2px">📅 ' + esc(T("gzm.uSched", { d: S.date }, "{d} — godziny wg rozkładu")) + "</div>" : '<div class="gz-live ' + (rtOk ? "on" : "off") + '" style="margin:4px 2px">' + (rtOk ? "● " + esc(T("gzm.liveOn", null, "na żywo")) : "○ " + esc(T("gzm.liveOff", null, "dane na żywo niedostępne, pokazuję rozkład"))) + "</div>") +
         out.map(function (x, i) {
           v2Cur[i] = x;

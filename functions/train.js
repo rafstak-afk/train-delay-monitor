@@ -811,7 +811,7 @@ function kmAlongRoute(stations,bi,ai){
     const c={km:best[j].km+k,n:best[j].n+1};
     if(!best[i]||c.n<best[i].n)best[i]=c;
   }
-  return best[ai]&&best[ai].n>=1?Math.round(best[ai].km*10)/10:null;
+  return best[ai]&&best[ai].n>=1?Math.round(best[ai].km*1000)/1000:null;
 }
 function buildJournalEntry(data,stations,boardIdx,alightIdx,tripMeta){
   const b=stations[boardIdx],a=stations[alightIdx];

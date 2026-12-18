@@ -28,7 +28,7 @@
     "@media(max-width:760px){" +
     // godzina: odjazd duży na górze, przyjazd mały pod nim
     R + ".mobile-time .time-rows," + R + ".mobile-dcol .time-rows{display:flex;flex-direction:column-reverse}" +
-    R + ".mobile-time .trow:first-child:not(:last-child) .time-real{font-size:12px!important;font-weight:400;color:var(--ink2,#b8c6d6)}" +
+    R + "td:not(.b280) .mobile-time .trow:first-child:not(:last-child) .time-real{font-size:12px!important;font-weight:400;color:var(--ink2,#b8c6d6)}" +
     R + ".mobile-time .trow:first-child:not(:last-child) .time-real:empty{display:none}" +
     // etykiety „odj./przyj.” są z home-v3 (::before na .trow): „odj.” zbędne przy dużej godzinie, „przyj.” w jednej linii z godziną
     R + ".mobile-time .trow:last-child::before{display:none!important}" +
@@ -52,6 +52,19 @@
     R + "#apiDeparturesBody tr.row-clickable{margin-bottom:8px!important;padding-top:8px!important;padding-bottom:8px!important}" +
     R + "#apiDeparturesBody tr.board-day{margin:0 0 4px!important;padding:0!important}" + R + "#apiDeparturesBody tr.board-day td{padding:6px 8px 2px!important}" +
     "}";
+  // TODO 280 (18.12, notatka nven8b; autor i testerzy): spóźniony pociąg — godziny jak w „Biegu pociągu”: przyjazd i odjazd osobno,
+  // nad każdą przekreślony plan, obok „+N”. Pociągi o czasie zostają w układzie kompaktowym.
+  var B280 = false; try { B280 = localStorage.getItem("showVersionBadge") === "1" || localStorage.getItem("earlyTester") === "1"; } catch (e) {}
+  var D = R + "td.b280 ";
+  if (B280) css += "@media(max-width:760px){" +
+    D + ".mobile-time .time-rows," + D + ".mobile-dcol .time-rows{flex-direction:column!important}" +
+    D + ".mobile-time .trow:first-child:not(:last-child){display:block!important}" +
+    D + ".mobile-time .trow:first-child:not(:last-child)::before," + D + ".mobile-time .trow::before," + D + ".mobile-dcol .trow::before{display:none!important}" +
+    D + ".mobile-time .trow:first-child:not(:last-child) .time-real{font-size:22px!important;font-weight:800}" +
+    D + ".mobile-time .trow:first-child:not(:last-child) .muted{display:block!important}" +
+    D + ".mobile-dcol .trow:first-child:not(:last-child){display:block!important}" +
+    D + ".mobile-dcol .trow:first-child:not(:last-child) .time-real{font-size:16px!important;font-weight:800}" +
+    "}@media(max-width:411px){" + D + ".mobile-time .trow:first-child:not(:last-child) .time-real{font-size:19px!important}" + D + ".mobile-dcol .trow:first-child:not(:last-child) .time-real{font-size:13px!important}}";
   var st = document.createElement("style"); st.id = "board-compact-css"; st.textContent = css; document.head.appendChild(st);
 
   // ważne stacje na „przez”: główne, węzły (kolejność trasy zachowana)
@@ -69,6 +82,7 @@
     var body = document.getElementById("apiDeparturesBody"); if (!body) return;
     var lVia = T("via", "przez");
     body.querySelectorAll("td.mobile-only").forEach(function (td) {
+      if (B280) td.classList.toggle("b280", !!td.querySelector(".mobile-time .plan-strike"));
       var dir = td.querySelector(".mobile-direction"), bs = td.querySelectorAll(".mobile-side .btn-cal-mobile");
       if (dir && bs.length) { var a = dir.querySelector(".b208act"); if (!a) { a = document.createElement("div"); a.className = "b208act"; dir.appendChild(a); } [].forEach.call(bs, function (b) { a.appendChild(b); }); }
       var v = td.querySelector(".mobile-direction .direction-via");

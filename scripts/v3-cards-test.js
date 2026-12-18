@@ -134,7 +134,7 @@ ctx.NOW = 5 * 60 + 24;
 h = card(trip({ busDelay: 0 }), true);
 t("odjechane: wyszarzone", /v3-gone/.test(h));
 t("odjechane: „odjechał 3 min temu”", /odjechał 3 min temu/.test(strip(h)), strip(h));
-t("odjechane: nie do stuknięcia", !/data-det=/.test(h));
+t("odjechane: daje się rozwinąć (TODO 287)", /data-det=/.test(h));
 
 ctx.NOW = 1 * 60; ctx.LIVE = { "40450": { dep: 0, arr: 0 } };
 h = card(trip({ busDelay: 0 }));
@@ -149,7 +149,7 @@ t("w oknie 3 h bez danych: żadnych indeksów", !/<sup class="v3-d/.test(h));
 
 const S2 = { date: "2026-12-02" };
 h = ctx.v3Card(trip({}), S2, "dk", false);
-t("inny dzień: data zamiast odliczania", /📅 2026-12-02/.test(strip(h)), strip(h));
+t("inny dzień: data zamiast odliczania", /📅 02\.12/.test(strip(h)), strip(h));
 
 // ---------- odjechane u góry listy ----------
 ctx.LIVE = {};

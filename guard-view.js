@@ -315,7 +315,7 @@
     // przesiadka OK, a na miejscu duże spóźnienie — mówimy to wprost zamiast samego „OK”
     function chipText(c, r, s) {
       var z = r.legs && r.legs[r.legs.length - 1], n = z && !z.noData ? z.delayArr : 0;
-      if (s !== 'ok' || !(n >= 10) || !t168On()) return EMO[s] + ' ' + esc(statusText(s));
+      if (s !== 'ok' || !(n >= 10) || !t168On()) return EMO[s] + ' ' + esc(s === 'risk' && r && r.tight ? T('guard.status.tight', null, 'przesiadka na styk') : statusText(s));
       return (c.legs.length > 1 ? EMO.ok + ' ' + esc(T('guard.xferOk', null, 'przesiadka OK')) + '<br>' : '') + '<span style="color:#ff6b6b">' + esc(T('guard.lateAtDest', { n: n }, 'na miejscu +{n} min').replace('{n}', n)) + '</span>';
     }
 

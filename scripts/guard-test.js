@@ -162,7 +162,16 @@ test("treść powiadomienia jak w przykładzie", () => {
   const ok = G.message(conn, ev(trainA(), trainB()), "better", "pl");
   if (!/znów bezpieczna/.test(ok.body)) throw new Error(ok.body);
   const y = G.message(conn, ev(trainA({ started: true, cur: 4, forecast: 4 }), trainB()), "worse", "pl");
-  if (!/zagrożona: KŚ 40500 ma \+4 min, na przesiadkę na KŚ 40600 zostanie 6 min \(potrzebne 0\)/.test(y.body)) throw new Error(y.body);
+  if (!/na styk: KŚ 40500 ma \+4 min, na przesiadkę na KŚ 40600 zostanie 6 min \(potrzebne 0\)/.test(y.body)) throw new Error(y.body);
+});
+test("TODO 289: na styk już w rozkładzie i punktualnie → bez powiadomienia; opóźnienie → powiadomienie", () => {
+  const c5 = JSON.parse(JSON.stringify(conn)); c5.legs[0].alight.time = "14:17";
+  const a = o => { const x = trainA(o); x.route[1].plannedArrival = "14:17"; return x; };
+  const r0 = G.evaluate(c5, [a(), trainB()], { minTransfer: 3 });
+  eq(r0.status, "risk"); eq(r0.asPlanned, true); eq(r0.tight, true);
+  const r1 = G.evaluate(c5, [a({ started: true, cur: 2, forecast: 2 }), trainB()], { minTransfer: 3 });
+  eq(r1.status, "risk"); eq(r1.asPlanned, false);
+  eq(ev(trainA(), trainB()).asPlanned, false);
 });
 test("okno pilnowania: od 2 h przed odjazdem do przyjazdu + 60 min", () => {
   eq(G.isActive(conn, 14 * 60 - 121, 120), false); eq(G.isActive(conn, 14 * 60 - 120, 120), true);

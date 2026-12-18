@@ -1270,6 +1270,7 @@
     "minLabel": "Minimum change time",
     "autoPlanLabel": "Automatically guard trips from the journal plan",
     "status": {
+      "tight": "tight connection",
       "ok": "OK",
       "risk": "connection at risk",
       "broken": "connection probably missed",
@@ -1387,6 +1388,7 @@
     "liveFcBlock": "the bus is finishing its previous trip"
   },
   "gzm": {
+    "pickStop": "“{q}” is not specific enough — choose a stop or station:",
     "measBad": "📊 measured on {n} days: {bad}× too late, {tight}× just in time (bus up to {max} min late)",
     "measOk": "📊 measured on {n} days: always made it","safeSame": "safer connection, same arrival", "safeLoss": "safer connection (+{n} min)", "riskyFast": "faster, but a tight connection", "altHead": "If you miss the connection — from: {s}", "altSame": "no delay", "altArr": "arrival {t}", "altStay": "stay on {l} to: {s}", "lineAll": "Line {l} timetable", "auto": {"none": "I don't know the stop “{q}” in GZM or Kraków (ZTP, MLD). Check the spelling or type an address — I search addresses too.", "noneHere": "I don't know the stop “{q}” in {c}.", "toAll": "Search all networks (GZM + Kraków)", "mine": "(your choice)", "cross": "(by train between them)", "any": "(I'll pick the network once you enter from and to)", "lbl": "Searching in:", "change": "change ▾", "chip": "pick automatically"}, 
     "title": "🚌 GZM connections",
@@ -1931,6 +1933,12 @@
     "pc": "Computer (Chrome / Edge): the install icon ⊕ in the address bar, or menu ⋮ → “Install Czy zdążę?”."
   },
   "linie": {
+    "gAdd": "🛡️ Guard",
+    "gOn": "🛡️ Guarded",
+    "gShow": "Show ›",
+    "gFail": "Could not add it. Try again.",
+    "foldShow": "show other times ▾",
+    "foldHide": "hide times ▴",
     "fromT": "from {t}",
     "postT": "stop bay",
     "postS": "bay {n}",

@@ -1270,6 +1270,7 @@
     "minLabel": "Tiempo mínimo de transbordo",
     "autoPlanLabel": "Vigilar automáticamente los viajes del plan del diario",
     "status": {
+      "tight": "transbordo justo",
       "ok": "OK",
       "risk": "transbordo en riesgo",
       "broken": "transbordo probablemente perdido",
@@ -1387,6 +1388,7 @@
     "liveFcBlock": "el autobús está terminando su viaje anterior"
   },
   "gzm": {
+    "pickStop": "«{q}» no es suficiente: elige una parada o estación concreta:",
     "measBad": "📊 medido en {n} días: {bad}× tarde, {tight}× justo (autobús hasta {max} min de retraso)",
     "measOk": "📊 medido en {n} días: siempre llegó a tiempo","safeSame": "transbordo más seguro, misma llegada", "safeLoss": "transbordo más seguro (+{n} min)", "riskyFast": "más rápido, pero transbordo justo", "altHead": "Si pierdes el transbordo — desde: {s}", "altSame": "sin pérdida", "altArr": "llegada {t}", "altStay": "sigue en {l} hasta: {s}", "lineAll": "Horario de la línea {l}", "auto": {"none": "No conozco la parada «{q}» ni en GZM ni en Cracovia (ZTP, MLD). Revisa la ortografía o escribe una dirección — también busco direcciones.", "noneHere": "No conozco la parada «{q}» en {c}.", "toAll": "Buscar en todas las redes (GZM + Cracovia)", "mine": "(tu elección)", "cross": "(en tren entre ellas)", "any": "(elegiré la red al indicar origen y destino)", "lbl": "Busco en:", "change": "cambiar ▾", "chip": "elegir sola"}, 
     "title": "🚌 Conexiones GZM",
@@ -1931,6 +1933,12 @@
     "pc": "Ordenador (Chrome / Edge): icono de instalación ⊕ en la barra de direcciones o menú ⋮ → «Instalar Czy zdążę?»."
   },
   "linie": {
+    "gAdd": "🛡️ Vigilar",
+    "gOn": "🛡️ Vigilado",
+    "gShow": "Ver ›",
+    "gFail": "No se pudo añadir. Inténtalo de nuevo.",
+    "foldShow": "ver otras horas ▾",
+    "foldHide": "ocultar horas ▴",
     "fromT": "desde {t}",
     "postT": "andén de parada",
     "postS": "and. {n}",

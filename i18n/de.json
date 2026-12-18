@@ -1270,6 +1270,7 @@
     "minLabel": "Mindestumstiegszeit",
     "autoPlanLabel": "Fahrten aus dem Reiseplan automatisch überwachen",
     "status": {
+      "tight": "knapper Anschluss",
       "ok": "OK",
       "risk": "Anschluss gefährdet",
       "broken": "Anschluss wahrscheinlich verpasst",
@@ -1387,6 +1388,7 @@
     "liveFcBlock": "der Bus beendet noch seine vorige Fahrt"
   },
   "gzm": {
+    "pickStop": "„{q}“ ist nicht eindeutig — bitte Haltestelle oder Bahnhof wählen:",
     "measBad": "📊 Messung an {n} Tagen: {bad}× zu spät, {tight}× knapp (Bus bis {max} Min. verspätet)",
     "measOk": "📊 Messung an {n} Tagen: immer geschafft","safeSame": "sicherer Umstieg, gleiche Ankunft", "safeLoss": "sicherer Umstieg (+{n} Min.)", "riskyFast": "schneller, aber knapper Umstieg", "altHead": "Falls der Anschluss nicht klappt — ab: {s}", "altSame": "ohne Verlust", "altArr": "Ankunft {t}", "altStay": "weiter mit {l} bis: {s}", "lineAll": "Fahrplan der Linie {l}", "auto": {"none": "Die Haltestelle „{q}“ kenne ich weder in GZM noch in Krakau (ZTP, MLD). Prüfe die Schreibweise oder gib eine Adresse ein — ich suche auch Adressen.", "noneHere": "Die Haltestelle „{q}“ kenne ich in {c} nicht.", "toAll": "In allen Netzen suchen (GZM + Krakau)", "mine": "(deine Wahl)", "cross": "(mit dem Zug dazwischen)", "any": "(Netz wähle ich nach Start und Ziel)", "lbl": "Suche in:", "change": "ändern ▾", "chip": "automatisch"}, 
     "title": "🚌 GZM-Anschlüsse",
@@ -1931,6 +1933,12 @@
     "pc": "Computer (Chrome / Edge): Installationssymbol ⊕ in der Adressleiste oder Menü ⋮ → „Czy zdążę? installieren“."
   },
   "linie": {
+    "gAdd": "🛡️ Überwachen",
+    "gOn": "🛡️ Überwacht",
+    "gShow": "Anzeigen ›",
+    "gFail": "Hinzufügen fehlgeschlagen. Bitte erneut versuchen.",
+    "foldShow": "andere Zeiten zeigen ▾",
+    "foldHide": "Zeiten einklappen ▴",
     "fromT": "ab {t}",
     "postT": "Steig",
     "postS": "Steig {n}",

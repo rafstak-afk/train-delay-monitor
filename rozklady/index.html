@@ -74,6 +74,9 @@ html.rz2 #areas{margin:0 0 8px}html.rz2 #areas .lbl{display:none}
 html.rz2 .chip{padding:6px 11px;font-size:13.5px}
 html.rz2 #days{gap:6px}html.rz2 #days .lbl{display:none}
 .post{display:inline-block;font-size:11.5px;font-weight:800;color:#cfd8e3;background:#34495e;border-radius:5px;padding:1px 5px;margin-left:6px;vertical-align:1px}
+/* TODO 278 (18.12): numer stanowiska zawsze w tym samym miejscu — z prawej; znaczek linii w stałej kolumnie */
+.post{white-space:nowrap;flex:none}#out .dep{grid-template-columns:62px 54px minmax(0,1fr)}.dep .sb{justify-self:start}.dep>span:nth-child(3),.st>span:last-child{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}.nr-h .post+.k{margin-left:0}.nr-h .post{margin-left:auto}
+#fold283{display:block;min-height:36px;padding:6px 0}.g282{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 2px 10px;font-size:13.5px;color:var(--muted)}
 .nr{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin:0 0 8px;cursor:pointer;display:block;width:100%;text-align:left;color:#fff;font:inherit}
 .nr-h{display:flex;gap:8px;align-items:baseline}.nr-h b{font-size:15px}.nr-h .k{margin-left:auto;font-size:12.5px;color:var(--muted);white-space:nowrap}
 .nr-d{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:13.5px;padding:3px 0}.nr-d .sb{min-width:34px;text-align:center;border-radius:6px;padding:2px 6px;font-weight:900;font-size:12.5px}.nr-d .w{color:#d8e2ee;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -397,6 +400,34 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   }
 
   // --- dane na żywo kursu (notatka 15.12 l08tk6) ---
+  // ===== TODO 282/283 (18.12, notatki testera 5il945 i rhecg6; autor i testerzy): „🛡️ Pilnuj” od razu przy kursie + zwijanie listy godzin
+  var G282 = false; try { G282 = localStorage.getItem("showVersionBadge") === "1" || localStorage.getItem("earlyTester") === "1"; } catch (e) {}
+  var gLoad = null;
+  function guardLibs() {
+    if (window.GuardCore && window.GuardStore) return Promise.resolve();
+    return gLoad || (gLoad = ["/guard-core.js", "/guard-store.js"].reduce(function (p, u) { return p.then(function () { return new Promise(function (ok, no) { var s = document.createElement("script"); s.src = u; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }); }, Promise.resolve()).catch(function (e) { gLoad = null; throw e; }));
+  }
+  // odcinek: od rozwiniętego przystanku (albo początku trasy) do „Dokąd” (albo końca trasy)
+  function tripLeg(n, label, d, pi, t0, tid) {
+    var p = n.pats[pi], st = p[1], z = st.length - 1, a = 0, b = z, i, ti = S.to ? n.names.indexOf(S.to) : -1;
+    if (S.open >= 0) for (i = 0; i < z; i++) if (n.stops[st[i]][0] === S.open) { a = i; break; }
+    if (ti >= 0) for (i = a + 1; i <= z; i++) if (n.stops[st[i]][0] === ti) { b = i; break; }
+    var dep = t0 + p[2][2 * a + 1], arr = t0 + p[2][2 * b], kind = d.type === 0 ? "tram" : d.type === 11 ? "trolley" : "bus";
+    var pt = function (k, m) { var s = n.stops[st[k]]; return { stationName: n.names[s[0]], time: hm(m), code: String(s[3] || ""), lat: s[1], lon: s[2] }; };
+    return { date: warsaw(S.day).date, dep: dep, arr: arr, leg: { mode: "gzm", trip: tid, kind: kind, train: { category: { bus: "🚌", tram: "🚋", trolley: "🚎" }[kind], number: label, name: "→ " + d.head }, board: pt(a, dep), alight: pt(b, arr), walkBefore: null } };
+  }
+  function guardKey(g) { return g.date + "|" + g.leg.trip + "|" + g.leg.board.code + "|" + g.leg.alight.code; }
+  function guardHtml(g) {
+    var what = g.leg.board.time + " " + g.leg.board.stationName + " → " + g.leg.alight.stationName;
+    if (S.gOk === guardKey(g)) return '<div class="g282" role="status"><b style="color:#34d399">' + esc(T("gOn", null, "🛡️ Pilnowane")) + "</b> " + esc(what) + ' <a href="/planer/#pilnowane">' + esc(T("gShow", null, "Pokaż ›")) + "</a></div>";
+    return '<div class="g282"><button type="button" class="btn" id="g282">' + esc(T("gAdd", null, "🛡️ Pilnuj")) + "</button><span>" + esc(S.gErr ? T("gFail", null, "Nie udało się dodać. Spróbuj ponownie.") : what) + "</span></div>";
+  }
+  function guardAdd(g, done) {
+    guardLibs().then(function () {
+      var legs = [g.leg];
+      return GuardStore.add({ id: GuardCore.connectionId(g.date, legs), date: g.date, from: g.leg.board.stationName, to: g.leg.alight.stationName, legs: legs, source: "multimodal", createdAt: new Date().toISOString() });
+    }).then(function () { S.gOk = guardKey(g); S.gErr = 0; S.fold = 1; done(); }, function () { S.gErr = 1; done(); });
+  }
   var RT = { gzm: null, krk: null }, rtBusy = {};
   function rtKind(tid) { return /^krk/.test(tid) ? "krk" : S.area === "gzm" ? "gzm" : null; }
   function liveOf(tid, n, label) {
@@ -455,6 +486,9 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     // notatka 15.12 l08tk6: „czy jedzie planowo?” — dane na żywo kursu (dziś, od 30 min przed startem do 30 min po końcu)
     var tid = n.tidOf[pi + "|" + t0], tEnd = t0 + p[2][2 * (p[1].length - 1)], lv = null;
     if (tid && !S.day && now >= t0 - 30 && now <= tEnd + 30) { lv = liveOf(tid, n, label); if (lv) h += liveHtml(lv, n, p); }   // 17.12 (bni902): null = sieć bez danych na żywo (nowe miasta, MLD) — sam rozkład
+    var gLeg = G282 && tid && rtKind(tid) && now <= tEnd + 30 ? tripLeg(n, label, d, pi, t0, tid) : null;
+    var gIn = gLeg && S.open >= 0 && p[1].some(function (s, i) { return i < p[1].length - 1 && n.stops[s][0] === S.open; });   // rozwinięty przystanek → przycisk przy nim, inaczej nad listą
+    if (gLeg && !gIn) h += guardHtml(gLeg);
     var lvD = lv && lv.ok && lv.t && lv.t[1] !== "X" ? Math.round((lv.t[1] || 0) / 60) : 0, lvCur = lv && lv.ok && lv.t ? lv.t[0] : null;
     h += '<div class="list">';
     p[1].forEach(function (s, k) {
@@ -463,8 +497,9 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
       if (open) {
         var deps = k < p[1].length - 1 ? depsAt(n, d, n.stops[s][0]) : [], nx = -1;
         for (var j = 0; j < deps.length; j++) if (deps[j] >= now) { nx = j; break; }
-        h += '<div class="deps"><div class="m">' + esc(deps.length ? T("depsTo", { h: d.head, n: deps.length }, "Odjazdy w stronę: {h} ({n})") : T("terminus", null, "Przystanek końcowy")) + "</div>";
-        if (deps.length) h += '<div class="times">' + deps.map(function (m, j) { return '<button type="button" class="tm' + (j === nx ? " next" : m < now ? " past" : "") + (m === tm ? " cur" : "") + '" data-m="' + m + '">' + hm(m) + "</button>"; }).join("") + "</div>";
+        h += '<div class="deps">' + (gIn && deps.length ? guardHtml(gLeg) : "") + '<div class="m">' + esc(deps.length ? T("depsTo", { h: d.head, n: deps.length }, "Odjazdy w stronę: {h} ({n})") : T("terminus", null, "Przystanek końcowy")) + "</div>";
+        if (G282 && deps.length) h += '<button type="button" class="lg-more" id="fold283" aria-expanded="' + !S.fold + '">' + esc(S.fold ? T("foldShow", null, "pokaż inne godziny ▾") : T("foldHide", null, "zwiń godziny ▴")) + "</button>";
+        if (deps.length && !(G282 && S.fold)) h += '<div class="times">' + deps.map(function (m, j) { return '<button type="button" class="tm' + (j === nx ? " next" : m < now ? " past" : "") + (m === tm ? " cur" : "") + '" data-m="' + m + '">' + hm(m) + "</button>"; }).join("") + "</div>";
         h += '<a class="btn" style="display:inline-block;text-decoration:none" href="/planer/?gzFrom=' + encodeURIComponent(nm) + "&city=" + CITY[S.area] + '">' + esc(T("planFrom", null, "Planuj stąd")) + '</a> <button type="button" class="btn sec" data-stopall="' + esc(nm) + '">🚏 ' + esc(T("allFromStop", null, "Wszystkie odjazdy z przystanku")) + "</button></div>";
       }
     });
@@ -472,6 +507,8 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     $("out").innerHTML = h;
     var keep = S.open >= 0 && $("out").querySelector('.st.open');
     $("out").onclick = function (e) {
+      if (e.target.id === "fold283") { S.fold = S.fold ? 0 : 1; render(n, label); return; }
+      if (e.target.id === "g282" && gLeg) { e.target.disabled = true; guardAdd(gLeg, function () { if (S.mode === "line" && S.label === label) render(n, label); }); return; }
       var sa = e.target.closest("[data-stopall]"); if (sa) { choose({ k: "stop", v: sa.dataset.stopall }); window.scrollTo({ top: 0 }); return; }
       var b = e.target.closest("[data-dir]"); if (b) { S.dir = +b.dataset.dir; S.trip = -1; render(n, label); return; }
       var tb = e.target.closest(".tm[data-m]"); if (tb) { // notatka 14.12 gtmwc1: stuknięcie godziny → ten kurs
@@ -480,7 +517,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
           for (var r = 0; r < pq[1].length - 1; r++) if (n.stops[pq[1][r]][0] === ni) { ok = trips[q].t0 + pq[2][2 * r + 1] === want; break; }
           if (ok) { S.trip = q; break; } }
         render(n, label); return; }
-      var st = e.target.closest(".st"); if (st) { var k = +st.dataset.k; S.open = S.open === k ? -1 : k; render(n, label); return; }
+      var st = e.target.closest(".st"); if (st) { var k = +st.dataset.k; S.open = S.open === k ? -1 : k; S.fold = 0; render(n, label); return; }
       if (e.target.id === "tp" && S.trip > 0) { S.trip--; render(n, label); }
       if (e.target.id === "tn") { S.trip++; render(n, label); }
     };

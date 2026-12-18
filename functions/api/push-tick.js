@@ -975,7 +975,7 @@ async function runGuard(env, origin, token, profile, subs, conns, fetchTrain, su
     const res = GuardCore.evaluate(conn, readings, { minTransfer: set.minTransfer, waitStats: author ? waitStats : null, xfer2: !!author || Date.now() >= Date.parse("2026-11-27T16:00:00+01:00") });   // TODO 129: etapy przesiadki (autor)
     const t = res.transfers[res.worst];
     const prev = prevState[conn.id] || null;
-    const cur = { status: res.status, delayA: t && typeof t.delayA === "number" ? t.delayA : null };
+    const cur = { status: res.asPlanned ? "ok" : res.status, delayA: t && typeof t.delayA === "number" ? t.delayA : null };
     const hist = (prev && Array.isArray(prev.hist) ? prev.hist : []).slice(-5);
     if (typeof cur.delayA === "number" && hist[hist.length - 1] !== cur.delayA) hist.push(cur.delayA);
     // „brak danych” nie nadpisuje ostatniego znanego statusu (bez fałszywych „poprawa/pogorszenie”).

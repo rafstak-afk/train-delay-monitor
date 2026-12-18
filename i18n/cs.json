@@ -1270,6 +1270,7 @@
     "minLabel": "Minimální čas na přestup",
     "autoPlanLabel": "Automaticky hlídat jízdy z plánu v deníku",
     "status": {
+      "tight": "těsný přestup",
       "ok": "OK",
       "risk": "přestup ohrožen",
       "broken": "přestup pravděpodobně ujede",
@@ -1387,6 +1388,7 @@
     "liveFcBlock": "autobus dokončuje předchozí spoj"
   },
   "gzm": {
+    "pickStop": "„{q}“ nestačí — vyberte konkrétní zastávku nebo stanici:",
     "measBad": "📊 měření za {n} dní: {bad}× pozdě, {tight}× těsně (autobus zpožděn až {max} min)",
     "measOk": "📊 měření za {n} dní: vždy stihl","safeSame": "jistější přestup, stejný příjezd", "safeLoss": "jistější přestup (+{n} min)", "riskyFast": "rychleji, ale přestup na hraně", "altHead": "Kdyby přestup nevyšel — od: {s}", "altSame": "bez ztráty", "altArr": "příjezd {t}", "altStay": "jeďte dál linkou {l} do: {s}", "lineAll": "Jízdní řád linky {l}", "auto": {"none": "Zastávku „{q}“ neznám v GZM ani v Krakově (ZTP, MLD). Zkontrolujte pravopis nebo zadejte adresu — hledám i adresy.", "noneHere": "Zastávku „{q}“ v {c} neznám.", "toAll": "Hledat ve všech sítích (GZM + Krakov)", "mine": "(vaše volba)", "cross": "(vlakem mezi nimi)", "any": "(síť vyberu po zadání odkud a kam)", "lbl": "Hledám v:", "change": "změnit ▾", "chip": "vybrat automaticky"}, 
     "title": "🚌 Přestupy GZM",
@@ -1931,6 +1933,12 @@
     "pc": "Počítač (Chrome / Edge): ikona instalace ⊕ v adresním řádku nebo nabídka ⋮ → „Nainstalovat Czy zdążę?“."
   },
   "linie": {
+    "gAdd": "🛡️ Hlídat",
+    "gOn": "🛡️ Hlídáno",
+    "gShow": "Zobrazit ›",
+    "gFail": "Nepodařilo se přidat. Zkuste to znovu.",
+    "foldShow": "zobrazit jiné časy ▾",
+    "foldHide": "sbalit časy ▴",
     "fromT": "od {t}",
     "postT": "stanoviště",
     "postS": "st. {n}",

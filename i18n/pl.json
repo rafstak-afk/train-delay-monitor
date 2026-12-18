@@ -1270,6 +1270,7 @@
     "minLabel": "Minimalny czas na przesiadkę",
     "autoPlanLabel": "Pilnuj automatycznie przejazdów z planu w dzienniczku",
     "status": {
+      "tight": "przesiadka na styk",
       "ok": "OK",
       "risk": "przesiadka zagrożona",
       "broken": "przesiadka prawdopodobnie zerwana",
@@ -1387,6 +1388,7 @@
     "liveFcBlock": "autobus kończy poprzedni kurs"
   },
   "gzm": {
+    "pickStop": "„{q}” to za mało — wybierz konkretny przystanek albo stację:",
     "measBad": "📊 pomiar z {n} dni: {bad}× za późno, {tight}× na styk (autobus spóźniony do {max} min)",
     "measOk": "📊 pomiar z {n} dni: zawsze zdążył","safeSame": "pewniejsza przesiadka, ten sam przyjazd", "safeLoss": "pewniejsza przesiadka (+{n} min)", "riskyFast": "szybciej, ale przesiadka na styk", "altHead": "Gdyby przesiadka nie wyszła — od: {s}", "altSame": "bez straty", "altArr": "przyjazd {t}", "altStay": "jedź dalej {l} do: {s}", "lineAll": "Rozkład linii {l}", "auto": {"none": "Nie znam przystanku „{q}” w GZM ani w Krakowie (ZTP, MLD). Sprawdź pisownię albo wpisz adres — szukam też adresów.", "noneHere": "Nie znam przystanku „{q}” w {c}.", "toAll": "Szukaj we wszystkich sieciach (GZM + Kraków)", "mine": "(Twój wybór)", "cross": "(pociągiem między nimi)", "any": "(sieć dobiorę po wpisaniu skąd i dokąd)", "lbl": "Szukam w:", "change": "zmień ▾", "chip": "sama dobiorę"}, 
     "title": "🚌 Przesiadki GZM",
@@ -1931,6 +1933,12 @@
     "pc": "Komputer (Chrome / Edge): ikona instalacji ⊕ w pasku adresu albo menu ⋮ → „Zainstaluj Czy zdążę?”."
   },
   "linie": {
+    "gAdd": "🛡️ Pilnuj",
+    "gOn": "🛡️ Pilnowane",
+    "gShow": "Pokaż ›",
+    "gFail": "Nie udało się dodać. Spróbuj ponownie.",
+    "foldShow": "pokaż inne godziny ▾",
+    "foldHide": "zwiń godziny ▴",
     "fromT": "od {t}",
     "postT": "stanowisko",
     "postS": "st. {n}",
