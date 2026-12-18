@@ -960,8 +960,8 @@ function box180(el){
   if(!s176.open&&(markBoardIdx!=null||markAlightIdx!=null)){init180();s176.open=true}
   return false;
 }
-// TODO 294 (18.12, autor i testerzy): przyciski 🚏/🏁 z podpisami i pasek na dole z wybraną parą, gdy ramka zapisu jest poza ekranem
-let U294=false;try{U294=localStorage.getItem('showVersionBadge')==='1'||localStorage.getItem('earlyTester')==='1'}catch(e){}
+// TODO 294 (18.12): przyciski 🚏/🏁 z podpisami i pasek na dole z wybraną parą, gdy ramka zapisu jest poza ekranem
+const U294=true;   // dla wszystkich od v10.166 (decyzja autora po teście)
 let seen294=true,obs294=null,flash294=0;
 function watch294(el){if(!U294||!window.IntersectionObserver)return;if(obs294)obs294.disconnect();obs294=new IntersectionObserver(function(x){seen294=x[x.length-1].isIntersecting;bar294()},{threshold:.6});obs294.observe(el)}
 function bar294(){
