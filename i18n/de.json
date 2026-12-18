@@ -1166,6 +1166,8 @@
     "tapStation": "Tippe auf einen Bahnhof, um 🚏 🏁 🚌 🚲 zu sehen",
     "boardHere": "Hier steige ich ein",
     "alightHere": "Hier steige ich aus",
+    "needBoard": "Jetzt noch markieren, wo du einsteigst",
+    "needAlight": "Jetzt noch markieren, wo du aussteigst",
     "track": "Gl. {track}",
     "noIds": "Mir fehlen die Zug-IDs von der Tafel.",
     "noIdsErr": "Vollständige Zug-IDs fehlen.",

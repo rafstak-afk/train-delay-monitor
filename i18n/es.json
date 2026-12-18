@@ -1166,6 +1166,8 @@
     "tapStation": "Toca una estación para ver 🚏 🏁 🚌 🚲",
     "boardHere": "Subo aquí",
     "alightHere": "Bajo aquí",
+    "needBoard": "Marca también dónde subes",
+    "needAlight": "Marca también dónde bajas",
     "track": "vía {track}",
     "noIds": "No tengo los identificadores del servicio del panel.",
     "noIdsErr": "Faltan los identificadores completos del servicio.",

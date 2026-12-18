@@ -1166,6 +1166,8 @@
     "tapStation": "Tap a station to see 🚏 🏁 🚌 🚲",
     "boardHere": "I board here",
     "alightHere": "I get off here",
+    "needBoard": "Now mark where you board",
+    "needAlight": "Now mark where you get off",
     "track": "track {track}",
     "noIds": "I don't have the service identifiers from the board.",
     "noIdsErr": "Full service identifiers are missing.",

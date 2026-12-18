@@ -1166,6 +1166,8 @@
     "tapStation": "Klepněte na stanici a uvidíte 🚏 🏁 🚌 🚲",
     "boardHere": "Tady nastupuji",
     "alightHere": "Tady vystupuji",
+    "needBoard": "Ještě označte, kde nastupujete",
+    "needAlight": "Ještě označte, kde vystupujete",
     "track": "kol. {track}",
     "noIds": "Nemám identifikátory spoje z tabule.",
     "noIdsErr": "Chybí úplné identifikátory spoje.",

@@ -228,6 +228,8 @@ const HTML = String.raw`<!DOCTYPE html>
 .delay-cell{text-align:center}
 .platform-cell{text-align:center}
 a.btn-small{color:#8fb8f5;font-weight:700}#save176{margin:10px 0}#save176 select{width:100%;padding:10px;border-radius:9px;font-size:16px;margin:4px 0 8px}.slim176 .rrow{cursor:pointer}.slim176 .mark-btns{display:none}.slim176 .rrow.open176 .mark-btns,.slim176 .mark-btns:has(.board.active),.slim176 .mark-btns:has(.alight.active){display:flex}.slim176 #journalBar .journal-note.hint{display:none}.mark-btns{display:flex;gap:4px;margin-top:4px}
+.u294 .mark-btns{flex-wrap:wrap;max-width:180px;gap:6px}.u294 .mark-btn.board,.u294 .mark-btn.alight{display:flex;align-items:center;gap:6px;flex:1 1 100%;min-height:38px;text-align:left}.mark-btn .l294{display:none}.u294 .mark-btn .l294{display:inline;font-size:13px;font-weight:700;color:#fff}.u294 .rrow:not(.open176) .mark-btn:not(.active){display:none!important}.u294 .mark-btn.active{transform:none}
+#bar294{position:fixed;left:8px;right:8px;bottom:76px;max-width:560px;margin:0 auto;z-index:9997;background:#16304f;border:1px solid #4a7fc4;border-radius:14px;padding:10px 12px;box-shadow:0 10px 28px rgba(0,0,0,.5);font-size:14px;line-height:1.35}#bar294[hidden]{display:none}#bar294 .r294{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;margin-top:8px}#bar294 .need{color:#ffd86b;font-weight:700}
 .mark-btn.gzm{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;background:#7a1f2b;border-color:#a33}
 .toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-20px);background:#1c2833;color:#fff;border:1px solid #0b57d0;border-radius:999px;padding:13px 22px;font-size:17px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.45);z-index:10000;opacity:0;pointer-events:none;transition:opacity .2s ease;max-width:calc(100vw - 24px);text-align:center}
 .toast.show{opacity:1}
@@ -290,6 +292,7 @@ button.mt-star{background:transparent;border:0;color:#8fa6bf;cursor:pointer;padd
   <div id="status" class="status" data-i18n="train.statusIdle">Kliknij numer pociągu na tablicy albo na liście Moje pociągi.</div>
   <div id="content"></div>
 </div>
+<div id="bar294" role="status" hidden></div>
 <button type="button" id="floatSaveBtn" class="float-save-btn" style="display:none"></button>
 <div class="manual-save-overlay" id="manualSaveOverlay">
   <div class="manual-save-box">
@@ -844,8 +847,8 @@ function buildJournalEntry(data,stations,boardIdx,alightIdx,tripMeta){
   };
 }
 function updateMarkButtons(){
-  document.querySelectorAll('.mark-btn.board').forEach(function(b){b.classList.toggle('active',Number(b.dataset.idx)===markBoardIdx)});
-  document.querySelectorAll('.mark-btn.alight').forEach(function(b){b.classList.toggle('active',Number(b.dataset.idx)===markAlightIdx)});
+  document.querySelectorAll('.mark-btn.board').forEach(function(b){b.classList.toggle('active',s176.kb&&Number(b.dataset.idx)===markBoardIdx)});
+  document.querySelectorAll('.mark-btn.alight').forEach(function(b){b.classList.toggle('active',s176.ka&&Number(b.dataset.idx)===markAlightIdx)});
 }
 // Zaznaczenie wsiadania/wysiadania dla pociągu, który jeszcze nie jedzie,
 // trzymamy per kurs w localStorage — PLK po prostu nie ma jeszcze danych
@@ -863,6 +866,10 @@ function saveMarksToStorage(){
       if(window.JournalMarks)JournalMarks.remove(markKey);else localStorage.removeItem(markKey);
       return;
     }
+    // TODO 294: jedna ze stacji jest tylko domysłem (początek/koniec trasy) — nie utrwalamy jej,
+    // inaczej tablica przypomina o przejeździe, którego nikt nie zaznaczył.
+    if(!(s176.kb&&s176.ka)){if(localStorage.getItem(markKey)){if(window.JournalMarks)JournalMarks.remove(markKey);else localStorage.removeItem(markKey)}return}
+    s176.pre=false;
     const alight=currentStations[markAlightIdx];
     const markObj={
       board:currentStations[markBoardIdx].stationName,
@@ -892,6 +899,7 @@ async function syncMarksFromProfile(){
     await JournalMarks.sync();
     if(!currentTrainData)return;
     if((markBoardIdx==null)!==(markAlightIdx==null))return;
+    if(markBoardIdx!=null&&(s176.pre||!(s176.kb&&s176.ka)))return;   // wybór w toku, jeszcze nieutrwalony
     markBoardIdx=null;markAlightIdx=null;markMode=null;
     restoreMarksFromStorage(currentTrainData,currentStations);
     updateMarkButtons();
@@ -904,32 +912,34 @@ function foldRange(stations){
   const ck=currentTrainData?String(currentTrainData.scheduleId)+'|'+String(currentTrainData.orderId):'';
   if(ck!==foldCourse){foldCourse=ck;foldOpen={b:false,a:false}}
   const find=(nm,from)=>{if(!nm)return -1;const n=normStation(nm);for(let i=from||0;i<stations.length;i++)if(normStation(stations[i].stationName)===n)return i;return -1};
-  let b=markBoardIdx!=null?markBoardIdx:find(qs('station'));
-  let a=markAlightIdx!=null?markAlightIdx:find(qs('alight')||qs('destination'),b>=0?b+1:0);
+  let b=markBoardIdx!=null&&s176.kb?markBoardIdx:find(qs('station'));
+  let a=markAlightIdx!=null&&s176.ka?markAlightIdx:find(qs('alight')||qs('destination'),b>=0?b+1:0);
   if(b<0)b=0;
   if(a>=0&&a<=b)a=-1;
   return {b:b,a:a};
 }
 function toggleFold(side){foldOpen[side]=!foldOpen[side];if(currentTrainData)renderTrain(qs('train'),currentTrainData)}
 function restoreMarksFromStorage(data,stations){
+  s176.kb=s176.ka=s176.pre=false;
   try{
     const raw=localStorage.getItem(courseMarkKey(data));
     if(!raw)return;
     const saved=JSON.parse(raw);
     const bi=stations.findIndex(function(s){return s.stationName===saved.board});
     const ai=stations.findIndex(function(s){return s.stationName===saved.alight});
-    if(bi>=0)markBoardIdx=bi;
-    if(ai>=0)markAlightIdx=ai;
+    if(bi>=0){markBoardIdx=bi;s176.kb=true}
+    if(ai>=0){markAlightIdx=ai;s176.ka=true}
     markMode=saved.mode||null;
   }catch(e){}
 }
 // TODO 176 (8.12, dla wszystkich od v9.07, decyzja autora): stacje bez przycisków, stuknięcie w stację
 // pokazuje 🚏 🏁 🚌 🚲; jeden przycisk „Zapisz przejazd” z podpowiedzianymi stacjami. Zapis tą samą drogą co dotąd (zaznaczenia + dzienniczek/plan).
-const s176={open:false,row:-1,b:null,a:null};
+// kb/ka (TODO 294): czy stacja wsiadania/wysiadania jest ZNANA (wskazana, z linku, z trasy typowej), a nie domyślna; pre: z linku mb/ma, jeszcze nieutrwalona
+const s176={open:false,row:-1,b:null,a:null,kb:false,ka:false,pre:false};
 function apply176(){
   const root=document.getElementById('content'),bar=document.getElementById('journalBar');if(!root||!bar)return;
-  root.classList.add('slim176');
-  const el=document.createElement('div');el.id='save176';bar.parentNode.insertBefore(el,bar);
+  root.classList.add('slim176');root.classList.toggle('u294',U294);
+  const el=document.createElement('div');el.id='save176';bar.parentNode.insertBefore(el,bar);watch294(el);
   root.querySelectorAll('.rrow').forEach(function(r){const i=Number((r.id||'').replace('station-',''));const nm=r.querySelector('.station-name');r.classList.toggle('open176',i===s176.row);if(nm){nm.tabIndex=0;nm.setAttribute('role','button');nm.setAttribute('aria-expanded',i===s176.row)}
     const go=function(e){if(e.target.closest('button,a'))return;s176.row=s176.row===i?-1:i;root.querySelectorAll('.rrow').forEach(function(x){const o=x.id==='station-'+s176.row,n=x.querySelector('.station-name');x.classList.toggle('open176',o);if(n)n.setAttribute('aria-expanded',o)})};
     r.onclick=go;r.onkeydown=function(e){if((e.key==='Enter'||e.key===' ')&&e.target===nm){e.preventDefault();go(e)}}});
@@ -942,7 +952,7 @@ function sync180(b,a){const n=currentStations.length-1;b=Math.max(0,Math.min(b,n
 function saved180(){if(markBoardIdx==null||markAlightIdx==null||markAlightIdx<=markBoardIdx)return null;const d=currentTrainData,x=currentStations[markBoardIdx].stationName,y=currentStations[markAlightIdx].stationName;const j=findExistingEntry(d.operatingDate,d.scheduleId,d.orderId,x,y);if(j)return{k:j._key,j:true,x,y};const p=findExistingPlan(d.operatingDate,d.scheduleId,d.orderId,x,y);return p&&!canSaveJourney(currentStations,markAlightIdx)?{k:p._key,x,y}:null}
 function del180(){const s=saved180();if(!s)return;if(s.j)removeJournalEntry(s.k);else removePlannedTrip(s.k);cancel180()}
 function edit180(){init180();s176.open=true;s176.edit=true;draw176()}
-function cancel180(){s176.open=false;s176.edit=false;if(!saved180()){markBoardIdx=null;markAlightIdx=null;markMode=null;saveMarksToStorage();updateMarkButtons()}renderJournalBar()}
+function cancel180(){s176.open=false;s176.edit=false;if(!saved180()){s176.kb=s176.ka=s176.pre=false;markBoardIdx=null;markAlightIdx=null;markMode=null;saveMarksToStorage();updateMarkButtons()}renderJournalBar()}
 // true = ramkę narysowaliśmy tu (zapisane); wcześniej uzgadnia pola z zaznaczeniami na trasie
 function box180(el){
   const s=saved180();
@@ -950,7 +960,30 @@ function box180(el){
   if(!s176.open&&(markBoardIdx!=null||markAlightIdx!=null)){init180();s176.open=true}
   return false;
 }
-function draw176(){
+// TODO 294 (18.12, autor i testerzy): przyciski 🚏/🏁 z podpisami i pasek na dole z wybraną parą, gdy ramka zapisu jest poza ekranem
+let U294=false;try{U294=localStorage.getItem('showVersionBadge')==='1'||localStorage.getItem('earlyTester')==='1'}catch(e){}
+let seen294=true,obs294=null,flash294=0;
+function watch294(el){if(!U294||!window.IntersectionObserver)return;if(obs294)obs294.disconnect();obs294=new IntersectionObserver(function(x){seen294=x[x.length-1].isIntersecting;bar294()},{threshold:.6});obs294.observe(el)}
+function bar294(){
+  const el=document.getElementById('bar294');if(!el||!U294||flash294)return;
+  const st=currentStations,on=s176.open&&!seen294&&markBoardIdx!=null&&markAlightIdx!=null&&!(saved180()&&!s176.edit);
+  el.hidden=!on;if(!on)return;
+  const both=s176.kb&&s176.ka;
+  el.innerHTML='🚏 <strong>'+(s176.kb?esc(st[markBoardIdx].stationName):'…')+'</strong> → 🏁 <strong>'+(s176.ka?esc(st[markAlightIdx].stationName):'…')+'</strong><div class="r294">'
+    +(both?'<button type="button" class="btn" onclick="save294()">'+esc(T(canSaveJourney(st,markAlightIdx)?'train.saveToJournal':'train.addToPlan'))+'</button>':'<span class="need">'+esc(T(s176.kb?'train.needAlight':'train.needBoard'))+'</span>')
+    +'<button type="button" class="link-btn" onclick="cancel180()">'+esc(T('train.cancel'))+'</button></div>';
+}
+function save294(){const d=currentTrainData,x=currentStations[markBoardIdx].stationName,y=currentStations[markAlightIdx].stationName;s176.b=markBoardIdx;s176.a=markAlightIdx;save176();done294(d,x,y)}
+// potwierdzenie na dole ekranu — tylko gdy wpis naprawdę jest w dzienniczku albo w planie
+function done294(d,x,y){
+  const el=document.getElementById('bar294');if(!el||!U294)return;
+  const j=findExistingEntry(d.operatingDate,d.scheduleId,d.orderId,x,y);
+  if(!j&&!findExistingPlan(d.operatingDate,d.scheduleId,d.orderId,x,y))return;
+  clearTimeout(flash294);el.innerHTML='✅ <strong>'+esc(T(j?'train.box180Journal':'train.box180Plan'))+'</strong><br>'+esc(x)+' → '+esc(y);el.hidden=false;
+  flash294=setTimeout(function(){flash294=0;el.hidden=true;bar294()},3000);
+}
+function draw176(){drawBox176();bar294()}
+function drawBox176(){
   const el=document.getElementById('save176'),st=currentStations;if(!el||!st||st.length<2)return;
   if(one180()&&box180(el))return;
   if(!s176.open){el.innerHTML='<button type="button" class="btn" onclick="open176()">'+esc(T('train.saveTrip'))+'</button><div class="hint" style="margin-top:6px">'+esc(T('train.tapStation'))+'</div>';return}
@@ -958,13 +991,29 @@ function draw176(){
   el.innerHTML='<div class="panel"><label for="b176">'+esc(T('train.boardHere'))+'</label><select id="b176" onchange="pick176()">'+opt(s176.b,0,st.length-2)+'</select><label for="a176">'+esc(T('train.alightHere'))+'</label><select id="a176" onchange="pick176()">'+opt(s176.a,s176.b+1,st.length-1)+'</select><div style="margin-top:10px;display:flex;gap:8px"><button type="button" class="btn" onclick="save176()">'+esc(T(canSaveJourney(st,s176.a)?'train.saveToJournal':'train.addToPlan'))+'</button><button type="button" class="link-btn" onclick="if(one180())cancel180();else{s176.open=false;draw176()}">'+esc(T('train.cancel'))+'</button></div></div>';
 }
 function open176(){const st=currentStations,f=foldRange(st);s176.b=Math.min(f.b,st.length-2);s176.a=f.a>s176.b?f.a:st.length-1;s176.open=true;draw176()}
-function pick176(){s176.b=Number(document.getElementById('b176').value);s176.a=Math.max(s176.b+1,Number(document.getElementById('a176').value));if(one180())sync180(s176.b,s176.a);else draw176()}
-function save176(){markBoardIdx=s176.b;markAlightIdx=s176.a;if(!one180())markMode=null;saveMarksToStorage();updateMarkButtons();s176.open=false;s176.edit=false;draw176();
+function pick176(){s176.b=Number(document.getElementById('b176').value);s176.a=Math.max(s176.b+1,Number(document.getElementById('a176').value));s176.kb=s176.ka=true;if(one180())sync180(s176.b,s176.a);else draw176()}
+function save176(){markBoardIdx=s176.b;markAlightIdx=s176.a;s176.kb=s176.ka=true;if(!one180())markMode=null;saveMarksToStorage();updateMarkButtons();s176.open=false;s176.edit=false;draw176();
   const st=currentStations,d=currentTrainData,x=st[s176.b].stationName,y=st[s176.a].stationName;
   if(!findExistingEntry(d.operatingDate,d.scheduleId,d.orderId,x,y)){if(canSaveJourney(st,s176.a))saveManualJourney();else if(!findExistingPlan(d.operatingDate,d.scheduleId,d.orderId,x,y))savePlannedTrip()}
   renderJournalBar()}
-function markBoard(i){if(one180()){if(!s176.open)init180();sync180(i,s176.a);return}markBoardIdx=(markBoardIdx===i?null:i);if(markBoardIdx==null)markMode=null;saveMarksToStorage();updateMarkButtons();renderJournalBar()}
-function markAlight(i){if(one180()){if(!s176.open)init180();if(i>0)sync180(s176.b<i?s176.b:0,i);return}markAlightIdx=(markAlightIdx===i?null:i);if(markAlightIdx==null)markMode=null;saveMarksToStorage();updateMarkButtons();renderJournalBar()}
+// Druga stacja (TODO 294): zostaje wskazana wcześniej, potem ta z linku, potem z trasy typowej; inaczej tylko domysł (koniec/początek trasy), którego nie utrwalamy.
+function linkIdx294(nm,from,to){if(!nm)return -1;const n=normStation(nm);for(let i=from;i<to;i++)if(normStation(currentStations[i].stationName)===n)return i;return -1}
+function tapBoard294(i){
+  const n=currentStations.length-1;if(i>=n)return;
+  let a=s176.ka&&markAlightIdx!=null&&markAlightIdx>i?markAlightIdx:-1;
+  if(a<0)a=linkIdx294(qs('alight')||qs('destination'),i+1,n+1);
+  if(a<0){const m=matchTypicalTrip(currentStations);if(m&&m.boardIdx===i)a=m.alightIdx}
+  s176.kb=true;s176.ka=a>0;sync180(i,a>0?a:n);
+}
+function tapAlight294(i){
+  if(i<1)return;
+  let b=s176.kb&&markBoardIdx!=null&&markBoardIdx<i?markBoardIdx:-1;
+  if(b<0)b=linkIdx294(qs('station'),0,i);
+  if(b<0){const m=matchTypicalTrip(currentStations);if(m&&m.alightIdx===i)b=m.boardIdx}
+  s176.ka=true;s176.kb=b>=0;sync180(b>=0?b:0,i);
+}
+function markBoard(i){if(one180()){tapBoard294(i);return}markBoardIdx=(markBoardIdx===i?null:i);if(markBoardIdx==null)markMode=null;saveMarksToStorage();updateMarkButtons();renderJournalBar()}
+function markAlight(i){if(one180()){tapAlight294(i);return}markAlightIdx=(markAlightIdx===i?null:i);if(markAlightIdx==null)markMode=null;saveMarksToStorage();updateMarkButtons();renderJournalBar()}
 // Trasa typowa a godzina: godzina odjazdu ze stacji wsiadania mieści się
 // w oknie "Odjazd od–do" trasy (z zapasem 20 min). Bez ustawionych godzin
 // nie umiemy ocenić, więc uznajemy ją za typową.
@@ -997,7 +1046,7 @@ function dismissTypicalPrompt(){try{const k=promptDismissKey();if(k)localStorage
 function markTypical(mode){
   const m=matchTypicalTrip(currentStations);
   if(!m)return;
-  markBoardIdx=m.boardIdx;markAlightIdx=m.alightIdx;markMode=mode||null;
+  markBoardIdx=m.boardIdx;markAlightIdx=m.alightIdx;markMode=mode||null;s176.kb=s176.ka=true;
   saveMarksToStorage();updateMarkButtons();renderJournalBar();
 }
 function markTypicalNormal(){markTypical('typical')}
@@ -1137,6 +1186,7 @@ function saveTypicalJourney(){
   renderJournalBar();
 }
 function clearMarksAfterSave(){
+  s176.kb=s176.ka=s176.pre=false;
   markBoardIdx=null;markAlightIdx=null;markMode=null;
   saveMarksToStorage();
   updateMarkButtons();
@@ -1192,6 +1242,7 @@ function confirmManualSave(){
     const list=upsertJournalEntry(getJournalEntries(),entry);
     const ok=saveJournalEntries(list)&&getJournalEntries().some(e=>e._key===entry._key);
     if(!ok)throw new Error('not persisted');
+    done294(currentTrainData,entry.boardStation,entry.alightStation);
     // Zaznaczenie czyścimy TYLKO po potwierdzonym sukcesie — przy błędzie
     // zostaje, żeby dało się kliknąć "Zapisz" jeszcze raz bez ponownego
     // szukania i zaznaczania tych samych dwóch stacji.
@@ -1427,7 +1478,7 @@ function renderTrain(train,data){
     try{const u=new URL(location.href);u.searchParams.delete('mb');u.searchParams.delete('ma');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}catch(e){}
     // notatka 10.12 22:29: link tylko WYPEŁNIA formularz — bez zapisu zaznaczenia; zapis dopiero po „Dodaj do planu”
     // (wcześniej zapisywał od razu, więc każde późniejsze otwarcie kursu pokazywało stare stacje i skróconą trasę)
-    if(bi>=0&&ai>bi){markBoardIdx=bi;markAlightIdx=ai;markMode=null;if(one180()){s176.b=bi;s176.a=ai;s176.open=true}else saveMarksToStorage()}
+    if(bi>=0&&ai>bi){markBoardIdx=bi;markAlightIdx=ai;markMode=null;s176.kb=s176.ka=true;if(one180()){s176.pre=true;s176.b=bi;s176.a=ai;s176.open=true}else saveMarksToStorage()}
   }
   const nm=nowMin();
   let passedIdx=-1;
@@ -1495,7 +1546,7 @@ function renderTrain(train,data){
     html+='<div id="station-'+i+'" class="rrow '+state+(folded?' folded':'')+'">'
       +'<div class="time-cell">'+renderTime(s,state==='future'||state==='next'?'future':state)+'</div>'
       +'<div class="delay-cell">'+renderDelayCol(s)+'</div>'
-      +'<div class="station-cell"><span class="badge '+badge+'">'+esc(txt)+'</span><div class="station-name">'+esc(s.stationName)+'</div><div class="mark-btns"><button type="button" class="mark-btn board" data-idx="'+i+'" aria-label="'+esc(T('train.boardHere')+': '+s.stationName)+'" title="'+esc(T('train.boardHere'))+'" onclick="markBoard('+i+')">🚏</button><button type="button" class="mark-btn alight" data-idx="'+i+'" aria-label="'+esc(T('train.alightHere')+': '+s.stationName)+'" title="'+esc(T('train.alightHere'))+'" onclick="markAlight('+i+')">🏁</button></div></div>'
+      +'<div class="station-cell"><span class="badge '+badge+'">'+esc(txt)+'</span><div class="station-name">'+esc(s.stationName)+'</div><div class="mark-btns">'+(i<stations.length-1?'<button type="button" class="mark-btn board" data-idx="'+i+'" aria-label="'+esc(T('train.boardHere')+': '+s.stationName)+'" title="'+esc(T('train.boardHere'))+'" onclick="markBoard('+i+')">🚏<span class="l294">'+esc(T('train.boardHere'))+'</span></button>':'')+(i>0?'<button type="button" class="mark-btn alight" data-idx="'+i+'" aria-label="'+esc(T('train.alightHere')+': '+s.stationName)+'" title="'+esc(T('train.alightHere'))+'" onclick="markAlight('+i+')">🏁<span class="l294">'+esc(T('train.alightHere'))+'</span></button>':'')+'</div></div>'
       +'<div class="platform-cell"><div class="plat-num">'+(hasPlatform?esc(s.platform):'—')+'</div>'+(hasTrack?'<div class="plat-track">'+esc(T('train.track',{track:s.track}))+'</div>':'')+'</div>'
     +'</div>';
   });

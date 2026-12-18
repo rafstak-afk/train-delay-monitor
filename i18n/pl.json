@@ -1166,6 +1166,8 @@
     "tapStation": "Stuknij w stację, żeby zobaczyć 🚏 🏁 🚌 🚲",
     "boardHere": "Tu wsiadam",
     "alightHere": "Tu wysiadam",
+    "needBoard": "Zaznacz jeszcze, gdzie wsiadasz",
+    "needAlight": "Zaznacz jeszcze, gdzie wysiadasz",
     "track": "tor {track}",
     "noIds": "Nie mam identyfikatorów kursu z tablicy.",
     "noIdsErr": "Brak pełnych identyfikatorów kursu.",
