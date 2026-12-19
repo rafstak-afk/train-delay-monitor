@@ -1478,8 +1478,11 @@
       var taken = {}; (plk || []).forEach(function (x) { if (x.n) taken[normName(x.n)] = 1; });
       return Z.suggest(q, 6).then(function (z) {
         return Promise.all(z.map(function (x) { return Z.find(x.id).then(function (o) {
-          if (!o || o.plk || !o.lat || !o.lon) return;
+          if (!o || !o.lat || !o.lon) return;
           var nn = normName(o.name); if (taken[nn] || extSt[nn] || (index.stations || []).some(function (y) { return normName(y.n) === nn; })) return;
+          // 19.12 (zgłoszenie 20:02, „Přerov”): stacja znana PLK pod nazwą bez znaków („Prerov”) — wyszukiwarka PLK nie znajduje „Přerov”.
+          // Wpisaną po czesku bierzemy jako stację PLK (pociągi z planera PLK), pod nazwą z PLK.
+          if (o.plk) { if (!taken[normName(o.plkName)]) extSt[nn] = { id: "plk" + o.plk, plkId: o.plk, flag: x.flag || "", n: o.plkName || o.name, lat: o.lat, lon: o.lon, s: [], ext: true }; return; }
           extSt[nn] = { id: o.id, zgId: o.id, zg: true, flag: x.flag || "", n: o.name, lat: o.lat, lon: o.lon, s: [], ext: true };
         }, function () {}); }));
       }, function () {});
