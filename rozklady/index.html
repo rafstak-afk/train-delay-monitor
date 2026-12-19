@@ -618,12 +618,16 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     ProfileSync.pull().then(function (pr) {
       if (!pr) return;
       var local = favs(), was = JSON.stringify(local);
-      if (!Array.isArray(pr.mojeKomunikacja)) { if (local.length) favSave(local); return; }
+      if (!Array.isArray(pr.mojeKomunikacja)) { if (local.length) favSave(local); try { localStorage.setItem(FKEY + "Sync", "1"); } catch (e) {} return; }
       var at = Date.parse(pr.updatedAt || "") || 0, key = function (f) { return f.k + "|" + f.a + "|" + f.v; }, rk = {};
       var remote = pr.mojeKomunikacja.filter(function (f) { return f && typeof f.k === "string" && typeof f.v === "string" && typeof f.a === "string"; });
       remote.forEach(function (f) { rk[key(f)] = 1; });
-      var extra = local.filter(function (f) { return !rk[key(f)] && (Date.parse(f.at || "") || 0) > at; }), merged = remote.concat(extra);
+      // pierwsza synchronizacja na tym urządzeniu: dokładamy CAŁĄ dotychczasową listę (pozycje sprzed TODO 290 nie mają daty);
+      // potem już tylko dodane tu po ostatnim zapisie profilu (usunięte na innym urządzeniu nie wracają)
+      var first = true; try { first = localStorage.getItem(FKEY + "Sync") !== "1"; } catch (e) {}
+      var extra = local.filter(function (f) { return !rk[key(f)] && (first || (Date.parse(f.at || "") || 0) > at); }), merged = remote.concat(extra);
       favSave(merged, !extra.length);
+      try { localStorage.setItem(FKEY + "Sync", "1"); } catch (e) {}
       if (JSON.stringify(merged.slice(0, 30)) !== was && done) done();
     }, function () {});
   }
