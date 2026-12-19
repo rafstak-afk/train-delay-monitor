@@ -76,12 +76,13 @@
     '.gv .waiting{color:var(--muted);font-size:13px;margin-top:6px}' +
     '@media(max-width:480px){.gv .xfer{margin-left:0}.gv .leg{grid-template-columns:82px minmax(0,1fr)}}';
 
-  // TODO 252 (19.12): numer stanowiska przy przystanku jak w Rozkładach (GZM „2469011-00601t” → 1, Kraków „802-06” → 6);
+  // TODO 252 (19.12): numer stanowiska przy przystanku jak w Rozkładach (GZM „2469011-00601t” → 1t, Kraków „802-06” → 6);
   // nowe miasta („wro_11206”) bez numeru — z ich kodów nie da się go pewnie odczytać
   function standTag(code) {
     var c = String(code || ""); if (!c || /^[a-z]{3}_/.test(c)) return "";
-    var m = /(\d{2})$/.exec(c.replace(/[a-z]+$/i, "")); if (!m || !+m[1]) return "";
-    return ' <span class="src" title="' + esc(T('linie.postT', null, 'stanowisko')) + '">' + esc(T('linie.postS', { n: String(+m[1]) }, 'st. ' + (+m[1])).replace('{n}', String(+m[1]))) + '</span>';
+    var m = /(\d{2})([a-z]*)$/i.exec(c); if (!m || !+m[1]) return "";
+    var n = String(+m[1]) + m[2];   // litera zostaje: „t” = przystanek tramwajowy, A/B = słupki
+    return ' <span class="src" title="' + esc(T('linie.postT', null, 'stanowisko')) + '">' + esc(T('linie.postS', { n: n }, 'st. ' + n).replace('{n}', n)) + '</span>';
   }
   function T(k, p, fb) { if (window.I18n) { var v = I18n.t(k, p); if (v !== k) return v; } return fb != null ? fb : k; }
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }

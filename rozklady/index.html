@@ -231,9 +231,10 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     return Object.keys(by).map(function (k) { return by[k]; }).filter(function (d) { return d.count; }).sort(function (a, b) { return b.count - a.count; });
   }
   function nameOf(n, s) { return n.names[n.stops[s][0]]; }
-  // TODO 252: numer stanowiska z identyfikatora przystanku (GZM „2469011-00601t” → 1, Kraków „802-06” → 6)
+  // TODO 252: numer stanowiska z identyfikatora przystanku (GZM „2469011-00601t” → 1t, Kraków „802-06” → 6)
   function postOf(n, s) { if (window.Miasta && Miasta.ofPole((n.stops[s] || [])[3])) return "";   // nowe miasta: z kodu nie da się pewnie odczytać numeru stanowiska
-    var c = String((n.stops[s] || [])[3] || "").replace(/[a-z]+$/i, ""), m = /(\d{2})$/.exec(c); return m ? String(+m[1]) : ""; }
+    // 19.12 (autor): litera na końcu kodu zostaje — „t” = przystanek tramwajowy, A/B = słupki („00601t” → 1t, „01202B” → 2B)
+    var c = String((n.stops[s] || [])[3] || ""), m = /(\d{2})([a-z]*)$/i.exec(c); return m ? String(+m[1]) + m[2] : ""; }
   function postHtml(n, s) { var p = RZ2 ? postOf(n, s) : ""; return p ? '<span class="post" title="' + esc(T("postT", null, "stanowisko")) + '">' + esc(T("postS", { n: p }, "st. {n}")) + "</span>" : ""; }
   function kmTo(a, b, c, d) { var r = Math.PI / 180, x = Math.pow(Math.sin((c - a) * r / 2), 2) + Math.cos(a * r) * Math.cos(c * r) * Math.pow(Math.sin((d - b) * r / 2), 2); return 12742 * Math.asin(Math.sqrt(x)); }
   // odjazdy kierunku z przystanku (po nazwie, wszystkie warianty trasy)
@@ -774,7 +775,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
       if (!list.length) h += '<div class="info">' + esc(T("nearNone", null, "W pobliżu nie ma przystanków z tego obszaru.")) + "</div>";
       h += list.map(function (e) {
         var deps = (stopDeps(n, e.nm) || []).filter(function (d) { return d.m >= now; }).slice(0, 3);
-        return '<button type="button" class="nr" data-near="' + esc(e.nm) + '"><div class="nr-h"><b>🚏 ' + esc(e.nm) + "</b>" + (e.posts.length ? '<span class="post">' + esc(T("postS", { n: e.posts.sort(function (a, b) { return a - b; }).join(", ") }, "st. {n}")) + "</span>" : "") + '<span class="k">' + m(e.d) + "</span></div>" +
+        return '<button type="button" class="nr" data-near="' + esc(e.nm) + '"><div class="nr-h"><b>🚏 ' + esc(e.nm) + "</b>" + (e.posts.length ? '<span class="post">' + esc(T("postS", { n: e.posts.sort(function (a, b) { return parseInt(a, 10) - parseInt(b, 10) || (a < b ? -1 : a > b ? 1 : 0); }).join(", ") }, "st. {n}")) + "</span>" : "") + '<span class="k">' + m(e.d) + "</span></div>" +
           (deps.length ? deps.map(function (d) { return '<div class="nr-d"><span class="sb b' + d.ty + '">' + esc(d.l) + '</span><span class="w">→ ' + esc(d.h) + "</span><b>" + esc(inMin(d.m, now)) + "</b></div>"; }).join("") : '<div style="font-size:13px;color:var(--muted)">' + esc(T("noMoreDeps", { d: T("todayL", null, "dziś") }, "Na {d} nie ma już odjazdów z tego przystanku.")) + "</div>") + "</button>";
       }).join("");
       if ((S.nearR || 0) < 2 && all.length > list.length) h += '<button type="button" class="lg-more" id="nearMore">' + esc(T("nearMore", { r: ["1 km", "2 km"][S.nearR || 0] }, "Pokaż dalej (do {r}) ▾")) + "</button>";

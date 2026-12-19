@@ -1796,7 +1796,7 @@
     // przybliżonych przejść, stacje wysiadania, stacje spoza GZM, czasy dojścia z Dom/Praca). Nowe testy: wrócić do warunku showVersionBadge.
     function authorOn() { return true; }
     // 19.12 (ujednolicenie z Rozkładami i Pilnowanymi): „st. 1” zamiast „stan. 01” — numer bez zera z przodu
-    function standOf(code) { var m = String(code || "").split("-")[1], r = krk || (mix && /^\d{1,4}-/.test(code || "")) ? (m ? m.replace(/[a-z]$/, "") : "") : m && m.length >= 5 ? m.slice(3) : ""; r = r.replace(/[a-z]+$/i, ""); return /^\d+$/.test(r) && +r ? String(+r) : ""; }   // litery na końcu kodu („01t”, „02B”) pomijamy jak w Rozkładach
+    function standOf(code) { var m = String(code || "").split("-")[1], r = krk || (mix && /^\d{1,4}-/.test(code || "")) ? (m ? m.replace(/[a-z]$/, "") : "") : m && m.length >= 5 ? m.slice(3) : ""; var x = /^(\d+)([a-z]*)$/i.exec(r); return x && +x[1] ? String(+x[1]) + x[2] : ""; }   // bez zer z przodu; litera zostaje: „t” = przystanek tramwajowy, A/B = słupki
     function stTag(code) { if (!standOn()) return ""; var s = standOf(code); return s ? " · " + T("gzm.stand", { n: s }, "st. {n}") : ""; }
     function stopDeps(net, name, fromMin, limit) {
       return stopDepsWin(net, name, fromMin - 1, fromMin + 120, true).slice(0, limit || 8);
