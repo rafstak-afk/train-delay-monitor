@@ -1107,7 +1107,7 @@
               var ext = Object.keys(extSt).map(function (k) { return extSt[k]; }).filter(function (x) { return normName(x.n).indexOf(normName(q)) === 0; }).slice(0, 8);
               if (!ext.length && mldOn() && !(m.length === 1 && m[0].n === q) && q.length >= 3) { dd.innerHTML = noneHtml(q); dd.classList.add("open"); return; }
               if (!ext.length || (ext.length === 1 && ext[0].n === q)) return;
-              dd.innerHTML = nearOpt() + ext.map(function (x) { return '<button type="button" class="gz-dd-item" data-n="' + esc(x.n) + '"><span class="gz-dd-name">' + esc(x.n) + '</span><span class="gz-dd-kind">' + esc(KIND.st) + "</span></button>"; }).join("");
+              dd.innerHTML = nearOpt() + ext.map(function (x) { return '<button type="button" class="gz-dd-item" data-n="' + esc(x.n) + '"><span class="gz-dd-name">' + (x.flag ? x.flag + " " : "") + esc(x.n) + '</span><span class="gz-dd-kind">' + esc(KIND.st) + "</span></button>"; }).join("");
               dd.classList.add("open");
             });
             return;
@@ -1116,8 +1116,8 @@
             if (inp.value.trim() !== q || picked || document.activeElement !== inp) return;
             var ext = Object.keys(extSt).map(function (k) { return extSt[k]; }).filter(function (x) { return normName(x.n).indexOf(normName(q)) === 0 && !m.some(function (y) { return y.n === x.n; }); }).slice(0, 6);
             if (!ext.length) return;
-            var m2 = m.concat(ext.map(function (x) { return { n: x.n, k: "st", r: 1 }; }));
-            dd.innerHTML = nearOpt() + m2.map(function (x) { return '<button type="button" class="gz-dd-item" data-n="' + esc(x.n) + '"><span class="gz-dd-name">' + esc(x.n) + '</span><span class="gz-dd-kind">' + esc(KIND[x.k] || "") + "</span></button>"; }).join("");
+            var m2 = m.concat(ext.map(function (x) { return { n: x.n, k: "st", r: 1, f: x.flag }; }));
+            dd.innerHTML = nearOpt() + m2.map(function (x) { return '<button type="button" class="gz-dd-item" data-n="' + esc(x.n) + '"><span class="gz-dd-name">' + (x.f ? x.f + " " : "") + esc(x.n) + '</span><span class="gz-dd-kind">' + esc(KIND[x.k] || "") + "</span></button>"; }).join("");
             dd.classList.add("open");
           });
           dd.innerHTML = nearOpt() + m.map(function (x) { return '<button type="button" class="gz-dd-item" data-n="' + esc(x.n) + '"><span class="gz-dd-name">' + esc(x.n) + '</span><span class="gz-dd-kind">' + esc(KIND[x.k]) + (x.net ? '<span class="gz-dd-net ' + x.net + '">' + esc(x.net === "k" ? (CX ? CX.n : "Kraków") : "GZM") + "</span>" : "") + "</span></button>"; }).join("");
@@ -1464,10 +1464,32 @@
           var Z = window.Zagranica, miss = b.filter(function (x) { return x.n && x.id && !(x.lat && x.lon); });
           return (Z && Z.find && miss.length ? Promise.all(miss.map(function (x) { return Z.find(String(x.id), true).then(function (z) { if (z && z.lat && z.lon) { x.lat = z.lat; x.lon = z.lon; } }, function () {}); })) : Promise.resolve()).then(function () { return b; });
         }).then(function (b) {
-          return b.filter(function (x) { return x.n && x.lat && x.lon; })
+          var out = b.filter(function (x) { return x.n && x.lat && x.lon; })
             .map(function (x) { var nn = normName(x.n); if (!(index.stations || []).some(function (y) { return normName(y.n) === nn; })) extSt[nn] = { id: "plk" + x.id, plkId: x.id, n: x.n, lat: x.lat, lon: x.lon, s: [], ext: true }; return x; });
+          return zgStations(q, b).then(function () { return out; });
         }).catch(function () { delete extQ[k]; return []; });
       return extQ[k];
+    }
+    // TODO 292 B (19.12): stacje z rozkładu CZ/SK/DE, których PLK nie zna (Frýdek-Místek, Opava východ…) — koniec podróży „tylko pociąg”,
+    // część kolejową liczy zagranica.js (stacja graniczna + rozkład CZ/SK). Stacje znane PLK idą jak dotąd przez słownik PLK.
+    // Bez nadpisywania: nazwa z PLK / GZM ma pierwszeństwo (Rybnik ≠ Rybník).
+    function zgStations(q, plk) {
+      var Z = window.Zagranica; if (!Z || !Z.suggest || !Z.on || !Z.on()) return Promise.resolve();
+      var taken = {}; (plk || []).forEach(function (x) { if (x.n) taken[normName(x.n)] = 1; });
+      return Z.suggest(q, 6).then(function (z) {
+        return Promise.all(z.map(function (x) { return Z.find(x.id).then(function (o) {
+          if (!o || o.plk || !o.lat || !o.lon) return;
+          var nn = normName(o.name); if (taken[nn] || extSt[nn] || (index.stations || []).some(function (y) { return normName(y.n) === nn; })) return;
+          extSt[nn] = { id: o.id, zgId: o.id, zg: true, flag: x.flag || "", n: o.name, lat: o.lat, lon: o.lon, s: [], ext: true };
+        }, function () {}); }));
+      }, function () {});
+    }
+    // część kolejowa podróży: wyszukiwarka PLK, a gdy jeden koniec to stacja z rozkładu CZ/SK/DE — zagranica.js
+    function railFetch(q, a, e) {
+      if (!(a && a.zg) && !(e && e.zg)) return plannerFetch(q);
+      var o = { from: a.n, fromId: a.zg ? a.zgId : (a.plkId ? String(a.plkId) : ""), to: e.n, toId: e.zg ? e.zgId : (e.plkId ? String(e.plkId) : ""), date: q.get("date"), time: q.get("time"), transferMinutes: q.get("transferMinutes") || "3" };
+      if (q.get("arrive")) o.arrive = q.get("arrive");
+      return window.Zagranica.plan(o);
     }
     // przed wyszukiwaniem: nazwy wpisane ręcznie (bez wyboru z listy) — sprawdzić w słowniku PLK
     function ensureExt(names) {
@@ -2147,7 +2169,7 @@
         return Promise.all(combos.map(function (cb) {
           var q = new URLSearchParams({ from: cb.a.st.n, to: cb.e.st.n, date: date2, time: C.fmt(cross && platAt[cb.a.st.id] < 1430 ? Math.max(tmin, Math.floor(platAt[cb.a.st.id]) - 10) : tmin), transferMinutes: "3" });
           if (arrBy != null) q.set("arrive", C.fmt(arrBy));
-          return plannerFetch(q).then(function (pl) {
+          return railFetch(q, cb.a.st, cb.e.st).then(function (pl) {
             return { cb: cb, its: (pl && pl.itineraries) || [], query: pl && pl.query };
           }).catch(function () { return null; });
         })).then(function (parts) {
