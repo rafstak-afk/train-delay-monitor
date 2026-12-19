@@ -564,8 +564,10 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
         if (!lv.ok) return; rtOk = true;
         var t = lv.t; if (!t) return;
         if (t[1] === "X") { d.x = 1; return; }
-        if (t[0] > d.k) { d.gone = 1; return; }
         d.dl = Math.round((t[1] || 0) / 60); d.e = d.m + d.dl;
+        // TODO 281 (19.12): numer przystanku z ZTM ma luki (jest o 0–7 większy niż kolejność w rozkładzie), więc sam nie wystarcza —
+        // kurs znikał kilka przystanków przed nami. Odjechał dopiero, gdy minęła też godzina z opóźnieniem.
+        if (t[0] > d.k && d.e < real) { d.gone = 1; d.dl = d.e = null; }
       });
       shown = list.slice(i0, first).filter(function (d) { return d.e != null && d.e >= real; }).concat(shown).filter(function (d) { return !d.gone || bk; });   // TODO 275: po „Wcześniejsze odjazdy” kursy w trasie, które minęły już przystanek, zostają (wyszarzone)
       shown.sort(function (a, b) { return (a.e != null ? a.e : a.m) - (b.e != null ? b.e : b.m); });

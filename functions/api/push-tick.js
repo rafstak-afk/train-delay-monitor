@@ -877,7 +877,7 @@ async function carrierNotices(origin, conns, today) {
   return found;
 }
 // TODO 91: treść skrótu przed wyjściem (6 języków — GuardCore.gx).
-function briefText(conn, res, readings, lang) {
+export function briefText(conn, res, readings, lang) {
   const g = (k, p) => GuardCore.gx(lang, k, p), tx = GuardCore.tx(lang);
   const EM = { ok: "🟢", risk: "🟡", broken: "🔴", missed: "🔴", cancelled: "⚫", nodata: "❔", done: "🏁" };
   const parts = [];
@@ -886,7 +886,7 @@ function briefText(conn, res, readings, lang) {
     const lab = GuardCore.trainLabel(l.train) + " " + l.board.time;
     if (x.noData) parts.push(lab + ": " + g("bNoData"));
     else if (x.cancelled) parts.push(lab + ": ⚫ " + g(x.cancelLikely ? "bLikely" : "bCan") + (x.cancelSection && tx.sec ? tx.sec.replace("{a}", x.cancelSection.from).replace("{b}", x.cancelSection.to).replace("{z}", x.cancelSection.zka ? tx.zka : "") : ""));
-    else if (x.gzm) parts.push(lab + (x.delayDep ? " +" + x.delayDep + " min" : g("bOnTime")));
+    else if (x.gzm) parts.push(lab + (x.delayDep ? " +" + x.delayDep + " min" : g(x.depSource === "sched" ? "bSched" : "bOnTime")));   // TODO 288: bez danych na żywo nie piszemy „planowo”
     else {
       const rd = readings && readings[i], o = rd && Array.isArray(rd.route) ? rd.route[0] : null;
       const state = x.started ? (rd && rd.lastConfirmedStation ? g("bRunLast", { w: rd.lastConfirmedStation }) : g("bRun"))

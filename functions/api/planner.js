@@ -1564,15 +1564,55 @@ async function getStationNames(dictUrl, headers) {
   return { map, apiLimits: full.apiLimits, cache: full.cache };
 }
 
+// TODO 194 (19.12): rozkład skrócony z PLK (Katowice ~1,2 MB na dobę) w pamięci Cloudflare trzymamy w zwięzłej postaci — tylko pola,
+// których planer używa. Dotąd leżał tam surowy tekst, więc ponowienie po ucięciu (limit 10 ms procesora) znów parsowało całość
+// i znów było ucinane. Wynik planera bez zmian (scripts/planner-slim-test.mjs).
+// kurs: [sid, oid, toid, cc, nn, ccs, nm, [id, przyjazd, odjazd, …], [[nr przystanku, pola „BUS”], …] albo 0]; godziny w minutach, -1 = brak
+const HHMM = Array.from({ length: 1440 }, (_, m) => hhmmFromMinutes(m));
+const slimTime = (v) => { const m = fastMin(v); return m >= 0 && m < 1440 ? m : shortTime(v) || -1; };
+const fatTime = (m) => (typeof m === "string" ? m : m < 0 ? "" : HHMM[m]);
+const BUS_RE = /^\s*BUS\b/i;
+const BUS_FIELDS = ["apl", "dpl", "pv", "arrivalPlatform", "departurePlatform", "platformVariants"];
+function busFields(s) {
+  const variants = s.platformVariants || s.pv;
+  if (!variants && !s.apl && !s.dpl && !s.arrivalPlatform && !s.departurePlatform) return null;
+  const any = (o) => BUS_RE.test(o.apl || "") || BUS_RE.test(o.dpl || "") || BUS_RE.test(o.arrivalPlatform || "") || BUS_RE.test(o.departurePlatform || "");
+  if (!any(s) && !(variants && variants.some(any))) return null;
+  const o = {};
+  for (const k of BUS_FIELDS) if (s[k] != null) o[k] = s[k];
+  return o;
+}
+export function slimSchedule(data) {
+  return ((data && data.rt) || []).map((r) => {
+    const st = [], bus = [];
+    (r.st || []).forEach((s, i) => {
+      st.push(s.id, slimTime(s.atm), slimTime(s.dtm));
+      const b = busFields(s);
+      if (b) bus.push([i, b]);
+    });
+    return [r.sid, r.oid, r.toid, r.cc, r.nn, r.ccs, r.nm, st, bus.length ? bus : 0];
+  });
+}
+export function fatSchedule(list) {
+  return { rt: list.map(([sid, oid, toid, cc, nn, ccs, nm, f, bus]) => {
+    const st = new Array(f.length / 3);
+    for (let i = 0, k = 0; i < f.length; i += 3) st[k++] = { id: f[i], atm: fatTime(f[i + 1]), dtm: fatTime(f[i + 2]) };
+    if (bus) for (const [i, b] of bus) Object.assign(st[i], b);
+    return { sid, oid, toid, cc, nn, ccs, nm, st };
+  }) };
+}
+
 async function getJsonCached(url, headers, ttlSeconds) {
   const mem = memoGet(url);
   if (mem) return { data: mem, apiLimits: { available: false, limit: null, remaining: null, reset: null }, cache: "HIT" };
   const cache = caches.default;
-  const cacheKey = new Request("https://cache.local/" + btoa(url), { method: "GET" });
+  const slim = url.includes("/schedules/shortened?");
+  const cacheKey = new Request("https://cache.local/" + (slim ? "slim1/" : "") + btoa(url), { method: "GET" });
   const cachedResponse = await cache.match(cacheKey);
 
   if (cachedResponse) {
-    const cachedData = await cachedResponse.json();
+    const stored = await cachedResponse.json();
+    const cachedData = slim ? fatSchedule(stored) : stored;
     memoPut(url, cachedData, ttlSeconds);
     return {
       data: cachedData,
@@ -1582,6 +1622,13 @@ async function getJsonCached(url, headers, ttlSeconds) {
   }
 
   const result = await getJsonWithMeta(url, headers);
+  if (slim && Array.isArray(result.data?.rt)) {
+    const list = slimSchedule(result.data);
+    result.text = JSON.stringify(list);
+    result.data = fatSchedule(list);
+  } else if (slim) {
+    return { data: result.data, apiLimits: result.apiLimits, cache: "MISS" };   // nietypowa odpowiedź — nie zapisujemy
+  }
 
   // Zapis do cache'a NIE MOŻE wywrócić udanego pobrania — duże odpowiedzi
   // (np. Katowice, ~1,2MB) potrafiły sprawić, że cache.put rzucał wyjątkiem

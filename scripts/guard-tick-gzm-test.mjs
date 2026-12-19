@@ -73,5 +73,13 @@ for (const [d, wantPush, wantStatus, label, f, seq] of steps) {
   if (!ok) fail++;
   console.log((ok ? "  ✔ " : "  ✘ ") + label + `  [push: ${r.pushes}, status: ${r.status}, zapytań gzm-rt: ${r.rtCalls}${r.errors.length ? ", błędy: " + r.errors.join("; ") : ""}]`);
 }
+// TODO 288: skrót przed wyjściem — „planowo” tylko z danych na żywo
+{
+  const conn = { from: "A", to: "B", legs: [{ mode: "gzm", train: { category: "BUS", number: "900" }, board: { stationName: "A", time: "15:15" }, alight: { stationName: "B", time: "15:19" } }] };
+  const body = (d, s) => mod.briefText(conn, { status: "ok", transfers: [], legs: [{ gzm: true, delayDep: d, depSource: s }] }, [], "pl").body;
+  for (const [d, s, re, l] of [[0, "sched", /wg rozkładu, bez danych na żywo/, "brak danych → „wg rozkładu”"], [0, "live", /15:15 planowo/, "na żywo 0 → „planowo”"], [20, "live", /\+20 min/, "na żywo +20"]]) {
+    const b = body(d, s), ok = re.test(b); if (!ok) fail++; console.log((ok ? "  ✔ " : "  ✘ ") + "288 skrót: " + l + (ok ? "" : " — " + b));
+  }
+}
 console.log(fail ? `\n${fail} błędów` : "\nwszystko OK");
 process.exit(fail ? 1 : 0);

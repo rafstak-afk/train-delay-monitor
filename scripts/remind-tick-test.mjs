@@ -26,7 +26,7 @@ const store = new Map();
 store.set(TOKEN, JSON.stringify({ language: "pl", pushSubscriptions: [sub], guardedConnections: [A, B], updatedAt: new Date().toISOString() }));
 const env = { PUSH_TICK_SECRET: "s", VAPID_PRIVATE_KEY: JSON.stringify(jwk), USER_PROFILES: {
   get: async k => store.get(k) ?? null, put: async (k, v) => { store.set(k, v); }, list: async () => ({ keys: [], list_complete: true }) } };
-let delayB = 0, cancelB = false, pushes = 0, plk = 0;
+let fcBus = 0, delayB = 0, cancelB = false, pushes = 0, plk = 0;
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (url, opts) => {
   const u = String(url);
@@ -38,6 +38,7 @@ globalThis.fetch = async (url, opts) => {
       { stationName: "Tarnowskie Góry", status: "upcoming", plannedDeparture: c.legs[0].board.time, forecastDepartureDelay: d, platform: "2" },
       { stationName: "Katowice", status: "upcoming", plannedArrival: c.legs[0].alight.time, forecastArrivalDelay: d }] }), { status: 200 });
   }
+  if (u.includes("/api/gzm-rt")) return new Response(JSON.stringify({ ok: true, age: 5, trips: {}, fc: u.includes("fc=1") && fcBus ? { "1_900": [fcBus * 60, "1_899", 1] } : {} }), { status: 200 });
   return new Response("{}", { status: 404 });
 };
 const run = async () => { pushes = 0; plk = 0; const r = await tick.onRequestPost({ request: new Request("https://app.test/api/remind-tick", { method: "POST", headers: { Authorization: "Bearer s" } }), env }); return r.json(); };
@@ -65,6 +66,16 @@ check(pushes === 1, "B odwołany wg PLK — przypomnienie od razu", r);
 // 5. treść: peron, opóźnienie/odwołanie
 const sent = JSON.parse(store.get("remindsent:" + TOKEN) || "{}");
 check(sent.date === today && sent.keys.length === 2, "zapamiętane wysłane: 2", sent);
+// 5b. TODO 288: autobus jeszcze na poprzednim kursie (prognoza +20) → przypomnienie czeka, bez prognozy idzie od razu
+{
+  const C = { id: today + "|C", date: today, from: "Katowice AWF", to: "Załęże PKP", legs: [{ mode: "gzm", trip: "1_900", train: { category: "BUS", number: "900" }, board: { stationName: "Katowice AWF", time: hm(nowMin + 20) }, alight: { stationName: "Załęże PKP", time: hm(nowMin + 24) } }] };
+  const prof0 = store.get(TOKEN), p = JSON.parse(prof0);
+  p.guardedConnections = [C]; p.guardReminders = { [C.id]: { on: true, walk: 0, mins: [20], date: today } };
+  store.set(TOKEN, JSON.stringify(p));
+  fcBus = 20; r = await run(); check(pushes === 0, "autobus z prognozą +20 — przypomnienie przesunięte", r);
+  fcBus = 0; r = await run(); check(pushes === 1, "autobus bez opóźnienia — przypomnienie o czasie", r);
+  store.set(TOKEN, prof0);
+}
 // 6. wyłączenie przypomnień → profil wypada z indeksu
 await prof.onRequest({ request: new Request("https://app.test/api/profile", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: TOKEN, patch: { guardReminders: {} } }) }), env });
 check(!(TOKEN in JSON.parse(store.get("remind:index") || "{}")), "po wyłączeniu profil znika z indeksu");

@@ -34,6 +34,10 @@ echo "Testy GZM (sieć, dojazdy na pociąg, dane na żywo)..."
 node scripts/gzm-test.mjs | tail -1
 
 echo ""
+echo "Testy planera na zwięzłym rozkładzie (TODO 194)..."
+node --no-warnings scripts/planner-slim-test.mjs | tail -1
+
+echo ""
 echo "Testy kalendarza kursowania (TODO 163)..."
 node scripts/kalendarz-test.mjs | tail -1
 
