@@ -23,6 +23,24 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function sh(t) { var m = /(\d{1,2}):(\d{2})/.exec(String(t || "")); return m ? (m[1].length < 2 ? "0" : "") + m[1] + ":" + m[2] : ""; }
   function toMin(t) { var m = /(\d{1,2}):(\d{2})/.exec(String(t || "")); return m ? +m[1] * 60 + +m[2] : null; }
+  // minuty od północy dnia startu kursu: godzina planowa cofa się o > 60 min → północ (+1440)
+  function absMins(route) {
+    var off = 0, last = null;
+    return route.map(function (s) {
+      var p = toMin(s.plannedArrival || s.plannedTime || s.plannedDeparture), q = toMin(s.plannedDeparture || s.plannedTime || s.plannedArrival);
+      if (p != null) { if (last != null && p < last - 60) off++; last = p; }
+      var o2 = off; if (q != null) { if (last != null && q < last - 60) off++; last = q; }
+      var t = toMin(s.actualTime || s.plannedDeparture || s.plannedArrival || s.plannedTime), pl = toMin(s.plannedDeparture || s.plannedArrival || s.plannedTime);
+      if (t == null) return null;
+      if (pl != null && t < pl - 720) t += 1440; else if (pl != null && t > pl + 720) t -= 1440;
+      return t + (s.plannedDeparture ? off : o2) * 1440;
+    });
+  }
+  function dayDiff(a, b) {
+    if (!b) return 0;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(b))) return null;
+    var d = Math.round((Date.parse(a) - Date.parse(b)) / 86400000); return Math.abs(d) <= 2 ? d : null;
+  }
   function nowW() { var p = new Date().toLocaleTimeString("pl-PL", { timeZone: "Europe/Warsaw", hour: "2-digit", minute: "2-digit", hour12: false }).split(":"); return +p[0] * 60 + +p[1]; }
   function today() { return new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" }); }
   function dClass(d) { return d >= 20 ? "high" : d > 10 ? "mid" : d > 0 ? "low" : "zero"; }
@@ -78,6 +96,10 @@
     var ix = gzmIndex(o.onReady);
     var passedIdx = -1; route.forEach(function (s, i) { if (s.status === "confirmed") passedIdx = i; });
     var isToday = !o.date || o.date === today(), nm = nowW();
+    // 19.12 (Ex 43016: o 18:53 Jaworzno 00:15 i Kraków 00:42 jako „brak info z API”): minuty od północy dnia startu kursu.
+    // o.date = dzień wsiadania; dzień startu = o.date minus północe na trasie przed stacją wsiadania.
+    var abs = absMins(route), dd = dayDiff(today(), o.date), useAbs = dd != null;
+    if (useAbs) { var offB = bi >= 0 && abs[bi] != null ? Math.floor(abs[bi] / 1440) : 0; nm += 1440 * (dd + offB); }
     var leg = o.leg || {}, url = function (b, a) { var u = o.leg ? trainUrl(o.leg, o.date) : String(o.trainUrl || ""); if (!u) return ""; return u + (u.indexOf("?") >= 0 ? "&" : "?") + "mb=" + encodeURIComponent(b) + "&ma=" + encodeURIComponent(a); };
     var boardName = bi >= 0 ? route[bi].stationName : "", alightName = ai >= 0 ? route[ai].stationName : "";
     var row = function (s, i) {
@@ -85,8 +107,8 @@
       if (s.status === "confirmed") { state = i === passedIdx ? "current" : "passed"; txt = i === passedIdx ? T("train.bLast", null, "ostatnia") : T("train.bPassed", null, "zaliczona"); badge = state; }
       else if (passedIdx >= 0 && i < passedIdx) { state = "passed"; txt = T("train.bPassedNoConf", null, "minięta"); badge = "info"; }
       else {
-        var t = toMin(s.actualTime || s.plannedDeparture || s.plannedArrival || s.plannedTime);
-        if (!isToday || (t != null && t >= nm)) { if (i === passedIdx + 1) { state = "next"; txt = T("train.bNext", null, "następna"); badge = "next"; } }
+        var t = useAbs ? abs[i] : toMin(s.actualTime || s.plannedDeparture || s.plannedArrival || s.plannedTime);
+        if ((!useAbs && !isToday) || (t != null && t >= nm)) { if (i === passedIdx + 1) { state = "next"; txt = T("train.bNext", null, "następna"); badge = "next"; } }
         else if (s.noOps) { state = "info"; txt = T("train.bAbroad", null, "za granicą · wg rozkładu"); badge = "info"; }   // 19.12: poza siecią PLK
         else { state = "info"; txt = T("train.bNoInfo", null, "brak info z API"); badge = "info"; }
       }

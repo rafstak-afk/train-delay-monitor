@@ -73,6 +73,14 @@
       .formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
     return { date: p.year + "-" + p.month + "-" + p.day, min: (+p.hour) * 60 + (+p.minute) };
   }
+  // 19.12: indeks pierwszej stacji trasy w sieci PLK. Z danymi ruchu: pierwsza bez noOps (/api/train-details).
+  // Bez danych ruchu (404) noOps nie ma — wtedy pierwsza stacja z peronem z rozkładu PLK (za granicą PLK peronów nie podaje).
+  function plkStart(route) {
+    var k = 0; while (k < route.length && route[k].noOps) k++;
+    if (k || !route.length || (route[0].platform && route[0].platform !== "-")) return k < route.length ? k : 0;
+    for (var i = 1; i < route.length; i++) if (route[i].platform && route[i].platform !== "-") return i;
+    return 0;
+  }
   function likelyCancelled(data, stop) {
     var dg = data && data.diag;
     if (!dg || dg.opsOk !== false || !/404/.test(String(dg.opsError || "")) || data.lastConfirmedStation) return false;
@@ -83,7 +91,8 @@
     if ((data.route || []).some(function (s) { return s.status === "confirmed"; })) return false;
     // TODO 89: od odjazdu ze STACJI POCZĄTKOWEJ — jadący pociąg ma dane o ruchu od startu, więc 10 min po planowym
     // wyjeździe z początku trasy brak danych (404) = zniknął; ostrzeżenie zanim dojedzie do stacji wsiadania.
-    var o0 = (data.route || [])[0] || stop, t = hm(o0.plannedDeparture || o0.plannedTime || stop.plannedDeparture || stop.plannedTime), n = warsawNow(), day = String(data.operatingDate || "");
+    // 19.12 (Ex 43016 Praha → Kraków): pociąg ruszający za granicą — liczymy od pierwszej stacji w sieci PLK, nie od Pragi
+    var o0 = (data.route || [])[plkStart(data.route || [])] || stop, t = hm(o0.plannedDeparture || o0.plannedTime || stop.plannedDeparture || stop.plannedTime), n = warsawNow(), day = String(data.operatingDate || "");
     if (!day || t == null) return false;
     // tylko dziś: dane o ruchu PLK wygasają po ok. 2–3 dniach (20.11 już 404), więc dla starszych dni 404 nic nie znaczy
     // PLK ma dane o ruchu ok. 2–3 h przed startem (23.11: o 19:38 były dla 21:57, nie dla 22:55) — brak na 60 min przed
@@ -154,6 +163,7 @@
   // Zapytanie o tablicę — tylko gdy nasz kurs jeszcze nie wyruszył, a do odjazdu z początku trasy jest ≤ 120 min.
   function rotationQuery(data, date) {
     if (!data || data.error || !Array.isArray(data.route) || !data.route.length || data.lastConfirmedStation) return null;
+    if (data.route[0].noOps) return null;   // 19.12: start za granicą — PLK nie ma tablicy tej stacji, obiegu nie ustalimy
     var o0 = data.route[0], dep = hm(o0.plannedDeparture || o0.plannedTime), n = warsawNow();
     if (dep == null || !o0.stationName || date !== n.date || n.min < dep - 120 || n.min > dep + 5) return null;
     return { station: o0.stationName, date: date, time: fmt(Math.max(0, dep - 75)), limit: "40", arrivals: "1" };
@@ -1225,7 +1235,7 @@
     lastArrMin: lastArrMin, stopDelay: stopDelay, buildJournalEntries: buildJournalEntries, kmFor: kmFor, remindMessage: remindMessage,
     altOrigin: altOrigin, altQuery: altQuery, pickAlternatives: pickAlternatives, altText: altText, filterCancelledAlts: filterCancelledAlts, fasterOrigin: fasterOrigin, fasterPick: fasterPick, fasterAgain: fasterAgain, fasterFind: fasterFind, ticketInfo: ticketInfo, ticketText: ticketText, legStops: legStops, honUrl: HON_URL,
     norm: norm, hm: hm, fmt: fmt, addDays: addDays, legDate: legDate, nightBack: nightBack, connectionId: connectionId, fromItinerary: fromItinerary, fromPlannedTrips: fromPlannedTrips,
-    timeWindow: timeWindow, isActive: isActive, readLeg: readLeg, evalTransfer: evalTransfer, evaluate: evaluate, setSoftMargin: setSoftMargin,
+    timeWindow: timeWindow, isActive: isActive, readLeg: readLeg, plkStart: plkStart, evalTransfer: evalTransfer, evaluate: evaluate, setSoftMargin: setSoftMargin,
     rising: rising, shouldNotify: shouldNotify, message: message, tx: tx, trainLabel: trainLabel,
     isCancelled: isCancelled, partialCancel: partialCancel, likelyCancelled: likelyCancelled,
     setRotPairs: setRotPairs, rotationQuery: rotationQuery, rotationFrom: rotationFrom, rotationRisk: rotationRisk, rotationText: rotationText,

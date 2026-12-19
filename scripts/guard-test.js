@@ -493,6 +493,27 @@ test("19.12: pociąg z zagranicy (Ex 43016 Praha → Kraków) — PLK ma dane od
   eq(G.readLeg({ board: { stationName: "Chałupki", time: "21:32" }, alight: { stationName: "Tarnowskie Góry", time: "23:08" } }, d).abroad, null, "pociąg krajowy");
 });
 
+test("19.12: start za granicą — „prawdopodobnie odwołany” od pierwszej stacji PLK, bez obiegu z Pragi", () => {
+  const now = new Date(), wd = now.toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" });
+  const nm = +now.toLocaleTimeString("pl-PL", { timeZone: "Europe/Warsaw", hour: "2-digit", minute: "2-digit", hour12: false }).split(":").reduce((h, m) => h * 60 + +m);
+  const hhmm = m => { m = (m + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
+  // Praha ruszyła 30 min temu, granica (Chałupki, pierwszy peron PLK) za 2 h; PLK: 404 na dane ruchu
+  const st = (n, m, pl) => ({ stationName: n, plannedDeparture: hhmm(m), plannedTime: hhmm(m), status: "upcoming", platform: pl || "-" });
+  const d = { category: "Ex", operatingDate: wd, diag: { opsOk: false, opsError: "HTTP 404" }, lastConfirmedStation: "",
+    route: [st("Praha Hlavni Nadrazi", nm - 30), st("Ostrava Hlavni Nadrazi", nm + 100), st("Chałupki", nm + 120, "1"), st("Tarnowskie Góry", nm + 200, "3")] };
+  if (nm >= 60 && nm <= 1440 - 240) {   // poza okolicą północy (test liczy na jednym dniu)
+    eq(G.plkStart(d.route), 2, "pierwszy peron PLK");
+    eq(G.likelyCancelled(d, d.route[3]), false, "nie „odwołany” — pociąg jedzie po Czechach");
+    const dom = JSON.parse(JSON.stringify(d)); dom.route.forEach(x => { x.platform = "2"; });
+    eq(G.likelyCancelled(dom, dom.route[3]), true, "krajowy: 404 po starcie → prawdopodobnie odwołany (bez zmian)");
+  }
+  eq(G.plkStart([{ noOps: true }, { noOps: true }, { platform: "-" }]), 2, "z danymi ruchu — noOps");
+  eq(G.plkStart([{ platform: "-" }, { platform: "-" }]), 0, "nigdzie peronu → od początku");
+  const r = { route: [{ stationName: "Praha Hlavni Nadrazi", plannedDeparture: hhmm(nm + 30), noOps: true }], lastConfirmedStation: "" };
+  eq(G.rotationQuery(r, wd), null, "obiegu ze stacji za granicą nie szukamy");
+  delete r.route[0].noOps; eq(!!G.rotationQuery(r, wd), true, "krajowy — obieg jak dotąd");
+});
+
 let fail = 0;
 for (const t of T) { try { await t.fn(); console.log("  ✔ " + t.name); } catch (e) { fail++; console.log("  ✘ " + t.name + "\n      " + e.message); } }
 console.log("\n" + (T.length - fail) + "/" + T.length + " testów OK");
