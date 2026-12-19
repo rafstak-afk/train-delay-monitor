@@ -154,6 +154,9 @@
   // 13.12 (notatka n50q6l): stacja po stronie CZ/SK przed polską tuż przy granicy (Bohumín, nie Chałupki) — pociąg PLK i tak tam dojeżdża,
   // a nie trzeba przesiadki na krótki odcinek. Polska stacja z tego samego przejścia zostaje „w zapasie” (alt) — pytamy o nią tylko,
   // gdy przez stację CZ/SK nic nie wyszło (np. Zwardoń, gdy PLK nie ma pociągów do Skalitégo). → [{ g, alt }]
+  // 19.12 (TODO 292, Bytom → Frýdek-Místek przez Český Těšín: 6 przesiadek, 4 h 39 min): 3 przejścia zamiast 2 — najbliższe po odległości
+  // bywa martwe (Petrovice u Karviné), a Ostrava hl. n. z większością pociągów była trzecia (92 km objazdu wobec 91)
+  var GATES_N = 3;
   function gates(ix, a, b, n) {
     // 14.12 (TODO 222): cel/start za granicą znany PLK (Berlin Hbf, Dresden Hbf) — zawsze kandydat, choć daleko od granicy
     var seen = {}, l = ix.list.filter(function (s) { return s.gate || ((s === a || s === b) && s.plk); }).map(function (s) { return { s: s, d: hav(a.lat, a.lon, s.lat, s.lon) + hav(s.lat, s.lon, b.lat, b.lon) + (s.cc === "PL" ? 20 : 0) }; }).sort(function (x, y) { return x.d - y.d; });
@@ -286,7 +289,7 @@
             }).filter(Boolean);
           });
         };
-        job = viaGates(also && also.gate ? [] : gates(ix, a, toZ, 2), viaTo);
+        job = viaGates(also && also.gate ? [] : gates(ix, a, toZ, GATES_N), viaTo);
       } else if (fromZ) {   // CZ/SK → Polska
         var b = plkPt(q.toId, q.to); if (!b) return { err: "geo" };
         var viaFrom = function (g) {
@@ -307,7 +310,7 @@
             }).filter(Boolean);
           });
         };
-        job = viaGates(also && also.gate ? [] : gates(ix, fromZ, b, 2), viaFrom);
+        job = viaGates(also && also.gate ? [] : gates(ix, fromZ, b, GATES_N), viaFrom);
       } else return { err: "none" };
       return job.then(function (list) {
         if (also) direct(toZ ? also : fromZ, toZ || also, t0).forEach(function (x) { list.push(itin(journey(nt, x, date))); });
