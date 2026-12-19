@@ -347,6 +347,10 @@ function showToastNear(anchorEl,t){
 }
 function todayIso(){return new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Warsaw'})}
 function nowMin(){const p=new Date().toLocaleTimeString('pl-PL',{timeZone:'Europe/Warsaw',hour:'2-digit',minute:'2-digit',hour12:false}).split(':').map(Number);return p[0]*60+p[1]}
+function warsawToday(){return new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Warsaw'})}
+function dayDiff(a,b){if(!/^\d{4}-\d{2}-\d{2}$/.test(String(b||'')))return 0;const d=Math.round((Date.parse(a)-Date.parse(b))/86400000);return Math.abs(d)<=2?d:0}
+// minuty od północy dnia kursu: północ na trasie (godzina planowa cofa się o > 60 min) → +1440
+function absMins(stations){let off=0,last=null;return stations.map(s=>{const p=toMin(s.plannedTime);if(p!=null){if(last!=null&&p<last-60)off++;last=p}let t=toMin(s.actualTime||s.plannedTime);if(t==null)return null;if(p!=null&&t<p-720)t+=1440;else if(p!=null&&t>p+720)t-=1440;return t+off*1440})}
 function toMin(t){const s=shortTime(t);const m=s.match(/^(\d{2}):(\d{2})$/);return m?Number(m[1])*60+Number(m[2]):null}
 function delayClass(d){if(d>=20)return'high';if(d>10)return'mid';if(d>0)return'low';return'zero'}
 function partialCancelSection(data,route){
@@ -1337,7 +1341,7 @@ function hmToMin(t){const m=String(t||'').match(/(\d{1,2}):(\d{2})/);return m?Nu
 function autoDiag(train,opts,kind,route,last,nowMin,date,today,d){
   if(date!==today)return;
   const lastIdx=last?route.indexOf(last):-1,dl=last&&typeof last.delay==='number'?last.delay:0;
-  const noInfo=route.slice(lastIdx+1).filter(s=>{const p=hmToMin(s.plannedArrival||s.plannedTime||s.plannedDeparture);return p!=null&&p+dl+3<nowMin&&nowMin-p<720}).length;
+  const noInfo=route.slice(lastIdx+1).filter(s=>{if(s.noOps)return false;const p=hmToMin(s.plannedArrival||s.plannedTime||s.plannedDeparture);return p!=null&&p+dl+3<nowMin&&nowMin-p<720}).length;
   const k=kind==='ops'?'ops':kind==='stale'?'stale':(noInfo>=2?'noinfo':null);
   if(!k)return;
   const key='diagSent:'+today+':'+train;
@@ -1480,10 +1484,12 @@ function renderTrain(train,data){
     // (wcześniej zapisywał od razu, więc każde późniejsze otwarcie kursu pokazywało stare stacje i skróconą trasę)
     if(bi>=0&&ai>bi){markBoardIdx=bi;markAlightIdx=ai;markMode=null;s176.kb=s176.ka=true;if(one180()){s176.pre=true;s176.b=bi;s176.a=ai;s176.open=true}else saveMarksToStorage()}
   }
-  const nm=nowMin();
+  // 19.12 (Ex 43016 o 18:53: Jaworzno 00:15 i Kraków 00:42 jako „BRAK INFO Z API”): minuty liczone od północy dnia kursu
+  // (operatingDate = dzień odjazdu ze stacji początkowej), więc stacje po północy są „jutro”, a nie „dawno minęły”
+  const nm=nowMin()+1440*dayDiff(warsawToday(),data.operatingDate||qs('date')),absT=absMins(stations);
   let passedIdx=-1;
   stations.forEach((s,i)=>{if(s.status==='confirmed')passedIdx=i});
-  let focusIdx=passedIdx>=0?passedIdx:stations.findIndex(s=>{const t=toMin(s.actualTime||s.plannedTime);return t!=null&&t>=nm});
+  let focusIdx=passedIdx>=0?passedIdx:stations.findIndex((s,i)=>{const t=absT[i];return t!=null&&t>=nm});
   if(focusIdx<0)focusIdx=0;
   const title=[data.category||qs('category')||'',data.trainNumber||train,data.name||qs('name')||''].filter(Boolean).join(' ');
   let st=statusHuman(data.status);
@@ -1516,6 +1522,9 @@ function renderTrain(train,data){
   // TODO 171: odcinek autobusu zastępczego z rozkładu PLK (pole bus: 1 = przyjazd, 2 = odjazd autobusem)
   {let a=-1,b=-1;for(let k=0;k<stations.length-1;k++)if((stations[k].bus&2)||(stations[k+1].bus&1)){if(a<0)a=k;b=k+1}
   if(a>=0)html+='<div class="panel" id="busNote" style="border-color:#b7791f;color:#fbbf24;font-weight:800">'+esc(T('train.busSec',{a:stations[a].stationName,b:stations[b].stationName}))+'</div>'}
+  // 19.12 (Ex 43016 Praha → Kraków): część trasy poza siecią PLK — mówimy, od której stacji będą dane
+  {const ab=stations.filter(x=>x.noOps).length,pf=stations.find(x=>!x.noOps);
+  if(ab&&pf&&!stations.some(x=>x.status==='confirmed'))html+='<div class="panel" id="abroadNote" style="color:#cfe0f5">🌍 '+esc(T('train.abroadNote',{s:pf.stationName,t:pf.plannedArrival||pf.plannedTime||''},'Część trasy jest za granicą — PLK nie podaje tam pozycji ani opóźnień, godziny wg rozkładu. Pierwsze dane PLK: {s} (plan {t}).').replace('{s}',pf.stationName).replace('{t}',pf.plannedArrival||pf.plannedTime||''))+'</div>'}
   html+='<details class="legend"><summary>'+esc(T('train.legendSummary'))+'</summary><div class="hint">'+esc(T('train.legendText'))+'</div></details><div id="journalBar" class="journal-bar"></div><div id="journalSaveError" class="journal-note warn" style="display:none"></div><div class="route-table"><div class="rrow-head"><div>'+esc(T('train.colTime'))+'</div><div>'+esc(T('train.colDelay'))+'</div><div>'+esc(T('train.colStation'))+'</div><div>'+esc(T('train.colPlatform'))+'</div></div>';
 
   // TODO 74: tylko odcinek od wsiadania do wysiadki; reszta trasy pod „▸ wcześniejsze / dalsze stacje” (zaznaczenia 🚏/🏁 albo stacja z linku)
@@ -1532,9 +1541,11 @@ function renderTrain(train,data){
       // pociąg jest już na dalszej stacji, a PLK tej nie potwierdził (TODO 44) — „minięta”, nie „brak info”
       state='passed';txt=T('train.bPassedNoConf');badge='info';
     }else{
-      const t=toMin(s.actualTime||s.plannedTime);
+      const t=absT[i];
       if(t!=null&&t>=nm){
         if(i===passedIdx+1||(passedIdx<0&&i===focusIdx)){state='next';txt=T('train.bNext');badge='next'}
+      }else if(s.noOps){
+        state='info';txt=T('train.bAbroad',null,'za granicą · wg rozkładu');badge='info';   // 19.12: PLK nie ma danych zza granicy
       }else{
         state='info';txt=T('train.bNoInfo');badge='info';
       }

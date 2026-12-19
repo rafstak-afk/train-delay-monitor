@@ -372,6 +372,8 @@
     // przesiadka OK, a na miejscu duże spóźnienie — mówimy to wprost zamiast samego „OK”
     function chipText(c, r, s) {
       var z = r.legs && r.legs[r.legs.length - 1], n = z && !z.noData ? z.delayArr : 0;
+      // 19.12: wsiadasz za granicą, PLK nie ma danych → nie piszemy „OK”, tylko że danych brak
+      if (s === 'ok' && (r.legs || []).some(function (x) { return x && !x.noData && x.abroad && x.abroad.board; })) return EMO.nodata + ' ' + esc(T('guard.abroadChip', null, 'brak danych zza granicy'));
       if (s !== 'ok' || !(n >= 10) || !t168On()) return EMO[s] + ' ' + esc(s === 'risk' && r && r.tight ? T('guard.status.tight', null, 'przesiadka na styk') : statusText(s));
       return (c.legs.length > 1 ? EMO.ok + ' ' + esc(T('guard.xferOk', null, 'przesiadka OK')) + '<br>' : '') + '<span style="color:#ff6b6b">' + esc(T('guard.lateAtDest', { n: n }, 'na miejscu +{n} min').replace('{n}', n)) + '</span>';
     }
@@ -590,6 +592,12 @@
       }
       return '';
     }
+    // 19.12: czy wg rozkładu pociąg już ruszył ze stacji początkowej za granicą (bez danych PLK)
+    function abroadRun(c, rr) {
+      var ab = rr.abroad, o = G.hm(ab.originDep), b = G.hm(rr.plannedDep), n = nowWarsawMin(c.date); if (o == null || n == null) return false;
+      if (b != null && o > b) o -= 1440;   // start przed północą, wsiadanie po
+      return n >= o;
+    }
     function liveLine(c, rr, l) {
       if (!liveOn()) return '';
       var n = new Date(), today = n.getFullYear() + '-' + ('0' + (n.getMonth() + 1)).slice(-2) + '-' + ('0' + n.getDate()).slice(-2);
@@ -604,6 +612,8 @@
           '<br>' + esc(T('guard.liveArrFc', { s: l.alight.stationName, t: aT }, 'przyjazd do: {s} ok. {t}').replace('{s}', l.alight.stationName).replace('{t}', aT)) + (rr.arrSource === 'forecast' ? ' <span style="color:#9fb0c2">(' + esc(T('guard.srcForecast', null, 'prognoza PLK')) + ')</span>' : '') + recoveryLine(l, rr);
       }
       else if (rr.started) s = '🟢 ' + esc(T('guard.liveRun', null, 'jedzie')) + (rr.posName ? ' · ' + esc(T('guard.liveLast', null, 'ostatnio')) + ': ' + esc(rr.posName) + (hhmm(rr.posTime) ? ' ' + esc(hhmm(rr.posTime)) : '') : '') + ' · ' + dl(rr.delayArr || rr.delayDep || 0);
+      else if (rr.abroad && abroadRun(c, rr)) s = '🌍 ' + esc(T('guard.liveAbroad', { o: rr.abroad.origin, t: rr.abroad.originDep }, 'jedzie za granicą wg rozkładu (z: {o} {t}) — PLK nie podaje tam pozycji ani opóźnień').replace('{o}', rr.abroad.origin).replace('{t}', rr.abroad.originDep)) +
+        (rr.abroad.plkFrom ? '<br>' + esc(T('guard.liveAbroadFrom', { s: rr.abroad.plkFrom, t: rr.abroad.plkTime }, 'pierwsze dane PLK: {s} (plan {t})').replace('{s}', rr.abroad.plkFrom).replace('{t}', rr.abroad.plkTime)) : '');
       else s = '⏳ ' + esc(T('guard.liveNotYet', null, 'jeszcze nie wyjechał')) + (rr.delayDep > 0 ? ' · ' + esc(T('guard.liveFc', null, 'prognoza')) + ' ' + dl(rr.delayDep) : '') +
         (rr.depSource === 'fcBlock' ? ' · ' + esc(T('guard.liveFcBlock', null, 'autobus kończy poprzedni kurs')) : '');
       return '<div style="flex-basis:100%;font-size:13px;color:#cfe0f5;font-weight:400;margin-top:2px">' + s + '</div>';

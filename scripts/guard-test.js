@@ -478,6 +478,21 @@ test("185: nocne pociągi — dzień wsiadania na odcinek i dzień kursu wg PLK"
 });
 
 (async () => {
+test("19.12: pociąg z zagranicy (Ex 43016 Praha → Kraków) — PLK ma dane od granicy", () => {
+  const st = (n, t, x) => Object.assign({ stationName: n, plannedArrival: t, plannedDeparture: t, plannedTime: t, status: "upcoming", platform: "-" }, x || {});
+  const d = { delay: 0, lastConfirmedStation: "", route: [st("Praha Hlavni Nadrazi", "17:23", { noOps: true }), st("Olomouc Hlavni Nadrazi", "19:50", { noOps: true }),
+    st("Chałupki", "21:31", { forecastArrivalDelay: 0, forecastDepartureDelay: 0 }), st("Tarnowskie Góry", "23:08", { forecastArrivalDelay: 0 })] };
+  const r = G.readLeg({ board: { stationName: "Olomouc Hlavni Nadrazi", time: "19:50" }, alight: { stationName: "Tarnowskie Góry", time: "23:08" } }, d);
+  eq(r.abroad && r.abroad.origin, "Praha Hlavni Nadrazi"); eq(r.abroad.originDep, "17:23"); eq(r.abroad.board, true, "wsiadanie za granicą");
+  eq(r.abroad.plkFrom, "Chałupki"); eq(r.abroad.plkTime, "21:31");
+  const r2 = G.readLeg({ board: { stationName: "Chałupki", time: "21:32" }, alight: { stationName: "Tarnowskie Góry", time: "23:08" } }, d);
+  eq(r2.abroad.board, false, "wsiadanie w Polsce");
+  d.route[2].status = "confirmed"; d.lastConfirmedStation = "Chałupki";
+  eq(G.readLeg({ board: { stationName: "Chałupki", time: "21:32" }, alight: { stationName: "Tarnowskie Góry", time: "23:08" } }, d).abroad, null, "po granicy normalnie");
+  d.route.forEach(x => { delete x.noOps; x.status = "upcoming"; }); d.lastConfirmedStation = "";
+  eq(G.readLeg({ board: { stationName: "Chałupki", time: "21:32" }, alight: { stationName: "Tarnowskie Góry", time: "23:08" } }, d).abroad, null, "pociąg krajowy");
+});
+
 let fail = 0;
 for (const t of T) { try { await t.fn(); console.log("  ✔ " + t.name); } catch (e) { fail++; console.log("  ✘ " + t.name + "\n      " + e.message); } }
 console.log("\n" + (T.length - fail) + "/" + T.length + " testów OK");

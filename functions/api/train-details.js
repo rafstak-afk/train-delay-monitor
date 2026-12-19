@@ -212,9 +212,18 @@ function buildStops(routeStations, opStations, stationNames, date) {
       forecastDepartureDelay: fDep.delay,
       platform: platformOn(station, true, date) || platformOn(station, false, date) || "-",
       ...(busFlag(station, date) ? { bus: busFlag(station, date) } : {}),   // TODO 171: 1 = przyjazd, 2 = odjazd autobusem zastępczym
-      track: station.departureTrack || station.arrivalTrack || "-"
+      track: station.departureTrack || station.arrivalTrack || "-",
+      ...(op ? {} : { _noOp: true })
     };
   });
+}
+// 19.12 (Ex 43016 Praha → Kraków): PLK ma dane ruchu tylko od granicy. Stacje na początku/końcu trasy bez żadnego wpisu
+// w operacjach = poza siecią PLK (za granicą) → noOps: true. Front pisze wtedy „za granicą”, a nie „BRAK INFO Z API” / „jeszcze nie wyjechał”.
+function markNoOps(stops, opCount) {
+  let a = 0, b = stops.length - 1;
+  if (opCount > 0) { while (a < stops.length && stops[a]._noOp) stops[a++].noOps = true; while (b > a && stops[b]._noOp) stops[b--].noOps = true; }
+  for (const s of stops) delete s._noOp;
+  return stops;
 }
 
 // TODO 141 (1.12, zgoda autora; notatka a1imjw): postój „zjada” opóźnienie. PLK w API przenosi bieżące opóźnienie na odjazd
@@ -426,7 +435,7 @@ export async function onRequestGet(context) {
     const routeStations = Array.isArray(route.stations) ? route.stations : [];
     const opStations = Array.isArray(operation.stations) ? operation.stations : [];
 
-    const stops = buildStops(routeStations, opStations, stationNames, operatingDate);
+    const stops = markNoOps(buildStops(routeStations, opStations, stationNames, operatingDate), opStations.length);
     // TODO 244 (15.12, decyzja autora „C”): wyłączone — surowa prognoza PLK. S82 40213: 9 min postoju w Bytomiu „zjadło” +5,
     // a pociąg odjechał z +5 (mijanka, nie zapas). Funkcja zostaje; włączenie z powrotem = odkomentować linię niżej.
     // try { absorbDwell(stops); } catch (e) {}   // TODO 141

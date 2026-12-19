@@ -437,8 +437,17 @@
       delayArr: arr.delay, arrSource: arr.source,
       bus: busOf(data.route, bi, ai),
       platformDep: b.platform && b.platform !== "-" ? String(b.platform) : "",
-      platformArr: a.platform && a.platform !== "-" ? String(a.platform) : ""
+      platformArr: a.platform && a.platform !== "-" ? String(a.platform) : "",
+      // 19.12 (Ex 43016 Praha → Kraków): pociąg rusza za granicą, PLK ma dane dopiero od granicy (noOps z /api/train-details)
+      abroad: abroadOf(data.route, bi)
     };
+  }
+  function abroadOf(route, bi) {
+    if (!route[0] || !route[0].noOps || route.some(function (s) { return s.status === "confirmed"; })) return null;
+    var k = 0; while (k < route.length && route[k].noOps) k++;
+    var pf = route[k];
+    return { origin: route[0].stationName || "", originDep: route[0].plannedDeparture || route[0].plannedTime || "", board: !!(route[bi] && route[bi].noOps),
+      plkFrom: pf ? pf.stationName || "" : "", plkTime: pf ? pf.plannedArrival || pf.plannedTime || "" : "" };
   }
 
   // Jedna przesiadka: A przyjeżdża na X, B odjeżdża z X.
