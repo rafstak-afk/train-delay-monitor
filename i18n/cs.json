@@ -1298,6 +1298,8 @@
     "rising": "Zpoždění roste",
     "fromPlan": "z deníku",
     "waitingInfo": "Hlídání začne ten den kolem {time}.",
+    "rotLater": "čím přijíždí souprava, zjistím od cca {t} (2 h před odjezdem vlaku ze stanice {st})",
+    "rotLaterAll": "čím přijíždějí soupravy vlaků, zjistím od cca {t}",
     "altTitle": "Alternativy ze stanice {st}, od {time}",
     "altLoading": "Hledám spojení…",
     "altYourBus": "Váš autobus je stále dosažitelný",

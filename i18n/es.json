@@ -1298,6 +1298,8 @@
     "rising": "El retraso aumenta",
     "fromPlan": "del diario",
     "waitingInfo": "La vigilancia empieza ese día hacia las {time}.",
+    "rotLater": "con qué tren llega la composición, lo compruebo desde las {t} aprox. (2 h antes de que el tren salga de {st})",
+    "rotLaterAll": "con qué trenes llegan las composiciones, lo compruebo desde las {t} aprox.",
     "altTitle": "Alternativas desde {st}, desde las {time}",
     "altLoading": "Buscando conexiones…",
     "altYourBus": "Tu autobús sigue siendo alcanzable",

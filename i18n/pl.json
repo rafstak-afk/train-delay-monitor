@@ -1298,6 +1298,8 @@
     "rising": "Opóźnienie rośnie",
     "fromPlan": "z dzienniczka",
     "waitingInfo": "Pilnowanie zacznie się ok. {time} tego dnia.",
+    "rotLater": "czym przyjeżdża skład, sprawdzę od ok. {t} (2 h przed startem pociągu ze stacji {st})",
+    "rotLaterAll": "czym przyjeżdżają składy pociągów, sprawdzę od ok. {t}",
     "altTitle": "Alternatywy od stacji {st}, od {time}",
     "altLoading": "Szukam połączeń…",
     "altYourBus": "Twój autobus nadal osiągalny",

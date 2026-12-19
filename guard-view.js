@@ -189,6 +189,49 @@
       }).then(function (d) { cache[k] = { at: Date.now(), data: d }; return d; });
     }
 
+    // ===== TODO 285 (19.12, notatka 4elvg6): czym przyjeżdża skład — także zanim zacznie się pilnowanie.
+    // Jak serwer (push-tick, TODO 152): od 3 h przed odjazdem; samo wyliczenie obiegu (guard-core rotationQuery) działa od 2 h
+    // przed startem pociągu ze stacji początkowej — wcześniej piszemy, od kiedy sprawdzimy. Koszt: zapytania PLK tylko wtedy,
+    // gdy ekran jest otwarty (odświeżanie co 5 min), z tą samą pamięcią co w zwykłym oknie.
+    var PRE_LEAD = 180;
+    function rotGetters() {
+      var cached = function (k, url) {
+        var hit = cache[k];
+        if (hit && Date.now() - hit.at < 90000) return Promise.resolve(hit.data);
+        return fetch(url, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) { cache[k] = { at: Date.now(), data: d }; return d; }).catch(function () { return null; });
+      };
+      return {
+        board: function (q) { var s = new URLSearchParams(q).toString(); return cached('rot|' + s, '/api/departures?' + s); },
+        train: function (r, date) { var s = new URLSearchParams({ scheduleId: r.scheduleId, orderId: r.orderId, operatingDate: date, train: r.train }).toString(); return cached('rt|' + s, '/api/train-details?' + s); }
+      };
+    }
+    function preRotation(c, nm, wr) {
+      var dep = G.hm(c.legs[0].board.time);
+      if (!G.rotationQuery || !G.rotationResolve || dep == null || nm >= dep) return Promise.resolve();
+      if (nm < dep - PRE_LEAD) { if (nm > dep - 1440) wr.preAt = dep - PRE_LEAD; return Promise.resolve(); }   // dziś, ale jeszcze za wcześnie
+      var g = rotGetters();
+      return Promise.all(c.legs.map(function (l, i) {
+        if (l.mode === 'gzm' || !l.orderId) return null;
+        return fetchTrain(l, c.date).then(function (rd) {
+          if (!rd || !Array.isArray(rd.route) || !rd.route.length) return null;
+          var o0 = rd.route[0], od = G.hm(o0.plannedDeparture || o0.plannedTime), num = (l.train && l.train.number) || rd.train;
+          if (!G.rotationQuery(rd, c.date)) return od != null && nowWarsawMin(c.date) < od - 120 ? { i: i, at: od - 120, origin: o0.stationName } : null;
+          return rotPairsP().then(function () { return G.rotationResolve(rd, num, c.date, g.board, g.train); })
+            .then(function (rot) { if (rot) rotHistSave(c.date, num, rot, o0.stationName); return { i: i, rot: rot, origin: o0.stationName, tried: true }; });
+        }).catch(function () { return null; });
+      })).then(function (list) { wr.pre = list.filter(Boolean); });
+    }
+    function preRotationHtml(c, r) {
+      var lines = [];
+      (r.pre || []).forEach(function (x) {
+        var tr = esc(G.trainLabel(c.legs[x.i].train || {}));
+        if (x.rot) lines.push('<b>' + tr + '</b>: 🔁 ' + esc(G.rotationLine(x.rot, x.origin, curLang(), rotOpt())));
+        else if (x.tried) { if (G.gx) lines.push('<b>' + tr + '</b>: ' + esc(G.gx(curLang(), 'rotNone', { st: x.origin || '' }))); }
+        else if (x.at != null) lines.push('<b>' + tr + '</b>: 🔁 ' + esc(T('guard.rotLater', { t: G.fmt(x.at), st: x.origin || '' }, 'czym przyjeżdża skład, sprawdzę od ok. {t} (2 h przed startem pociągu ze stacji {st})').replace('{t}', G.fmt(x.at)).replace('{st}', x.origin || '')));
+      });
+      if (!lines.length && r.preAt != null) lines.push('🔁 ' + esc(T('guard.rotLaterAll', { t: G.fmt(r.preAt) }, 'czym przyjeżdżają składy pociągów, sprawdzę od ok. {t}').replace('{t}', G.fmt(r.preAt))));
+      return lines.length ? '<div class="waiting">' + lines.join('<br>') + '</div>' : '';
+    }
     function refresh() {
       clearTimeout(timer);
       var set = S.settings();
@@ -197,7 +240,7 @@
         var nm = nowWarsawMin(c.date);
         var w = G.timeWindow(c, set.leadMin);
         // poza oknem pilnowania nie odpytujemy PLK — pokazujemy plan
-        if (!w || nm < w.startMin) { results[c.id] = { status: 'waiting', startMin: w && w.startMin }; return Promise.resolve(); }
+        if (!w || nm < w.startMin) { var wr = results[c.id] = { status: 'waiting', startMin: w && w.startMin }; return preRotation(c, nm, wr); }
         return Promise.all(c.legs.map(function (l) { return fetchTrain(l, c.date); })).then(function (rs) {
           // TODO 88 (autor): obieg składu — tablica stacji początkowej z przyjazdami, póki kurs nie wyruszył
           if (!G.rotationQuery) return rs;   // obieg składu — dla wszystkich od 24.11 (v6.84)
@@ -828,7 +871,7 @@
         if (i < c.legs.length - 1 && r.transfers && r.transfers[i]) html += xferHtml(r.transfers[i], r.rising && r.worst === i, l, c.legs[i + 1]);
       });
       if (s === 'waiting') {
-        var st = r.startMin; html += '<div class="waiting">⏳ ' + esc(T('guard.waitingInfo', { time: G.fmt(st) }, 'Pilnowanie zacznie się ok. ' + G.fmt(st) + ' tego dnia.')) + '</div>';
+        var st = r.startMin; html += '<div class="waiting">⏳ ' + esc(T('guard.waitingInfo', { time: G.fmt(st) }, 'Pilnowanie zacznie się ok. ' + G.fmt(st) + ' tego dnia.')) + '</div>' + preRotationHtml(c, r);
       }
       html += fastHtml(c, s);
       var a = alts[c.id];

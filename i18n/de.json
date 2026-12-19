@@ -1298,6 +1298,8 @@
     "rising": "Verspätung steigt",
     "fromPlan": "aus dem Reiseplan",
     "waitingInfo": "Überwachung beginnt an diesem Tag um ca. {time}.",
+    "rotLater": "mit welchem Zug die Garnitur kommt, prüfe ich ab ca. {t} (2 Std. vor Abfahrt des Zuges in {st})",
+    "rotLaterAll": "mit welchen Zügen die Garnituren kommen, prüfe ich ab ca. {t}",
     "altTitle": "Alternativen ab {st}, ab {time}",
     "altLoading": "Suche Verbindungen…",
     "altYourBus": "Dein Bus ist noch erreichbar",

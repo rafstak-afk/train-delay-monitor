@@ -1298,6 +1298,8 @@
     "rising": "Delay is growing",
     "fromPlan": "from journal",
     "waitingInfo": "Guarding starts at about {time} that day.",
+    "rotLater": "which train brings the set — I'll check from about {t} (2 h before the train starts at {st})",
+    "rotLaterAll": "which trains bring the sets — I'll check from about {t}",
     "altTitle": "Alternatives from {st}, from {time}",
     "altLoading": "Searching for connections…",
     "altYourBus": "Your bus is still reachable",
