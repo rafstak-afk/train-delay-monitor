@@ -160,8 +160,9 @@ if (!works) fail++;
   const set = sv => { const p3 = JSON.parse(store.get(TOKEN)); p3.showVersion = sv; p3.guardedConnections = [c3]; p3.guardSettings = { leadMin: 120, minTransfer: 3 }; store.set(TOKEN, JSON.stringify(p3)); };
   // brief (skrót przed wyjściem) już wysłany — liczymy tylko „szybciej”
   store.set("guardstate:" + TOKEN, JSON.stringify({ [c3.id]: { status: "ok", delayA: null, hist: [], brief: today } }));
-  for (const [sv, d, n, want, calls, label] of [[false, 40, "F", 0, 0, "zwykły profil — cisza, bez szukania"], [true, 8, "F", 0, 0, "+8 — cisza, bez szukania"], [true, 40, "F", 1, 1, "+40 — powiadomienie"], [true, 43, "F", 0, 0, "+43 — cisza, bez szukania"], [true, 52, "F", 0, 1, "+52, ta sama propozycja — cisza"], [true, 63, "G", 1, 1, "+63, inny pociąg — powiadomienie"]]) {
+  for (const [sv, d, n, want, calls, label] of [[false, 40, "F", 1, 1, "zwykły profil — powiadomienie (od 15.12 dla wszystkich)"], [true, 8, "F", 0, 0, "+8 — cisza, bez szukania"], [true, 40, "F", 1, 1, "+40 — powiadomienie"], [true, 43, "F", 0, 0, "+43 — cisza, bez szukania"], [true, 52, "F", 0, 1, "+52, ta sama propozycja — cisza"], [true, 63, "G", 1, 1, "+63, inny pociąg — powiadomienie"]]) {
     set(sv); fast168 = { d, n }; plannerCalls = [];
+    if (sv && d === 8) store.set("guardstate:" + TOKEN, JSON.stringify({ [c3.id]: { status: "ok", delayA: null, hist: [], brief: today } }));   // po zwykłym profilu — od nowa
     const x = await tick(0), ok = x.pushes === want && plannerCalls.length === calls && !x.errors.length; if (!ok) fail++;
     console.log((ok ? "  ✔ " : "  ✘ ") + "TODO 168: " + label + "  [push: " + x.pushes + ", szukań: " + plannerCalls.length + (x.errors.length ? ", błędy: " + x.errors.join("; ") : "") + "]");
   }
