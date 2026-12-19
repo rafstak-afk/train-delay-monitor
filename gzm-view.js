@@ -1458,8 +1458,13 @@
       if (!extQ[k]) extQ[k] = fetch("/api/dictionaries/stations?search=" + encodeURIComponent(q) + "&pageSize=12", { headers: { Accept: "application/json" } })
         .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
           var a = (j && (j.stations || j.data || j.items)) || (Array.isArray(j) ? j : []);
-          return a.map(function (x) { return { id: x.id || x.stationId, n: x.name || x.stationName, lat: +x.latitude || +x.lat || null, lon: +x.longitude || +x.lon || null }; })
-            .filter(function (x) { return x.n && x.lat && x.lon; })
+          var b = a.map(function (x) { return { id: x.id || x.stationId, n: x.name || x.stationName, lat: +x.latitude || +x.lat || null, lon: +x.longitude || +x.lon || null }; });
+          // TODO 292 (19.12): stacje za granicą (Ostrava Hlavni Nadrazi, Olomouc Hlavni Nadrazi…) PLK podaje bez współrzędnych —
+          // bierzemy je z rozkładu CZ/SK/DE (zagranica.js, stacje powiązane z numerem PLK)
+          var Z = window.Zagranica, miss = b.filter(function (x) { return x.n && x.id && !(x.lat && x.lon); });
+          return (Z && Z.find && miss.length ? Promise.all(miss.map(function (x) { return Z.find(String(x.id), true).then(function (z) { if (z && z.lat && z.lon) { x.lat = z.lat; x.lon = z.lon; } }, function () {}); })) : Promise.resolve()).then(function () { return b; });
+        }).then(function (b) {
+          return b.filter(function (x) { return x.n && x.lat && x.lon; })
             .map(function (x) { var nn = normName(x.n); if (!(index.stations || []).some(function (y) { return normName(y.n) === nn; })) extSt[nn] = { id: "plk" + x.id, plkId: x.id, n: x.n, lat: x.lat, lon: x.lon, s: [], ext: true }; return x; });
         }).catch(function () { delete extQ[k]; return []; });
       return extQ[k];
