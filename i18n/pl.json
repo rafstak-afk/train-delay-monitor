@@ -1949,6 +1949,7 @@
     "rtLoad": "📡 sprawdzam dane na żywo…",
     "rtOff": "📡 dane na żywo chwilowo niedostępne — godziny wg rozkładu",
     "rtNone": "📡 brak danych na żywo dla tego kursu (pojazd jeszcze nie wyruszył albo nie nadaje) — godziny wg rozkładu",
+    "rtNoneRun": "📡 brak danych na żywo dla tego kursu — przewoźnik nie podaje pozycji tego pojazdu, godziny wg rozkładu",
     "rtX": "kurs odwołany",
     "rtLate": "opóźnienie +{n} min",
     "rtEarly": "przed czasem {n} min",

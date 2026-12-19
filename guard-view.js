@@ -76,6 +76,13 @@
     '.gv .waiting{color:var(--muted);font-size:13px;margin-top:6px}' +
     '@media(max-width:480px){.gv .xfer{margin-left:0}.gv .leg{grid-template-columns:82px minmax(0,1fr)}}';
 
+  // TODO 252 (19.12): numer stanowiska przy przystanku jak w Rozkładach (GZM „2469011-00601t” → 1, Kraków „802-06” → 6);
+  // nowe miasta („wro_11206”) bez numeru — z ich kodów nie da się go pewnie odczytać
+  function standTag(code) {
+    var c = String(code || ""); if (!c || /^[a-z]{3}_/.test(c)) return "";
+    var m = /(\d{2})$/.exec(c.replace(/[a-z]+$/i, "")); if (!m || !+m[1]) return "";
+    return ' <span class="src" title="' + esc(T('linie.postT', null, 'stanowisko')) + '">' + esc(T('linie.postS', { n: String(+m[1]) }, 'st. ' + (+m[1])).replace('{n}', String(+m[1]))) + '</span>';
+  }
   function T(k, p, fb) { if (window.I18n) { var v = I18n.t(k, p); if (v !== k) return v; } return fb != null ? fb : k; }
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var EMO = { ok: '🟢', risk: '🟡', broken: '🔴', missed: '🔴', cancelled: '⚫', nodata: '❔', done: '🏁', waiting: '⏳' };
@@ -451,7 +458,7 @@
         else info += '<div class="src" style="margin-top:2px' + (bad ? ';color:var(--yellow);font-weight:700' : '') + '">🔁 ' + esc(G.rotationLine(ro, r.originName, curLang(), rotOpt())) + '</div>';
       }
       if (l.mode === "gzm") return '<div class="leg gv-gzm" data-gtrip="' + esc(l.trip) + '" data-gdate="' + esc(date) + '" data-gb="' + esc(l.board.stationName) + '" data-ga="' + esc(l.alight.stationName) + '" role="button" tabindex="0" title="' + esc(T('guard.gzmTrip', null, 'Stuknij — trasa kursu i gdzie jest teraz')) + '"><div class="leg-t">' + timeHtml(l.board.time, d ? r.delayDep : 0) + '<small>' + timeHtml(l.alight.time, d ? r.delayArr : 0) + '</small></div>' +
-        '<div><div class="leg-train">' + esc(tr) + info + '</div><div class="leg-st">' + esc(l.board.stationName) + (d ? delayHtml(r.delayDep, r.depSource) : '') + ' → ' + esc(l.alight.stationName) + '</div></div></div>';
+        '<div><div class="leg-train">' + esc(tr) + info + '</div><div class="leg-st">' + esc(l.board.stationName) + standTag(l.board.code) + (d ? delayHtml(r.delayDep, r.depSource) : '') + ' → ' + esc(l.alight.stationName) + standTag(l.alight.code) + '</div></div></div>';
       if (rlegOn() && cid != null) return '<div class="leg gv-rail" data-rleg="' + esc(cid + '|' + li) + '" title="' + esc(T('guard.legStops', null, 'Stuknij — przystanki tego odcinka')) + '"><div class="leg-t">' + timeHtml(d && r.plannedDep || l.board.time, d ? r.delayDep : 0) + '<small>' + timeHtml(d && r.plannedArr || l.alight.time, d ? r.delayArr : 0) + (l.alight.nextDay ? ' +1' : '') + '</small></div>' +
         '<div><div class="leg-train"><a class="gv-trn" href="' + esc(trainUrl(l, date)) + '" title="' + esc(T('guard.openTrain', null, 'Pokaż cały bieg pociągu')) + '">' + esc(tr) + '</a>' + legKb() + info + '</div><div class="leg-st">' + esc(l.board.stationName) + (d ? delayHtml(r.delayDep, r.depSource) : '') + ' → ' + esc(l.alight.stationName) + (d ? delayHtml(r.delayArr, r.arrSource) : '') + '</div></div></div>' +
         (rlegOpen[cid + '|' + li] ? '<div class="gv-rtrip">' + railStops(cid, li) + '</div>' : '');

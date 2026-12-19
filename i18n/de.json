@@ -1949,6 +1949,7 @@
     "rtLoad": "📡 prüfe Live-Daten…",
     "rtOff": "📡 Live-Daten vorübergehend nicht verfügbar — Zeiten laut Fahrplan",
     "rtNone": "📡 keine Live-Daten für diese Fahrt (Fahrzeug noch nicht gestartet oder sendet nicht) — Zeiten laut Fahrplan",
+    "rtNoneRun": "📡 keine Live-Daten für diese Fahrt — der Betreiber meldet die Position dieses Fahrzeugs nicht, Zeiten laut Fahrplan",
     "rtX": "Fahrt fällt aus",
     "rtLate": "Verspätung +{n} Min.",
     "rtEarly": "{n} Min. zu früh",

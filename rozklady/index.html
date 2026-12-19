@@ -144,6 +144,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
 <script src="/burger-menu.js"></script>
 <script src="/chat-assistant.js"></script>
 <script src="/miasta.js"></script>
+<script src="/profile-sync.js"></script>
 <script>
 (function () {
   "use strict";
@@ -449,7 +450,8 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     if (lv.loading) return '<div class="m" ' + st + '>' + esc(T("rtLoad", null, "📡 sprawdzam dane na żywo…")) + "</div>";
     if (!lv.ok) return '<div class="m" ' + st + '>' + esc(T("rtOff", null, "📡 dane na żywo chwilowo niedostępne — godziny wg rozkładu")) + "</div>";
     var t = lv.t;
-    if (!t) return '<div class="m" ' + st + '>' + esc(T("rtNone", null, "📡 brak danych na żywo dla tego kursu (pojazd jeszcze nie wyruszył albo nie nadaje) — godziny wg rozkładu")) + "</div>";
+    // TODO 275 (drugi wątek): kurs już w trasie, a pojazdu nie ma w danych przewoźnika — nie piszemy „jeszcze nie wyruszył”
+    if (!t) return '<div class="m" ' + st + '>' + esc(lv.run ? T("rtNoneRun", null, "📡 brak danych na żywo dla tego kursu — przewoźnik nie podaje pozycji tego pojazdu, godziny wg rozkładu") : T("rtNone", null, "📡 brak danych na żywo dla tego kursu (pojazd jeszcze nie wyruszył albo nie nadaje) — godziny wg rozkładu")) + "</div>";
     if (t[1] === "X") return '<div ' + st + '><b style="color:#f87171">🚫 ' + esc(T("rtX", null, "kurs odwołany")) + "</b></div>";
     var d = Math.round((t[1] || 0) / 60), near = "";
     if (t[2] != null) { var bd = 1e9, bi = -1; p[1].forEach(function (sx, i) { var q = n.stops[sx], d2 = Math.pow(q[1] - t[2], 2) + Math.pow((q[2] - t[3]) * 0.64, 2); if (d2 < bd) { bd = d2; bi = i; } }); if (bi >= 0) near = nameOf(n, p[1][bi]); }
@@ -484,8 +486,10 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     h += '<div class="dirs">' + ds.map(function (x, i) { return '<button type="button" class="dir' + (i === S.dir ? " on" : "") + '" data-dir="' + i + '">→ ' + esc(x.head) + (ds.length > 2 ? ' <span style="font-weight:400;opacity:.8">(' + x.count + ")</span>" : "") + "</button>"; }).join("") + "</div>";
     h += '<div class="trip"><button type="button" id="tp" aria-label="' + esc(T("prevTrip", null, "Wcześniejszy kurs")) + '"' + (S.trip ? "" : " disabled") + '>◀</button><span>' + esc(T("tripOf", { s: first, t: "§" }, "kurs z {s} o {t}")).replace("§", '<b style="color:#fff">' + hm(t0) + "</b>") + " · " + esc(T("nOfM", { i: S.trip + 1, n: trips.length }, "{i} z {n}")) + '</span><button type="button" id="tn" aria-label="' + esc(T("nextTrip", null, "Późniejszy kurs")) + '"' + (S.trip < trips.length - 1 ? "" : " disabled") + ">▶</button></div>";
     // notatka 15.12 l08tk6: „czy jedzie planowo?” — dane na żywo kursu (dziś, od 30 min przed startem do 30 min po końcu)
-    var tid = n.tidOf[pi + "|" + t0], tEnd = t0 + p[2][2 * (p[1].length - 1)], lv = null;
-    if (tid && !S.day && now >= t0 - 30 && now <= tEnd + 30) { lv = liveOf(tid, n, label); if (lv) h += liveHtml(lv, n, p); }   // 17.12 (bni902): null = sieć bez danych na żywo (nowe miasta, MLD) — sam rozkład
+    // TODO 275 (17.12, kurs 13:05 o 14:04): okno danych na żywo liczymy od zegara, nie od wybranej godziny („dziś od 15:00”) —
+    // inaczej kurs jeszcze w trasie nie dostawał żadnej informacji na żywo
+    var tid = n.tidOf[pi + "|" + t0], tEnd = t0 + p[2][2 * (p[1].length - 1)], lv = null, real = warsaw(0).min;
+    if (tid && !S.day && real >= t0 - 30 && real <= tEnd + 30) { lv = liveOf(tid, n, label); if (lv) { lv.run = real > t0 + 1; h += liveHtml(lv, n, p); } }   // 17.12 (bni902): null = sieć bez danych na żywo (nowe miasta, MLD) — sam rozkład
     var gLeg = G282 && tid && rtKind(tid) && now <= tEnd + 30 ? tripLeg(n, label, d, pi, t0, tid) : null;
     var gIn = gLeg && S.open >= 0 && p[1].some(function (s, i) { return i < p[1].length - 1 && n.stops[s][0] === S.open; });   // rozwinięty przystanek → przycisk przy nim, inaczej nad listą
     if (gLeg && !gIn) h += guardHtml(gLeg);
@@ -600,7 +604,29 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   var FKEY = "mojeKomunikacja", MOJE = /[?&]moje=1/.test(location.search) && !!(window.MojeTabs && MojeTabs.on());
   function favs() { try { var a = JSON.parse(localStorage.getItem(FKEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   function favIdx(k, v, a) { return favs().findIndex(function (f) { return f.k === k && f.v === v && f.a === a; }); }
-  function favSave(list) { try { localStorage.setItem(FKEY, JSON.stringify(list.slice(0, 30))); } catch (e) {} }
+  // TODO 290 (19.12): Moje przystanki i linie w profilu (wspólne dla urządzeń z tym samym tokenem). Zapis do profilu tylko przy
+  // zmianie (☆/★) — jeden zapis KV na stuknięcie; serwer nie zapisuje, gdy lista się nie zmieniła.
+  function favSave(list, noSync) {
+    list = list.slice(0, 30);
+    try { localStorage.setItem(FKEY, JSON.stringify(list)); } catch (e) {}
+    if (!noSync && window.ProfileSync && ProfileSync.getToken && ProfileSync.getToken()) ProfileSync.push({ mojeKomunikacja: list });
+  }
+  // po wczytaniu strony: lista z profilu + dodane na tym urządzeniu po ostatnim zapisie profilu (jak przypięte trasy w planerze);
+  // profil bez listy (pierwszy raz) dostaje listę z tego urządzenia
+  function favPull(done) {
+    if (!(window.ProfileSync && ProfileSync.getToken && ProfileSync.getToken())) return;
+    ProfileSync.pull().then(function (pr) {
+      if (!pr) return;
+      var local = favs(), was = JSON.stringify(local);
+      if (!Array.isArray(pr.mojeKomunikacja)) { if (local.length) favSave(local); return; }
+      var at = Date.parse(pr.updatedAt || "") || 0, key = function (f) { return f.k + "|" + f.a + "|" + f.v; }, rk = {};
+      var remote = pr.mojeKomunikacja.filter(function (f) { return f && typeof f.k === "string" && typeof f.v === "string" && typeof f.a === "string"; });
+      remote.forEach(function (f) { rk[key(f)] = 1; });
+      var extra = local.filter(function (f) { return !rk[key(f)] && (Date.parse(f.at || "") || 0) > at; }), merged = remote.concat(extra);
+      favSave(merged, !extra.length);
+      if (JSON.stringify(merged.slice(0, 30)) !== was && done) done();
+    }, function () {});
+  }
   function starHtml(k, v) {
     if (!(window.MojeTabs && MojeTabs.on())) return "";
     var on = favIdx(k, v, S.area) >= 0;
@@ -611,7 +637,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     var b = e.target.closest && e.target.closest("[data-fav-k]"); if (!b) return;
     e.stopPropagation();
     var k = b.dataset.favK, v = b.dataset.favV, list = favs(), i = favIdx(k, v, S.area);
-    if (i >= 0) list.splice(i, 1); else list.push({ k: k, v: v, a: S.area });
+    if (i >= 0) list.splice(i, 1); else list.push({ k: k, v: v, a: S.area, at: new Date().toISOString() });
     favSave(list); if (window.Usage) Usage.hit("act.mojeFav." + (i >= 0 ? "off" : "on"));
     var on = i < 0; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.textContent = b.classList.contains("ic") ? (on ? "★" : "☆") : on ? T("favOn", null, "★ W Moje") : T("favAdd", null, "☆ Dodaj do Moje");
   }, true);
@@ -621,7 +647,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
       var st = p[1];
       for (var k = 0; k < st.length - 1; k++) if (n.stops[st[k]][0] === ni) {
         var ln = n.lines[p[0]], off = p[2][2 * k + 1];
-        (n.tripsOf[pi] || []).forEach(function (t0) { deps.push({ m: t0 + off, l: ln[0], ty: ln[1], h: ln[2] }); });
+        (n.tripsOf[pi] || []).forEach(function (t0) { deps.push({ m: t0 + off, l: ln[0], ty: ln[1], h: ln[2], s: st[k] }); });
       }
     });
     return deps.sort(function (a, b) { return a.m - b.m; });
@@ -643,7 +669,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
         h += stops.map(function (f) {
           var n = N[f.a], deps = n ? stopDeps(n, f.v) : null, nx = (deps || []).filter(function (d) { return d.m >= now; }).slice(0, 3);
           return '<div class="mk"><div class="mk-h"><b>' + esc(f.v) + '</b><span class="k">' + esc(aName(f.a)) + '</span><a href="/rozklady/?przystanek=' + encodeURIComponent(f.v) + "&obszar=" + f.a + '">' + esc(T("timetable", null, "Rozkład ›")) + "</a></div>" +
-            (nx.length ? nx.map(function (d) { return '<div class="mk-d"><span class="sb b' + d.ty + '">' + esc(d.l) + '</span><span class="w">→ ' + esc(d.h) + "</span><b>" + esc(inMin(d.m, now)) + "</b></div>"; }).join("")
+            (nx.length ? nx.map(function (d) { return '<div class="mk-d"><span class="sb b' + d.ty + '">' + esc(d.l) + '</span><span class="w">→ ' + esc(d.h) + postHtml(n, d.s) + "</span><b>" + esc(inMin(d.m, now)) + "</b></div>"; }).join("")
               : '<div class="k" style="font-size:13px;color:var(--muted)">' + esc(n ? T("noMoreDeps", { d: T("todayL", null, "dziś") }, "Na {d} nie ma już odjazdów z tego przystanku.") : T("loadErr", null, "Nie udało się wczytać rozkładu.")) + "</div>") + "</div>";
         }).join("");
       }
@@ -816,9 +842,12 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     (window.I18n && I18n.ready ? Promise.resolve(I18n.ready).catch(function () {}) : Promise.resolve()).then(function () {
       h1.textContent = MojeTabs.title(); try { document.title = MojeTabs.title() + " — Czy zdążę?"; } catch (e) {}
       MojeTabs.mount($("msg"), "city"); mojeShow(); setInterval(function () { if (!document.hidden) mojeShow(); }, 60000);
+      favPull(mojeShow);
     });
-  } else
-  (window.I18n && I18n.ready ? Promise.resolve(I18n.ready).catch(function () {}) : Promise.resolve()).then(show);
+  } else {
+    (window.I18n && I18n.ready ? Promise.resolve(I18n.ready).catch(function () {}) : Promise.resolve()).then(show);
+    favPull(function () { document.querySelectorAll("[data-fav-k]").forEach(function (b) { var on = favIdx(b.dataset.favK, b.dataset.favV, S.area) >= 0; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.textContent = b.classList.contains("ic") ? (on ? "★" : "☆") : on ? T("favOn", null, "★ W Moje") : T("favAdd", null, "☆ Dodaj do Moje"); }); });
+  }
   window.addEventListener("langchange", function () { if (S.label) show(); });
 })();
 </script>

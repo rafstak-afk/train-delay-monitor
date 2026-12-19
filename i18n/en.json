@@ -1949,6 +1949,7 @@
     "rtLoad": "📡 checking live data…",
     "rtOff": "📡 live data temporarily unavailable — times as scheduled",
     "rtNone": "📡 no live data for this trip (vehicle hasn't started or isn't transmitting) — times as scheduled",
+    "rtNoneRun": "📡 no live data for this trip — the operator isn't reporting this vehicle's position, times as scheduled",
     "rtX": "trip cancelled",
     "rtLate": "delay +{n} min",
     "rtEarly": "{n} min early",

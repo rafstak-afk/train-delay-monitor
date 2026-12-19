@@ -1949,6 +1949,7 @@
     "rtLoad": "📡 comprobando datos en vivo…",
     "rtOff": "📡 datos en vivo no disponibles por ahora — horas según horario",
     "rtNone": "📡 sin datos en vivo para este viaje (el vehículo aún no ha salido o no transmite) — horas según horario",
+    "rtNoneRun": "📡 sin datos en vivo para este viaje — el operador no informa la posición de este vehículo, horas según horario",
     "rtX": "viaje cancelado",
     "rtLate": "retraso +{n} min",
     "rtEarly": "{n} min adelantado",

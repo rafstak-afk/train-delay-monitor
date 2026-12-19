@@ -1949,6 +1949,7 @@
     "rtLoad": "📡 ověřuji živá data…",
     "rtOff": "📡 živá data dočasně nedostupná — časy podle jízdního řádu",
     "rtNone": "📡 pro tento spoj nejsou živá data (vozidlo ještě nevyjelo nebo nevysílá) — časy podle jízdního řádu",
+    "rtNoneRun": "📡 pro tento spoj nejsou živá data — dopravce neposílá polohu tohoto vozidla, časy podle jízdního řádu",
     "rtX": "spoj zrušen",
     "rtLate": "zpoždění +{n} min",
     "rtEarly": "{n} min před časem",
