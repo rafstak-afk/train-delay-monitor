@@ -348,6 +348,33 @@
   }
 
   // Odczyt jednej nogi z danych biegu pociągu.
+  // ===== TODO 185 (19.12): nocne pociągi. PLK zna kurs po dniu, w którym pociąg WYRUSZYŁ ze stacji początkowej (operatingDate),
+  // a połączenie ma datę pierwszego odjazdu. addDays — data ± n dni; legDate — dzień wsiadania na odcinek i (po północy w trakcie
+  // podróży: następny); nightBack — ile razy pociąg minął północ przed stacją wsiadania (wg planowych godzin biegu) — o tyle dni
+  // wcześniej jest jego dzień kursu.
+  function addDays(date, n) {
+    var t = Date.parse(String(date || "") + "T12:00:00Z"); if (isNaN(t)) return date;
+    return new Date(t + n * 86400000).toISOString().slice(0, 10);
+  }
+  function legDate(conn, i) {
+    var legs = (conn && conn.legs) || [], off = 0, last = null;
+    for (var k = 0; k <= i && k < legs.length; k++) {
+      var b = hm(legs[k].board && legs[k].board.time);
+      if (b != null) { if (last != null && b < last) off++; last = b; }
+      if (k < i) { var a = hm(legs[k].alight && legs[k].alight.time); if (a != null) { if (last != null && (a < last || legs[k].alight.nextDay)) off++; last = a; } }
+    }
+    return addDays(conn.date, off);
+  }
+  function nightBack(data, leg) {
+    var r = data && Array.isArray(data.route) ? data.route : null; if (!r || !r.length) return 0;
+    var bi = leg && leg.board ? findStop(r, leg.board.stationName, 0) : -1; if (bi < 0) return 0;
+    var n = 0, last = null;
+    for (var k = 0; k <= bi; k++) {
+      var s = r[k], ts = k === bi ? [s.plannedDeparture || s.plannedTime || s.plannedArrival] : [s.plannedArrival, s.plannedDeparture || s.plannedTime];
+      ts.forEach(function (x) { var m = hm(x); if (m == null) return; if (last != null && m < last - 60) n++; last = m; });   // −60: drobne cofnięcia w danych to nie północ
+    }
+    return n;
+  }
   function findStop(route, name, fromIdx) {
     var n = norm(name);
     for (var i = fromIdx || 0; i < (route || []).length; i++) if (norm(route[i].stationName) === n) return i;
@@ -1188,7 +1215,7 @@
     DEFAULTS: DEFAULTS, RANK: RANK, MAX_ACTIVE: MAX_ACTIVE,
     lastArrMin: lastArrMin, stopDelay: stopDelay, buildJournalEntries: buildJournalEntries, kmFor: kmFor, remindMessage: remindMessage,
     altOrigin: altOrigin, altQuery: altQuery, pickAlternatives: pickAlternatives, altText: altText, filterCancelledAlts: filterCancelledAlts, fasterOrigin: fasterOrigin, fasterPick: fasterPick, fasterAgain: fasterAgain, fasterFind: fasterFind, ticketInfo: ticketInfo, ticketText: ticketText, legStops: legStops, honUrl: HON_URL,
-    norm: norm, hm: hm, fmt: fmt, connectionId: connectionId, fromItinerary: fromItinerary, fromPlannedTrips: fromPlannedTrips,
+    norm: norm, hm: hm, fmt: fmt, addDays: addDays, legDate: legDate, nightBack: nightBack, connectionId: connectionId, fromItinerary: fromItinerary, fromPlannedTrips: fromPlannedTrips,
     timeWindow: timeWindow, isActive: isActive, readLeg: readLeg, evalTransfer: evalTransfer, evaluate: evaluate, setSoftMargin: setSoftMargin,
     rising: rising, shouldNotify: shouldNotify, message: message, tx: tx, trainLabel: trainLabel,
     isCancelled: isCancelled, partialCancel: partialCancel, likelyCancelled: likelyCancelled,

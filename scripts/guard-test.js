@@ -462,6 +462,21 @@ test("171: serwer — oba formaty PLK i peron zależny od dnia", async () => {
   eq(B.busSection(st, 0, 1, "2027-03-15", nm), null); eq(B.busFlag(st[1], "2027-03-16"), 0); eq(B.platformOn(st[0], true, ""), "2");
 });
 
+test("185: nocne pociągi — dzień wsiadania na odcinek i dzień kursu wg PLK", () => {
+  const night = { date: "2026-12-19", legs: [
+    { board: { stationName: "Katowice", time: "23:30" }, alight: { stationName: "Kraków Główny", time: "00:40", nextDay: true } },
+    { board: { stationName: "Kraków Główny", time: "00:55" }, alight: { stationName: "Tarnów", time: "01:50" } }] };
+  eq(G.legDate(night, 0), "2026-12-19"); eq(G.legDate(night, 1), "2026-12-20", "odcinek po północy");
+  eq(G.legDate(conn, 1), "2026-10-29", "zwykłe połączenie bez zmian");
+  eq(G.addDays("2026-12-31", 1), "2027-01-01"); eq(G.addDays("2026-03-01", -1), "2026-02-28");
+  // wsiadamy 00:30 do pociągu, który ruszył 23:10 → dzień kursu dzień wcześniej
+  const rd = { route: [{ stationName: "Przemyśl", plannedDeparture: "23:10" }, { stationName: "Rzeszów", plannedArrival: "23:59", plannedDeparture: "00:02" }, { stationName: "Tarnów", plannedArrival: "00:30", plannedDeparture: "00:31" }, { stationName: "Kraków Główny", plannedArrival: "01:30" }] };
+  eq(G.nightBack(rd, { board: { stationName: "Tarnów" } }), 1);
+  eq(G.nightBack(rd, { board: { stationName: "Przemyśl" } }), 0, "wsiadamy przed północą");
+  eq(G.nightBack(trainB(), conn.legs[1]), 0, "pociąg dzienny");
+  eq(G.nightBack(null, conn.legs[0]), 0);
+});
+
 (async () => {
 let fail = 0;
 for (const t of T) { try { await t.fn(); console.log("  ✔ " + t.name); } catch (e) { fail++; console.log("  ✘ " + t.name + "\n      " + e.message); } }

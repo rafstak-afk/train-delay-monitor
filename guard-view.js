@@ -178,6 +178,11 @@
       var qs = new URLSearchParams({ scheduleId: leg.scheduleId, orderId: leg.orderId, operatingDate: date, train: (leg.train && leg.train.number) || '' });
       var get = function (q) { return fetch('/api/train-details?' + q.toString(), { headers: { Accept: 'application/json' }, cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
       return get(qs).then(function (d) {
+        // TODO 185: pociąg wyruszył przed północą — jego dzień kursu wg PLK jest o tyle dni wcześniejszy
+        var back = G.nightBack ? G.nightBack(d, leg) : 0;
+        if (back > 0) { date = G.addDays(date, -back); qs.set('operatingDate', date); return get(qs).then(function (dn) { return dn && !dn.error ? dn : d; }); }
+        return d;
+      }).then(function (d) {
         // zapisany kurs innego dnia (numery kursów zmieniają się między dniami) — kurs na ten dzień po numerze i stacji
         var num = leg.train && leg.train.number, st = leg.board && leg.board.stationName;
         if (!d || !d.diag || d.diag.opsOk !== false || !num || !st) return d;
@@ -212,7 +217,7 @@
       var g = rotGetters();
       return Promise.all(c.legs.map(function (l, i) {
         if (l.mode === 'gzm' || !l.orderId) return null;
-        return fetchTrain(l, c.date).then(function (rd) {
+        return fetchTrain(l, G.legDate(c, i)).then(function (rd) {
           if (!rd || !Array.isArray(rd.route) || !rd.route.length) return null;
           var o0 = rd.route[0], od = G.hm(o0.plannedDeparture || o0.plannedTime), num = (l.train && l.train.number) || rd.train;
           if (!G.rotationQuery(rd, c.date)) return od != null && nowWarsawMin(c.date) < od - 120 ? { i: i, at: od - 120, origin: o0.stationName } : null;
@@ -241,7 +246,7 @@
         var w = G.timeWindow(c, set.leadMin);
         // poza oknem pilnowania nie odpytujemy PLK — pokazujemy plan
         if (!w || nm < w.startMin) { var wr = results[c.id] = { status: 'waiting', startMin: w && w.startMin }; return preRotation(c, nm, wr); }
-        return Promise.all(c.legs.map(function (l) { return fetchTrain(l, c.date); })).then(function (rs) {
+        return Promise.all(c.legs.map(function (l, li) { return fetchTrain(l, G.legDate(c, li)); })).then(function (rs) {   // TODO 185: odcinek po północy — następny dzień
           // TODO 88 (autor): obieg składu — tablica stacji początkowej z przyjazdami, póki kurs nie wyruszył
           if (!G.rotationQuery) return rs;   // obieg składu — dla wszystkich od 24.11 (v6.84)
           // TODO 124 (26.11, profil autora): obieg w tle — karta od razu, w „szczegółach” „🔁 Sprawdzam…”, potem wynik

@@ -42,7 +42,10 @@ function connectionsOf(profile) {
 // kurs na ten dzień po numerze i stacji wsiadania (smart-lookup) i drugie pytanie. Bez zmiany — pierwsza odpowiedź.
 async function trainDetailsForDay(origin, leg, date) {
   const num = (leg.train && leg.train.number) || "";
-  const d = await fetchJson(origin, "/api/train-details?" + new URLSearchParams({ scheduleId: leg.scheduleId || "", orderId: leg.orderId, operatingDate: date, train: num }));
+  let d = await fetchJson(origin, "/api/train-details?" + new URLSearchParams({ scheduleId: leg.scheduleId || "", orderId: leg.orderId, operatingDate: date, train: num }));
+  // TODO 185: pociąg wyruszył przed północą (np. wsiadamy 00:30, start 23:10) — dzień kursu wg PLK jest wcześniejszy
+  const back = G.nightBack(d, leg);
+  if (back > 0) { date = G.addDays(date, -back); const dn = await fetchJson(origin, "/api/train-details?" + new URLSearchParams({ scheduleId: leg.scheduleId || "", orderId: leg.orderId, operatingDate: date, train: num })); if (dn && !dn.error) d = dn; }
   const st = leg.board && leg.board.stationName;
   if (!d || !d.diag || d.diag.opsOk !== false || !num || !st) return d;
   const j = await fetchJson(origin, "/api/v2/smart-lookup?" + new URLSearchParams({ train: num, station: st, date }));

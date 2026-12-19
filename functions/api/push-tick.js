@@ -741,7 +741,7 @@ async function runRotationPre(env, origin, token, profile, subs, conns, fetchTra
     for (let i = 0; i < conn.legs.length; i++) {
       const l = conn.legs[i];
       if (l.mode === "gzm") continue;
-      const rd = await fetchTrain(l, conn.date);
+      const rd = await fetchTrain(l, GuardCore.legDate(conn, i));
       if (!rd || !GuardCore.rotationQuery(rd, conn.date)) continue;
       const getBoard = q => { const qq = Object.assign({}, q, { lite: "1" }), k = "rot|" + new URLSearchParams(qq).toString(); if (!rotBoards.has(k)) rotBoards.set(k, fetchJson(origin, "/api/departures?" + new URLSearchParams(qq).toString())); return rotBoards.get(k); };
       const getTrain = (r, date) => { const k = "rt|" + r.scheduleId + "|" + r.orderId + "|" + date; if (!rotBoards.has(k)) rotBoards.set(k, fetchJson(origin, "/api/train-details?" + new URLSearchParams({ scheduleId: r.scheduleId, orderId: r.orderId, operatingDate: date, train: r.train }).toString())); return rotBoards.get(k); };
@@ -800,7 +800,10 @@ function activeGuardConnections(profile, now, nowMinutes) {
 // kurs na ten dzień po numerze i stacji wsiadania (smart-lookup) i drugie pytanie. Bez zmiany — pierwsza odpowiedź.
 async function trainDetailsForDay(origin, leg, date) {
   const num = (leg.train && leg.train.number) || "";
-  const d = await fetchJson(origin, "/api/train-details?" + new URLSearchParams({ scheduleId: leg.scheduleId || "", orderId: leg.orderId, operatingDate: date, train: num }));
+  let d = await fetchJson(origin, "/api/train-details?" + new URLSearchParams({ scheduleId: leg.scheduleId || "", orderId: leg.orderId, operatingDate: date, train: num }));
+  // TODO 185: pociąg wyruszył przed północą (np. wsiadamy 00:30, start 23:10) — dzień kursu wg PLK jest wcześniejszy
+  const back = GuardCore.nightBack(d, leg);
+  if (back > 0) { date = GuardCore.addDays(date, -back); const dn = await fetchJson(origin, "/api/train-details?" + new URLSearchParams({ scheduleId: leg.scheduleId || "", orderId: leg.orderId, operatingDate: date, train: num })); if (dn && !dn.error) d = dn; }
   const st = leg.board && leg.board.stationName;
   if (!d || !d.diag || d.diag.opsOk !== false || !num || !st) return d;
   const j = await fetchJson(origin, "/api/v2/smart-lookup?" + new URLSearchParams({ train: num, station: st, date }));
@@ -953,7 +956,7 @@ async function runGuard(env, origin, token, profile, subs, conns, fetchTrain, su
       continue;
     }
     summary.guardChecked = (summary.guardChecked || 0) + 1;
-    const readings = await Promise.all(conn.legs.map(l => fetchTrain(l, conn.date)));
+    const readings = await Promise.all(conn.legs.map((l, i) => fetchTrain(l, GuardCore.legDate(conn, i))));   // TODO 185: odcinek po północy — następny dzień
     const fcStore = {}, fcPrev = prevState[conn.id] || {};
     if (Date.now() >= Date.parse("2026-12-07T17:00:00+01:00") || profile.showVersion === true)
       conn.legs.forEach((l, i) => { if (l.mode === "gzm" && l.trip && readings[i] && readings[i].gzm) readings[i] = gzmForecast(readings[i], l.trip, fcPrev.fc, fcStore, Math.floor(Date.now() / 60000)); });
