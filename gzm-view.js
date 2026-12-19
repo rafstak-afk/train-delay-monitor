@@ -1494,6 +1494,30 @@
       if (q.get("arrive")) o.arrive = q.get("arrive");
       return window.Zagranica.plan(o);
     }
+    // 19.12 (zgłoszenie Štramberk → Pniowiec Gospoda): ostatni pociąg jedzie dalej do innej stacji, z której też liczymy dojazd
+    // (S9 z Miasteczka Śląskiego Centrum dalej do Tarnowskich Gór) — dokładamy wariant „zostań w pociągu” do tamtej stacji.
+    // Gorszy wariant (wysiadka wcześniej + autobus na tę samą stację) odpada potem przy dominacji (więcej przejazdów).
+    function stayOn(parts) {
+      parts.forEach(function (p) {
+        (p.its || []).forEach(function (it) {
+          var L = it.legs && it.legs[it.legs.length - 1]; if (!L || !Array.isArray(L.after)) return;
+          parts.forEach(function (q) {
+            if (q === p || q.cb.a.st.id !== p.cb.a.st.id || q.cb.e.st.id === p.cb.e.st.id) return;
+            var en = normName(q.cb.e.st.n), hit = null;
+            L.after.forEach(function (a) { if (!hit && normName(a[1]) === en) hit = a; });
+            if (!hit) return;
+            var nums = it.legs.map(function (l) { return l.train && l.train.number; }).join(">");
+            if ((q.its || []).some(function (x) { return x.legs.map(function (l) { return l.train && l.train.number; }).join(">") === nums; })) return;
+            var c = JSON.parse(JSON.stringify(it)), cl = c.legs[c.legs.length - 1];
+            cl.alight = { stationId: hit[0], stationName: hit[1], time: hit[2], nextDay: !!(L.alight && L.alight.nextDay) || C.hm(hit[2]) < C.hm(L.alight.time) };
+            cl.after = null; cl.stayOn = true;
+            c.arrivalTime = hit[2]; c.arrivalNextDay = cl.alight.nextDay || !!it.arrivalNextDay;
+            var d0 = C.hm(c.departureTime), a0 = C.hm(hit[2]) + (c.arrivalNextDay ? 1440 : 0); if (d0 != null && a0 != null) c.durationMinutes = a0 - d0;
+            q.its = (q.its || []).concat([c]).sort(function (x, y) { return C.hm(x.departureTime) - C.hm(y.departureTime) || C.hm(x.arrivalTime) - C.hm(y.arrivalTime); });
+          });
+        });
+      });
+    }
     // przed wyszukiwaniem: nazwy wpisane ręcznie (bez wyboru z listy) — sprawdzić w słowniku PLK
     function ensureExt(names) {
       if (!authorOn()) return Promise.resolve();
@@ -2176,6 +2200,7 @@
             return { cb: cb, its: (pl && pl.itineraries) || [], query: pl && pl.query };
           }).catch(function () { return null; });
         })).then(function (parts) {
+          stayOn(parts.filter(Boolean));
           cState = { mm: true, by: arrBy, cross: cross, net: net, code: code, fN: fN, tN: tN, fromSt: fromSt, toSt: toSt, fromPlace: fromPlace, toPlace: toPlace, uni: uniOn(), parts: parts.filter(Boolean), tmin: tmin, date: date, more: {}, tDelay: {}, cache: {},
             live: date === warsawNow().date && tmin >= Math.floor(warsawNow().min) - 5, netFrom: (!fromSt && !toSt) ? fN : null, netTo: (!fromSt && !toSt) ? tN : null };
           renderC(); trainLiveC();

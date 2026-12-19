@@ -528,6 +528,8 @@ function buildDirectItineraries(routes, from, to, date, excludeCarrierSet, stati
     const bus = busSection(stations, fi, ti, date, (s) => stationNames.get(Number(s.stationId)) || "");
     if (bus) leg.bus = bus;
     leg.trainUrl = buildTrainUrl(leg, to.name, date);
+    const af = afterStops(stations, ti, (s) => s.stationId, (s) => s.arrivalTime || s.departureTime, stationNames);
+    if (af) leg.after = af;
 
     results.push({
       type: "direct",
@@ -553,6 +555,24 @@ function buildDirectItineraries(routes, from, to, date, excludeCarrierSet, stati
 // przesiadek i łańcucha "przez" — żadne z rozszerzeń tego nie naprawia.
 
 // TODO 171: odcinek autobusu zastępczego w nodze (peron „BUS” w rozkładzie PLK) — leg.bus = { from, to, all } albo brak pola
+// 19.12 (zgłoszenie Štramberk → Pniowiec): dalsze stacje pociągu po wysiadce (do 6, do 45 min) — Planer z komunikacją
+// widzi wtedy, że ten sam pociąg jedzie do innej stacji przesiadkowej (S9 dalej z Miasteczka Śląskiego do Tarnowskich Gór).
+const AFTER_MAX = 6, AFTER_MIN = 45;
+function afterStops(list, ti, idOf, arrOf, stationNames) {
+  const out = [], t0 = minutesFromTime(shortTime(arrOf(list[ti]) || ""));
+  if (t0 == null || !isFinite(t0)) return null;
+  for (let k = ti + 1; k < list.length && out.length < AFTER_MAX; k++) {
+    const t = shortTime(arrOf(list[k]) || ""); if (!t) continue;
+    let m = minutesFromTime(t); if (m < t0) m += 1440; if (m - t0 > AFTER_MIN) break;
+    const n = stationNames.get(Number(idOf(list[k]))); if (n) out.push([String(idOf(list[k])), n, t]);
+  }
+  return out.length ? out : null;
+}
+function afterOfShort(route, alightId, boardId, stationNames) {
+  const st = route.st || [], i = st.findIndex((s) => String(s.id) === String(boardId));
+  const j = st.findIndex((s, k) => k > i && String(s.id) === String(alightId));
+  return j < 0 ? null : afterStops(st, j, (s) => s.id, (s) => s.atm || s.dtm, stationNames);
+}
 function busOfShort(route, boardId, alightId, date, stationNames) {
   const st = route.st || [];
   const i = st.findIndex((s) => String(s.id) === String(boardId));
@@ -694,6 +714,8 @@ function buildTransferItineraries(fromRoutes, toRoutes, from, to, transferMinute
         const bus2 = busOfShort(leg2.route, transferStationId, to.id, date, stationNames);
         if (bus2) leg2Info.bus = bus2;
         leg2Info.trainUrl = buildTrainUrl(leg2Info, to.name, null);
+        const af2 = afterOfShort(leg2.route, to.id, transferStationId, stationNames);
+        if (af2) leg2Info.after = af2;
 
         results.push({
           type: "transfer",
@@ -1060,6 +1082,7 @@ function csaLegsToItinerary(legs, from, to, stationNames, date) {
     const bus = busOfShort(l.route, boardId, alightId, date, stationNames);
     if (bus) info.bus = bus;
     info.trainUrl = buildTrainUrl(info, alightName, null);
+    if (i === legs.length - 1) { const af = afterOfShort(l.route, alightId, boardId, stationNames); if (af) info.after = af; }
     return info;
   });
 
