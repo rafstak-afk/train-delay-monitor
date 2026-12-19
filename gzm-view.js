@@ -1795,8 +1795,9 @@
     // 24.11 (v6.85): wszystkie funkcje testowane dotąd na profilu autora — dla wszystkich (karty F, mapki dojść, oznaczenia
     // przybliżonych przejść, stacje wysiadania, stacje spoza GZM, czasy dojścia z Dom/Praca). Nowe testy: wrócić do warunku showVersionBadge.
     function authorOn() { return true; }
-    function standOf(code) { var m = String(code || "").split("-")[1]; return krk || (mix && /^\d{1,4}-/.test(code || "")) ? (m ? m.replace(/[a-z]$/, "") : "") : m && m.length >= 5 ? m.slice(3) : ""; }
-    function stTag(code) { if (!standOn()) return ""; var s = standOf(code); return s ? " · " + T("gzm.stand", { n: s }, "stan. {n}") : ""; }
+    // 19.12 (ujednolicenie z Rozkładami i Pilnowanymi): „st. 1” zamiast „stan. 01” — numer bez zera z przodu
+    function standOf(code) { var m = String(code || "").split("-")[1], r = krk || (mix && /^\d{1,4}-/.test(code || "")) ? (m ? m.replace(/[a-z]$/, "") : "") : m && m.length >= 5 ? m.slice(3) : ""; r = r.replace(/[a-z]+$/i, ""); return /^\d+$/.test(r) && +r ? String(+r) : ""; }   // litery na końcu kodu („01t”, „02B”) pomijamy jak w Rozkładach
+    function stTag(code) { if (!standOn()) return ""; var s = standOf(code); return s ? " · " + T("gzm.stand", { n: s }, "st. {n}") : ""; }
     function stopDeps(net, name, fromMin, limit) {
       return stopDepsWin(net, name, fromMin - 1, fromMin + 120, true).slice(0, limit || 8);
     }
@@ -2614,7 +2615,7 @@
       return w;
     }
     function ceTime(plan, real) { return real != null && real !== plan ? '<s style="opacity:.7">' + C.fmt(plan) + "</s> " + C.fmt(real) : C.fmt(plan); }
-    function ceSt(q, sep) { return q ? (sep || " ") + '<span class="ce-mu">(' + esc(T("gzm.stand", { n: q }, "stan. {n}")) + ")</span>" : ""; }
+    function ceSt(q, sep) { return q ? (sep || " ") + '<span class="ce-mu">(' + esc(T("gzm.stand", { n: q }, "st. {n}")) + ")</span>" : ""; }
     var CE_ST = { ok: "s-ok", tight: "s-risk", edge: "s-broken", missed: "s-broken" };
     // ===== TODO 85 — wersja F (22.11): „rozkład godzinowy” =====
     var F_CLS = { ok: "ce-ok", tight: "ce-tight", edge: "ce-edge", missed: "ce-missed" };
@@ -3106,7 +3107,7 @@
         var h = '<div class="v3t-h">' + q.icon + " " + esc(nm) + (dir ? ' <span class="dir">→ ' + esc(dir) + "</span>" : "") + ' <span class="rt">· ' + esc(T("gzm.v3tRide", { n: rideMin }, "jazda {n} min").replace("{n}", rideMin)) + "</span>" + (q.dDep != null ? v3Tag(q.dDep) : "") + "</div>" + (q.train && legBus(q.leg) ? '<div style="color:#fbbf24;font-weight:700;font-size:13.5px;margin:0 0 4px">' + esc(legBus(q.leg)) + "</div>" : "");
         var rows = [], data = q.train ? v3TrStops(q.leg, date) : v3GzStops(q, date);
         h += v3PosLine(q, data);
-        var stand = function (n) { return n ? T("gzm.stand", { n: n }, "stan. {n}").replace("{n}", n) : ""; };
+        var stand = function (n) { return n ? T("gzm.stand", { n: n }, "st. {n}").replace("{n}", n) : ""; };
         var p99 = q.train ? fTrainPlat(q.leg, date) : null;
         if (data && data.rows && data.ib >= 0 && data.ia > data.ib) {
           var hereIdx = q.train ? (data.tpos ? data.tpos.lastIdx : -1) : (data.pos && data.pos.live ? data.pos.here : -1);
@@ -3257,10 +3258,10 @@
           return;
         }
         var live = q.live ? (q.delay ? '<span class="ce-tight">+' + q.delay + " min " + esc(T("gzm.ceLive", null, "na żywo")) + "</span>" : esc(T("gzm.ceOnTime", null, "jedzie punktualnie"))) : q.arrDelay ? '<span class="ce-tight">+' + q.arrDelay + " min " + esc(T("gzm.ceLive", null, "na żywo")) + "</span>" : "";
-        var from = esc(q.from) + (q.fromSt ? ", " + esc(T("gzm.stand", { n: q.fromSt }, "stan. {n}")) : "");
+        var from = esc(q.from) + (q.fromSt ? ", " + esc(T("gzm.stand", { n: q.fromSt }, "st. {n}")) : "");
         var p99 = q.train && xAuthor() ? fTrainPlat(q.leg, (cState && cState.date) || warsawNow().date) : null;   // TODO 99
         if (p99 && p99.b) from += ", <b>" + esc(p99.b) + "</b>";
-        var sm = esc(T("gzm.fFrom", { s: "" }, "z: {s}")) + from + " · " + esc(T("gzm.fOff", { t: "" }, "wysiadasz {t}")) + ceTime(q.arrPlan != null ? q.arrPlan : q.arr, q.arrDelay ? q.arr : null) + (q.toSt ? " (" + esc(T("gzm.stand", { n: q.toSt }, "stan. {n}")) + ")" : "") + (p99 && p99.a ? ", " + esc(p99.a) : "") + (live ? " · " + live : "");
+        var sm = esc(T("gzm.fFrom", { s: "" }, "z: {s}")) + from + " · " + esc(T("gzm.fOff", { t: "" }, "wysiadasz {t}")) + ceTime(q.arrPlan != null ? q.arrPlan : q.arr, q.arrDelay ? q.arr : null) + (q.toSt ? " (" + esc(T("gzm.stand", { n: q.toSt }, "st. {n}")) + ")" : "") + (p99 && p99.a ? ", " + esc(p99.a) : "") + (live ? " · " + live : "");
         rows.push(fRow(ceTime(q.depPlan, q.delay ? q.dep : null), (q.train && xAuthor() ? q.icon + " <b>" + esc(q.line) + "</b>" : fRideName(q)) + " → " + esc(q.to), sm, "f-ride"));   // TODO 99: pełny numer, np. S9 40362
         if (showStops) rows.push(fStops(q));
         prevArr = q.arr;
@@ -3446,7 +3447,7 @@
         if (w) det.push("🚶 " + esc(T("xfer.walk", { a: w.from, b: w.to }, "Przejście: {a} → {b}").replace("{a}", w.from).replace("{b}", w.to)) + " · " + w.min + " min" + fMk(w) + (w.mb || "") + (w.pw ? myWalkHtml(w.pw) : ""));
         if (xq && xq.st === "missed") det.unshift('<span style="color:#ff6b6b;font-weight:700">' + esc(T("gzm.ceMiss", { n: -xq.slack }, "brakuje {n} min — możesz nie zdążyć")) + "</span>");
         var p99 = q.train ? fTrainPlat(q.leg, date) : null;
-        var stand = function (n) { return n ? T("gzm.stand", { n: n }, "stan. {n}").replace("{n}", n) : ""; };
+        var stand = function (n) { return n ? T("gzm.stand", { n: n }, "st. {n}").replace("{n}", n) : ""; };
         var after = "";
         if (showStops) { var h = q.trip ? tripHtml(q.trip, date, q.from, q.to, true) : (q.leg && q.leg.orderId ? fTrainStops(q.leg, date) : ""); if (h) after = q.trip ? '<div class="gz-trip" style="margin:2px 0 6px;font-size:14px">' + h + "</div>" : h; }
         var tdir = ""; if (q.train && q.leg) { var tc = fTrainCache[q.leg.scheduleId + "|" + q.leg.orderId + "|" + date], trt = tc && tc.d && Array.isArray(tc.d.route) ? tc.d.route : null; if (trt && trt.length) tdir = trt[trt.length - 1].stationName; }

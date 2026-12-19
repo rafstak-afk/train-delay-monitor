@@ -1618,7 +1618,7 @@
     "farNoDeps": "Brak odjazdów w najbliższych 2 godzinach.",
     "depsEarlier": "⬆ Wcześniejsze odjazdy",
     "depsLater": "⬇ Późniejsze odjazdy",
-    "stand": "stan. {n}",
+    "stand": "st. {n}",
     "depsModesOff": "Nie pokazuję: {m} — tak masz ustawione w Moich preferencjach.",
     "depsModesAll": "Pokaż wszystkie środki transportu",
     "v3Walk": "Idź pieszo",
