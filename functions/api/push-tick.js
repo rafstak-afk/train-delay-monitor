@@ -879,8 +879,15 @@ async function carrierNotices(origin, conns, today) {
   }
   return found;
 }
+// czy pociąg z zagranicy już ruszył ze stacji początkowej (wg rozkładu); nowM — minuty względem dnia odjazdu
+function abroadRunning(ab, boardTime, nowM) {
+  let o = GuardCore.hm(ab.originDep); const b = GuardCore.hm(boardTime);
+  if (o == null || b == null) return false;
+  if (o > b) o -= 1440;
+  return nowM != null ? nowM >= o : o <= b - 25;
+}
 // TODO 91: treść skrótu przed wyjściem (6 języków — GuardCore.gx).
-export function briefText(conn, res, readings, lang) {
+export function briefText(conn, res, readings, lang, nowM) {
   const g = (k, p) => GuardCore.gx(lang, k, p), tx = GuardCore.tx(lang);
   const EM = { ok: "🟢", risk: "🟡", broken: "🔴", missed: "🔴", cancelled: "⚫", nodata: "❔", done: "🏁" };
   const parts = [];
@@ -892,9 +899,13 @@ export function briefText(conn, res, readings, lang) {
     else if (x.gzm) parts.push(lab + (x.delayDep ? " +" + x.delayDep + " min" : g(x.depSource === "sched" ? "bSched" : "bOnTime")));   // TODO 288: bez danych na żywo nie piszemy „planowo”
     else {
       const rd = readings && readings[i], o = rd && Array.isArray(rd.route) ? rd.route[0] : null;
+      // 19.12 (notatka: Ex 43016 Olomouc → TG): pociąg rusza za granicą — PLK nie zna tam ani pozycji, ani opóźnienia,
+      // więc nie piszemy „planowo, jeszcze nie wyruszył”, tylko „wg rozkładu, jedzie za granicą, dane PLK od …”.
+      const ab = x.abroad && !x.started ? x.abroad : null, abRun = ab && abroadRunning(ab, l.board.time, nowM);
       const state = x.started ? (rd && rd.lastConfirmedStation ? g("bRunLast", { w: rd.lastConfirmedStation }) : g("bRun"))
+        : abRun ? g("bAbroad", { st: ab.origin, t: ab.originDep, p: ab.plkFrom, pt: ab.plkTime })
         : (o ? g("bNotYet", { st: o.stationName, t: o.plannedDeparture || o.plannedTime || "" }) : "");
-      parts.push(lab + (x.delayDep > 0 ? " +" + x.delayDep + " min" : g("bOnTime")) + (state ? ", " + state : "") + (x.platformDep && !GuardCore.isBus(x.platformDep) ? g("bPlat", { p: x.platformDep }) : "") + (x.bus ? ", " + GuardCore.busText(x.bus, lang) : ""));
+      parts.push(lab + (x.delayDep > 0 ? " +" + x.delayDep + " min" : g(ab && x.depSource !== "forecast" ? "bSched" : "bOnTime")) + (state ? ", " + state : "") + (x.platformDep && !GuardCore.isBus(x.platformDep) ? g("bPlat", { p: x.platformDep }) : "") + (x.bus ? ", " + GuardCore.busText(x.bus, lang) : ""));
     }
     // decyzja 26.11: obieg składu w briefie tylko, gdy zagraża pociągowi (opóźniony / odwołany skład)
     if (x.rotation && !x.started && GuardCore.rotationRisk(x)) parts.push("🔁 " + GuardCore.rotationLine(x.rotation, x.originName, lang));
@@ -903,7 +914,9 @@ export function briefText(conn, res, readings, lang) {
   const msgs = new Set();
   (readings || []).forEach(d => (d && Array.isArray(d.disruptions) ? d.disruptions : []).forEach(m => { if (m && m.message) msgs.add(m.message.length > 90 ? m.message.slice(0, 88) + "…" : m.message); }));
   [...msgs].slice(0, 2).forEach(m => parts.push("⚠️ " + m));
-  return { title: "📋 " + (EM[res.status] || "") + " " + conn.from + " → " + conn.to + " " + conn.legs[0].board.time, body: parts.join(" · ") };
+  // wsiadasz za granicą i nic nie wiadomo na żywo — nie 🟢, tylko ❔ (jak „brak danych zza granicy” w Pilnowanych)
+  const st = res.status === "ok" && res.legs.some(x => x && x.abroad && x.abroad.board && !x.started) ? "nodata" : res.status;
+  return { title: "📋 " + (EM[st] || "") + " " + conn.from + " → " + conn.to + " " + conn.legs[0].board.time, body: parts.join(" · ") };
 }
 // 7.12 (TODO 161, dalszy ciąg): prognoza „autobus kończy poprzedni kurs” także w powiadomieniach. Autor od razu, wszyscy od 7.12 17:00.
 // Po ruszeniu z pętli ZTM podaje na pierwszym przystanku fałszywe 0, a między kursami autobus na chwilę znika z danych — wtedy
@@ -1040,7 +1053,7 @@ async function runGuard(env, origin, token, profile, subs, conns, fetchTrain, su
       const dep0 = GuardCore.hm(conn.legs[0].board.time);
       const bFrom = dep0 - 24, bTo = dep0 - 12;
       if (dep0 != null && rel >= bFrom && rel <= bTo) {
-        const b = briefText(conn, res, readings, lang);
+        const b = briefText(conn, res, readings, lang, rel);
         let sent = false;
         for (const sub of subs) {
           try { const st = await sendPush(env, sub, { title: b.title, body: b.body, url: "/planer/?gid=" + encodeURIComponent(conn.id) + "#pilnowane", kind: "guard", tag: "brief-" + conn.id }); if (st >= 200 && st < 300) { sent = true; summary.pushSent++; summary.guardBriefs = (summary.guardBriefs || 0) + 1; } }

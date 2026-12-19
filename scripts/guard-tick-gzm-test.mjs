@@ -81,5 +81,19 @@ for (const [d, wantPush, wantStatus, label, f, seq] of steps) {
     const b = body(d, s), ok = re.test(b); if (!ok) fail++; console.log((ok ? "  ✔ " : "  ✘ ") + "288 skrót: " + l + (ok ? "" : " — " + b));
   }
 }
+// 19.12: skrót dla pociągu z zagranicy (Ex 43016 Praha 17:23 → Olomouc 19:50 → TG) — bez „planowo”, bez „jeszcze nie wyruszył”
+{
+  const conn = { from: "Olomouc", to: "Tarnowskie Góry", legs: [{ train: { category: "Ex", number: "43016" }, board: { stationName: "Olomouc", time: "19:50" }, alight: { stationName: "Tarnowskie Góry", time: "23:40" } }] };
+  const ab = { origin: "Praha Hlavni Nadrazi", originDep: "17:23", board: true, plkFrom: "Chałupki", plkTime: "21:05" };
+  const rd = [{ route: [{ stationName: "Praha Hlavni Nadrazi", plannedDeparture: "17:23" }], disruptions: [] }];
+  const cases = [
+    [19 * 60 + 30, /wg rozkładu, bez danych na żywo, jedzie za granicą wg rozkładu \(start Praha Hlavni Nadrazi 17:23\), dane PLK od: Chałupki \(21:05\)/, /^📋 ❔/, "jedzie za granicą"],
+    [17 * 60, /bez danych na żywo, jeszcze nie wyruszył \(start Praha/, /^📋 ❔/, "jeszcze przed startem w Pradze"]];
+  for (const [nowM, re, reT, l] of cases) {
+    const b = mod.briefText(conn, { status: "ok", transfers: [], legs: [{ abroad: ab, started: false, delayDep: 0, depSource: "notStarted" }] }, rd, "pl", nowM);
+    const ok = re.test(b.body) && reT.test(b.title) && !/planowo/.test(b.body); if (!ok) fail++;
+    console.log((ok ? "  ✔ " : "  ✘ ") + "skrót z zagranicy: " + l + (ok ? "" : " — " + b.title + " | " + b.body));
+  }
+}
 console.log(fail ? `\n${fail} błędów` : "\nwszystko OK");
 process.exit(fail ? 1 : 0);
