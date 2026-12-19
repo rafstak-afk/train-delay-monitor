@@ -1899,7 +1899,7 @@
     // dla 🛡️ Pilnowanych i innych widoków: trasa kursu GZM (HTML w opakowaniu .gz)
     if (gzm) window.GzmPlatMap = platMap;
     var tripBox = function (tid, date, board, alight) {
-      return Promise.all([getNet(date), getRt().catch(function () {})]).then(function (r) { netP[date]._net = r[0]; return '<div class="gz">' + tripHtml(tid, date, board, alight) + "</div>"; });
+      return Promise.all([getNet(date), getRt().catch(function () {})]).then(function (r) { netP[date]._net = r[0]; var v3 = v3RideBox(tid, date, board, alight); return '<div class="gz">' + (v3 != null ? v3 : tripHtml(tid, date, board, alight)) + "</div>"; });   // TODO 286: jak w planerze
     };
     if (gzm) window.GzmTripHtml = tripBox;
     function kmTxt(m) { return m < 950 ? Math.round(m / 10) * 10 + " m" : (Math.round(m / 100) / 10).toString().replace(".", ",") + " km"; }
@@ -2971,6 +2971,44 @@
     }
     function v3tRow(t, sup, name, sub, cls, dcls) {
       return '<div class="v3t-r' + (cls ? " " + cls : "") + '"><div class="t' + (dcls && dcls.indexOf("sm") >= 0 ? " sm" : "") + '">' + (t != null ? (sup && typeof sup === "object" ? v3Time(t, sup.d, true) : C.fmt(t) + (sup || "")) : "") + '</div><div class="d' + (dcls ? " " + dcls : "") + '"></div><div class="n' + (dcls && dcls.indexOf("sm") >= 0 ? " sm" : "") + '">' + name + (sub ? "<small>" + sub + "</small>" : "") + "</div></div>";
+    }
+    // ===== TODO 286 (19.12, notatka bgjr8x): trasa kursu autobusu/tramwaju w Pilnowanych jak w planerze („Połączenia”) —
+    // oś czasu: „▶ wsiadasz” / „⏹ wysiadasz”, przystanki pośrednie zwinięte, gdzie jest pojazd, opóźnienie przy godzinie.
+    // Te same klocki co karta planera (v3GzStops, v3PosLine, v3tRow); null = brak danych → stary widok (tripHtml).
+    function v3RideBox(tid, date, board, alight) {
+      var net = netP[date] && netP[date]._net; if (!net) return null;
+      var ti = tripIndex(net, tid); if (ti < 0) return null;
+      var tr = net.j.trips[ti], pat = net.j.pats[tr[0]], seq = pat[1], off = pat[2], ln = net.j.lines[pat[0]] || [], ib0 = -1;
+      seq.forEach(function (sx, i) { if (ib0 < 0 && net.name[sx] === board) ib0 = i; });
+      if (ib0 < 0) return null;
+      var kind = ln[1] === 0 ? "tram" : ln[1] === 11 ? "trolley" : "bus", icon = { tram: "🚋", trolley: "🚎", bus: "🚌" }[kind];
+      var q = { k: "ride", trip: tid, from: board, to: alight, depPlan: tr[1] + off[2 * ib0 + 1], icon: icon, line: ln[0] || "", head: ln[2] || "", train: false };
+      var data = v3GzStops(q, date);
+      if (!data || !data.rows || data.ib < 0 || data.ia <= data.ib) return null;
+      v3tCss();
+      var ib = data.ib, ia = data.ia, inLive = date === warsawNow().date && q.depPlan - nowOn(date) <= V3_LIVE_MIN;
+      var rideMin = Math.round(data.rows[ia].t - data.rows[ib].t), dDep = inLive && data.dl != null ? data.dl : null;
+      var h = '<div class="v3t-h">' + icon + " " + esc(q.line) + (q.head ? ' <span class="dir">→ ' + esc(q.head) + "</span>" : "") + ' <span class="rt">· ' + esc(T("gzm.v3tRide", { n: rideMin }, "jazda {n} min").replace("{n}", rideMin)) + "</span>" + (dDep != null ? v3Tag(dDep) : "") + "</div>";
+      h += v3PosLine(q, data);
+      var hereIdx = data.pos && data.pos.live ? data.pos.here : -1, finalPos = hereIdx >= data.rows.length - 1;
+      var one = function (r, j, seg) {
+        var end = j === ib || j === ia, d = inLive ? data.dl : null;
+        if (!end && !d) d = null;
+        var lab = end ? '<span style="font-size:11.5px;font-weight:800;color:' + (j === ib ? "#93c5fd" : "#fca5a5") + '">' + esc(j === ib ? T("gzm.v3tOn", null, "▶ wsiadasz") : T("gzm.v3tOff", null, "⏹ wysiadasz")) + "</span> " : "";
+        var isHere = j === hereIdx, isNext = hereIdx >= 0 && j === hereIdx + 1 && !finalPos;
+        var pre = isHere ? icon + " " : isNext && !end ? "▷ " : r.past ? '<span style="color:#86efac">✓</span> ' : "";
+        var tag = isHere ? '<span style="color:#ffd400;font-weight:800">' + esc(T("gzm.v3pHereG", null, "pojazd teraz tutaj")) + "</span> " : isNext ? '<span style="color:#67e8f9;font-weight:700">' + esc(T("gzm.v3pNextG", null, "następny")) + "</span> " : "";
+        return v3tRow(r.t, { d: d }, pre + lab + esc(r.n), tag, (r.past && !isHere ? "past" : "") + (isHere ? " here" : isNext ? " next" : "") + (seg ? "" : " v3t-out"), (end ? "" : "sm") + (j === ib ? " first" : "") + (j === ia ? " last" : ""));
+      };
+      var fold = function (a, b, side) {
+        if (b < a) return ""; var part = []; for (var j = a; j <= b; j++) part.push(one(data.rows[j], j, side === "m"));
+        var key = "v3f|" + side + "|gzg|" + tid, n = b - a + 1, posTxt = "";
+        if ((side === "m" || side === "b") && hereIdx >= a && hereIdx <= b) posTxt = " · " + icon + " " + T("gzm.v3pFoldG", { s: data.rows[hereIdx].n }, "pojazd teraz: {s}").replace("{s}", data.rows[hereIdx].n) + (side === "b" ? ", " + v3Left(ib - hereIdx, false) : "");
+        var txt = side === "m" ? v3Mid(n, false) : side === "b" ? T("gzm.tBeforeStop", { n: n }, "▸ wcześniejsze przystanki ({n})") : T("gzm.tAfterStop", { n: n }, "▸ dalsze przystanki ({n})");
+        return '<details class="v3t-fold" data-mk="' + esc(key) + '"' + (moreOpen[key] ? " open" : "") + '><summary><span class="v3t-ar"></span> ' + esc(String(txt).replace("{n}", n).replace(/^\s*[▸▾]\s*/, "")) + (posTxt ? '<b style="color:#ffd400">' + esc(posTxt) + "</b>" : "") + "</summary>" + part.join("") + "</details>";
+      };
+      var rows = fold(0, ib - 1, "b") + one(data.rows[ib], ib, true) + fold(ib + 1, ia - 1, "m") + one(data.rows[ia], ia, true) + fold(ia + 1, data.rows.length - 1, "a");
+      return '<div class="v3t-b v3t-ride ' + kind + '">' + h + rows + "</div>" + lineLink(net, pat, tr, date, board);
     }
     // TODO 158 etap B: rower zamiast odcinka komunikacją (kolejne autobusy/tramwaje między pociągami liczone razem). Propozycja, gdy:
     // odjazd spóźniony ≥ 10 min i rower szybciej, przesiadka tego odcinka zagrożona, albo (bez dalszego pociągu) rower ≥ 5 min szybciej.

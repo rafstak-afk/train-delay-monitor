@@ -78,12 +78,13 @@
 
   // TODO 252 (19.12): numer stanowiska przy przystanku jak w Rozkładach (GZM „2469011-00601t” → 1t, Kraków „802-06” → 6);
   // nowe miasta („wro_11206”) bez numeru — z ich kodów nie da się go pewnie odczytać
-  function standTag(code) {
+  function standTxt(code) {
     var c = String(code || ""); if (!c || /^[a-z]{3}_/.test(c)) return "";
     var m = /(\d{2})([a-z]*)$/i.exec(c); if (!m || !+m[1]) return "";
     var n = String(+m[1]) + m[2];   // litera zostaje: „t” = przystanek tramwajowy, A/B = słupki
-    return ' <span class="src" title="' + esc(T('linie.postT', null, 'stanowisko')) + '">' + esc(T('linie.postS', { n: n }, 'st. ' + n).replace('{n}', n)) + '</span>';
+    return T('linie.postS', { n: n }, 'st. ' + n).replace('{n}', n);
   }
+  function standTag(code) { var t = standTxt(code); return t ? ' <span class="src" title="' + esc(T('linie.postT', null, 'stanowisko')) + '">' + esc(t) + '</span>' : ''; }
   function T(k, p, fb) { if (window.I18n) { var v = I18n.t(k, p); if (v !== k) return v; } return fb != null ? fb : k; }
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var EMO = { ok: '🟢', risk: '🟡', broken: '🔴', missed: '🔴', cancelled: '⚫', nodata: '❔', done: '🏁', waiting: '⏳' };
@@ -683,8 +684,8 @@
       var attrs = gz ? ' data-gtrip="' + esc(l.trip) + '" data-gdate="' + esc(c.date) + '" data-gb="' + esc(l.board.stationName) + '" data-ga="' + esc(l.alight.stationName) + '" style="cursor:pointer"'
         : (rlegOn() ? ' data-rleg="' + esc(c.id + '|' + i) + '" style="cursor:pointer" title="' + esc(T('guard.legStops', null, 'Stuknij — przystanki tego odcinka')) + '"' : '');
       return StopsView.legA({ icon: gz ? '' : '🚆', label: label, dir: (function () { var rw = r.raw && r.raw[i]; return rw && Array.isArray(rw.route) && rw.route.length ? rw.route[rw.route.length - 1].stationName : (gz && l.head) || ''; })(), tag: tag, attrs: attrs,
-        dep: { time: dR, plan: dP, station: l.board.stationName, plat: d ? rr.platformDep : '' },
-        arr: { time: aR, plan: aP + (l.alight.nextDay ? '' : ''), station: l.alight.stationName, plat: d ? rr.platformArr : '', platNext: t && nx && !nx.noData ? nx.platformDep : '' },
+        dep: { time: dR, plan: dP, station: l.board.stationName, plat: gz ? standTxt(l.board.code) : d ? rr.platformDep : '' },   // TODO 252: autobus/tramwaj — numer stanowiska w miejscu peronu
+        arr: { time: aR, plan: aP + (l.alight.nextDay ? '' : ''), station: l.alight.stationName, plat: gz ? standTxt(l.alight.code) : d ? rr.platformArr : '', platNext: t && nx && !nx.noData ? nx.platformDep : '' },
         pending: rotWait, xfer: t && (t.phase || t.mayWait) && G.phaseBadge ? { status: t.status === 'ok' ? 'ok' : t.status === 'broken' ? 'broken' : 'risk', slack: 0, label: G.phaseBadge(t, curLang()) } : t ? (G.unifyOn && G.unifyOn() && typeof t.slack === 'number' && t.status !== 'cancelled' && t.status !== 'nodata' ? { status: (t.userMin || t.onlyThanksToB && !t.softB) && G.xferClass(t.slack - t.need) === 'ok' ? 'risk' : G.xferClass(t.slack - t.need), slack: t.slack - t.need } : { status: t.status, slack: t.slack }) : null, details: det.join('<br>'), warn: warn, key: 'g|' + c.id + '|' + i,
         after: !gz && rlegOpen[c.id + '|' + i] ? '<div class="gv-rtrip">' + railStops(c.id, i) + '</div>' : '' });
     }
