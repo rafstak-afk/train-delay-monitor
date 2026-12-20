@@ -51,4 +51,7 @@ echo "Sprawdzam status Git..."
 git status --short
 
 echo ""
+echo "Testy „⭐ Twoje połączenie” (TODO 202)..."
+node scripts/twoje-polaczenie-test.js
+
 echo "Gotowe."

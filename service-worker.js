@@ -20,7 +20,7 @@ const APP_SCRIPTS = ["/offline-bar.js", "/tt-banner.js", "/i18n.js", "/i18n/pl.j
   "/tutorial.js", "/profile-prompt.js", "/chat-assistant.js", "/alarm-sound.js", "/guard-core.js", "/guard-store.js", "/guard-view.js",
   "/gzm-core.js", "/gzm-raptor.js", "/miasta.js", "/gzm-view.js", "/city-transit.js", "/stops-view.js", "/bikes-near.js", "/nearest-stations.js",
   "/walk-measure.js", "/kursowanie.js", "/kursowanie-view.js", "/przenosiny.js", "/home-v2.js", "/home-v3.js", "/home-v4.js",
-  "/survey.js", "/timetable-change.js", "/sounds/alarm-rp1.mp3"];
+  "/survey.js", "/timetable-change.js", "/twoje-polaczenie.js", "/sounds/alarm-rp1.mp3"];
 // pojedynczo (jeden brakujący plik nie psuje reszty), ze sprawdzeniem zmian na serwerze
 function refreshApp() {
   return caches.open(CACHE_NAME).then(cache => Promise.all(STATIC_FILES.concat(APP_PAGES, APP_SCRIPTS).map(u =>

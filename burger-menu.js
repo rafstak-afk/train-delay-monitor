@@ -60,10 +60,20 @@
       }).join("");
       before.parentNode.insertBefore(n, before);
       hdr250();
+      tp202(n);
       return n;
     },
     title: function () { return mt("title", "Moje"); }
   };
+  // 20.12 TODO 202 (203 krok 2, najpierw profil autora): „⭐ Twoje połączenie” pod zakładkami Moje (twoje-polaczenie.js)
+  var tpLoad = null;
+  function tp202(nav) {
+    var au = false; try { au = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
+    if (!au) return;
+    if (window.TwojePolaczenie) { TwojePolaczenie.mount(nav); return; }
+    if (!tpLoad) tpLoad = new Promise(function (ok, no) { var s = document.createElement("script"); s.src = "/twoje-polaczenie.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+    tpLoad.then(function () { var cur = document.getElementById("mojeTabs"); if (cur && window.TwojePolaczenie) TwojePolaczenie.mount(cur); }, function () { tpLoad = null; });
+  }
   // 16.12 TODO 250 (najpierw profil autora): na zakładkach Moje przyciski 🌐 i 🎓 mniejsze, w jednej linii z tytułem, maksymalnie z prawej
   function hdr250() {
     // 16.12 TODO 266: wydane wszystkim

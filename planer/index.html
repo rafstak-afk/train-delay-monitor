@@ -597,7 +597,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
         var v=document.querySelector('.pview[data-view="'+x[0]+'"]');if(!v||v.querySelector(':scope > .mine-h'))return;
         var d=document.createElement('h2');d.className='mine-h';d.textContent=TT(x[1],null,x[2]).replace(/^[^\p{L}]+/u,'');v.insertBefore(d,v.firstChild)});
     }else{
-      var n=$('mojeTabs');if(n)n.remove();var m=$('mojeH1');if(m)m.remove();
+      var n=$('mojeTabs');if(n)n.remove();var m=$('mojeH1');if(m)m.remove();if(window.TwojePolaczenie)TwojePolaczenie.unmount();   // TODO 202
     }
   }
   // Przyklejony pasek: kompaktowy (same ikony), z miejscem na przyciski języka i profilu w rogu.
