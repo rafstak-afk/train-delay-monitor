@@ -55,5 +55,17 @@ eq("trasa „przez” nie jest ulubioną parą", TP._choose({ pinned: [{ q: { fr
 eq("brak danych i ulubionych → nic", TP._choose({}, null, { today, now: 600 }).cur, null);
 eq("podpowiedzi: najczęstsza pierwsza", TP._candidates({ journal }, { today, now: 600 }).map(c => c.k)[0], "katowice|tarnowskie gory");
 
+// ===== Wieczorem: kierunek na jutro rano → jutrzejsze odjazdy =====
+r = TP._pick(data, { today, now: 22 * 60 + 5 });
+let w = TP._when(r, 22 * 60 + 5, false);
+eq("22:05: tam (jutro rano), szukamy jutro od 05:39", [r.from, w.next, w.time], ["Tarnowskie Góry", true, "05:39"]);
+w = TP._when(r.back, 22 * 60 + 5, true);
+eq("22:05: ⇄ powrót — od teraz, dziś", [w.next, w.time], [false, "22:03"]);
+r = TP._pick(data, { today, now: 5 * 60 + 40 });
+eq("05:40: dziś od teraz", TP._when(r, 5 * 60 + 40, false).next, false);
+r = TP._pick(data, { today, now: 14 * 60 });
+eq("14:00: powrót dziś", TP._when(r, 14 * 60, false).next, false);
+eq("bez zwykłej godziny — od teraz", TP._when({ typical: null, delta: Infinity }, 23 * 60, false).next, false);
+
 console.log((bad ? "BŁĘDY: " + bad + ", " : "") + "OK: " + ok + " testów „Twoje połączenie”");
 process.exit(bad ? 1 : 0);

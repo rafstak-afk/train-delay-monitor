@@ -107,8 +107,8 @@
     return {
       k: best.k, from: r.from, to: r.to, fromId: r.fromId, toId: r.toId, gzm: r.gzm && !(back && !back.gzm) ? r.gzm : false,
       typical: typical(r.times, now), delta: nextDelta(r.times, now), score: best.score, src: r.src,
-      back: back ? { from: back.from, to: back.to, fromId: back.fromId, toId: back.toId, typical: typical(back.times, now), src: back.src }
-                 : { from: r.to, to: r.from, fromId: r.toId, toId: r.fromId, typical: null, src: {} }
+      back: back ? { from: back.from, to: back.to, fromId: back.fromId, toId: back.toId, typical: typical(back.times, now), delta: nextDelta(back.times, now), src: back.src }
+                 : { from: r.to, to: r.from, fromId: r.toId, toId: r.fromId, typical: null, delta: Infinity, src: {} }
     };
   }
   // opts.pair — konkretna para (ulubiona), bez progu „dość danych”
@@ -193,9 +193,9 @@
 
   function refresh() { state.pick = choose(gather(), state.sel); state.rev = false; }
   function cur() { var r = state.pick && state.pick.cur; if (!r) return null; return state.rev ? r.back : r; }
-  function plannerUrl(c, time) {
-    var p = new URLSearchParams({ from: c.from, to: c.to, date: today(), auto: "1" });
-    if (c.fromId) p.set("fromId", c.fromId); if (c.toId) p.set("toId", c.toId); if (time) p.set("time", time);
+  function plannerUrl(c, w) {
+    var p = new URLSearchParams({ from: c.from, to: c.to, date: w && w.next ? w.date : today(), auto: "1" });
+    if (c.fromId) p.set("fromId", c.fromId); if (c.toId) p.set("toId", c.toId); if (w && w.next) p.set("time", w.time);
     return "/planer/?" + p.toString();
   }
   function srcText(src) {
@@ -224,9 +224,10 @@
       return '<button type="button" data-tp="sel" data-k="' + esc(r.k) + '" aria-pressed="' + (r.k === P.cur.k) + '">' + (P.favs.indexOf(r) >= 0 ? "★ " : "") + esc(pairLabel(r)) + "</button>";
     }).join("") + "</div>";
     h += '<div class="tp-rt">' + esc(c.from) + " → " + esc(c.to) + "</div>";
-    h += '<div class="tp-us">' + (c.typical != null ? esc(T("usually", "zwykle ok. {t}").replace("{t}", fmt(c.typical))) + " · " : "") + '<span id="tpMode">' + esc(T("bySchedule", "najbliższe odjazdy wg rozkładu")) + "</span></div>";
+    var wn = when(c);
+    h += '<div class="tp-us">' + (wn.next ? "<b style=\"color:#ffcc00\">" + esc(T("tomorrow", "jutro")) + "</b> · " : "") + (c.typical != null ? esc(T("usually", "zwykle ok. {t}").replace("{t}", fmt(c.typical))) + " · " : "") + '<span id="tpMode">' + esc(wn.next ? T("bySchedule2", "wg rozkładu") : T("bySchedule", "najbliższe odjazdy wg rozkładu")) + "</span></div>";
     h += '<div class="tp-list" id="tpList"><div class="tp-st">' + esc(T("loading", "Szukam najbliższych odjazdów…")) + "</div></div>";
-    h += '<div class="tp-act"><button type="button" data-tp="rev">⇄ ' + esc(state.rev ? T("there", "Tam") : T("back", "Powrót")) + '</button><a href="' + esc(plannerUrl(c, "")) + '">🔍 ' + esc(T("more", "Więcej w planerze")) + "</a></div>";
+    h += '<div class="tp-act"><button type="button" data-tp="rev">⇄ ' + esc(state.rev ? T("there", "Tam") : T("back", "Powrót")) + '</button><a href="' + esc(plannerUrl(c, wn)) + '">🔍 ' + esc(T("more", "Więcej w planerze")) + "</a></div>";
     card.innerHTML = h;
     load(card, c);
   }
@@ -261,10 +262,20 @@
     card._cand = cand;
   }
 
+  // Kiedy szukać: zwykle od teraz; gdy Twoja zwykła godzina tego kierunku wypada dopiero jutro (np. wieczorem kierunek „tam” na rano)
+  // — jutro od ok. 30 min przed nią (wtedy wg rozkładu, bez danych na żywo).
+  function tomorrow() { var d = new Date(today() + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); }
+  // ⇄ przełączone ręcznie = chcesz jechać teraz → zawsze od teraz
+  function when(c, now, manual) {
+    if (manual === undefined) manual = state.rev;
+    now = now != null ? now : nowMin();
+    if (!manual && c.typical != null && isFinite(c.delta) && now + c.delta >= DAY) return { date: tomorrow(), time: fmt(Math.max(0, c.typical - 30)), next: true };
+    return { date: today(), time: fmt(Math.max(0, now - 2)), next: false };
+  }
   var memo = {};
   function fetchPlan(c) {
-    var date = today(), now = nowMin(), time = fmt(Math.max(0, now - 2));
-    var key = norm(c.from) + ">" + norm(c.to) + "|" + date + "|" + Math.floor(now / 5);
+    var now = nowMin(), w = when(c, now), date = w.date, time = w.time;
+    var key = norm(c.from) + ">" + norm(c.to) + "|" + date + "|" + (w.next ? time : Math.floor(now / 5));
     if (memo[key]) return memo[key];
     try { var ss = JSON.parse(sessionStorage.getItem("tpPlan") || "null"); if (ss && ss.key === key) return (memo[key] = Promise.resolve(ss.res)); } catch (e) {}   // przełączanie zakładek Moje bez nowego zapytania
     var p = new URLSearchParams({ from: c.from, to: c.to, date: date, time: time, live: "0", maxResults: "4" });
@@ -290,7 +301,7 @@
     if (c.gzm) { box.innerHTML = '<div class="tp-st">' + esc(T("gzm", "Trasa z komunikacją miejską — odjazdy pokaże planer.")) + "</div>"; return; }
     fetchPlan(c).then(function (res) {
       if (cur() !== c || !box.isConnected) return;
-      if (!res.list.length) { box.innerHTML = '<div class="tp-st">' + esc(T("none", "Dziś już nie ma połączeń — sprawdź jutro w planerze.")) + "</div>"; return; }
+      if (!res.list.length) { box.innerHTML = '<div class="tp-st">' + esc(res.date !== today() ? T("noneT", "Brak połączeń — sprawdź w planerze.") : T("none", "Dziś już nie ma połączeń — sprawdź jutro w planerze.")) + "</div>"; return; }
       box.innerHTML = res.list.map(function (it, i) {
         return '<div class="tp-it" data-i="' + i + '"><div class="t"><b>' + esc(it.departureTime) + '<i class="ld" data-l="dep"></i> → ' + esc(it.arrivalTime) + '<i class="ld" data-l="arr"></i></b><span class="s">' + itLine(it) + '</span><span class="lv"></span></div><button type="button" class="tp-g" data-tp="guard" data-i="' + i + '">🛡️ ' + esc(T("guard", "Pilnuj")) + "</button></div>";
       }).join("");
@@ -299,7 +310,7 @@
       live(box, c);
     }).catch(function () {
       if (!box.isConnected) return;
-      box.innerHTML = '<div class="tp-st">' + esc(T("fail", "Nie udało się pobrać odjazdów.")) + ' <a href="' + esc(plannerUrl(c, "")) + '" style="color:#8fc3ff">' + esc(T("more", "Więcej w planerze")) + "</a></div>";
+      box.innerHTML = '<div class="tp-st">' + esc(T("fail", "Nie udało się pobrać odjazdów.")) + ' <a href="' + esc(plannerUrl(c, when(c))) + '" style="color:#8fc3ff">' + esc(T("more", "Więcej w planerze")) + "</a></div>";
     });
   }
 
@@ -435,6 +446,6 @@
   }
   function unmount() { stopLive(); var c = document.getElementById("tpCard"); if (c) c.remove(); }
 
-  window.TwojePolaczenie = { on: on, mount: mount, unmount: unmount, _pick: pick, _collect: collect, _choose: choose, _candidates: candidates };
+  window.TwojePolaczenie = { _when: when, on: on, mount: mount, unmount: unmount, _pick: pick, _collect: collect, _choose: choose, _candidates: candidates };
   if (typeof module !== "undefined" && module.exports) module.exports = window.TwojePolaczenie;
 })();
