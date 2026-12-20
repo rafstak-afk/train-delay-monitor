@@ -40,5 +40,20 @@ eq("planer: powrót z ☆", [p.back.from, p.back.typical], ["Gliwice", 16 * 60])
 const one = TP._pick({ pinned: [{ q: { from: "Zabrze", to: "Katowice", time: "08:00" } }] }, { today, now: 20 * 60 });
 eq("tylko tam: powrót odwrotny", [one.from, one.back.from, one.back.to, one.back.typical], ["Zabrze", "Katowice", "Zabrze", null]);
 
+// ===== Ulubione (☆ zapisane trasy planera) =====
+const pinTG = { q: { from: "Katowice", to: "Tarnowskie Góry", via: [] } }, pinBG = { q: { from: "Bytom", to: "Gliwice", via: [] } };
+let ch = TP._choose({ journal, pinned: [pinBG] }, null, { today, now: 5 * 60 + 40 });
+eq("ulubiona bez danych wygrywa z automatem", [ch.cur.from, ch.cur.to], ["Bytom", "Gliwice"]);
+eq("automat dalej znany (chip)", [ch.auto.from, ch.auto.to], ["Tarnowskie Góry", "Katowice"]);
+ch = TP._choose({ journal, pinned: [pinBG, pinTG] }, null, { today, now: 5 * 60 + 40 });
+eq("z kilku ulubionych — ta, której godzina najbliżej, w dobrym kierunku", [ch.cur.from, ch.cur.to, ch.favs.length], ["Tarnowskie Góry", "Katowice", 2]);
+ch = TP._choose({ journal, pinned: [pinBG, pinTG] }, "bytom|gliwice", { today, now: 5 * 60 + 40 });
+eq("wybrana ręcznie (chip)", ch.cur.from, "Bytom");
+ch = TP._choose({ journal, pinned: [pinTG, { q: { from: "Tarnowskie Góry", to: "Katowice" } }] }, null, { today, now: 14 * 60 });
+eq("ta sama para w obie strony = jedna ulubiona", [ch.favs.length, ch.cur.from], [1, "Katowice"]);
+eq("trasa „przez” nie jest ulubioną parą", TP._choose({ pinned: [{ q: { from: "A", to: "B", via: ["C"] } }] }, null, { today, now: 600 }).favs.length, 0);
+eq("brak danych i ulubionych → nic", TP._choose({}, null, { today, now: 600 }).cur, null);
+eq("podpowiedzi: najczęstsza pierwsza", TP._candidates({ journal }, { today, now: 600 }).map(c => c.k)[0], "katowice|tarnowskie gory");
+
 console.log((bad ? "BŁĘDY: " + bad + ", " : "") + "OK: " + ok + " testów „Twoje połączenie”");
 process.exit(bad ? 1 : 0);

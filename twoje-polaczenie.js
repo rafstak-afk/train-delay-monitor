@@ -86,17 +86,18 @@
     return near.length ? near[Math.floor((near.length - 1) / 2)] : null;
   }
 
-  // Najczęstsza para stacji (w obie strony razem) i kierunek, który pasuje do tej pory dnia.
-  function pick(data, opts) {
-    opts = opts || {};
-    var routes = collect(data, opts), now = opts.now != null ? opts.now : nowMin(), pairs = {};
+  // Pary stacji (w obie strony razem), najczęstsze pierwsze.
+  function pairsOf(routes) {
+    var pairs = {};
     Object.keys(routes).forEach(function (k) {
-      var r = routes[k], p = [norm(r.from), norm(r.to)].sort().join("|");
-      (pairs[p] = pairs[p] || { score: 0, dirs: [] }).score += r.score; pairs[p].dirs.push(r);
+      var r = routes[k], p = pairKey(r.from, r.to);
+      (pairs[p] = pairs[p] || { k: p, score: 0, dirs: [] }).score += r.score; pairs[p].dirs.push(r);
     });
-    var best = null;
-    Object.keys(pairs).forEach(function (p) { if (!best || pairs[p].score > best.score) best = pairs[p]; });
-    if (!best || best.score < MIN_SCORE) return null;
+    return Object.keys(pairs).map(function (p) { return pairs[p]; }).sort(function (a, b) { return b.score - a.score; });
+  }
+  function pairKey(a, b) { return [norm(a), norm(b)].sort().join("|"); }
+  // Kierunek, który pasuje do tej pory dnia (rano tam, po południu z powrotem).
+  function orient(best, now) {
     var dirs = best.dirs.slice().sort(function (a, b) {
       var da = nextDelta(a.times, now), db = nextDelta(b.times, now);
       if (da !== db) return da - db;
@@ -104,11 +105,59 @@
     });
     var r = dirs[0], back = dirs[1] || null;
     return {
-      from: r.from, to: r.to, fromId: r.fromId, toId: r.toId, gzm: r.gzm && !(back && !back.gzm) ? r.gzm : false,
-      typical: typical(r.times, now), score: best.score, src: r.src,
+      k: best.k, from: r.from, to: r.to, fromId: r.fromId, toId: r.toId, gzm: r.gzm && !(back && !back.gzm) ? r.gzm : false,
+      typical: typical(r.times, now), delta: nextDelta(r.times, now), score: best.score, src: r.src,
       back: back ? { from: back.from, to: back.to, fromId: back.fromId, toId: back.toId, typical: typical(back.times, now), src: back.src }
                  : { from: r.to, to: r.from, fromId: r.toId, toId: r.fromId, typical: null, src: {} }
     };
+  }
+  // opts.pair — konkretna para (ulubiona), bez progu „dość danych”
+  function pick(data, opts) {
+    opts = opts || {};
+    var now = opts.now != null ? opts.now : nowMin(), pairs = pairsOf(collect(data, opts));
+    if (opts.pair) { var f = pairs.filter(function (p) { return p.k === opts.pair; })[0]; return f ? orient(f, now) : null; }
+    var best = pairs[0];
+    if (!best || best.score < MIN_SCORE) return null;
+    return orient(best, now);
+  }
+  // Podpowiedzi do wyboru ulubionych: najczęstsze pary (od 1 punktu)
+  function candidates(data, opts) {
+    var now = (opts && opts.now != null) ? opts.now : nowMin();
+    return pairsOf(collect(data, opts || {})).slice(0, 8).map(function (p) { return orient(p, now); });
+  }
+
+  // ===== Ulubione = ☆ zapisane trasy planera (planerMojeTrasy, synchronizowane z profilem jako plannerRoutes) =====
+  var PIN_KEY = "planerMojeTrasy";
+  function favs(pinned) {
+    var seen = {}, out = [];
+    (pinned || read(PIN_KEY, [])).forEach(function (e) {
+      var q = e && e.q; if (!q || !q.from || !q.to || (q.via && q.via.length)) return;
+      var k = pairKey(q.from, q.to); if (seen[k]) return; seen[k] = 1;
+      out.push({ k: k, from: q.from, to: q.to, fromId: e.fromId || "", toId: e.toId || "", gzm: !!q.gzm });
+    });
+    return out;
+  }
+  function setFav(r, want) {
+    var list = read(PIN_KEY, []), k = pairKey(r.from, r.to);
+    if (!Array.isArray(list)) list = [];
+    var isPair = function (e) { return e && e.q && !(e.q.via && e.q.via.length) && pairKey(e.q.from, e.q.to) === k; };
+    if (want) { if (!list.some(isPair)) list.push({ k: (r.gzm ? "g|" : "p|") + [r.from, r.to, ""].join("|").toLowerCase(), q: { from: r.from, to: r.to, via: [] }, fromId: r.fromId || "", toId: r.toId || "", at: new Date().toISOString() }); }
+    else list = list.filter(function (e) { return !isPair(e); });
+    try { localStorage.setItem(PIN_KEY, JSON.stringify(list)); } catch (e) {}
+    try { if (window.ProfileSync && ProfileSync.getToken && ProfileSync.getToken()) ProfileSync.push({ plannerRoutes: list }); } catch (e) {}
+    return list;
+  }
+  // Co pokazać: wybrana ręcznie (chip) → ulubiona, której godzina wypada najbliżej → automatycznie najczęstsza
+  function choose(data, sel, opts) {
+    opts = opts || {};
+    var fv = favs(data.pinned), list = fv.map(function (f) {
+      return pick(data, { pair: f.k, now: opts.now, today: opts.today }) || orient({ k: f.k, score: 0, dirs: [{ from: f.from, to: f.to, fromId: f.fromId, toId: f.toId, gzm: f.gzm, times: [], src: { pinned: 1 }, score: 0 }] }, opts.now != null ? opts.now : nowMin());
+    });
+    var auto = pick(data, opts), cur = null;
+    if (sel) cur = list.filter(function (r) { return r.k === sel; })[0] || (auto && auto.k === sel ? auto : null);
+    if (!cur && list.length) cur = list.slice().sort(function (a, b) { return a.delta - b.delta; })[0];
+    if (!cur) cur = auto;
+    return { cur: cur, favs: list, auto: auto };
   }
 
   function gather() {
@@ -117,21 +166,33 @@
 
   // ===== Karta =====
   var CSS = ".tp-card{background:linear-gradient(180deg,#1f2d3d,#1b2633);border:1px solid #3b5573;border-radius:14px;padding:11px 12px 10px;margin:0 0 12px;color:#fff;font-family:Arial,sans-serif}" +
-    ".tp-hd{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#ffcc00;text-transform:uppercase;letter-spacing:.04em}.tp-hd span{flex:1}" +
-    ".tp-hd button{background:none;border:0;color:#8fc3ff;font:600 12px Arial,sans-serif;cursor:pointer;padding:4px;text-transform:none;letter-spacing:0}" +
+    ".tp-hd{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:#ffcc00;text-transform:uppercase;letter-spacing:.04em}.tp-hd span{flex:1}" +
+    ".tp-hd button{background:none;border:0;color:#8fc3ff;font:600 12px Arial,sans-serif;cursor:pointer;padding:4px 5px;text-transform:none;letter-spacing:0}" +
     ".tp-why{font-size:12.5px;color:#b8c6d6;margin:6px 0 2px;line-height:1.35}" +
+    ".tp-chips{display:flex;gap:6px;overflow-x:auto;margin:8px 0 2px;padding-bottom:2px;scrollbar-width:none}.tp-chips::-webkit-scrollbar{display:none}" +
+    ".tp-chips button{flex:none;max-width:72%;min-height:32px;border-radius:16px;border:1px solid #34495e;background:#22313f;color:#d8e2ee;font:700 12.5px Arial,sans-serif;padding:0 11px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+    ".tp-chips button[aria-pressed=true]{background:#ffcc00;border-color:#ffcc00;color:#101820}" +
     ".tp-rt{font-size:17px;font-weight:800;margin:6px 0 1px;line-height:1.25}.tp-us{font-size:12.5px;color:#b8c6d6}" +
     ".tp-list{margin:8px 0 4px}.tp-st{font-size:13px;color:#b8c6d6;padding:6px 0}" +
     ".tp-it{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #2c3e52}.tp-it:first-child{border-top:0}" +
     ".tp-it .t{flex:1;min-width:0}.tp-it b{font-size:16px}.tp-it .s{display:block;font-size:12.5px;color:#b8c6d6;line-height:1.3}" +
+    ".tp-it .ld{font-style:normal;font-size:13px;font-weight:800;margin-left:3px}.tp-it .lv{display:block;font-size:12.5px;font-weight:700;line-height:1.3}" +
     ".tp-tag{color:#4ade80}.tp-tag.warn{color:#fbbf24}.tp-tag.bad{color:#f87171}" +
     ".tp-g{min-height:36px;border-radius:18px;border:1px solid #2b6cb0;background:#0b57d0;color:#fff;font:800 13px Arial,sans-serif;padding:0 11px;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center}" +
     ".tp-g.done{background:#12352b;border-color:#1f6b4f;color:#34d399}" +
-    ".tp-act{display:flex;gap:8px;margin-top:6px}.tp-act a,.tp-act button{flex:1;min-height:38px;border-radius:19px;border:1px solid #34495e;background:#22313f;color:#d8e2ee;font:700 13px Arial,sans-serif;cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center}";
+    ".tp-act{display:flex;gap:8px;margin-top:6px}.tp-act a,.tp-act button{flex:1;min-height:38px;border-radius:19px;border:1px solid #34495e;background:#22313f;color:#d8e2ee;font:700 13px Arial,sans-serif;cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center}" +
+    ".tp-ed h3{font-size:12px;color:#b8c6d6;text-transform:uppercase;letter-spacing:.04em;margin:12px 0 4px}" +
+    ".tp-row{display:flex;align-items:center;gap:8px;width:100%;min-height:42px;background:none;border:0;border-top:1px solid #2c3e52;color:#fff;font:600 14px Arial,sans-serif;text-align:left;cursor:pointer;padding:4px 0}" +
+    ".tp-row i{font-style:normal;font-size:19px;width:26px;text-align:center;color:#ffcc00}.tp-row span{flex:1;min-width:0}.tp-row small{display:block;color:#b8c6d6;font-weight:400;font-size:12px;margin-top:1px}.tp-row em{font-style:normal;color:#8fc3ff;font-size:12.5px;font-weight:600}" +
+    ".tp-add{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}.tp-add input{min-height:42px;border-radius:10px;border:1px solid #34495e;background:#101820;color:#fff;font-size:16px;padding:0 10px;min-width:0}" +
+    ".tp-add button{grid-column:1/3;min-height:40px;border-radius:20px;border:1px solid #2b6cb0;background:#0b57d0;color:#fff;font:800 13.5px Arial,sans-serif;cursor:pointer}" +
+    ".tp-note{font-size:12px;color:#b8c6d6;margin-top:6px;line-height:1.35}";
 
-  var state = { route: null, rev: false, why: false };
+  var state = { pick: null, sel: null, rev: false, why: false, edit: false };
+  try { state.sel = sessionStorage.getItem("tpSel") || null; } catch (e) {}
 
-  function cur() { var r = state.route; if (!r) return null; return state.rev ? r.back : r; }
+  function refresh() { state.pick = choose(gather(), state.sel); state.rev = false; }
+  function cur() { var r = state.pick && state.pick.cur; if (!r) return null; return state.rev ? r.back : r; }
   function plannerUrl(c, time) {
     var p = new URLSearchParams({ from: c.from, to: c.to, date: today(), auto: "1" });
     if (c.fromId) p.set("fromId", c.fromId); if (c.toId) p.set("toId", c.toId); if (time) p.set("time", time);
@@ -141,23 +202,63 @@
     var parts = [];
     if (src.journal) parts.push(T("srcJournal", "przejazdy w Dzienniczku") + " ×" + src.journal);
     if (src.search) parts.push(T("srcSearch", "wyszukania w planerze") + " ×" + src.search);
-    if (src.pinned) parts.push(T("srcPinned", "☆ zapisana trasa"));
+    if (src.pinned) parts.push(T("srcPinned", "★ ulubione"));
     if (src.guard) parts.push(T("srcGuard", "pilnowane") + " ×" + src.guard);
     return parts.join(" · ");
   }
+  function pairLabel(r) { return r.from + " ⇄ " + r.to; }
 
   function render(card) {
-    var c = cur();
-    if (!c) { card.remove(); return; }
-    var h = '<div class="tp-hd"><span>⭐ ' + esc(T("title", "Twoje połączenie")) + '</span><button type="button" data-tp="why">' + esc(T("whyBtn", "skąd to wiem?")) + "</button></div>";
-    if (state.why) h += '<div class="tp-why">' + esc(T("why", "Liczę to z tego, czym jeździsz i co szukasz — nic nie trzeba wpisywać. Rano pokazuję kierunek „tam”, później „z powrotem”, wg godzin, o których zwykle jedziesz.")) +
+    stopLive();
+    if (state.edit) return renderEdit(card);
+    var c = cur(), P = state.pick;
+    if (!c) { renderEmpty(card); return; }
+    var fav = P.favs.some(function (f) { return f.k === P.cur.k; });
+    var h = '<div class="tp-hd"><span>⭐ ' + esc(T("title", "Twoje połączenie")) + '</span><button type="button" data-tp="why">' + esc(T("whyBtn", "skąd to wiem?")) + '</button><button type="button" data-tp="edit">✏️ ' + esc(T("choose", "wybierz")) + "</button></div>";
+    if (state.why) h += '<div class="tp-why">' + esc(fav ? T("whyFav", "To jedno z Twoich ulubionych połączeń (✏️ wybierz). Rano pokazuję kierunek „tam”, później „z powrotem”, wg godzin, o których zwykle jedziesz.")
+      : T("why", "Liczę to z tego, czym jeździsz i co szukasz — nic nie trzeba wpisywać. Rano pokazuję kierunek „tam”, później „z powrotem”, wg godzin, o których zwykle jedziesz. W ✏️ wybierz ustawisz swoje ulubione.")) +
       (srcText(c.src) ? "<br>" + esc(srcText(c.src)) : "") + "</div>";
+    var chips = P.favs.slice();
+    if (P.auto && !chips.some(function (f) { return f.k === P.auto.k; }) && chips.length) chips.push(P.auto);
+    if (chips.length > 1) h += '<div class="tp-chips" role="group">' + chips.map(function (r) {
+      return '<button type="button" data-tp="sel" data-k="' + esc(r.k) + '" aria-pressed="' + (r.k === P.cur.k) + '">' + (P.favs.indexOf(r) >= 0 ? "★ " : "") + esc(pairLabel(r)) + "</button>";
+    }).join("") + "</div>";
     h += '<div class="tp-rt">' + esc(c.from) + " → " + esc(c.to) + "</div>";
-    h += '<div class="tp-us">' + (c.typical != null ? esc(T("usually", "zwykle ok. {t}").replace("{t}", fmt(c.typical))) + " · " : "") + esc(T("bySchedule", "najbliższe odjazdy wg rozkładu")) + "</div>";
+    h += '<div class="tp-us">' + (c.typical != null ? esc(T("usually", "zwykle ok. {t}").replace("{t}", fmt(c.typical))) + " · " : "") + '<span id="tpMode">' + esc(T("bySchedule", "najbliższe odjazdy wg rozkładu")) + "</span></div>";
     h += '<div class="tp-list" id="tpList"><div class="tp-st">' + esc(T("loading", "Szukam najbliższych odjazdów…")) + "</div></div>";
     h += '<div class="tp-act"><button type="button" data-tp="rev">⇄ ' + esc(state.rev ? T("there", "Tam") : T("back", "Powrót")) + '</button><a href="' + esc(plannerUrl(c, "")) + '">🔍 ' + esc(T("more", "Więcej w planerze")) + "</a></div>";
     card.innerHTML = h;
     load(card, c);
+  }
+  function renderEmpty(card) {
+    card.innerHTML = '<div class="tp-hd"><span>⭐ ' + esc(T("title", "Twoje połączenie")) + '</span><button type="button" data-tp="edit">✏️ ' + esc(T("choose", "wybierz")) + "</button></div>" +
+      '<div class="tp-note">' + esc(T("empty", "Wybierz swoje ulubione połączenie — pokażę tu najbliższe odjazdy z opóźnieniami na żywo.")) + "</div>";
+  }
+  function stationNames() {
+    var seen = {}, out = [];
+    function add(n) { if (n && !seen[norm(n)]) { seen[norm(n)] = 1; out.push(n); } }
+    read("plkFavoriteStations", []).forEach(function (x) { add(typeof x === "string" ? x : x && (x.name || x.stationName)); });
+    var d = gather();
+    (d.journal || []).forEach(function (e) { add(e.boardStation); add(e.alightStation); });
+    (d.freq || []).concat(d.pinned || []).forEach(function (e) { if (e && e.q) { add(e.q.from); add(e.q.to); } });
+    read("plkStationHistory", []).forEach(function (x) { add(typeof x === "string" ? x : x && (x.name || x.stationName)); });
+    return out.slice(0, 60);
+  }
+  function renderEdit(card) {
+    var d = gather(), fv = favs(d.pinned), cand = candidates(d).filter(function (c) { return !fv.some(function (f) { return f.k === c.k; }); });
+    var h = '<div class="tp-hd"><span>⭐ ' + esc(T("favTitle", "Ulubione połączenia")) + '</span><button type="button" data-tp="done">' + esc(T("done", "Gotowe")) + "</button></div><div class=\"tp-ed\">";
+    h += "<h3>" + esc(T("yourFavs", "Twoje ulubione")) + "</h3>";
+    h += fv.length ? fv.map(function (f) { return '<button type="button" class="tp-row" data-tp="unfav" data-k="' + esc(f.k) + '"><i>★</i><span>' + esc(pairLabel(f)) + "</span><em>" + esc(T("remove", "usuń")) + "</em></button>"; }).join("")
+      : '<div class="tp-note">' + esc(T("noFavs", "Jeszcze żadnych — stuknij ☆ niżej albo dodaj własne.")) + "</div>";
+    if (cand.length) {
+      h += "<h3>" + esc(T("suggest", "Podpowiedzi — czym jeździsz")) + "</h3>";
+      h += cand.map(function (c, i) { return '<button type="button" class="tp-row" data-tp="fav" data-i="' + i + '"><i style="color:#7f93a8">☆</i><span>' + esc(pairLabel(c)) + "<small>" + esc(srcText(c.src)) + "</small></span></button>"; }).join("");
+    }
+    h += "<h3>" + esc(T("addOwn", "Dodaj inne połączenie")) + '</h3><datalist id="tpSt">' + stationNames().map(function (n) { return '<option value="' + esc(n) + '">'; }).join("") + "</datalist>" +
+      '<form class="tp-add" data-tp-form="1"><input id="tpFrom" list="tpSt" placeholder="' + esc(T("from", "Skąd")) + '" autocomplete="off" required><input id="tpTo" list="tpSt" placeholder="' + esc(T("to", "Dokąd")) + '" autocomplete="off" required><button type="submit">☆ ' + esc(T("addBtn", "Dodaj do ulubionych")) + "</button></form>" +
+      '<div class="tp-note">' + esc(T("editNote", "Ulubione to te same trasy co „☆ zapisz trasę” w planerze — z profilem są na wszystkich Twoich urządzeniach. Kierunek (tam / z powrotem) dobieram sam wg pory dnia.")) + "</div></div>";
+    card.innerHTML = h;
+    card._cand = cand;
   }
 
   var memo = {};
@@ -191,14 +292,78 @@
       if (cur() !== c || !box.isConnected) return;
       if (!res.list.length) { box.innerHTML = '<div class="tp-st">' + esc(T("none", "Dziś już nie ma połączeń — sprawdź jutro w planerze.")) + "</div>"; return; }
       box.innerHTML = res.list.map(function (it, i) {
-        return '<div class="tp-it"><div class="t"><b>' + esc(it.departureTime) + " → " + esc(it.arrivalTime) + "</b><span class=\"s\">" + itLine(it) + '</span></div><button type="button" class="tp-g" data-tp="guard" data-i="' + i + '">🛡️ ' + esc(T("guard", "Pilnuj")) + "</button></div>";
+        return '<div class="tp-it" data-i="' + i + '"><div class="t"><b>' + esc(it.departureTime) + '<i class="ld" data-l="dep"></i> → ' + esc(it.arrivalTime) + '<i class="ld" data-l="arr"></i></b><span class="s">' + itLine(it) + '</span><span class="lv"></span></div><button type="button" class="tp-g" data-tp="guard" data-i="' + i + '">🛡️ ' + esc(T("guard", "Pilnuj")) + "</button></div>";
       }).join("");
       box._res = res;
       markGuarded(box);
+      live(box, c);
     }).catch(function () {
       if (!box.isConnected) return;
       box.innerHTML = '<div class="tp-st">' + esc(T("fail", "Nie udało się pobrać odjazdów.")) + ' <a href="' + esc(plannerUrl(c, "")) + '" style="color:#8fc3ff">' + esc(T("more", "Więcej w planerze")) + "</a></div>";
     });
+  }
+
+  // ===== Opóźnienia na żywo — jak w planerze i Pilnowanych: bieg pociągu (/api/train-details, pamięć brzegowa ~1 min)
+  // + GuardCore.evaluate. Tylko połączenia z odjazdem do 3 h naprzód; odświeżanie co 60 s, gdy karta widoczna.
+  var liveTimer = null, LIVE_AHEAD = 180;
+  function stopLive() { if (liveTimer) { clearTimeout(liveTimer); liveTimer = null; } }
+  function details(l, date) {
+    var k = l.scheduleId + "|" + l.orderId + "|" + date + "|" + Math.floor(Date.now() / 60000);
+    if (memo[k]) return memo[k];
+    var p = new URLSearchParams({ scheduleId: l.scheduleId || "", orderId: l.orderId || "", operatingDate: date, train: (l.train && l.train.number) || "", station: (l.board && l.board.stationName) || "" });
+    return (memo[k] = fetch("/api/train-details?" + p.toString()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }));
+  }
+  function dlHtml(d) { if (d == null) return ""; return '<span style="color:' + (d >= 10 ? "#f87171" : d >= 3 ? "#fbbf24" : "#4ade80") + '">' + (d > 0 ? "+" + d : T("onTime", "planowo")) + "</span>"; }
+  function known(src) { return src && src !== "notStarted" && src !== "none"; }
+  function patchRow(row, ev) {
+    if (!row || !ev) return;
+    var l0 = ev.legs[0] || {}, ln = ev.legs[ev.legs.length - 1] || {};
+    var dep = row.querySelector('[data-l="dep"]'), arr = row.querySelector('[data-l="arr"]'), lv = row.querySelector(".lv");
+    if (dep) dep.innerHTML = !l0.noData && !l0.cancelled && known(l0.depSource) ? dlHtml(l0.delayDep) : "";
+    if (arr) arr.innerHTML = !ln.noData && !ln.cancelled && known(ln.arrSource) ? dlHtml(ln.delayArr) : "";
+    var msg = "", col = "#b8c6d6";
+    if (ev.legs.some(function (x) { return x && !x.noData && x.cancelled; })) { msg = "⚫ " + T("cancelled", "odwołany"); col = "#f87171"; }
+    else {
+      var t = ev.transfers && ev.transfers[ev.worst >= 0 ? ev.worst : 0];
+      if (t && typeof t.slack === "number" && t.status !== "nodata") {
+        var n = t.slack - (t.need || 0);
+        if (t.status === "broken") { msg = "🔴 " + T("xBroken", "{st}: przesiadka zagrożona — brakuje {n} min").replace("{st}", t.station || "").replace("{n}", Math.max(1, -n)); col = "#f87171"; }
+        else if (t.status === "risk") { msg = "🟡 " + T("xRisk", "{st}: przesiadka na styk ({n} min)").replace("{st}", t.station || "").replace("{n}", Math.max(0, n)); col = "#fbbf24"; }
+        else { msg = "🟢 " + T("xOk", "{st}: przesiadka, {n} min zapasu").replace("{st}", t.station || "").replace("{n}", n); col = "#4ade80"; }
+      } else if (l0 && !l0.noData && l0.started && l0.posName) msg = "📍 " + T("pos", "ostatnio: {st}").replace("{st}", l0.posName);
+    }
+    if (lv) { lv.textContent = msg; lv.style.color = col; }
+  }
+  function live(box, c) {
+    var res = box._res; if (!res || !res.list.length || res.date !== today()) return;
+    var now = nowMin(), rows = [];
+    res.list.forEach(function (it, i) {
+      var d = hm(it.departureTime), a = hm(it.arrivalTime);
+      if (d == null || d - now > LIVE_AHEAD || (a != null && !it.arrivalNextDay && a < now - 5)) return;
+      if (!(it.legs || []).some(function (l) { return l.scheduleId && l.orderId; })) return;
+      rows.push(i);
+    });
+    if (!rows.length) return;
+    guardLibs().then(function () {
+      return Promise.all(rows.map(function (i) {
+        var it = res.list[i];
+        return Promise.all(it.legs.map(function (l) { return l.scheduleId && l.orderId ? details(l, res.date) : Promise.resolve(null); })).then(function (rs) {
+          return GuardCore.evaluate(GuardCore.fromItinerary(it, { date: res.date }), rs, { minTransfer: 3, xfer2: true });
+        }).catch(function () { return null; });
+      }));
+    }).then(function (evs) {
+      if (!box.isConnected || cur() !== c) return;
+      var any = false;
+      evs.forEach(function (ev, j) { if (ev) { any = true; patchRow(box.querySelector('.tp-it[data-i="' + rows[j] + '"]'), ev); } });
+      var m = document.getElementById("tpMode");
+      if (m && any) m.textContent = T("live", "na żywo · {t}").replace("{t}", fmt(nowMin()));
+      stopLive();
+      liveTimer = setTimeout(function tick() {
+        if (!box.isConnected || cur() !== c) return;
+        if (document.hidden) { liveTimer = setTimeout(tick, 60000); return; }
+        live(box, c);
+      }, 60000);
+    }).catch(function () {});
   }
 
   var gLoad = null;
@@ -229,28 +394,47 @@
     }).catch(function () { btn.disabled = false; });
   }
 
+  function setSel(k) { state.sel = k; try { if (k) sessionStorage.setItem("tpSel", k); else sessionStorage.removeItem("tpSel"); } catch (e) {} }
+  function onClick(card, e) {
+    var b = e.target.closest("[data-tp]"); if (!b) return;
+    var a = b.dataset.tp;
+    if (a === "why") state.why = !state.why;
+    else if (a === "rev") state.rev = !state.rev;
+    else if (a === "guard") return guard(b);
+    else if (a === "sel") { setSel(b.dataset.k); refresh(); }
+    else if (a === "edit") state.edit = true;
+    else if (a === "done") { state.edit = false; refresh(); }
+    else if (a === "fav") { var c = card._cand && card._cand[+b.dataset.i]; if (c) { setFav(c, true); setSel(c.k); } }
+    else if (a === "unfav") { var f = favs().filter(function (x) { return x.k === b.dataset.k; })[0]; if (f) setFav(f, false); if (state.sel === b.dataset.k) setSel(null); }
+    render(card);
+  }
+  function onSubmit(card, e) {
+    if (!e.target.closest("[data-tp-form]")) return;
+    e.preventDefault();
+    var f = card.querySelector("#tpFrom"), t = card.querySelector("#tpTo"), a = f && f.value.trim(), z = t && t.value.trim();
+    if (!a || !z || norm(a) === norm(z)) return;
+    var r = { from: a, to: z, fromId: "", toId: "" };
+    setFav(r, true); setSel(pairKey(a, z));
+    render(card);
+  }
+
   function mount(after) {
     if (!on() || !after || !after.parentNode) return null;
     var card = document.getElementById("tpCard");
-    if (!state.route) state.route = pick(gather());
-    if (!state.route) { if (card) card.remove(); return null; }
+    if (!state.pick) refresh();
     if (!document.getElementById("tpCss")) { var s = document.createElement("style"); s.id = "tpCss"; s.textContent = CSS; document.head.appendChild(s); }
     if (!card) {
       card = document.createElement("section"); card.id = "tpCard"; card.className = "tp-card"; card.setAttribute("aria-label", T("title", "Twoje połączenie"));
-      card.addEventListener("click", function (e) {
-        var b = e.target.closest("[data-tp]"); if (!b) return;
-        if (b.dataset.tp === "why") { state.why = !state.why; render(card); }
-        else if (b.dataset.tp === "rev") { state.rev = !state.rev; render(card); }
-        else if (b.dataset.tp === "guard") guard(b);
-      });
+      card.addEventListener("click", function (e) { onClick(card, e); });
+      card.addEventListener("submit", function (e) { onSubmit(card, e); });
       render(card);
     }
     if (after.nextElementSibling !== card) after.parentNode.insertBefore(card, after.nextSibling);
     if (window.GuardCore && window.GuardStore) markGuarded(card.querySelector("#tpList") || card);
     return card;
   }
-  function unmount() { var c = document.getElementById("tpCard"); if (c) c.remove(); }
+  function unmount() { stopLive(); var c = document.getElementById("tpCard"); if (c) c.remove(); }
 
-  window.TwojePolaczenie = { on: on, mount: mount, unmount: unmount, _pick: pick, _collect: collect };
+  window.TwojePolaczenie = { on: on, mount: mount, unmount: unmount, _pick: pick, _collect: collect, _choose: choose, _candidates: candidates };
   if (typeof module !== "undefined" && module.exports) module.exports = window.TwojePolaczenie;
 })();
