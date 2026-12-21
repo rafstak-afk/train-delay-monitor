@@ -18,6 +18,24 @@
   // gate: stacja z odpowiednikiem PLK jest miejscem przesiadki na pociąg PLK; dla Niemiec tylko ≤ 40 km od Polski (+ sam cel podróży)
   var SRC = { zg: { base: "/api/gzm-data/zg/", idx: null, nets: {}, home: { CZ: 1, SK: 1 }, gateKm: 0 },
     de: { base: "/api/gzm-data/de/", idx: null, nets: {}, home: null, gateKm: 40 } };
+  // TODO 299 (notatka xaf7bd): Windows nie ma obrazków flag i zamiast emoji rysuje litery „cz” — flagi jako małe SVG
+  function bars(v, c) { return c.map(function (x, i) { var s = (v ? 30 : 20) / c.length; return '<rect ' + (v ? 'x="' + i * s + '" width="' + s + '" height="20"' : 'y="' + i * s + '" width="30" height="' + s + '"') + ' fill="' + x + '"/>'; }).join(""); }
+  function cross(bg, c) { return '<rect width="30" height="20" fill="' + bg + '"/><path d="M0 10h30M11 0v20" stroke="' + c + '" stroke-width="4"/>'; }
+  function shield(x, c, e) { return '<path d="M' + x + ' 5h8v6q0 4-4 5q-4-1-4-5z" fill="' + c + '" stroke="#fff" stroke-width=".8"/>' + (e || ""); }
+  var SVG = {
+    CZ: function () { return bars(0, ["#fff", "#d7141a"]) + '<path d="M0 0l15 10L0 20z" fill="#11457e"/>'; },
+    SK: function () { return bars(0, ["#fff", "#0b4ea2", "#ee1c25"]) + shield(5, "#ee1c25", '<path d="M9 6.5v7M7 8.5h4M6.6 10.5h4.8" stroke="#fff" stroke-width="1"/>'); },
+    PL: function () { return bars(0, ["#fff", "#dc143c"]); }, AT: function () { return bars(0, ["#c8102e", "#fff", "#c8102e"]); },
+    DE: function () { return bars(0, ["#000", "#d00", "#ffce00"]); }, HU: function () { return bars(0, ["#ce2939", "#fff", "#477050"]); },
+    CH: function () { return '<rect width="30" height="20" fill="#d52b1e"/><path d="M15 4v12M9 10h12" stroke="#fff" stroke-width="4"/>'; },
+    NL: function () { return bars(0, ["#ae1c28", "#fff", "#21468b"]); }, LU: function () { return bars(0, ["#ed2939", "#fff", "#00a1de"]); },
+    BE: function () { return bars(1, ["#000", "#fae042", "#ed2939"]); }, FR: function () { return bars(1, ["#0055a4", "#fff", "#ef4135"]); }, IT: function () { return bars(1, ["#009246", "#fff", "#ce2b37"]); },
+    DK: function () { return cross("#c8102e", "#fff"); }, SE: function () { return cross("#006aa7", "#fecc00"); },
+    SI: function () { return bars(0, ["#fff", "#005da4", "#ed1c24"]) + shield(4, "#005da4"); }, HR: function () { return bars(0, ["#f00", "#fff", "#171796"]) + shield(11, "#f00", '<path d="M13 5v9M17 5v9" stroke="#fff" stroke-width="1.6" stroke-dasharray="2 2"/>'); }
+  };
+  function flagHtml(cc) { return SVG[cc] ? '<svg class="zg-flag" viewBox="0 0 30 20" width="21" height="14" role="img" aria-label="' + cc + '" style="vertical-align:-2px;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.28);display:inline-block">' + SVG[cc]() + "</svg>" : ""; }
+  // emoji flag w gotowym HTML-u (np. nagłówki z tłumaczeń) → obrazki
+  function flagify(html) { return String(html).replace(/[\u{1F1E6}-\u{1F1FF}]{2}/gu, function (e) { var cc = Array.from(e).map(function (c) { return String.fromCharCode(c.codePointAt(0) - 0x1F1E6 + 65); }).join(""); return SVG[cc] ? flagHtml(cc) + " " : e; }); }
   var FLAG = { CZ: "🇨🇿", SK: "🇸🇰", PL: "🇵🇱", AT: "🇦🇹", DE: "🇩🇪", HU: "🇭🇺", CH: "🇨🇭", NL: "🇳🇱", BE: "🇧🇪", FR: "🇫🇷", LU: "🇱🇺", IT: "🇮🇹", DK: "🇩🇰", SE: "🇸🇪", SI: "🇸🇮", HR: "🇭🇷" };
   // 13.12 v10.41: udostępnione wszystkim (wcześniej tylko profil autora: showVersionBadge === "1")
   function on() { return true; }
@@ -382,5 +400,5 @@
     });
   }
 
-  window.Zagranica = { on: on, deOn: deOn, parseId: parseId, srcOfTrip: srcOfTrip, suggest: suggest, find: find, plan: plan, details: details, run: run, departures: departures, index: index, flag: function (cc) { return FLAG[cc] || ""; }, hm: hm };
+  window.Zagranica = { on: on, deOn: deOn, parseId: parseId, srcOfTrip: srcOfTrip, suggest: suggest, find: find, plan: plan, details: details, run: run, departures: departures, index: index, flag: function (cc) { return FLAG[cc] || ""; }, flagHtml: flagHtml, flagify: flagify, hm: hm };
 })();

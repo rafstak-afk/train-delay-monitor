@@ -860,6 +860,41 @@
         (!folded2 && menu2[c.id] ? '<div class="gv-menu2"><button type="button" class="btn-sm secondary" data-act="refresh">↻ ' + esc(T('guard.refresh', null, 'Odśwież')) + '</button>' +
           '<button type="button" class="btn-sm danger" data-act="remove" data-id="' + esc(c.id) + '">' + esc(T('guard.stop', null, 'Przestań pilnować')) + '</button></div>' : '');
     }
+    // TODO 301 (notatka 23mho4; autor i testerzy): odcinek autobusu/tramwaju — „gdzie wysiadasz?” w trakcie i poprawka przed zapisem do dzienniczka
+    var seg301 = {};   // id|nr odcinka → { stops, err, b, a, open }
+    function on301() { try { return localStorage.getItem('showVersionBadge') === '1' || localStorage.getItem('earlyTester') === '1'; } catch (e) { return false; } }
+    function can301(l) { return on301() && l && l.mode === 'gzm' && l.trip && !/^(krkL|zgL):/.test(l.trip) && !!window.GzmTripStops; }
+    function open301(c, i) {
+      var k = c.id + '|' + i, l = c.legs[i], g = seg301[k];
+      if (g && g.open) { g.open = false; render(); return; }
+      if (g && g.stops) { g.open = true; render(); return; }
+      seg301[k] = g = { open: true }; render();
+      window.GzmTripStops(l.trip, c.date).then(function (st) {
+        var b = -1, a = -1;
+        st.forEach(function (s, x) { if (b < 0 && s.name === l.board.stationName && (s.dep === l.board.time || !st.some(function (y) { return y.name === s.name && y.dep === l.board.time; }))) b = x; });
+        st.forEach(function (s, x) { if (x > b && s.name === l.alight.stationName && (a < 0 || s.arr === l.alight.time)) a = x; });
+        if (b < 0 || a < 0) g.err = 1; else { g.stops = st; g.b = b; g.a = a; }
+        render();
+      }).catch(function () { g.err = 1; render(); });
+    }
+    function sel301(c, i, end, g) {
+      var from = end === 'b' ? 0 : g.b + 1, to = end === 'b' ? g.a - 1 : g.stops.length - 1, o = '';
+      for (var x = from; x <= to; x++) o += '<option value="' + x + '"' + (x === g[end] ? ' selected' : '') + '>' + esc((end === 'b' ? g.stops[x].dep : g.stops[x].arr) + '  ' + g.stops[x].name) + '</option>';
+      return '<label style="display:flex;align-items:center;gap:8px;margin-top:6px"><span style="flex:none;min-width:84px">' + esc(end === 'b' ? T('guard.seg.on', null, '▶ wsiadasz') : T('guard.seg.off', null, '⏹ wysiadasz')) + '</span><select class="seg301" data-id="' + esc(c.id) + '" data-i="' + i + '" data-e="' + end + '" style="flex:1;min-width:0;min-height:40px;border-radius:10px;border:1px solid #34495e;background:#101820;color:#fff;font-size:16px;padding:0 8px">' + o + '</select></label>';
+    }
+    function seg301Html(c, i, ask) {
+      var l = c.legs[i]; if (!can301(l)) return '';
+      var g = seg301[c.id + '|' + i];
+      return '<div class="src" style="margin:8px 0"><button type="button" class="btn-sm secondary" data-act="seg301" data-i="' + i + '" data-id="' + esc(c.id) + '" aria-expanded="' + !!(g && g.open) + '">✏️ ' + esc(ask ? T('guard.seg.fix', null, 'Zmień odcinek') : T('guard.seg.off2', null, 'Wysiadam gdzie indziej')) + '</button>' +
+        (!g || !g.open ? '' : g.err ? '<div style="margin-top:6px">' + esc(T('guard.seg.err', null, 'Nie udało się wczytać przystanków tego kursu.')) + '</div>' : !g.stops ? '<div style="margin-top:6px">…</div>' : (ask ? sel301(c, i, 'b', g) : '') + sel301(c, i, 'a', g)) + '</div>';
+    }
+    // odcinek z poprawionymi przystankami (albo bez zmian)
+    function leg301(c, i) {
+      var l = c.legs[i], g = seg301[c.id + '|' + i]; if (!g || !g.stops) return l;
+      var pt = function (s, t) { return { stationName: s.name, time: t, code: s.code, lat: s.lat, lon: s.lon }; };
+      var b = g.stops[g.b], a = g.stops[g.a];
+      return Object.assign({}, l, { board: b.name === l.board.stationName && b.dep === l.board.time ? l.board : pt(b, b.dep), alight: a.name === l.alight.stationName && a.arr === l.alight.time ? l.alight : pt(a, a.arr) });
+    }
     function cardHtml(c) {
       var r = results[c.id] || { status: 'nodata' };
       var s = r.status;
@@ -930,10 +965,11 @@
         askNow = !!(lr && lr.arrived) || nowWarsawMin(c.date) >= eta + (gz ? 0 : 15);
         if (!askNow) html += '<div class="src" style="margin-top:8px">📓 ' + esc(T('guard.ask.later', { s: c.to, t: G.fmt(eta) }, 'Zapytam o dzienniczek po przyjeździe do: {s} (ok. {t}).').replace('{s}', c.to).replace('{t}', G.fmt(eta))) + '</div>';
       }
+      if (!askNow && !/^plan:/.test(c.id)) html += seg301Html(c, c.legs.length - 1, false);
       if (askNow) {
         html += '<div class="ask"><h4>📓 ' + esc(T('guard.ask.title', null, 'Jechałeś tym połączeniem?')) + '</h4>' +
           (c.legs.length > 1 ? '<div class="src">' + esc(T('guard.ask.legsHint', null, 'Odznacz odcinki, którymi nie jechałeś.')) + '</div>' : '') +
-          c.legs.map(function (l, i) { return '<label><input type="checkbox" class="ask-leg" data-id="' + esc(c.id) + '" data-i="' + i + '" checked> <span><b>' + esc(G.trainLabel(l.train)) + '</b> ' + esc(l.board.stationName) + ' ' + esc(l.board.time) + ' → ' + esc(l.alight.stationName) + ' ' + esc(l.alight.time) + '</span></label>'; }).join('') +
+          c.legs.map(function (l, i) { l = leg301(c, i); return '<label><input type="checkbox" class="ask-leg" data-id="' + esc(c.id) + '" data-i="' + i + '" checked> <span><b>' + esc(G.trainLabel(l.train)) + '</b> ' + esc(l.board.stationName) + ' ' + esc(l.board.time) + ' → ' + esc(l.alight.stationName) + ' ' + esc(l.alight.time) + '</span></label>' + seg301Html(c, i, true); }).join('') +
           '<div class="btns"><button type="button" class="btn-sm ok" data-act="record" data-id="' + esc(c.id) + '">✅ ' + esc(T('guard.ask.yes', null, 'Tak — zapisz w dzienniczku')) + '</button>' +
           '<button type="button" class="btn-sm secondary" data-act="dismiss" data-id="' + esc(c.id) + '">❌ ' + esc(T('guard.ask.no', null, 'Nie jechałem')) + '</button></div></div>';
       }
@@ -947,7 +983,7 @@
     var pendingRender = false;
     function render() {
       var ae = document.activeElement;
-      if (ae && list.contains(ae) && ae.tagName === 'INPUT' && ae.type === 'number') { pendingRender = true; return; }
+      if (ae && list.contains(ae) && (ae.classList.contains('seg301') || ae.tagName === 'INPUT' && ae.type === 'number')) { pendingRender = true; return; }
       pendingRender = false;
       var conns = S.all();
       var msg = savedMsg ? '<div class="saved-msg">' + esc(savedMsg) + ' <a href="/dziennik/" style="color:#bff3d8">' + esc(T('guard.ask.openJournal', null, 'Otwórz dzienniczek →')) + '</a></div>' : '';
@@ -994,6 +1030,7 @@
       var act = b.dataset.act, id = b.dataset.id;
       var c = S.all().find(function (x) { return x.id === id; });
       if (act === 'refresh') { cache = {}; refresh(); return; }
+      if (act === 'seg301' && c) { open301(c, Number(b.dataset.i)); return; }
       if (act === 'remDel' && c) { var cf = remCfg(c); saveRem(c, { mins: G.remindMins(cf).filter(function (m) { return m !== Number(b.dataset.m); }) }); return; }
       if (act === 'remAdd' && c) { var inp = list.querySelector('.rem-add[data-id="' + CSS.escape(id) + '"]'), v = Math.round(Number(inp && inp.value)); if (v >= 1 && v <= 180) saveRem(c, { mins: G.remindMins(remCfg(c)).concat([v]) }); return; }
       if (act === 'remIcs' && c) { downloadIcs(c); return; }
@@ -1003,7 +1040,7 @@
         var checked = c.legs.map(function (l, i) { var cb = root.querySelector('.ask-leg[data-id="' + CSS.escape(id) + '"][data-i="' + i + '"]'); return !cb || cb.checked; });
         if (!checked.some(Boolean)) { alert(T('guard.ask.noneChecked', null, 'Zaznacz co najmniej jeden odcinek albo wybierz „Nie jechałem”.')); return; }
         b.disabled = true;
-        S.recordTrip(c, (results[id] && results[id].raw) || [], checked).then(function (n) {
+        S.recordTrip(Object.assign({}, c, { legs: c.legs.map(function (l, i) { return leg301(c, i); }) }), (results[id] && results[id].raw) || [], checked).then(function (n) {
           delete results[id]; savedMsg = T('guard.ask.saved', { n: n }, '✅ Zapisano w dzienniczku: ' + n + ' odc.'); render();
         });
         return;
@@ -1017,6 +1054,14 @@
     list.addEventListener('change', function (e) {
       var el = e.target, id = el.dataset && el.dataset.id; if (!id) return;
       var c = S.all().find(function (x) { return x.id === id; }); if (!c) return;
+      if (el.classList.contains('seg301')) {
+        var gk = id + '|' + el.dataset.i, g3 = seg301[gk], ask3 = !!el.closest('.ask'); if (!g3 || !g3.stops) return;
+        g3[el.dataset.e] = Number(el.value); el.blur();
+        if (ask3) { render(); return; }
+        var li = c.legs.length - 1, legs3 = c.legs.slice(); legs3[li] = leg301(c, li); g3.open = false;
+        S.replace(c.id, Object.assign({}, c, { legs: legs3, to: legs3[li].alight.stationName })).then(function () { delete seg301[gk]; cache = {}; render(); refresh(); });
+        return;
+      }
       if (el.classList.contains('rem-on')) { saveRem(c, { on: el.checked }); if (el.checked && window.AlarmSound) AlarmSound.play(); }
       else if (el.classList.contains('rem-walk')) { var w = Math.round(Number(el.value)); if (w >= 0 && w <= 120) saveRem(c, { walk: w }); }
     });

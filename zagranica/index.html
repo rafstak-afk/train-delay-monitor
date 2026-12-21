@@ -84,7 +84,7 @@ input{padding:10px;border-radius:9px;border:1px solid var(--line);background:var
   var tmr=null;
   $('q').addEventListener('input',function(){var q=this.value.trim();clearTimeout(tmr);tmr=setTimeout(function(){
     Z.suggest(q,10).then(function(l){if($('q').value.trim()!==q)return;var dd=$('dd');if(!l.length){dd.hidden=true;return}
-      dd.innerHTML=l.map(function(s){return '<button type="button" data-c="'+esc(s.id)+'"><span>'+esc(s.name)+'</span><span>'+s.flag+'</span></button>'}).join('');dd.hidden=false})},200)});
+      dd.innerHTML=l.map(function(s){return '<button type="button" data-c="'+esc(s.id)+'"><span>'+esc(s.name)+'</span><span>'+(Z.flagHtml(s.cc)||s.flag)+'</span></button>'}).join('');dd.hidden=false})},200)});
   $('dd').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;$('dd').hidden=true;go({station:b.dataset.c})});
   document.addEventListener('click',function(e){if(!e.target.closest('#searchBar'))$('dd').hidden=true});
   $('d').addEventListener('change',function(){var p=new URLSearchParams(location.search);p.set('date',this.value);location.search=p.toString()});
@@ -97,7 +97,7 @@ input{padding:10px;border-radius:9px;border:1px solid var(--line);background:var
     var id=/^(zg|de):/.test(code)?code:'zg:'+code;
     Z.find(id).then(function(s){
       if(!s){$('out').innerHTML='<div class="panel warn">'+esc(L('unknown'))+'</div>';return}
-      $('h1').textContent=Z.flag(s.cc)+' '+s.name;$('q').value=s.name;document.title=L('boardTitle',{s:s.name});
+      $('h1').innerHTML=Z.flagHtml(s.cc)+' '+esc(s.name);$('q').value=s.name;document.title=L('boardTitle',{s:s.name});
       $('sub').innerHTML=esc(L('boardSub',{d:date===today?L('today'):date}))+(s.plk?' · <a href="/?station='+encodeURIComponent(s.plkName)+'">'+esc(L('plkBoard'))+'</a>':'');
       var from=Math.max(0,toMin($('t').value)-5);
       return Z.departures(id,date,from,40).then(function(l){
@@ -137,7 +137,7 @@ input{padding:10px;border-radius:9px;border:1px solid var(--line);background:var
       var p=document.createElement('div');p.className='panel';
       p.innerHTML='<div style="font-weight:800;margin-bottom:6px">'+esc(L('liveHead'))+'</div>'+
         '<div class="note" style="margin-bottom:8px">'+L('liveNote',{n:esc(r.number)})+'</div>'+
-        '<div style="display:flex;flex-wrap:wrap;gap:8px">'+l.map(function(x){return '<a class="btn sec" style="text-decoration:none" target="_blank" rel="noopener" href="'+esc(x[1])+'">'+esc(x[0])+'</a>'}).join('')+
+        '<div style="display:flex;flex-wrap:wrap;gap:8px">'+l.map(function(x){return '<a class="btn sec" style="text-decoration:none" target="_blank" rel="noopener" href="'+esc(x[1])+'">'+Z.flagify(esc(x[0]))+'</a>'}).join('')+
         '<button type="button" class="btn" id="cpNr">'+esc(L('copy',{n:r.number}))+'</button></div>';
       $('out').appendChild(p);
       $('cpNr').onclick=function(){var b=this;(navigator.clipboard?navigator.clipboard.writeText(String(r.number)):Promise.reject()).then(function(){b.textContent=L('copied',{n:r.number})},function(){b.textContent=L('number',{n:r.number})})};

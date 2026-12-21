@@ -1955,7 +1955,15 @@
     var tripBox = function (tid, date, board, alight) {
       return Promise.all([getNet(date), getRt().catch(function () {})]).then(function (r) { netP[date]._net = r[0]; var v3 = v3RideBox(tid, date, board, alight); return '<div class="gz">' + (v3 != null ? v3 : tripHtml(tid, date, board, alight)) + "</div>"; });   // TODO 286: jak w planerze
     };
-    if (gzm) window.GzmTripHtml = tripBox;
+    // TODO 301: przystanki kursu (do wyboru odcinka w Pilnowanych i przy zapisie do dzienniczka)
+    var tripStops = function (tid, date) {
+      return getNet(date).then(function (net) {
+        var ti = tripIndex(net, tid); if (ti < 0) return [];
+        var tr = net.j.trips[ti], pat = net.j.pats[tr[0]], off = pat[2];
+        return pat[1].map(function (sx, i) { return { name: net.name[sx], code: String(net.j.stops[sx][3] || ""), lat: net.lat[sx], lon: net.lon[sx], arr: C.fmt(tr[1] + off[2 * i]), dep: C.fmt(tr[1] + off[2 * i + 1]) }; });
+      });
+    };
+    if (gzm) { window.GzmTripHtml = tripBox; window.GzmTripStops = tripStops; }
     function kmTxt(m) { return m < 950 ? Math.round(m / 10) * 10 + " m" : (Math.round(m / 100) / 10).toString().replace(".", ",") + " km"; }
     function farBadge() { return '<span class="gz-far" title="' + esc(T("gzm.farTitle", null, "Dalej niż zwykle — przystanek ZTM poza typowym dojściem od stacji")) + '">' + esc(T("gzm.farLetter", null, "D")) + "</span>"; }
     // stacja jako punkt startu/celu: słupki w zasięgu albo (gdy brak) najbliższe przystanki „D”
@@ -4417,7 +4425,7 @@
       known: function (t) { var n = normName(String(t || "").trim()); return !!n && (ddNames || []).some(function (y) { return y.f === n; }); },   // TODO 230: stacja/przystanek z listy sieci
       stopMatch: function (q) { return ddList().then(function () { return ddMatch(q).filter(function (x) { return x.k === "stop"; }).slice(0, 3).map(function (x) { return { n: x.n, net: x.net || (krk ? "k" : "g") }; }); }); },
       fill: function (q) { ready.then(function () { ["#gzCFrom", "#gzCTo"].forEach(function (id, i) { var e = root.querySelector(id), v = i ? q.to : q.from; if (e && v != null) e.value = v; }); }); }, setField: function (id, v) { var e = root.querySelector("#" + id); if (e) { e.value = v; e.focus(); e.dispatchEvent(new Event("input", { bubbles: true })); } },
-      altJourney: altJourney, platMap: platMap, tripBox: tripBox,
+      altJourney: altJourney, platMap: platMap, tripBox: tripBox, tripStops: tripStops,
       start: function () { shown = true; ready.then(function () { if (file) getRt().then(function () { render(); }); schedule(); }); },
       stop: function () { shown = false; schedule(); },
       rerun: function (q) {
@@ -4480,6 +4488,7 @@
     function known(c) { return c === "krk" || c === "mix" || miasto(c) ? c : "gzm"; }
     // Pilnowane: bieg kursu i mapka dojścia także dla odcinków krakowskich
     window.GzmTripHtml = function (tid, d, a, b) { var mc = window.Miasta && Miasta.ofTrip(tid); return (/^krk/.test(tid) ? view("krk") : mc && miasto(mc) ? view(mc) : gz).tripBox(tid, d, a, b); };
+    window.GzmTripStops = function (tid, d) { var mc = window.Miasta && Miasta.ofTrip(tid); return (/^krk/.test(tid) ? view("krk") : mc && miasto(mc) ? view(mc) : gz).tripStops(tid, d); };
     window.GzmPlatMap = function (s, n, code, to) { var mc = window.Miasta && Miasta.ofPole(code); (mc && miasto(mc) ? view(mc) : /^([0-9]{1,4}-|L[0-9])/.test(code || "") ? view("krk") : gz).platMap(s, n, code, to); };
     function show(c) {
       view(c); cur = c; Object.keys(views).forEach(function (k) { views[k].el.hidden = k !== c; });

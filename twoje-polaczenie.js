@@ -1,6 +1,6 @@
 // TODO 202 / 203 krok 2 (20.12, najpierw profil autora): „⭐ Twoje połączenie” na górze zakładek Moje.
 // Połączenie, którym jeździsz najczęściej — rano „tam”, po południu „z powrotem” — z najbliższymi odjazdami
-// (wg rozkładu, /api/planner?live=0), przyciskami 🛡️ Pilnuj, ⇄ Powrót i „Więcej w planerze”.
+// (wg rozkładu, /api/planner?live=0), przyciskami 🛡️ Pilnuj, ⇄ Powrót i „Więcej odjazdów” (na miejscu, bez planera — TODO 300).
 // Niczego nie trzeba wpisywać: dane z tego, co już jest w telefonie (i w profilu):
 //   dziennikPodrozy (przejazdy, odcinki tego samego dnia sklejane w jedną podróż), planerCzesteTrasy (×N wyszukań),
 //   planerMojeTrasy (☆ zapisane trasy), guardedConnectionsV1 (pilnowane).
@@ -176,6 +176,7 @@
     ".tp-list{margin:8px 0 4px}.tp-st{font-size:13px;color:#b8c6d6;padding:6px 0}" +
     ".tp-it{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #2c3e52}.tp-it:first-child{border-top:0}" +
     ".tp-it .t{flex:1;min-width:0}.tp-it b{font-size:16px}.tp-it .s{display:block;font-size:12.5px;color:#b8c6d6;line-height:1.3}" +
+    ".tp-it .t[role=button]{cursor:pointer}.tp-it .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.tp-det{margin:5px 0 2px;padding-left:9px;border-left:2px solid #3b5573;font-size:13px;line-height:1.4}.tp-det div+div{margin-top:5px}.tp-det small{display:block;color:#b8c6d6;font-size:12.5px}" +
     ".tp-it .ld{font-style:normal;font-size:13px;font-weight:800;margin-left:3px}.tp-it .lv{display:block;font-size:12.5px;font-weight:700;line-height:1.3}" +
     ".tp-tag{color:#4ade80}.tp-tag.warn{color:#fbbf24}.tp-tag.bad{color:#f87171}" +
     ".tp-g{min-height:36px;border-radius:18px;border:1px solid #2b6cb0;background:#0b57d0;color:#fff;font:800 13px Arial,sans-serif;padding:0 11px;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center}" +
@@ -188,10 +189,11 @@
     ".tp-add button{grid-column:1/3;min-height:40px;border-radius:20px;border:1px solid #2b6cb0;background:#0b57d0;color:#fff;font:800 13.5px Arial,sans-serif;cursor:pointer}" +
     ".tp-note{font-size:12px;color:#b8c6d6;margin-top:6px;line-height:1.35}";
 
-  var state = { pick: null, sel: null, rev: false, why: false, edit: false };
+  var state = { pick: null, sel: null, rev: false, why: false, edit: false, more: false, next: false, open: {} };
   try { state.sel = sessionStorage.getItem("tpSel") || null; } catch (e) {}
 
-  function refresh() { state.pick = choose(gather(), state.sel); state.rev = false; }
+  function refresh() { state.pick = choose(gather(), state.sel); state.rev = false; reset(); }
+  function reset() { state.more = false; state.next = false; state.open = {}; }
   function cur() { var r = state.pick && state.pick.cur; if (!r) return null; return state.rev ? r.back : r; }
   function plannerUrl(c, w) {
     var p = new URLSearchParams({ from: c.from, to: c.to, date: w && w.next ? w.date : today(), auto: "1" });
@@ -227,7 +229,8 @@
     var wn = when(c);
     h += '<div class="tp-us">' + (wn.next ? "<b style=\"color:#ffcc00\">" + esc(T("tomorrow", "jutro")) + "</b> · " : "") + (c.typical != null ? esc(T("usually", "zwykle ok. {t}").replace("{t}", fmt(c.typical))) + " · " : "") + '<span id="tpMode">' + esc(wn.next ? T("bySchedule2", "wg rozkładu") : T("bySchedule", "najbliższe odjazdy wg rozkładu")) + "</span></div>";
     h += '<div class="tp-list" id="tpList"><div class="tp-st">' + esc(T("loading", "Szukam najbliższych odjazdów…")) + "</div></div>";
-    h += '<div class="tp-act"><button type="button" data-tp="rev">⇄ ' + esc(state.rev ? T("there", "Tam") : T("back", "Powrót")) + '</button><a href="' + esc(plannerUrl(c, wn)) + '">🔍 ' + esc(T("more", "Więcej w planerze")) + "</a></div>";
+    h += '<div class="tp-act"><button type="button" data-tp="rev">⇄ ' + esc(state.rev ? T("there", "Tam") : T("back", "Powrót")) + '</button>' + (c.gzm ? '<a href="' + esc(plannerUrl(c, wn)) + '">🔍 ' + esc(T("inPlanner", "Szukaj w planerze")) + "</a>"
+      : '<button type="button" data-tp="more" aria-expanded="' + state.more + '">' + esc(state.more ? T("less", "▴ Mniej odjazdów") : T("moreHere", "▾ Więcej odjazdów")) + "</button>") + "</div>";
     card.innerHTML = h;
     load(card, c);
   }
@@ -269,19 +272,20 @@
   function when(c, now, manual) {
     if (manual === undefined) manual = state.rev;
     now = now != null ? now : nowMin();
+    if (state.next) return { date: tomorrow(), time: fmt(c.typical != null ? Math.max(0, c.typical - 30) : 1), next: true };   // dziś już nic nie jedzie
     if (!manual && c.typical != null && isFinite(c.delta) && now + c.delta >= DAY) return { date: tomorrow(), time: fmt(Math.max(0, c.typical - 30)), next: true };
     return { date: today(), time: fmt(Math.max(0, now - 2)), next: false };
   }
   var memo = {};
   function fetchPlan(c) {
     var now = nowMin(), w = when(c, now), date = w.date, time = w.time;
-    var key = norm(c.from) + ">" + norm(c.to) + "|" + date + "|" + (w.next ? time : Math.floor(now / 5));
+    var key = norm(c.from) + ">" + norm(c.to) + "|" + date + "|" + (w.next ? time : Math.floor(now / 5)) + (state.more ? "|m" : "");
     if (memo[key]) return memo[key];
     try { var ss = JSON.parse(sessionStorage.getItem("tpPlan") || "null"); if (ss && ss.key === key) return (memo[key] = Promise.resolve(ss.res)); } catch (e) {}   // przełączanie zakładek Moje bez nowego zapytania
-    var p = new URLSearchParams({ from: c.from, to: c.to, date: date, time: time, live: "0", maxResults: "4" });
+    var p = new URLSearchParams({ from: c.from, to: c.to, date: date, time: time, live: "0", maxResults: state.more ? "8" : "4" }), max = state.more ? 8 : 3;
     if (c.fromId) p.set("fromId", c.fromId); if (c.toId) p.set("toId", c.toId);
     return (memo[key] = fetch("/api/planner?" + p.toString()).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
-      .then(function (d) { var res = { date: date, list: (d && d.itineraries || []).slice(0, 3) }; try { sessionStorage.setItem("tpPlan", JSON.stringify({ key: key, res: res })); } catch (e) {} return res; })
+      .then(function (d) { var res = { date: date, list: (d && d.itineraries || []).slice(0, max) }; try { sessionStorage.setItem("tpPlan", JSON.stringify({ key: key, res: res })); } catch (e) {} return res; })
       .catch(function (e) { delete memo[key]; throw e; }));
   }
 
@@ -291,7 +295,7 @@
     if (tr.length) {
       via = " · " + T("via", "przez {st}").replace("{st}", tr.map(function (t) { return t.stationName; }).join(", "));
       var n = tr[0].bufferMinutes;
-      if (tr.length === 1 && n != null) tag = ' · <span class="tp-tag' + (n < 3 ? " bad" : n < 5 ? " warn" : "") + '">' + esc(T("spare", "{n} min zapasu").replace("{n}", n)) + "</span>";
+      if (tr.length === 1 && n != null) tag = '<span class="sp"> · <span class="tp-tag' + (n < 3 ? " bad" : n < 5 ? " warn" : "") + '">' + esc(T("spare", "{n} min zapasu").replace("{n}", n)) + "</span></span>";
     } else via = " · " + T("direct", "bez przesiadek");
     return esc(trains + via) + tag;
   }
@@ -301,16 +305,18 @@
     if (c.gzm) { box.innerHTML = '<div class="tp-st">' + esc(T("gzm", "Trasa z komunikacją miejską — odjazdy pokaże planer.")) + "</div>"; return; }
     fetchPlan(c).then(function (res) {
       if (cur() !== c || !box.isConnected) return;
-      if (!res.list.length) { box.innerHTML = '<div class="tp-st">' + esc(res.date !== today() ? T("noneT", "Brak połączeń — sprawdź w planerze.") : T("none", "Dziś już nie ma połączeń — sprawdź jutro w planerze.")) + "</div>"; return; }
+      if (!res.list.length && res.date === today()) { state.next = true; render(card); return; }   // od razu jutrzejsze, bez odsyłania do planera
+      if (!res.list.length) { box.innerHTML = '<div class="tp-st">' + esc(T("noneT", "Nie znalazłem połączeń.")) + "</div>"; return; }
       box.innerHTML = res.list.map(function (it, i) {
-        return '<div class="tp-it" data-i="' + i + '"><div class="t"><b>' + esc(it.departureTime) + '<i class="ld" data-l="dep"></i> → ' + esc(it.arrivalTime) + '<i class="ld" data-l="arr"></i></b><span class="s">' + itLine(it) + '</span><span class="lv"></span></div><button type="button" class="tp-g" data-tp="guard" data-i="' + i + '">🛡️ ' + esc(T("guard", "Pilnuj")) + "</button></div>";
+        return '<div class="tp-it" data-i="' + i + '"><div class="t" role="button" tabindex="0" data-tp="det" aria-expanded="false"><b><span data-l="dep">' + esc(it.departureTime) + '</span> → <span data-l="arr">' + esc(it.arrivalTime) + '</span></b><span class="s">' + itLine(it) + '</span><span class="lv"></span><div class="tp-det" hidden></div></div><button type="button" class="tp-g" data-tp="guard" data-i="' + i + '">🛡️ ' + esc(T("guard", "Pilnuj")) + "</button></div>";
       }).join("");
-      box._res = res;
+      box._res = res; box._ev = {};
+      res.list.forEach(function (it, i) { detail(box, i); });
       markGuarded(box);
       live(box, c);
     }).catch(function () {
       if (!box.isConnected) return;
-      box.innerHTML = '<div class="tp-st">' + esc(T("fail", "Nie udało się pobrać odjazdów.")) + ' <a href="' + esc(plannerUrl(c, when(c))) + '" style="color:#8fc3ff">' + esc(T("more", "Więcej w planerze")) + "</a></div>";
+      box.innerHTML = '<div class="tp-st">' + esc(T("fail", "Nie udało się pobrać odjazdów.")) + ' <button type="button" class="tp-g" data-tp="retry">↻ ' + esc(T("retry", "Spróbuj ponownie")) + "</button></div>";
     });
   }
 
@@ -318,20 +324,40 @@
   // + GuardCore.evaluate. Tylko połączenia z odjazdem do 3 h naprzód; odświeżanie co 60 s, gdy karta widoczna.
   var liveTimer = null, LIVE_AHEAD = 180;
   function stopLive() { if (liveTimer) { clearTimeout(liveTimer); liveTimer = null; } }
-  function details(l, date) {
-    var k = l.scheduleId + "|" + l.orderId + "|" + date + "|" + Math.floor(Date.now() / 60000);
+  // slow: dalsze odjazdy z „Więcej odjazdów” — nowe dane co 3 min zamiast co minutę (limit zapytań PLK)
+  function details(l, date, slow) {
+    var k = l.scheduleId + "|" + l.orderId + "|" + date + "|" + (slow ? "s" + Math.floor(Date.now() / 180000) : Math.floor(Date.now() / 60000));
     if (memo[k]) return memo[k];
     var p = new URLSearchParams({ scheduleId: l.scheduleId || "", orderId: l.orderId || "", operatingDate: date, train: (l.train && l.train.number) || "", station: (l.board && l.board.stationName) || "" });
     return (memo[k] = fetch("/api/train-details?" + p.toString()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }));
   }
-  function dlHtml(d) { if (d == null) return ""; return '<span style="color:' + (d >= 10 ? "#f87171" : d >= 3 ? "#fbbf24" : "#4ade80") + '">' + (d > 0 ? "+" + d : T("onTime", "planowo")) + "</span>"; }
+  // TODO 300: kolor godziny = punktualność (zielony / żółty od 3 min / czerwony od 10), spóźnienie tylko jako (+N); bez danych na żywo — biały
+  function timeHtml(t, d) {
+    if (d == null) return esc(t);
+    return '<span style="color:' + (d >= 10 ? "#f87171" : d >= 3 ? "#fbbf24" : "#4ade80") + '">' + esc(t) + (d > 0 ? '<i class="ld">(+' + d + ")</i>" : '<i class="sr"> ' + esc(T("onTime", "planowo")) + "</i>") + "</span>";
+  }
+  function dDep(x) { return x && !x.noData && !x.cancelled && known(x.depSource) ? x.delayDep || 0 : null; }
+  function dArr(x) { return x && !x.noData && !x.cancelled && known(x.arrSource) ? x.delayArr || 0 : null; }
+  // Stuknięcie w połączenie: sytuacja każdego pociągu na miejscu — skąd, dokąd, peron, gdzie teraz jest
+  function detail(box, i) {
+    var row = box.querySelector('.tp-it[data-i="' + i + '"]'), it = box._res.list[i], el = row && row.querySelector(".tp-det"); if (!el) return;
+    var key = it.departureTime + "|" + it.arrivalTime, open = !!state.open[key], ev = box._ev[i];
+    el.hidden = !open; row.querySelector(".t").setAttribute("aria-expanded", open);
+    if (!open) return;
+    el.innerHTML = (it.legs || []).map(function (l, k) {
+      var x = ev && ev.legs[k], pl = function (p) { return p && p !== "-" ? " · " + T("plat", "peron {p}").replace("{p}", p) : ""; };
+      var pos = !x || x.noData ? T("noLive", "brak danych na żywo — godziny wg rozkładu") : x.cancelled ? "⚫ " + T("cancelled", "odwołany") : x.posName ? "📍 " + T("pos", "ostatnio: {st}").replace("{st}", x.posName + (x.posTime ? " " + x.posTime : "")) : T("notYet", "jeszcze nie wyjechał");
+      return "<div><b style=\"font-size:13px\">" + esc([l.train && l.train.category, l.train && l.train.number].filter(Boolean).join(" ") || "🚌") + "</b><br>" +
+        timeHtml(l.board.time, dDep(x)) + " " + esc(l.board.stationName + pl(x && x.platformDep || l.board.platform)) + "<br>" + timeHtml(l.alight.time, dArr(x)) + " " + esc(l.alight.stationName + pl(x && x.platformArr)) + "<small>" + esc(pos) + "</small></div>";
+    }).join("");
+  }
   function known(src) { return src && src !== "notStarted" && src !== "none"; }
-  function patchRow(row, ev) {
+  function patchRow(row, ev, it) {
     if (!row || !ev) return;
     var l0 = ev.legs[0] || {}, ln = ev.legs[ev.legs.length - 1] || {};
     var dep = row.querySelector('[data-l="dep"]'), arr = row.querySelector('[data-l="arr"]'), lv = row.querySelector(".lv");
-    if (dep) dep.innerHTML = !l0.noData && !l0.cancelled && known(l0.depSource) ? dlHtml(l0.delayDep) : "";
-    if (arr) arr.innerHTML = !ln.noData && !ln.cancelled && known(ln.arrSource) ? dlHtml(ln.delayArr) : "";
+    if (dep) dep.innerHTML = timeHtml(it.departureTime, dDep(l0));
+    if (arr) arr.innerHTML = timeHtml(it.arrivalTime, dArr(ln));
     var msg = "", col = "#b8c6d6";
     if (ev.legs.some(function (x) { return x && !x.noData && x.cancelled; })) { msg = "⚫ " + T("cancelled", "odwołany"); col = "#f87171"; }
     else {
@@ -344,6 +370,7 @@
       } else if (l0 && !l0.noData && l0.started && l0.posName) msg = "📍 " + T("pos", "ostatnio: {st}").replace("{st}", l0.posName);
     }
     if (lv) { lv.textContent = msg; lv.style.color = col; }
+    var sp = row.querySelector(".sp"); if (sp) sp.hidden = /^[🟢🟡🔴]/u.test(msg);   // zapas na żywo zastępuje zapas z rozkładu
   }
   function live(box, c) {
     var res = box._res; if (!res || !res.list.length || res.date !== today()) return;
@@ -358,14 +385,14 @@
     guardLibs().then(function () {
       return Promise.all(rows.map(function (i) {
         var it = res.list[i];
-        return Promise.all(it.legs.map(function (l) { return l.scheduleId && l.orderId ? details(l, res.date) : Promise.resolve(null); })).then(function (rs) {
+        return Promise.all(it.legs.map(function (l) { return l.scheduleId && l.orderId ? details(l, res.date, i > 2) : Promise.resolve(null); })).then(function (rs) {
           return GuardCore.evaluate(GuardCore.fromItinerary(it, { date: res.date }), rs, { minTransfer: 3, xfer2: true });
         }).catch(function () { return null; });
       }));
     }).then(function (evs) {
       if (!box.isConnected || cur() !== c) return;
       var any = false;
-      evs.forEach(function (ev, j) { if (ev) { any = true; patchRow(box.querySelector('.tp-it[data-i="' + rows[j] + '"]'), ev); } });
+      evs.forEach(function (ev, j) { if (ev) { any = true; box._ev[rows[j]] = ev; patchRow(box.querySelector('.tp-it[data-i="' + rows[j] + '"]'), ev, res.list[rows[j]]); detail(box, rows[j]); } });
       var m = document.getElementById("tpMode");
       if (m && any) m.textContent = T("live", "na żywo · {t}").replace("{t}", fmt(nowMin()));
       stopLive();
@@ -410,7 +437,10 @@
     var b = e.target.closest("[data-tp]"); if (!b) return;
     var a = b.dataset.tp;
     if (a === "why") state.why = !state.why;
-    else if (a === "rev") state.rev = !state.rev;
+    else if (a === "rev") { state.rev = !state.rev; reset(); }
+    else if (a === "more") { state.more = !state.more; }
+    else if (a === "retry") { /* samo ponowne narysowanie */ }
+    else if (a === "det") { var bx = b.closest("#tpList"), di = +b.closest(".tp-it").dataset.i, dit = bx._res.list[di], dk = dit.departureTime + "|" + dit.arrivalTime; state.open[dk] = !state.open[dk]; detail(bx, di); return; }
     else if (a === "guard") return guard(b);
     else if (a === "sel") { setSel(b.dataset.k); refresh(); }
     else if (a === "edit") state.edit = true;
@@ -437,6 +467,7 @@
     if (!card) {
       card = document.createElement("section"); card.id = "tpCard"; card.className = "tp-card"; card.setAttribute("aria-label", T("title", "Twoje połączenie"));
       card.addEventListener("click", function (e) { onClick(card, e); });
+      card.addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && e.target.matches('[data-tp="det"]')) { e.preventDefault(); onClick(card, e); } });
       card.addEventListener("submit", function (e) { onSubmit(card, e); });
       render(card);
     }

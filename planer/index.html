@@ -715,7 +715,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     // Lista z lokalnej wyszukiwarki (StationSuggest) ma już własną kolejność.
     if(!keepOrder)stations=stations.map(function(s,i){return{s:s,i:i,t:tier(s.name||'')}}).sort(function(a,b){return a.t-b.t||a.i-b.i}).map(function(x){return x.s});
     el.innerHTML=(window.NearestStations?NearestStations.optionHtml('station-dd-item'):'')+stations.map(function(s){
-      return '<button type="button" class="station-dd-item" data-id="'+escapeHtml(s.id)+'" data-name="'+escapeHtml(s.name)+'"><span class="station-dd-name">'+escapeHtml(s.name)+'</span><span class="station-dd-id">'+escapeHtml(s.flag?s.flag:s.id)+'</span></button>';
+      return '<button type="button" class="station-dd-item" data-id="'+escapeHtml(s.id)+'" data-name="'+escapeHtml(s.name)+'"><span class="station-dd-name">'+escapeHtml(s.name)+'</span><span class="station-dd-id">'+(s.flag?(s.cc&&window.Zagranica&&Zagranica.flagHtml(s.cc)||escapeHtml(s.flag)):escapeHtml(s.id))+'</span></button>';
     }).join('');
     el.classList.add('open');
     if((side==='from'||side==='to')&&uniOn())railStopAppend(side,el);
@@ -794,7 +794,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     return Zagranica.suggest(query,6).then(function(z){
       if(String(($(side+'Input')||{}).value||'').trim()!==query)return list;
       var have={};list.forEach(function(s){have[String(s.name||'').toLowerCase()]=1});
-      return list.concat(z.filter(function(x){return !have[x.name.toLowerCase()]}).map(function(x){return {id:x.id,name:x.name,flag:x.flag}}));
+      return list.concat(z.filter(function(x){return !have[x.name.toLowerCase()]}).map(function(x){return {id:x.id,name:x.name,flag:x.flag,cc:x.cc}}));
     });
   }
   function fetchStations(side,query){

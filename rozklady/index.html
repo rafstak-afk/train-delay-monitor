@@ -414,20 +414,34 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     var p = n.pats[pi], st = p[1], z = st.length - 1, a = 0, b = z, i, ti = S.to ? n.names.indexOf(S.to) : -1;
     if (S.open >= 0) for (i = 0; i < z; i++) if (n.stops[st[i]][0] === S.open) { a = i; break; }
     if (ti >= 0) for (i = a + 1; i <= z; i++) if (n.stops[st[i]][0] === ti) { b = i; break; }
+    // TODO 301 (notatka 23mho4): wybrany przystanek „wysiadasz” — ten sam także przy innym kursie tej linii i kierunku
+    var g3 = S.g301;
+    if (P301 && g3 && g3.key === label + "|" + d.head) {
+      if (g3.pi === pi && g3.k > a && g3.k <= z) b = g3.k;
+      else for (i = a + 1; i <= z; i++) if (n.names[n.stops[st[i]][0]] === g3.name) { b = i; break; }
+    }
     var dep = t0 + p[2][2 * a + 1], arr = t0 + p[2][2 * b], kind = d.type === 0 ? "tram" : d.type === 11 ? "trolley" : "bus";
     var pt = function (k, m) { var s = n.stops[st[k]]; return { stationName: n.names[s[0]], time: hm(m), code: String(s[3] || ""), lat: s[1], lon: s[2] }; };
-    return { date: warsaw(S.day).date, dep: dep, arr: arr, leg: { mode: "gzm", trip: tid, kind: kind, train: { category: { bus: "🚌", tram: "🚋", trolley: "🚎" }[kind], number: label, name: "→ " + d.head }, board: pt(a, dep), alight: pt(b, arr), walkBefore: null } };
+    return { opts: P301 ? st.slice(a + 1).map(function (s, j) { var k = a + 1 + j; return { k: k, name: n.names[n.stops[s][0]], t: hm(t0 + p[2][2 * k]), on: k === b }; }) : null, key: label + "|" + d.head, pi: pi, date: warsaw(S.day).date, dep: dep, arr: arr, leg: { mode: "gzm", trip: tid, kind: kind, train: { category: { bus: "🚌", tram: "🚋", trolley: "🚎" }[kind], number: label, name: "→ " + d.head }, board: pt(a, dep), alight: pt(b, arr), walkBefore: null } };
+  }
+  var P301 = false; try { P301 = localStorage.getItem("showVersionBadge") === "1" || localStorage.getItem("earlyTester") === "1"; } catch (e) {}   // TODO 301: autor i testerzy
+  function off301(g) {
+    if (!g.opts || g.opts.length < 2) return "";
+    return '<label style="display:flex;align-items:center;gap:8px;flex:1 1 100%;min-width:0">⏹ ' + esc(T("g301", null, "wysiadasz:")) + ' <select id="g301" style="flex:1;min-width:0;min-height:40px;border-radius:10px;border:1px solid #34495e;background:#101820;color:#fff;font-size:16px;padding:0 8px">' +
+      g.opts.map(function (o, i) { return '<option value="' + o.k + '"' + (o.on ? " selected" : "") + ">" + esc(o.t + "  " + o.name + (i === g.opts.length - 1 ? " · " + T("g301end", null, "koniec trasy") : "")) + "</option>"; }).join("") + "</select></label>";
   }
   function guardKey(g) { return g.date + "|" + g.leg.trip + "|" + g.leg.board.code + "|" + g.leg.alight.code; }
   function guardHtml(g) {
     var what = g.leg.board.time + " " + g.leg.board.stationName + " → " + g.leg.alight.stationName;
-    if (S.gOk === guardKey(g)) return '<div class="g282" role="status"><b style="color:#34d399">' + esc(T("gOn", null, "🛡️ Pilnowane")) + "</b> " + esc(what) + ' <a href="/planer/#pilnowane">' + esc(T("gShow", null, "Pokaż ›")) + "</a></div>";
-    return '<div class="g282"><button type="button" class="btn" id="g282">' + esc(T("gAdd", null, "🛡️ Pilnuj")) + "</button><span>" + esc(S.gErr ? T("gFail", null, "Nie udało się dodać. Spróbuj ponownie.") : what) + "</span></div>";
+    if (S.gOk === guardKey(g)) return '<div class="g282" role="status"><b style="color:#34d399">' + esc(T("gOn", null, "🛡️ Pilnowane")) + "</b> " + esc(what) + ' <a href="/planer/#pilnowane">' + esc(T("gShow", null, "Pokaż ›")) + "</a>" + off301(g) + "</div>";
+    return '<div class="g282"><button type="button" class="btn" id="g282">' + esc(T("gAdd", null, "🛡️ Pilnuj")) + "</button><span>" + esc(S.gErr ? T("gFail", null, "Nie udało się dodać. Spróbuj ponownie.") : what) + "</span>" + off301(g) + "</div>";
   }
   function guardAdd(g, done) {
     guardLibs().then(function () {
       var legs = [g.leg];
-      return GuardStore.add({ id: GuardCore.connectionId(g.date, legs), date: g.date, from: g.leg.board.stationName, to: g.leg.alight.stationName, legs: legs, source: "multimodal", createdAt: new Date().toISOString() });
+      var id = GuardCore.connectionId(g.date, legs), old = GuardStore.manual().filter(function (c) { return c.id === id; })[0];
+      var put = old && P301 ? function (c) { return GuardStore.replace(id, c); } : GuardStore.add;   // już pilnowany do innego przystanku → zmiana, nie drugi wpis
+      return put({ id: id, date: g.date, from: g.leg.board.stationName, to: g.leg.alight.stationName, legs: legs, source: "multimodal", createdAt: new Date().toISOString() });
     }).then(function () { S.gOk = guardKey(g); S.gErr = 0; S.fold = 1; done(); }, function () { S.gErr = 1; done(); });
   }
   var RT = { gzm: null, krk: null }, rtBusy = {};
@@ -462,7 +476,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     return '<div ' + st + '><b style="color:' + col + '">🟢 ' + esc(T("rtNow", null, "Na żywo:")) + " " + esc(dTxt) + "</b>" + (near ? "<br><span style=\"color:var(--muted)\">📍 " + esc(T("rtNear", { s: near }, "pojazd w pobliżu: {s}")) + (ago != null ? " · " + esc(T("rtAgo", { n: ago }, "{n} min temu")) : "") + "</span>" : "") + "</div>";
   }
 
-  setInterval(function () { if (!document.hidden && S._rr && $("out").querySelector("[data-live]")) S._rr(); }, 30000);   // na żywo co 30 s
+  setInterval(function () { if (!document.hidden && S._rr && !(document.activeElement && document.activeElement.id === "g301") && $("out").querySelector("[data-live]")) S._rr(); }, 30000);   // na żywo co 30 s
   function render(n, label) {
     S._rr = function () { render(n, label); };
     var ds = directions(n, label);
@@ -510,6 +524,8 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     });
     h += "</div>";
     $("out").innerHTML = h;
+    var s301 = $("g301"); if (s301) s301.onchange = function () { var o = gLeg.opts.filter(function (x) { return x.k === +s301.value; })[0], was = S.gOk === guardKey(gLeg); if (!o) return; S.g301 = { key: gLeg.key, pi: gLeg.pi, k: o.k, name: o.name }; s301.blur();
+      if (was) guardAdd(tripLeg(n, label, d, pi, t0, tid), function () { if (S.mode === "line" && S.label === label) render(n, label); }); else render(n, label); };
     var keep = S.open >= 0 && $("out").querySelector('.st.open');
     $("out").onclick = function (e) {
       if (e.target.id === "fold283") { S.fold = S.fold ? 0 : 1; render(n, label); return; }
