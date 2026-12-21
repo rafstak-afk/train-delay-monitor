@@ -229,8 +229,7 @@
     var wn = when(c);
     h += '<div class="tp-us">' + (wn.next ? "<b style=\"color:#ffcc00\">" + esc(T("tomorrow", "jutro")) + "</b> · " : "") + (c.typical != null ? esc(T("usually", "zwykle ok. {t}").replace("{t}", fmt(c.typical))) + " · " : "") + '<span id="tpMode">' + esc(wn.next ? T("bySchedule2", "wg rozkładu") : T("bySchedule", "najbliższe odjazdy wg rozkładu")) + "</span></div>";
     h += '<div class="tp-list" id="tpList"><div class="tp-st">' + esc(T("loading", "Szukam najbliższych odjazdów…")) + "</div></div>";
-    h += '<div class="tp-act"><button type="button" data-tp="rev">⇄ ' + esc(state.rev ? T("there", "Tam") : T("back", "Powrót")) + '</button>' + (c.gzm ? '<a href="' + esc(plannerUrl(c, wn)) + '">🔍 ' + esc(T("inPlanner", "Szukaj w planerze")) + "</a>"
-      : '<button type="button" data-tp="more" aria-expanded="' + state.more + '">' + esc(state.more ? T("less", "▴ Mniej odjazdów") : T("moreHere", "▾ Więcej odjazdów")) + "</button>") + "</div>";
+    h += '<div class="tp-act"><button type="button" data-tp="rev">⇄ ' + esc(state.rev ? T("there", "Tam") : T("back", "Powrót")) + '</button><button type="button" data-tp="more" aria-expanded="' + state.more + '">' + esc(state.more ? T("less", "▴ Mniej odjazdów") : T("moreHere", "▾ Więcej odjazdów")) + "</button></div>";
     card.innerHTML = h;
     load(card, c);
   }
@@ -302,13 +301,17 @@
 
   function load(card, c) {
     var box = card.querySelector("#tpList"); if (!box) return;
-    if (c.gzm) { box.innerHTML = '<div class="tp-st">' + esc(T("gzm", "Trasa z komunikacją miejską — odjazdy pokaże planer.")) + "</div>"; return; }
-    fetchPlan(c).then(function (res) {
+    kindOf(c).then(function (kind) { return kind === "rail" ? fetchPlan(c) : kind === "bus" ? busPlan(c) : null; }).then(function (res) {
       if (cur() !== c || !box.isConnected) return;
+      if (!res || res.noDirect) {   // adres albo trasa z przesiadką między autobusami — to umie tylko planer
+        box.innerHTML = '<div class="tp-st">' + esc(res ? T("noDirect", "Nie ma bezpośredniej linii — potrzebna przesiadka.") : T("gzm2", "Trasę od adresu albo z przesiadkami w komunikacji miejskiej liczy planer.")) + ' <a href="' + esc(plannerUrl(c, when(c))) + '" style="color:#8fc3ff">🔍 ' + esc(T("inPlanner", "Szukaj w planerze")) + "</a></div>";
+        var mb = card.querySelector('[data-tp="more"]'); if (mb) mb.hidden = true;
+        return;
+      }
       if (!res.list.length && res.date === today()) { state.next = true; render(card); return; }   // od razu jutrzejsze, bez odsyłania do planera
       if (!res.list.length) { box.innerHTML = '<div class="tp-st">' + esc(T("noneT", "Nie znalazłem połączeń.")) + "</div>"; return; }
       box.innerHTML = res.list.map(function (it, i) {
-        return '<div class="tp-it" data-i="' + i + '"><div class="t" role="button" tabindex="0" data-tp="det" aria-expanded="false"><b><span data-l="dep">' + esc(it.departureTime) + '</span> → <span data-l="arr">' + esc(it.arrivalTime) + '</span></b><span class="s">' + itLine(it) + '</span><span class="lv"></span><div class="tp-det" hidden></div></div><button type="button" class="tp-g" data-tp="guard" data-i="' + i + '">🛡️ ' + esc(T("guard", "Pilnuj")) + "</button></div>";
+        return '<div class="tp-it" data-i="' + i + '"><div class="t" role="button" tabindex="0" data-tp="det" aria-expanded="false"><b><span data-l="dep">' + esc(it.departureTime) + '</span> → <span data-l="arr">' + esc(it.arrivalTime) + '</span></b><span class="s">' + (it.busT ? busLine(it) : itLine(it)) + '</span><span class="lv"></span><div class="tp-det" hidden></div></div><button type="button" class="tp-g" data-tp="guard" data-i="' + i + '">🛡️ ' + esc(T("guard", "Pilnuj")) + "</button></div>";
       }).join("");
       box._res = res; box._ev = {};
       res.list.forEach(function (it, i) { detail(box, i); });
@@ -317,6 +320,75 @@
     }).catch(function () {
       if (!box.isConnected) return;
       box.innerHTML = '<div class="tp-st">' + esc(T("fail", "Nie udało się pobrać odjazdów.")) + ' <button type="button" class="tp-g" data-tp="retry">↻ ' + esc(T("retry", "Spróbuj ponownie")) + "</button></div>";
+    });
+  }
+
+  // ===== TODO 300: autobusy i tramwaje na miejscu — bezpośrednie kursy między przystankami z rozkładu ZTM GZM
+  // (/api/gzm-data/network/<data>.json, ten sam plik co Rozkłady) + /api/gzm-rt. Bez zapytań do PLK.
+  function getJson(u, o) { return fetch(u, o).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); }); }
+  var nets = {}, railP = null;
+  function busNet(date) { return nets[date] || (nets[date] = getJson("/api/gzm-data/network/" + date + ".json").catch(function (e) { delete nets[date]; throw e; })); }
+  function rails() { return railP || (railP = getJson("/data/stations-geo.json").then(function (j) { var m = {}; j.stations.forEach(function (s) { m[norm(s[1])] = 1; }); return m; }).catch(function (e) { railP = null; throw e; })); }
+  // stacje kolejowe → pociągi (także gdy kiedyś szukane z komunikacją miejską); przystanki → autobusy; reszta (adres) → planer
+  function kindOf(c) {
+    if (c.fromId && c.toId) return Promise.resolve("rail");
+    return rails().catch(function () { return {}; }).then(function (m) {
+      if (m[norm(c.from)] && m[norm(c.to)]) return "rail";
+      return busNet(when(c).date).then(function (n) { var a = norm(c.from), b = norm(c.to), f = 0, g = 0; n.names.forEach(function (x) { x = norm(x); if (x === a) f = 1; if (x === b) g = 1; }); return f && g ? "bus" : c.gzm ? "none" : "rail"; });
+    });
+  }
+  function busRt() { var k = "rt|" + Math.floor(Date.now() / 25000); return memo[k] || (memo[k] = getJson("/api/gzm-rt", { cache: "no-store" }).then(function (j) { return j && j.ok && j.trips || {}; }).catch(function () { return {}; })); }
+  function busDeps(n, from, to) {   // wszystkie bezpośrednie kursy dnia: [{ m, a, pi, i, j, t0, tid }]
+    var A = norm(from), B = norm(to), is = n.names.map(norm), out = [], pats = {};
+    n.pats.forEach(function (p, pi) {
+      var st = p[1], i = -1, j = -1, k;
+      for (k = 0; k < st.length; k++) { var nm = is[n.stops[st[k]][0]]; if (nm === A && j < 0) i = k; else if (nm === B && i >= 0 && j < 0) j = k; }
+      if (i >= 0 && j > i) pats[pi] = [i, j];
+    });
+    n.trips.forEach(function (x) { var q = pats[x[0]]; if (!q) return; var off = n.pats[x[0]][2]; out.push({ m: x[1] + off[2 * q[0] + 1], a: x[1] + off[2 * q[1]], pi: x[0], i: q[0], j: q[1], t0: x[1], tid: x[2] }); });
+    return out.sort(function (x, y) { return x.m - y.m || x.a - y.a; });
+  }
+  function busPlan(c) {
+    var w = when(c), from = hm(w.time);
+    return Promise.all([busNet(w.date), w.next ? {} : busRt()]).then(function (r) {
+      var n = r[0], rt = r[1], all = busDeps(n, c.from, c.to), now = nowMin();
+      if (!all.length) return { noDirect: true };
+      var list = all.filter(function (x) { var l = rt[x.tid], d = l && l[1] !== "X" ? Math.round((l[1] || 0) / 60) : 0; return w.next ? x.m >= from : x.m + Math.max(0, d) >= now; }).slice(0, state.more ? 8 : 3);
+      return { date: w.date, bus: true, net: n, list: list.map(function (x) {
+        var p = n.pats[x.pi], ln = n.lines[p[0]], kind = ln[1] === 0 ? "tram" : ln[1] === 11 ? "trolley" : "bus", ic = { bus: "🚌", tram: "🚋", trolley: "🚎" }[kind];
+        var pt = function (k, m) { var s = n.stops[p[1][k]]; return { stationName: n.names[s[0]], time: fmt(m), code: String(s[3] || ""), lat: s[1], lon: s[2] }; };
+        var leg = { mode: "gzm", trip: x.tid, kind: kind, train: { category: ic, number: ln[0], name: "→ " + ln[2] }, board: pt(x.i, x.m), alight: pt(x.j, x.a), walkBefore: null };
+        return { departureTime: fmt(x.m), arrivalTime: fmt(x.a), busT: x, legs: [], conn: { date: w.date, from: leg.board.stationName, to: leg.alight.stationName, legs: [leg], source: "multimodal" } };
+      }) };
+    });
+  }
+  function stand(code) { var c = String(code || ""), m = /^[a-z]{3}_/.test(c) ? null : /(\d{2})([a-z]*)$/i.exec(c); return m && +m[1] ? " · st. " + (+m[1]) + m[2] : ""; }   // jak standTxt w guard-view.js
+  function busLine(it) { var l = it.conn.legs[0]; return "<b style=\"font-size:13.5px;color:#fff\">" + esc(l.train.category + " " + l.train.number) + "</b> " + esc(l.train.name + stand(l.board.code)); }
+  function connOf(it, date) { return it.conn ? Object.assign({ id: GuardCore.connectionId(date, it.conn.legs), createdAt: new Date().toISOString() }, it.conn) : GuardCore.fromItinerary(it, { date: date }); }
+  function liveBus(box, c) {
+    busRt().then(function (rt) {
+      if (!box.isConnected || cur() !== c) return;
+      var n = box._res.net, any = false, gone = false, now = nowMin();
+      box._res.list.forEach(function (it, i) {
+        var x = it.busT, l = rt[x.tid], row = box.querySelector('.tp-it[data-i="' + i + '"]'), ev = null; if (!row) return;
+        if (l) {
+          any = true; ev = { x: l[1] === "X", d: l[1] === "X" ? null : Math.round((l[1] || 0) / 60), near: "" };
+          if (l[2] != null) { var bd = 1e9, nm = ""; n.pats[x.pi][1].forEach(function (s) { var q = n.stops[s], d2 = Math.pow(q[1] - l[2], 2) + Math.pow((q[2] - l[3]) * 0.64, 2); if (d2 < bd) { bd = d2; nm = n.names[q[0]]; } }); ev.near = T("near", "w pobliżu: {st}").replace("{st}", nm) + (l[4] ? " · " + T("ago", "{n} min temu").replace("{n}", Math.max(0, Math.round((Date.now() / 1000 - l[4]) / 60))) : ""); }
+        }
+        if (x.m + Math.max(0, ev && ev.d || 0) < now) gone = true;
+        box._ev[i] = ev;
+        row.querySelector('[data-l="dep"]').innerHTML = timeHtml(it.departureTime, ev && ev.d); row.querySelector('[data-l="arr"]').innerHTML = timeHtml(it.arrivalTime, ev && ev.d);
+        var lv = row.querySelector(".lv"); lv.textContent = ev ? ev.x ? "⚫ " + T("cancelled", "odwołany") : ev.near ? "📍 " + ev.near : "" : ""; lv.style.color = ev && ev.x ? "#f87171" : "#b8c6d6";
+        detail(box, i);
+      });
+      var m = document.getElementById("tpMode"); if (m) m.textContent = any ? T("live", "na żywo · {t}").replace("{t}", fmt(now)) : T("bySchedule", "najbliższe odjazdy wg rozkładu");
+      stopLive();
+      liveTimer = setTimeout(function tick() {
+        if (!box.isConnected || cur() !== c) return;
+        if (document.hidden) { liveTimer = setTimeout(tick, 30000); return; }
+        if (gone) { var cd = box.closest(".tp-card"); if (cd) load(cd, c); return; }   // odjechał → dochodzi następny kurs
+        live(box, c);
+      }, 30000);
     });
   }
 
@@ -336,14 +408,22 @@
     if (d == null) return esc(t);
     return '<span style="color:' + (d >= 10 ? "#f87171" : d >= 3 ? "#fbbf24" : "#4ade80") + '">' + esc(t) + (d > 0 ? '<i class="ld">(+' + d + ")</i>" : '<i class="sr"> ' + esc(T("onTime", "planowo")) + "</i>") + "</span>";
   }
-  function dDep(x) { return x && !x.noData && !x.cancelled && known(x.depSource) ? x.delayDep || 0 : null; }
-  function dArr(x) { return x && !x.noData && !x.cancelled && known(x.arrSource) ? x.delayArr || 0 : null; }
+  // pociąg, który jeszcze nie wyjechał: prognoza „0 min” to nie potwierdzona punktualność → biała godzina; prognozowane spóźnienie pokazujemy
+  function sure(x, d) { return x.started || d > 0 ? d : null; }
+  function dDep(x) { return x && !x.noData && !x.cancelled && known(x.depSource) ? sure(x, x.delayDep || 0) : null; }
+  function dArr(x) { return x && !x.noData && !x.cancelled && known(x.arrSource) ? sure(x, x.delayArr || 0) : null; }
   // Stuknięcie w połączenie: sytuacja każdego pociągu na miejscu — skąd, dokąd, peron, gdzie teraz jest
   function detail(box, i) {
     var row = box.querySelector('.tp-it[data-i="' + i + '"]'), it = box._res.list[i], el = row && row.querySelector(".tp-det"); if (!el) return;
     var key = it.departureTime + "|" + it.arrivalTime, open = !!state.open[key], ev = box._ev[i];
     el.hidden = !open; row.querySelector(".t").setAttribute("aria-expanded", open);
     if (!open) return;
+    if (it.busT) {
+      var L = it.conn.legs[0], bd = ev && ev.d;
+      el.innerHTML = "<div>" + timeHtml(it.departureTime, bd) + " " + esc(L.board.stationName + stand(L.board.code)) + "<br>" + timeHtml(it.arrivalTime, bd) + " " + esc(L.alight.stationName + stand(L.alight.code)) +
+        "<small>" + esc(ev && ev.x ? "⚫ " + T("cancelled", "odwołany") : ev && ev.near ? "📍 " + ev.near : T("noLive", "brak danych na żywo — godziny wg rozkładu")) + "</small></div>";
+      return;
+    }
     el.innerHTML = (it.legs || []).map(function (l, k) {
       var x = ev && ev.legs[k], pl = function (p) { return p && p !== "-" ? " · " + T("plat", "peron {p}").replace("{p}", p) : ""; };
       var pos = !x || x.noData ? T("noLive", "brak danych na żywo — godziny wg rozkładu") : x.cancelled ? "⚫ " + T("cancelled", "odwołany") : x.posName ? "📍 " + T("pos", "ostatnio: {st}").replace("{st}", x.posName + (x.posTime ? " " + x.posTime : "")) : T("notYet", "jeszcze nie wyjechał");
@@ -374,6 +454,7 @@
   }
   function live(box, c) {
     var res = box._res; if (!res || !res.list.length || res.date !== today()) return;
+    if (res.bus) return liveBus(box, c);
     var now = nowMin(), rows = [];
     res.list.forEach(function (it, i) {
       var d = hm(it.departureTime), a = hm(it.arrivalTime);
@@ -420,14 +501,14 @@
     var have = {}; GuardStore.all().forEach(function (g) { have[g.id] = true; });
     box.querySelectorAll('[data-tp="guard"]').forEach(function (b) {
       var it = box._res.list[+b.dataset.i]; if (!it) return;
-      var id = GuardCore.fromItinerary(it, { date: box._res.date }).id; if (have[id]) guardedLink(b, id);
+      var id = connOf(it, box._res.date).id; if (have[id]) guardedLink(b, id);
     });
   }
   function guard(btn) {
     var box = btn.closest("#tpList"), res = box && box._res, it = res && res.list[+btn.dataset.i]; if (!it) return;
     btn.disabled = true;
     guardLibs().then(function () {
-      var conn = GuardCore.fromItinerary(it, { date: res.date });
+      var conn = connOf(it, res.date);
       return GuardStore.add(conn).then(function () { guardedLink(btn, conn.id); });
     }).catch(function () { btn.disabled = false; });
   }
@@ -477,6 +558,6 @@
   }
   function unmount() { stopLive(); var c = document.getElementById("tpCard"); if (c) c.remove(); }
 
-  window.TwojePolaczenie = { _when: when, on: on, mount: mount, unmount: unmount, _pick: pick, _collect: collect, _choose: choose, _candidates: candidates };
+  window.TwojePolaczenie = { _when: when, on: on, mount: mount, unmount: unmount, _pick: pick, _collect: collect, _choose: choose, _candidates: candidates, _busDeps: busDeps };
   if (typeof module !== "undefined" && module.exports) module.exports = window.TwojePolaczenie;
 })();
