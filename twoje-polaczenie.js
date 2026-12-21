@@ -7,7 +7,7 @@
 // Montowane przez MojeTabs.mount (burger-menu.js) — karta stoi pod zakładkami Pociągi · Połączenia · Komunikacja miejska.
 (function () {
   "use strict";
-  var DAY = 1440, JOURNAL_DAYS = 90, MIN_SCORE = 3;
+  var DAY = 1440, EVENING = 18 * 60 /* od tej godziny kierunek „na jutro rano” pokazuje jutrzejsze odjazdy */, JOURNAL_DAYS = 90, MIN_SCORE = 3;
   var W = { journal: 2, journalOld: 1, search: 1, pinned: 4, guard: 2 };
 
   function on() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
@@ -272,7 +272,7 @@
     if (manual === undefined) manual = state.rev;
     now = now != null ? now : nowMin();
     if (state.next) return { date: tomorrow(), time: fmt(c.typical != null ? Math.max(0, c.typical - 30) : 1), next: true };   // dziś już nic nie jedzie
-    if (!manual && c.typical != null && isFinite(c.delta) && now + c.delta >= DAY) return { date: tomorrow(), time: fmt(Math.max(0, c.typical - 30)), next: true };
+    if (!manual && now >= EVENING && c.typical != null && isFinite(c.delta) && now + c.delta >= DAY) return { date: tomorrow(), time: fmt(Math.max(0, c.typical - 30)), next: true };
     return { date: today(), time: fmt(Math.max(0, now - 2)), next: false };
   }
   var memo = {};

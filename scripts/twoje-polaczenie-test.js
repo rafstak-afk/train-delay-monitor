@@ -67,6 +67,7 @@ r = TP._pick(data, { today, now: 14 * 60 });
 eq("14:00: powrót dziś", TP._when(r, 14 * 60, false).next, false);
 eq("bez zwykłej godziny — od teraz", TP._when({ typical: null, delta: Infinity }, 23 * 60, false).next, false);
 
+eq("rano po zwykłej godzinie — dziś, nie jutro", TP._when({ typical: 377, delta: 1440 + 377 - 604 }, 604, false).next, false);
 // TODO 300: bezpośrednie autobusy na karcie
 const N = { names: ["A", "B", "C"], stops: [[0], [1], [2], [0]], lines: [["48", 3, "C"]], pats: [[0, [0, 1, 2], [0, 0, 5, 6, 12, 12]], [0, [2, 1, 0], [0, 0, 6, 6, 12, 12]], [0, [0, 1, 3, 2], [0, 0, 5, 5, 9, 9, 14, 14]]], trips: [[0, 700, "t2"], [0, 600, "t1"], [1, 610, "back"], [2, 650, "loop"]] };
 eq("autobusy: kierunek i kolejność", TP._busDeps(N, "a", "C").map(x => x.tid), ["t1", "loop", "t2"]);
