@@ -76,6 +76,28 @@ check(sent.date === today && sent.keys.length === 2, "zapamiętane wysłane: 2",
   fcBus = 0; r = await run(); check(pushes === 1, "autobus bez opóźnienia — przypomnienie o czasie", r);
   store.set(TOKEN, prof0);
 }
+// 5c. TODO 298: przypomnienie w podróży — czeka na opóźniony pociąg, bez powtórki, odwołanie → od razu, „później” o ręcznej godzinie
+{
+  const prof0 = store.get(TOKEN), sent0 = store.get("remindsent:" + TOKEN);
+  const T0 = { ...mk(today + "|T", nowMin - 35, "PB") };   // przyjazd wg planu za 5 min
+  B.legs = T0.legs;
+  const save = async (patch) => prof.onRequest({ request: new Request("https://app.test/api/profile", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: TOKEN, patch }) }), env });
+  const note = { id: "n1", text: "odebrać paczkę", k: "before", m: 5, conn: T0.id, date: today, dep: nowMin - 35, arr: nowMin + 5, from: T0.from, to: T0.to, acks: [], snoozes: {} };
+  store.delete("remind:index");
+  await save({ guardReminders: {}, guardedConnections: [T0], tripNotes: [note] });
+  check(JSON.parse(store.get("remind:index") || "{}")[TOKEN] >= today, "przypomnienie w podróży dodaje profil do indeksu");
+  cancelB = false; delayB = 12; r = await run(); check(pushes === 0 && plk === 1, "pociąg +12 — przypomnienie czeka", r);
+  delayB = 0; r = await run(); check(pushes === 1, "5 min przed przyjazdem — wysłane", r);
+  r = await run(); check(pushes === 0 && plk === 0, "bez powtórki i bez pytania PLK", r);
+  await save({ tripNotes: [{ ...note, id: "n2" }] }); delayB = 30; cancelB = true; r = await run(); check(pushes === 1, "pociąg odwołany — o planowej godzinie", r); cancelB = false; delayB = 0;
+  await save({ tripNotes: [{ ...note, id: "n3", snoozes: { [today + "|" + T0.id]: today + "T" + hm(nowMin + 30) } }] }); r = await run(); check(pushes === 0, "odłożone na później — jeszcze nie", r);
+  await save({ tripNotes: [{ ...note, id: "n3", snoozes: { [today + "|" + T0.id]: today + "T" + hm(nowMin) } }] }); r = await run(); check(pushes === 1 && plk === 0, "odłożone — o wybranej godzinie", r);
+  await save({ guardedConnections: [], tripNotes: [{ ...note, id: "n4" }] }); r = await run(); check(pushes === 1 && plk === 0, "połączenie już w dzienniczku — wg zapisanego planu", r);
+  await save({ tripNotes: [{ ...note, id: "n5", acks: [today + "|" + T0.id] }] }); r = await run(); check(pushes === 0, "oznaczone jako zrobione — cisza", r);
+  store.delete("remind:index"); await save({ tripNotes: [{ ...note, id: "n6", rep: true, conn: "", date: "" }] }); check(!store.has("remind:index") || !JSON.parse(store.get("remind:index"))[TOKEN], "co podróż bez pilnowanej podróży — serwer nie zagląda");
+  await save({ guardedConnections: [T0] }); check(!!JSON.parse(store.get("remind:index") || "{}")[TOKEN], "nowa pilnowana podróż na tej trasie — wraca do indeksu"); r = await run(); check(pushes === 1, "co podróż — wysłane", r);
+  await save({ tripNotes: [] }); store.set("remindsent:" + TOKEN, sent0); store.set(TOKEN, prof0);
+}
 // 6. wyłączenie przypomnień → profil wypada z indeksu
 await prof.onRequest({ request: new Request("https://app.test/api/profile", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: TOKEN, patch: { guardReminders: {} } }) }), env });
 check(!(TOKEN in JSON.parse(store.get("remind:index") || "{}")), "po wyłączeniu profil znika z indeksu");

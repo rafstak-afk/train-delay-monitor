@@ -550,7 +550,8 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
   }
   var guardView=null;
   var urlGid=new URLSearchParams(location.search).get('gid');
-  if(urlGid){try{var u=new URLSearchParams(location.search);u.delete('gid');history.replaceState(null,'',location.pathname+(u.toString()?'?'+u:'')+location.hash)}catch(e){}}
+  var urlNote=new URLSearchParams(location.search).get('note');   // TODO 298: z powiadomienia „przypomnienie w podróży”
+  if(urlGid||urlNote){try{var u=new URLSearchParams(location.search);u.delete('gid');u.delete('note');history.replaceState(null,'',location.pathname+(u.toString()?'?'+u:'')+location.hash)}catch(e){}}
   var myGuardN=0;
   function updateMine(){
     var savedN=getSavedResults().length;
@@ -564,8 +565,8 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
   }
   if(guardOn){
     guardView=splitTabs
-      ?GuardView.mount($('guardViewSplit'),{focusId:urlGid,onCount:function(n){myGuardN=n;updateMine()}})
-      :GuardView.mount($('guardView'),{focusId:urlGid,hideWhenEmpty:true,onCount:function(n){myGuardN=n;updateMine()}});
+      ?GuardView.mount($('guardViewSplit'),{focusId:urlGid,noteKey:urlNote,onCount:function(n){myGuardN=n;updateMine()}})
+      :GuardView.mount($('guardView'),{focusId:urlGid,noteKey:urlNote,hideWhenEmpty:true,onCount:function(n){myGuardN=n;updateMine()}});
   }
   function showTab(name){
     if(!TAB_HASH.hasOwnProperty(name))name='search';

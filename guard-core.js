@@ -1254,7 +1254,148 @@
     return lines.join("\r\n");
   }
 
+  // ===== TODO 298 (22.12): przypomnienia w podróży — własna treść, chwila liczona z przyjazdu na żywo (bez GPS) =====
+  // Profil tripNotes = [{ id, text, k: "before"|"arr"|"at", m (min przed), t ("HH:MM" dla „at”), rep (co podróż na tej trasie),
+  //   conn, date, dep, arr (powiązana podróż: minuty planu — zapas, gdy połączenie zniknie z Pilnowanych), from, to,
+  //   acks: [klucz podróży], snoozes: { klucz podróży: "RRRR-MM-DDTHH:MM" } }]. Klucz podróży = data|id połączenia.
+  // Czas „ścienny” Polski jako liczba minut od 1970 (absMin), więc podróż i drzemka przez północ liczą się zwyczajnie.
+  var NOTE_MAX = 30, NOTE_LEN = 120, NOTE_WAIT = 240;
+  function absMin(date, min) { return Date.parse(date + "T00:00:00Z") / 60000 + (min || 0); }
+  function absOf(at) { var m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/.exec(at || ""); return m ? absMin(m[1], +m[2] * 60 + +m[3]) : null; }
+  function absDate(abs) { return new Date(abs * 60000).toISOString().slice(0, 10); }
+  function notesOf(list) {
+    return (Array.isArray(list) ? list : []).filter(function (n) { return n && n.id && typeof n.text === "string" && n.text.trim() && (n.k === "before" || n.k === "arr" || (n.k === "at" && hm(n.t) != null)); }).slice(0, NOTE_MAX);
+  }
+  function noteBind(note, conn) {
+    var a = lastArrMin(conn), d = hm(conn.legs[0].board.time);
+    return Object.assign({}, note, { conn: conn.id, date: conn.date, dep: d, arr: a, from: conn.from, to: conn.to });
+  }
+  function noteRoute(note, conn) { return norm(note.from) === norm(conn.from) && norm(note.to) === norm(conn.to); }
+  // Chwila wg planu, w minutach od północy dnia podróży.
+  function noteAt(note, dep, arr) {
+    if (note.k === "at") { var t = hm(note.t); return dep != null && t < dep ? t + 1440 : t; }
+    if (arr == null) return null;
+    return note.k === "arr" ? arr : arr - Math.max(1, Math.min(180, Number(note.m) || 5));
+  }
+  // Podróże, przy których przypomnienie ma się odezwać. Jednorazowe: swoja podróż; „co podróż”: każda pilnowana na tej trasie.
+  // Podróż, której nie ma już w Pilnowanych (np. zapisana do dzienniczka), zostaje wg zapisanego planu.
+  function noteOccs(notes, conns) {
+    var out = [];
+    notesOf(notes).forEach(function (n) {
+      var seen = {}, put = function (c) {
+        var b = c ? noteBind(n, c) : n, at = noteAt(n, b.dep, b.arr); if (!b.date || at == null) return;
+        if (n.rep && n.since && absMin(b.date, at) < n.since) return;   // „co podróż” nie dotyczy podróży sprzed dodania
+        var key = b.date + "|" + b.conn; seen[key] = 1;
+        out.push({ note: n, conn: c, key: key, date: b.date, from: b.from, to: b.to, arr: b.arr, at: absMin(b.date, at),
+          acked: (n.acks || []).indexOf(key) >= 0, snooze: absOf(n.snoozes && n.snoozes[key]) });
+      };
+      (conns || []).forEach(function (c) { if (c && c.legs && c.legs.length && (c.id === n.conn || (n.rep && noteRoute(n, c)))) put(c); });
+      if (n.conn && n.date && !seen[n.date + "|" + n.conn]) put(null);
+    });
+    return out;
+  }
+  // Co wiemy o podróży: r = odczyty readLeg wszystkich odcinków. changed — odwołany pociąg albo przesiadka, która się nie uda:
+  // przypomnienie idzie wtedy o planowej godzinie (decyzja autora 22.12), z dopiskiem.
+  function noteTrip(conn, r) {
+    var res = { changed: false, delay: 0, live: false };
+    if (!conn || !r || !r.length) return res;
+    if (r.some(function (x) { return x && x.cancelled; })) res.changed = true;
+    for (var i = 0; i < conn.legs.length - 1; i++) {
+      if (!r[i] || !r[i + 1] || r[i].noData || r[i + 1].noData) continue;
+      var s = evalTransfer(conn.legs[i], conn.legs[i + 1], r[i], r[i + 1], DEFAULTS.minTransfer).status;
+      if (s === "broken" || s === "cancelled") res.changed = true;
+    }
+    var l = r[conn.legs.length - 1];
+    if (l && !l.noData) { res.live = l.arrSource !== "sched"; if (!res.changed) res.delay = Math.max(0, Number(l.delayArr) || 0); }
+    return res;
+  }
+  function noteFire(occ, trip) { return occ.at + (occ.note.k === "at" || !trip || trip.changed ? 0 : Math.min(trip.delay, NOTE_WAIT)); }
+  // Stan na ekranie: "wait" | "due" (czas minął, czeka na „Zrobione” albo „później”) | "snoozed" | "done".
+  function noteState(occ, now, trip) {
+    if (occ.acked) return "done";
+    if (occ.snooze != null) return now < occ.snooze ? "snoozed" : "due";
+    return now >= noteFire(occ, trip) ? "due" : "wait";
+  }
+  // „Przypomnij później” o ręcznie wpisanej godzinie: dziś, a gdy ta godzina już minęła — jutro.
+  function noteSnooze(note, key, time, now) {
+    var t = hm(time); if (t == null) return null;
+    var day = absMin(absDate(now)), at = day + t <= now ? day + t + 1440 : day + t, sn = Object.assign({}, note.snoozes || {});
+    sn[key] = absDate(at) + "T" + fmt(at - absMin(absDate(at)));
+    return Object.assign({}, note, { snoozes: sn, acks: (note.acks || []).filter(function (k) { return k !== key; }) });
+  }
+  // „Zrobione”: jednorazowe znika (null), „co podróż” milknie tylko przy tej podróży.
+  function noteAck(note, key) {
+    if (!note.rep) return null;
+    var sn = Object.assign({}, note.snoozes || {}); delete sn[key];
+    return Object.assign({}, note, { snoozes: sn, acks: (note.acks || []).filter(function (k) { return k !== key; }).concat([key]).slice(-20) });
+  }
+  // Porządki: jednorazowe dwa dni po podróży (albo po ostatnim „później”), stare klucze w „co podróż”.
+  function notePrune(list, today) {
+    var min = addDays(today, -1);
+    return notesOf(list).map(function (n) {
+      var sn = {}; Object.keys(n.snoozes || {}).forEach(function (k) { if (String(n.snoozes[k]).slice(0, 10) >= min) sn[k] = n.snoozes[k]; });
+      return Object.assign({}, n, { snoozes: sn, acks: (n.acks || []).filter(function (k) { return k.slice(0, 10) >= addDays(today, -3); }) });
+    }).filter(function (n) { return n.rep || n.date >= min || Object.keys(n.snoozes).length; });
+  }
+  // Zmiana połączenia (plan B, inny przystanek): przypomnienia i odłożone przechodzą na nowe. „Co podróż” zachowuje swoją trasę.
+  function notesMove(list, oldId, conn) {
+    return notesOf(list).map(function (n) {
+      if (n.conn !== oldId && !Object.keys(n.snoozes || {}).some(function (k) { return k.slice(11) === oldId; })) return n;
+      var m = n.conn === oldId ? noteBind(n, conn) : Object.assign({}, n); if (n.rep) { m.from = n.from; m.to = n.to; }
+      m.snoozes = {}; Object.keys(n.snoozes || {}).forEach(function (k) { m.snoozes[k.slice(11) === oldId ? conn.date + "|" + conn.id : k] = n.snoozes[k]; });
+      return m;
+    });
+  }
+  // Podróż zakończona (dzienniczek / „nie jechałem”) i znika z Pilnowanych: „co podróż” zapamiętuje ją, żeby np. „o 18:00” jeszcze przyszło.
+  function notesFinish(list, conn) {
+    return notesOf(list).map(function (n) { return n.rep && noteRoute(n, conn) ? noteBind(n, conn) : n; });
+  }
+  // Połączenie usunięte ręcznie z Pilnowanych: jego przypomnienia też (odłożone „na później” zostają).
+  function notesDrop(list, id) {
+    return notesOf(list).filter(function (n) { return n.conn !== id || n.rep || Object.keys(n.snoozes || {}).length; })
+      .map(function (n) { return n.conn === id && n.rep ? Object.assign({}, n, { conn: "", date: "" }) : n; });
+  }
+  // Ostatni dzień, w którym serwer musi zaglądać do profilu ("" = wcale). Późny wieczór: także następny dzień.
+  function noteLast(notes, conns) {
+    var last = "";
+    noteOccs(notes, conns).forEach(function (o) {
+      if (o.acked) return;
+      var d = absDate(o.snooze != null ? o.snooze + 15 : o.at + NOTE_WAIT); if (d > last) last = d;
+    });
+    return last;
+  }
+  var NOTE_TX = {
+    pl: { at: "przyjazd {s} {t}", sched: "wg rozkładu", delay: "opóźnienie +{d} min", changed: "⚠️ podróż się zmieniła (odwołany pociąg albo zerwana przesiadka) — godzina wg planu", snoozed: "przełożone przypomnienie", later: "⏰ Przypomnij później" },
+    en: { at: "arrival {s} {t}", sched: "scheduled", delay: "delay +{d} min", changed: "⚠️ your trip changed (cancelled train or missed connection) — planned time", snoozed: "snoozed reminder", later: "⏰ Remind me later" },
+    de: { at: "Ankunft {s} {t}", sched: "laut Fahrplan", delay: "Verspätung +{d} Min.", changed: "⚠️ deine Fahrt hat sich geändert (Zugausfall oder verpasster Anschluss) — geplante Zeit", snoozed: "verschobene Erinnerung", later: "⏰ Später erinnern" },
+    cs: { at: "příjezd {s} {t}", sched: "podle jízdního řádu", delay: "zpoždění +{d} min", changed: "⚠️ cesta se změnila (zrušený vlak nebo ujetý přípoj) — čas podle plánu", snoozed: "odložené připomenutí", later: "⏰ Připomenout později" },
+    es: { at: "llegada {s} {t}", sched: "según horario", delay: "retraso +{d} min", changed: "⚠️ el viaje ha cambiado (tren cancelado o transbordo perdido): hora prevista", snoozed: "recordatorio aplazado", later: "⏰ Recordar más tarde" },
+    uk: { at: "прибуття {s} {t}", sched: "за розкладом", delay: "затримка +{d} хв", changed: "⚠️ поїздка змінилася (скасований потяг або втрачена пересадка) — час за планом", snoozed: "відкладене нагадування", later: "⏰ Нагадати пізніше" }
+  };
+  function noteText(lang, occ, trip, snoozed) {
+    var t = NOTE_TX[lang] || NOTE_TX.pl, p = [];
+    if (snoozed) p.push(t.snoozed, occ.from + " → " + occ.to);
+    else {
+      p.push(fill(t.at, { s: occ.to, t: fmt(occ.arr + (trip && !trip.changed ? trip.delay : 0)) }) + (trip && trip.live ? "" : " (" + t.sched + ")"));
+      if (trip && trip.changed) p.push(t.changed); else if (trip && trip.delay) p.push(fill(t.delay, { d: trip.delay }));
+    }
+    return { title: "📝 " + String(occ.note.text).trim().slice(0, NOTE_LEN), body: p.join(" · "), later: t.later };
+  }
+  // Pilnowane połączenia profilu: ręczne + z planu dzienniczka (jak w push-tick) — wspólne dla remind-tick i profile.js.
+  function connectionsOf(profile) {
+    var manual = Array.isArray(profile.guardedConnections) ? profile.guardedConnections.filter(function (c) { return c && c.id && Array.isArray(c.legs) && c.legs.length; }) : [];
+    var list = manual.slice(), s = profile.guardSettings && typeof profile.guardSettings === "object" ? profile.guardSettings : {};
+    if (s.autoPlan !== false) {
+      var off = Array.isArray(profile.guardPlanOff) ? profile.guardPlanOff : [], have = {};
+      manual.forEach(function (c) { have[c.id] = 1; });
+      fromPlannedTrips(profile.plannedTrips).forEach(function (c) { if (off.indexOf(c.id) < 0 && !have[c.id] && !have[c.id.replace(/^plan:/, "")]) list.push(c); });
+    }
+    return list;
+  }
+
   var api = {
+    NOTE_LEN: NOTE_LEN, NOTE_MAX: NOTE_MAX, absMin: absMin, absDate: absDate, notesOf: notesOf, noteBind: noteBind, noteRoute: noteRoute, noteOccs: noteOccs, noteTrip: noteTrip, noteFire: noteFire,
+    noteState: noteState, noteSnooze: noteSnooze, noteAck: noteAck, notePrune: notePrune, notesDrop: notesDrop, notesMove: notesMove, notesFinish: notesFinish, noteLast: noteLast, noteText: noteText, connectionsOf: connectionsOf,
     REM_DEFAULTS: REM_DEFAULTS, remindMins: remindMins, remindPlan: remindPlan, remindShift: remindShift, remindText: remindText, remindIcs: remindIcs,
     DEFAULTS: DEFAULTS, RANK: RANK, MAX_ACTIVE: MAX_ACTIVE,
     lastArrMin: lastArrMin, stopDelay: stopDelay, stayStops: stayStops, stayBest: stayBest, buildJournalEntries: buildJournalEntries, kmFor: kmFor, remindMessage: remindMessage,

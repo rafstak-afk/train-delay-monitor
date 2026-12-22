@@ -66,8 +66,8 @@
 
   // Zmiana JEDNEJ pozycji: najpierw świeży profil (inne urządzenie mogło coś
   // dodać), potem zmiana i zapis — nigdy nie odsyłamy całej, starej listy.
-  function mutate(fn) {
-    var apply = function (remote) {
+  function mutate(fn, notesFn) {   // notesFn — zmiana przypomnień w podróży w TYM SAMYM zapisie (TODO 298)
+    var apply = function (remote, p) {
       var base = manual();
       if (Array.isArray(remote)) {
         var ids = {}; remote.forEach(function (c) { ids[c.id] = true; });
@@ -76,11 +76,11 @@
       var next = prune(fn(base.slice()));
       next.forEach(function (c) { delete c._pending; });
       write(LIST_KEY, next);
-      pushSafe({ guardedConnections: next });
+      pushSafe(Object.assign({ guardedConnections: next }, notesFn ? notesPatch(p, notesFn) : {}));
       return next;
     };
     if (!hasProfile()) return Promise.resolve(apply(null));
-    return ProfileSync.pull().then(function (p) { return apply(p && Array.isArray(p.guardedConnections) ? p.guardedConnections : null); })
+    return ProfileSync.pull().then(function (p) { return apply(p && Array.isArray(p.guardedConnections) ? p.guardedConnections : null, p); })
       .catch(function () { return apply(null); });
   }
   // TODO 144 etap 2 (3.12): anonimowo — same nazwy stacji przesiadek pociąg → pociąg (do wyboru stacji, z których zbieramy tablice)
@@ -110,14 +110,40 @@
       var off = planOff(); if (off.indexOf(id) < 0) off.push(id);
       off = off.slice(-100); write(OFF_KEY, off);
       if (hasProfile()) ProfileSync.push({ guardPlanOff: off });
+      if (notes().length) setNotes(function (l) { return GuardCore.notesDrop(l, id); });
       return Promise.resolve();
     }
     write(LIST_KEY, manual().filter(function (c) { return c.id !== id; }));
-    return mutate(function (list) { return list.filter(function (c) { return c.id !== id; }); });
+    return mutate(function (list) { return list.filter(function (c) { return c.id !== id; }); }, function (l) { return GuardCore.notesDrop(l, id); });
   }
   function replace(oldId, conn) {
-    if (/^plan:/.test(oldId)) remove(oldId);
-    return mutate(function (list) { return list.filter(function (c) { return c.id !== oldId && c.id !== conn.id; }).concat([conn]); });
+    var mv = function (l) { return GuardCore.notesMove(l, oldId, conn); };
+    if (/^plan:/.test(oldId)) {
+      write(NOTE_KEY, mv(notes()));   // najpierw przenieś — remove() kasuje przypomnienia usuwanego połączenia
+      var off = planOff(); if (off.indexOf(oldId) < 0) off.push(oldId);
+      off = off.slice(-100); write(OFF_KEY, off);
+      if (hasProfile()) ProfileSync.push({ guardPlanOff: off });
+    }
+    return mutate(function (list) { return list.filter(function (c) { return c.id !== oldId && c.id !== conn.id; }).concat([conn]); }, mv);
+  }
+  // 📝 Przypomnienia w podróży (TODO 298): profil tripNotes — opis w guard-core.js.
+  var NOTE_KEY = "tripNotesV1";
+  function notes() { return GuardCore.notePrune(read(NOTE_KEY, []), today()); }
+  function notesPatch(p, fn) {
+    var had = p && Array.isArray(p.tripNotes) ? p.tripNotes : read(NOTE_KEY, []);
+    if (!had.length) return {};
+    var next = GuardCore.notePrune(fn(had), today());
+    write(NOTE_KEY, next);
+    return { tripNotes: next };
+  }
+  function setNotes(fn) {
+    var apply = function (base) { var next = GuardCore.notePrune(fn(base), today()); write(NOTE_KEY, next); return next; };
+    var before = read(NOTE_KEY, []), local = apply(before);
+    if (!hasProfile()) return Promise.resolve(local);
+    return ProfileSync.pull().catch(function () { return null; }).then(function (p) {
+      var next = apply(p && Array.isArray(p.tripNotes) ? p.tripNotes : before);
+      return ProfileSync.push({ tripNotes: next }).then(function () { return next; });
+    });
   }
   // ⏰ Przypomnienia o wyjściu: profil guardReminders = { id połączenia: {on, walk, mins, date} }.
   // Zapis tylko przy zmianie: świeży odczyt profilu, zmiana JEDNEGO wpisu, zapis (bez nadpisywania starą listą).
@@ -160,6 +186,7 @@
       if (p.guardSettings && typeof p.guardSettings === "object") write(SET_KEY, p.guardSettings);
       if (Array.isArray(p.guardPlanOff)) write(OFF_KEY, p.guardPlanOff);
       if (p.guardReminders && typeof p.guardReminders === "object") write(REM_KEY, p.guardReminders);
+      if (Array.isArray(p.tripNotes)) write(NOTE_KEY, p.tripNotes);
       if (Array.isArray(p.plannedTrips)) write(PLAN_KEY, p.plannedTrips);
       return true;
     }).catch(function () { return false; });
@@ -210,6 +237,7 @@
   function finishPatch(conn, keys, p, patch) {
     if (keys.length) patch.plannedTrips = planWithout(keys, p && Array.isArray(p.plannedTrips) ? p.plannedTrips : null);
     if (!/^plan:/.test(conn.id)) patch.guardedConnections = guardedWithout(conn.id, p && Array.isArray(p.guardedConnections) ? p.guardedConnections : null);
+    Object.assign(patch, notesPatch(p, function (l) { return GuardCore.notesFinish(l, conn); }));
     if (Object.keys(patch).length) pushSafe(patch);
   }
   // ✅ Jechałem — wpisy (tylko zaznaczone odcinki) do dzienniczka.
@@ -271,6 +299,7 @@
   }
 
   window.GuardStore = {
+    notes: notes, setNotes: setNotes,
     reminders: reminders, reminder: reminder, setReminder: setReminder,
     settings: settings, saveSettings: saveSettings, all: all, manual: manual, isGuarded: isGuarded,
     add: add, xferBeacon: xferBeacon, remove: remove, replace: replace, refreshFromProfile: refreshFromProfile,

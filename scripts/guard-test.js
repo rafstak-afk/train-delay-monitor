@@ -537,6 +537,44 @@ test("TODO 229 (B): tylko szybsze niż wysiadka wg planu, ten sam autobus → bl
   eq(G.stayBest(L, null, 9).length, 3, "brak dojazdu ze stacji przesiadki → wszystkie");
 });
 
+// ===== TODO 298: przypomnienia w podróży =====
+const n298 = (id, date, d, a, d2, a2) => ({ id, date, from: "A", to: "C", legs: [{ train: { number: "1" }, orderId: "1", board: { stationName: "A", time: d }, alight: { stationName: "B", time: a } }].concat(d2 ? [{ train: { number: "2" }, orderId: "2", board: { stationName: "B", time: d2 }, alight: { stationName: "C", time: a2 } }] : []) });
+const at298 = (o, day) => o.at - G.absMin(day);
+test("TODO 298: chwila — 5/10 min przed, przy przyjeździe, o godzinie, przez północ", () => {
+  const c = n298("x", "2026-12-22", "17:00", "17:40"), f = (o, cc) => at298(G.noteOccs([G.noteBind(Object.assign({ id: "n", text: "paczka" }, o), cc || c)], [cc || c])[0], "2026-12-22");
+  eq(f({ k: "before", m: 5 }), 1055, "5 przed"); eq(f({ k: "before", m: 10 }), 1050, "10 przed"); eq(f({ k: "arr" }), 1060, "przyjazd"); eq(f({ k: "at", t: "18:30" }), 1110, "o 18:30");
+  const night = n298("y", "2026-12-22", "23:30", "00:03");
+  eq(f({ k: "before", m: 5 }, night), 1438, "23:58"); eq(f({ k: "arr" }, night), 1443, "00:03"); eq(f({ k: "at", t: "00:30" }, night), 1470, "00:30 następnego dnia");
+});
+test("TODO 298: opóźnienie przesuwa, odwołanie i zerwana przesiadka → planowa godzina", () => {
+  const c = n298("x", "2026-12-22", "17:00", "17:20", "17:30", "18:00"), o = G.noteOccs([G.noteBind({ id: "n", text: "t", k: "before", m: 5 }, c)], [c])[0], oAt = G.noteOccs([G.noteBind({ id: "n", text: "t", k: "at", t: "19:00" }, c)], [c])[0];
+  const r = (da, db, x) => [{ plannedArr: "17:20", plannedDep: "17:00", delayDep: da, delayArr: da, cancelled: x === 1 }, { plannedDep: "17:30", plannedArr: "18:00", delayDep: db, delayArr: db, arrSource: "forecast", cancelled: x === 2 }];
+  const sh = (rr, oo) => G.noteFire(oo || o, G.noteTrip(c, rr)) - (oo || o).at;
+  eq(sh(r(0, 12)), 12, "+12"); eq(sh(r(0, 12), oAt), 0, "godzina stała"); eq(sh(r(0, 12, 2)), 0, "odwołany"); eq(sh(r(40, 0)), 0, "zerwana przesiadka"); eq(G.noteTrip(c, r(40, 0)).changed, true, "zmieniona");
+  eq(G.noteTrip(c, [{ noData: true }, { noData: true }]).changed, false, "brak danych to nie zmiana");
+  eq(/⚠️/.test(G.noteText("pl", o, G.noteTrip(c, r(0, 0, 2))).body), true, "dopisek"); eq(/18:12/.test(G.noteText("pl", o, G.noteTrip(c, r(0, 12))).body), true, "przyjazd 18:12");
+});
+test("TODO 298: „później” — ręczna godzina dziś/jutro, „zrobione”, co podróż", () => {
+  const c = n298("x", "2026-12-22", "17:00", "17:40"), D = G.absMin("2026-12-22"), one = G.noteBind({ id: "n", text: "t", k: "arr" }, c), key = "2026-12-22|x";
+  const s1 = G.noteSnooze(one, key, "19:15", D + 1070), s2 = G.noteSnooze(one, key, "08:00", D + 1070), oc = (n) => G.noteOccs([n], [c])[0];
+  eq(s1.snoozes[key], "2026-12-22T19:15", "dziś"); eq(s2.snoozes[key], "2026-12-23T08:00", "jutro"); eq(G.noteSnooze(one, key, "", D), null, "pusta godzina");
+  eq(G.noteState(oc(one), D + 1000, null), "wait", ""); eq(G.noteState(oc(one), D + 1060, null), "due", ""); eq(G.noteState(oc(s1), D + 1070, null), "snoozed", ""); eq(G.noteState(oc(s1), D + 1155, null), "due", "");
+  eq(G.noteAck(one, key), null, "jednorazowe znika");
+  const rep = Object.assign({}, one, { rep: true, since: D + 900 }), c2 = n298("z", "2026-12-23", "17:00", "17:40"), other = Object.assign(n298("q", "2026-12-23", "17:00", "17:40"), { to: "Z" });
+  eq(G.noteOccs([rep], [c, c2, other]).map((o) => o.key).join(), "2026-12-22|x,2026-12-23|z", "tylko ta trasa"); eq(G.noteOccs([rep], [n298("w", "2026-12-22", "06:00", "06:40")]).filter((o) => o.conn).length, 0, "podróż sprzed dodania");
+  const ak = G.noteAck(rep, key); eq(G.noteOccs([ak], [c, c2]).map((o) => o.acked).join(), "true,false", "zrobione tylko dziś");
+});
+test("TODO 298: usunięcie, zmiana połączenia, zapis do dzienniczka, porządki, indeks", () => {
+  const c = n298("x", "2026-12-22", "17:00", "17:40"), c2 = n298("z", "2026-12-22", "18:00", "18:40"), one = G.noteBind({ id: "n", text: "t", k: "arr" }, c), rep = Object.assign({}, one, { id: "r", rep: true });
+  eq(G.notesDrop([one, rep], "x").map((n) => n.id).join(), "r", "usunięte z połączeniem"); eq(G.noteOccs(G.notesDrop([one, rep], "x"), []).length, 0, "co podróż nie odzywa się po usuniętej");
+  const sn = G.noteSnooze(one, "2026-12-22|x", "20:00", G.absMin("2026-12-22", 1070)); eq(G.notesDrop([sn], "x").length, 1, "odłożone zostaje");
+  const mv = G.notesMove([sn], "x", c2)[0]; eq(mv.conn + mv.arr + Object.keys(mv.snoozes)[0], "z11202026-12-22|z", "przeniesione");
+  const eve = Object.assign({}, one, { k: "at", t: "21:00" }); eq(at298(G.noteOccs([eve], [])[0], "2026-12-22"), 1260, "po zapisie do dzienniczka „o 21:00” zostaje");
+  eq(G.noteOccs(G.notesFinish([Object.assign({}, rep, { conn: "", date: "" })], c), []).length, 1, "co podróż pamięta zakończoną");
+  eq(G.notePrune([one, rep, sn], "2026-12-25").map((n) => n.id).join(), "r", "porządki"); eq(G.notePrune([G.noteSnooze(one, "2026-12-22|x", "08:00", G.absMin("2026-12-24", 600))], "2026-12-25").length, 1, "odłożone na jutro zostaje");
+  eq(G.noteLast([one], [c]), "2026-12-22", "indeks"); eq(G.noteLast([rep], [c, Object.assign({}, c, { id: "k", date: "2026-12-24" })]), "2026-12-24", "indeks co podróż"); eq(G.noteLast([], [c]), "", "");
+});
+
 let fail = 0;
 for (const t of T) { try { await t.fn(); console.log("  ✔ " + t.name); } catch (e) { fail++; console.log("  ✘ " + t.name + "\n      " + e.message); } }
 console.log("\n" + (T.length - fail) + "/" + T.length + " testów OK");

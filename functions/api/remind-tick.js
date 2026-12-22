@@ -4,11 +4,13 @@
 // Wysłane przypomnienia: KV remindsent:<token> — zapis tylko przy wysyłce.
 import { buildPushHTTPRequest } from "../_pushforge/main.js";
 import GuardCoreMod from "../../guard-core.js";
+const NOTE_WAIT = 240;   // najdłuższe przesunięcie przypomnienia w podróży (jak w guard-core.js)
 const G = (GuardCoreMod && GuardCoreMod.remindPlan) ? GuardCoreMod : globalThis.GuardCore;
 
 const ADMIN_CONTACT = "https://czyzdaze.pl";
 const INDEX_KEY = "remind:index";
 const SENT_PREFIX = "remindsent:";
+const NOTE_TTL = 3 * 3600;   // TODO 298: telefon bez zasięgu dostanie przypomnienie w podróży także później (z dopiskiem, o której wysłane)
 const LATE_MAX = 15;   // spóźnione o więcej (np. przerwa w cronie) — już nie wysyłamy
 
 function json(data, status = 200) { return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8" } }); }
@@ -19,25 +21,12 @@ function warsawNow() {
 async function fetchJson(origin, path) {
   try { const r = await fetch(origin + path, { headers: { Accept: "application/json", "X-CZ-Src": "przypomnienia" } }); return r.ok ? await r.json() : null; } catch (e) { return null; }
 }
-async function sendPush(env, subscription, payload) {
+async function sendPush(env, subscription, payload, ttl) {
   if (payload && typeof payload === "object") payload = Object.assign({}, payload, { sent: Date.now() });   // TODO 140
-  const { endpoint, headers, body } = await buildPushHTTPRequest({ privateJWK: env.VAPID_PRIVATE_KEY, subscription, message: { payload, adminContact: ADMIN_CONTACT, options: { ttl: 900 } } });
+  const { endpoint, headers, body } = await buildPushHTTPRequest({ privateJWK: env.VAPID_PRIVATE_KEY, subscription, message: { payload, adminContact: ADMIN_CONTACT, options: { ttl: ttl || 900 } } });
   const res = await fetch(endpoint, { method: "POST", headers, body });
   return res.status;
 }
-// Pilnowane połączenia profilu: ręczne + z planu dzienniczka (jak w push-tick).
-function connectionsOf(profile) {
-  const manual = Array.isArray(profile.guardedConnections) ? profile.guardedConnections.filter(c => c && c.id && Array.isArray(c.legs) && c.legs.length) : [];
-  const list = manual.slice();
-  const s = profile.guardSettings && typeof profile.guardSettings === "object" ? profile.guardSettings : {};
-  if (s.autoPlan !== false) {
-    const off = Array.isArray(profile.guardPlanOff) ? profile.guardPlanOff : [];
-    const have = new Set(manual.map(c => c.id));
-    for (const c of G.fromPlannedTrips(profile.plannedTrips)) if (!off.includes(c.id) && !have.has(c.id) && !have.has(c.id.replace(/^plan:/, ""))) list.push(c);
-  }
-  return list;
-}
-
 // Zapisany kurs innego dnia (numery kursów zmieniają się między dniami, zgłoszenie #16): gdy PLK nie podał danych o ruchu,
 // kurs na ten dzień po numerze i stacji wsiadania (smart-lookup) i drugie pytanie. Bez zmiany — pierwsza odpowiedź.
 async function trainDetailsForDay(origin, leg, date) {
@@ -94,17 +83,25 @@ export async function onRequestPost(context) {
     if (!profile) continue;
     const subs = Array.isArray(profile.pushSubscriptions) ? profile.pushSubscriptions : [];
     const rem = profile.guardReminders && typeof profile.guardReminders === "object" ? profile.guardReminders : {};
+    const notes = G.notesOf(profile.tripNotes);   // TODO 298
     if (!subs.length) continue;
     sum.profiles++;
     const lang = typeof profile.language === "string" ? profile.language : "pl";
     let sent = null, sentDirty = false;
-    for (const c of connectionsOf(profile)) {
+    // Wysłane dziś; „prev” = wczorajsze, żeby przypomnienie sprzed północy nie poszło drugi raz po niej.
+    const loadSent = async () => {
+      if (sent) return;
+      try { sent = JSON.parse((await env.USER_PROFILES.get(SENT_PREFIX + token)) || "{}") || {}; } catch (e) { sent = {}; }
+      if (sent.date !== now.date) sent = { date: now.date, keys: [], prev: sent.date === G.addDays(now.date, -1) ? sent.keys || [] : [] };
+    };
+    const conns = G.connectionsOf(profile);
+    for (const c of conns) {
       const cfg = rem[c.id];
       if (!cfg || !cfg.on || c.date !== now.date) continue;
       const base = G.remindPlan(c, cfg, 0); if (!base) continue;
       for (const f of base.fires) {
         if (now.min < f.at || now.min > f.at + 120) continue;   // jeszcze nie / dawno po czasie (nawet z opóźnieniem)
-        if (!sent) { try { sent = JSON.parse((await env.USER_PROFILES.get(SENT_PREFIX + token)) || "{}") || {}; } catch (e) { sent = {}; } if (sent.date !== now.date) sent = { date: now.date, keys: [] }; }
+        await loadSent();
         const key = c.id + "|" + f.m;
         if (sent.keys.includes(key)) continue;
         sum.due++;
@@ -122,6 +119,34 @@ export async function onRequestPost(context) {
           try { await sendPush(env, sub, payload); sum.sent++; }
           catch (e) { sum.errors.push(token.slice(0, 4) + " push: " + e.message); }
         }
+      }
+    }
+    // TODO 298: przypomnienia w podróży — chwila z przyjazdu na żywo; dane pytamy dopiero od planowej chwili.
+    const abs = G.absMin(now.date, now.min);
+    for (const o of notes.length ? G.noteOccs(notes, conns) : []) {
+      if (o.acked) continue;
+      const snoozed = o.snooze != null, base = snoozed ? o.snooze : o.at;
+      if (abs < base || abs > base + LATE_MAX + (snoozed || o.note.k === "at" ? 0 : NOTE_WAIT)) continue;
+      await loadSent();
+      const key = "n:" + o.note.id + "|" + o.key + (snoozed ? "|" + o.snooze : "");
+      if (sent.keys.includes(key) || (sent.prev || []).includes(key)) continue;
+      sum.due++;
+      let trip = null;
+      if (!snoozed && o.conn) {
+        const rs = await Promise.all(o.conn.legs.map((l, i) => reading(l, G.legDate(o.conn, i))));
+        trip = G.noteTrip(o.conn, rs.map(x => x || { noData: true }));
+      }
+      const at = snoozed ? base : G.noteFire(o, trip);
+      if (abs < at) continue;   // pociąg opóźniony — przypomnienie później
+      // Podróż zmieniła się dopiero w trakcie czekania → od razu; zwykłe spóźnienie crona ponad LATE_MAX → pomijamy.
+      if (abs > at + LATE_MAX && !(trip && trip.changed)) continue;
+      sent.keys.push(key); sentDirty = true;
+      const t = G.noteText(lang, o, trip, snoozed);
+      const url = "/planer/?note=" + encodeURIComponent(o.note.id + "|" + o.key) + "#pilnowane";
+      const payload = JSON.stringify({ title: t.title, body: t.body, url, tag: "note-" + o.note.id, kind: "remind", actions: [{ action: "later", title: t.later }], sent: Date.now() });
+      for (const sub of subs) {
+        try { await sendPush(env, sub, payload, NOTE_TTL); sum.sent++; }
+        catch (e) { sum.errors.push(token.slice(0, 4) + " push: " + e.message); }
       }
     }
     if (sentDirty) await env.USER_PROFILES.put(SENT_PREFIX + token, JSON.stringify(sent), { expirationTtl: 60 * 60 * 48 });

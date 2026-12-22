@@ -167,7 +167,7 @@ self.addEventListener("push", event => {
     self.registration.showNotification(title, late
       ? { body, silent: true, data: { url }, tag: data.tag || data.kind || "alarm", renotify: false }
       : data.kind === "remind"
-      ? { body, vibrate: [500, 200, 500, 200, 500, 600, 900], requireInteraction: true, data: { url }, tag: data.tag || "remind", renotify: true }
+      ? { body, vibrate: [500, 200, 500, 200, 500, 600, 900], requireInteraction: true, data: { url }, tag: data.tag || "remind", renotify: true, actions: Array.isArray(data.actions) ? data.actions.slice(0, 2) : [] }
       : { body, vibrate: [120,80,120,400,120,80,120], data: { url }, tag: data.tag || data.kind || "alarm", renotify: true })
       // Alarmy (opóźnienia ze stacji i Moich pociągów, strażnik, przypomnienia): otwarta i widoczna aplikacja zagra Rp1
       // (alarm-sound.js), przypomnienie pokaże też duży baner. TODO 207: wcześniej tylko strażnik i przypomnienia.

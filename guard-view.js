@@ -49,6 +49,10 @@
     '.gv .rem input[type=number]{width:62px;padding:5px;border-radius:7px;border:1px solid #48627c;background:#223244;color:#fff;font-size:14px}' +
     '.gv .rem-chip{display:inline-flex;gap:6px;align-items:center;border:1px solid #6b5d1a;border-radius:14px;padding:4px 9px;background:#2a2410}' +
     '.gv .rem-chip button{border:0;background:transparent;color:#ff8a8a;cursor:pointer;font-size:13px;padding:0}' +
+    '.gv .tn summary{cursor:pointer;font-weight:800;font-size:14px}.gv .tn-f input[type=text]{width:100%;box-sizing:border-box;margin-top:9px;font-size:16px}.gv .tn-f select{max-width:100%}' +
+    '.gv .tn-f input,.gv .tn-f select,.gv .tn-due input{padding:7px 9px;border-radius:7px;border:1px solid #48627c;background:#223244;color:#fff;font-size:15px}' +
+    '.gv .tn-it{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:8px;overflow-wrap:anywhere}.gv .tn-it button{border:0;background:transparent;color:#ff8a8a;font-size:16px;min-width:36px;min-height:36px;cursor:pointer}' +
+    '.gv .tn-due{border:2px solid #ffd400;border-radius:12px;background:rgba(255,212,0,.1);padding:10px 12px;margin:10px 0;overflow-wrap:anywhere}.gv .tn-due.tn-sn{border-width:1px;background:transparent}.gv .tn-due.tn-hl{box-shadow:0 0 0 3px rgba(255,212,0,.35)}.gv .tn-due label{font-size:13.5px}' +
     '.gv .rem-note{color:#b8c3cf;font-size:12px;line-height:1.4}' +
     '.gv .c-foot{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;margin-top:10px}' +
     '.gv .c-meta{color:var(--muted);font-size:11.5px}' +
@@ -876,6 +880,115 @@
     }
     setInterval(remLocalTick, 20000); setTimeout(remLocalTick, 3000);
 
+    // ===== TODO 298 (22.12, profil autora): 📝 przypomnienia w podróży — własna treść, chwila z przyjazdu na żywo =====
+    function noteOn() { try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }
+    var noteDraft = {}, noteOpen = {}, noteErr = {}, noteLater = {}, noteFocus = opts.noteKey || null, noteShown = false;
+    function absNow() { var d = S.today(); return G.absMin(d, nowWarsawMin(d)); }
+    function noteTripOf(o) { var r = o.conn && results[o.conn.id]; return r && r.legs ? G.noteTrip(o.conn, r.legs) : null; }
+    function noteId(o) { return o.note.id + '|' + o.key; }
+    function noteStateOf(o) {
+      var now = absNow(), tr = noteTripOf(o), s = G.noteState(o, now, tr);
+      // Podróż trwa, a danych na żywo jeszcze nie pobraliśmy: nie ogłaszaj za wcześnie (chyba że to z tego powiadomienia tu weszliśmy).
+      if (s === 'due' && o.snooze == null && o.note.k !== 'at' && o.conn && !tr && !lastAt && now < o.at + 240) s = 'wait';
+      if (s === 'wait' && noteFocus === noteId(o) && now >= o.at) s = 'due';
+      // „Co podróż”: niepotwierdzone znika samo po 12 h, żeby stare przejazdy nie zalegały na liście
+      if (s === 'due' && o.note.rep && now > (o.snooze != null ? o.snooze : o.at) + 720) s = 'done';
+      return s;
+    }
+    function dayTxt(abs) { var d = G.absDate(abs), t = S.today(); return (d === t ? '' : d === G.addDays(t, 1) ? T('guard.note.tomorrow', null, 'jutro') + ' ' : d.slice(8, 10) + '.' + d.slice(5, 7) + ' ') + G.fmt(abs - G.absMin(d)); }
+    function noteWhen(n) {
+      return n.k === 'at' ? T('guard.note.wAt', { t: n.t }, 'o {t}').replace('{t}', n.t) : n.k === 'arr' ? T('guard.note.wArr', null, 'przy przyjeździe') : T('guard.note.wBefore', { m: n.m }, '{m} min przed przyjazdem').replace('{m}', n.m);
+    }
+    function noteLaterForm(o) {
+      var id = noteId(o), v = noteLater[id] != null ? noteLater[id] : G.fmt(Math.ceil((absNow() + 30) / 5) * 5 % 1440);
+      return '<label>' + esc(T('guard.note.laterAt', null, 'Przypomnij później o:')) + ' <input type="time" class="tn-later" data-nid="' + esc(id) + '" value="' + esc(v) + '"></label> ' +
+        '<button type="button" class="btn-sm secondary" data-act="tnLater" data-nid="' + esc(id) + '">⏰ ' + esc(T('guard.note.later', null, 'Przypomnij później')) + '</button>';
+    }
+    // Nad listą: to, co już przyszło (✓ Zrobione / ⏰ Przypomnij później), i to, co odłożone. Niezależnie od karty połączenia.
+    function notePanel(conns) {
+      if (!noteOn()) return '';
+      return G.noteOccs(S.notes(), conns).map(function (o) {
+        var s = noteStateOf(o), id = noteId(o); if (s !== 'due' && s !== 'snoozed') return '';
+        return '<div class="tn-due' + (s === 'due' ? '' : ' tn-sn') + (noteFocus === id ? ' tn-hl' : '') + '" data-tn="' + esc(id) + '"' + (s === 'due' ? ' role="status"' : '') + '><b>📝 ' + esc(o.note.text) + '</b><div class="src">' +
+          (s === 'snoozed' ? '⏰ ' + esc(T('guard.note.willAt', { t: dayTxt(o.snooze) }, 'przypomnę: {t}').replace('{t}', dayTxt(o.snooze))) + ' · ' : '') + esc(o.from + ' → ' + o.to) + '</div>' +
+          '<div class="rem-row"><button type="button" class="btn-sm" data-act="tnDone" data-nid="' + esc(id) + '">✓ ' + esc(T('guard.note.done', null, 'Zrobione')) + '</button> ' + noteLaterForm(o) + '</div></div>';
+      }).join('');
+    }
+    function noteCard(c) {
+      if (!noteOn()) return '';
+      var occs = G.noteOccs(S.notes(), [c]).filter(function (o) { return o.conn; }), wait = occs.filter(function (o) { return noteStateOf(o) === 'wait'; });
+      var past = absNow() > G.absMin(c.date, G.lastArrMin(c)) + 60; if (past && !wait.length) return '';
+      var d = noteDraft[c.id] || (noteDraft[c.id] = { text: '', k: 'before5', t: '', rep: '' }), id = esc(c.id);
+      var opt = function (v, cur, lab) { return '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + esc(lab) + '</option>'; };
+      var bf = function (m) { return T('guard.note.wBefore', { m: m }, '{m} min przed przyjazdem').replace('{m}', m); };
+      var chips = wait.map(function (o) {
+        return '<div class="tn-it"><span><b>' + esc(o.note.text) + '</b> · ' + esc(noteWhen(o.note)) + (o.note.k === 'at' ? '' : ' → ' + esc(dayTxt(G.noteFire(o, noteTripOf(o))))) + (o.note.rep ? ' · 🔁 ' + esc(T('guard.note.repOn', null, 'co podróż')) : '') +
+          '</span><button type="button" data-act="tnDel" data-nid="' + esc(noteId(o)) + '" aria-label="' + esc(T('guard.note.del', { x: o.note.text }, 'Usuń przypomnienie: {x}').replace('{x}', o.note.text)) + '">✕</button></div>';
+      }).join('');
+      var form = past ? '' : '<div class="tn-f"><input type="text" class="tn-in" data-f="text" data-id="' + id + '" maxlength="' + G.NOTE_LEN + '" value="' + esc(d.text) + '" placeholder="' + esc(T('guard.note.ph', null, 'np. odebrać paczkę z InPost')) + '" aria-label="' + esc(T('guard.note.phA', null, 'Treść przypomnienia')) + '">' +
+        '<div class="rem-row"><label>' + esc(T('guard.note.when', null, 'Kiedy:')) + ' <select class="tn-in" data-f="k" data-id="' + id + '">' + opt('before5', d.k, bf(5)) + opt('before10', d.k, bf(10)) + opt('arr', d.k, T('guard.note.wArr', null, 'przy przyjeździe')) + opt('at', d.k, T('guard.note.wAtSel', null, 'o wybranej godzinie')) + '</select></label>' +
+        (d.k === 'at' ? ' <input type="time" class="tn-in" data-f="t" data-id="' + id + '" value="' + esc(d.t) + '" aria-label="' + esc(T('guard.note.time', null, 'Godzina')) + '">' : '') + '</div>' +
+        '<div class="rem-row"><label>' + esc(T('guard.note.rep', null, 'Jak często:')) + ' <select class="tn-in" data-f="rep" data-id="' + id + '">' + opt('', d.rep, T('guard.note.repOff', null, 'tylko ta podróż')) + opt('1', d.rep, T('guard.note.repAll', { from: c.from, to: c.to }, 'każda pilnowana podróż {from} → {to}').replace('{from}', c.from).replace('{to}', c.to)) + '</select></label>' +
+        ' <button type="button" class="btn-sm" data-act="tnAdd" data-id="' + id + '">+ ' + esc(T('guard.note.add', null, 'Dodaj przypomnienie')) + '</button></div>' +
+        (noteErr[c.id] ? '<div class="rem-note" role="alert" style="margin-top:6px;color:#ff8a8a">' + esc(noteErr[c.id]) + '</div>' : '') +
+        '<div class="rem-note" style="margin-top:6px">' + esc(T('guard.note.info', null, 'Liczę od przyjazdu na żywo: gdy podróż się opóźni, przypomnienie też. Gdy pociąg odwołają albo przesiadka się zerwie — przyjdzie o planowej godzinie. Treść jest w Twoim profilu i może być widoczna na zablokowanym ekranie.')) +
+        (!('Notification' in window) || Notification.permission !== 'granted' ? ' ' + esc(T('guard.rem.noPush', null, 'Żeby przypomnienie przyszło przy zamkniętej aplikacji, włącz powiadomienia (przycisk nad listą).')) : '') + '</div></div>';
+      return '<details class="rem tn" data-id="' + id + '"' + (noteOpen[c.id] ? ' open' : '') + '><summary>📝 ' + esc(T('guard.note.title', null, 'Przypomnij mi w podróży')) + (wait.length ? ' (' + wait.length + ')' : '') + '</summary>' + chips + form + '</details>';
+    }
+    function noteSum(c) {
+      if (!noteOn()) return '';
+      var w = G.noteOccs(S.notes(), [c]).filter(function (o) { return o.conn && noteStateOf(o) === 'wait'; });
+      return w.length ? '<div class="gv-sum2">📝 ' + w.map(function (o) { return esc(o.note.text) + ' <b>' + esc(dayTxt(G.noteFire(o, noteTripOf(o)))) + '</b>'; }).join(' · ') + '</div>' : '';
+    }
+    function noteSave(fn) { var p = S.setNotes(fn); render(); return p.then(function () { render(); }); }
+    function noteAdd(c) {
+      var d = noteDraft[c.id] || {}, text = String(d.text || '').trim(), err = '';
+      var n = G.noteBind({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text: text.slice(0, G.NOTE_LEN), k: d.k === 'at' || d.k === 'arr' ? d.k : 'before', rep: !!d.rep, acks: [], snoozes: {}, since: absNow() }, c);
+      if (n.k === 'before') n.m = d.k === 'before10' ? 10 : 5;
+      if (n.k === 'at') n.t = d.t;
+      if (!text) err = T('guard.note.eText', null, 'Wpisz, o czym przypomnieć.');
+      else if (n.k === 'at' && G.hm(d.t) == null) err = T('guard.note.eTime', null, 'Wybierz godzinę.');
+      else if (S.notes().length >= G.NOTE_MAX) err = T('guard.note.eMax', { n: G.NOTE_MAX }, 'Najwyżej {n} przypomnień — usuń któreś.').replace('{n}', G.NOTE_MAX);
+      else {
+        var o = G.noteOccs([Object.assign({}, n, { since: 0 })], [c])[0];
+        if (!n.rep && o && G.noteFire(o, noteTripOf(o)) <= absNow()) err = T('guard.note.ePast', null, 'Ta chwila już minęła — wybierz późniejszą.');
+      }
+      noteErr[c.id] = err; noteOpen[c.id] = true;
+      if (err) { render(); return; }
+      delete noteDraft[c.id];
+      noteSave(function (l) { return l.concat([n]); });
+    }
+    function noteAct(act, nid) {
+      var i = nid.indexOf('|'), id = nid.slice(0, i), key = nid.slice(i + 1), val = null;
+      if (act === 'tnLater') { var el = Array.prototype.find.call(list.querySelectorAll('.tn-later'), function (x) { return x.dataset.nid === nid; }); val = el && el.value; if (G.hm(val) == null) return; }
+      if (noteFocus === nid) noteFocus = null;
+      delete noteLater[nid];
+      noteSave(function (l) {
+        return l.map(function (n) {
+          if (n.id !== id) return n;
+          return act === 'tnDel' ? null : act === 'tnDone' ? G.noteAck(n, key) : G.noteSnooze(n, key, val, absNow());
+        }).filter(Boolean);
+      });
+    }
+    // Aplikacja otwarta: baner i dźwięk bez czekania na push. Przyjazd na żywo tylko ze świeżych danych — inaczej zrobi to serwer.
+    function noteLocalTick() {
+      if (!noteOn() || !S.notes().length) return;
+      var fired; try { fired = JSON.parse(localStorage.getItem('noteFiredV1')) || {}; } catch (e) { fired = {}; }
+      var now = absNow(), ch = false;
+      G.noteOccs(S.notes(), S.all()).forEach(function (o) {
+        var sn = o.snooze != null; if (o.acked || (!sn && o.note.k !== 'at' && o.conn && Date.now() - lastAt > 180000)) return;
+        var tr = noteTripOf(o), at = sn ? o.snooze : G.noteFire(o, tr), k = noteId(o) + (sn ? '|' + o.snooze : '');
+        if (fired[k] || now < at || now > at + 10) return;
+        fired[k] = Date.now(); ch = true;
+        var t = G.noteText(lang(), o, tr, sn); if (window.AlarmSound && AlarmSound.banner) AlarmSound.banner(t.title, t.body, null);
+      });
+      if (!ch) return;
+      Object.keys(fired).forEach(function (k) { if (fired[k] < Date.now() - 3 * 86400000) delete fired[k]; });
+      try { localStorage.setItem('noteFiredV1', JSON.stringify(fired)); } catch (e) {}
+      render();
+    }
+    setInterval(noteLocalTick, 20000);
+
     // Nowy roczny rozkład od 13.12.2026 (numer rozkładu PLK 2027): kurs zapisany wcześniej (rozkład 2026) na dzień po zmianie
     // może już nie jechać — ostrzeżenie i „Znajdź nowe połączenie” (planer z tą samą trasą, dniem i godziną).
     var TT_NEW = { date: "2026-12-13", sched: 2027 };
@@ -970,7 +1083,7 @@
           return timeHtml(ok0 && l0.plannedDep || c.legs[0].board.time, ok0 ? l0.delayDep : 0) + ' → ' + timeHtml(okn && ln.plannedArr || c.legs[c.legs.length - 1].alight.time, okn ? ln.delayArr : 0);
         })() + '</div></div>' +
         '<span class="chip s-' + s + '">' + chipText(c, r, s) + '</span></div>';
-      if (v2()) { var f2 = lastFold2[c.id] = isFolded2(c, s); if (f2) return html + sum2(c, r) + foot2(c, true) + '</div>'; }
+      if (v2()) { var f2 = lastFold2[c.id] = isFolded2(c, s); if (f2) return html + sum2(c, r) + noteSum(c) + foot2(c, true) + '</div>'; }
       // notatka 21.11: zwijanie szczegółów (profil autora) — zostaje nagłówek, skrót odcinków i alarmy
       if (!v2() && authorOnG() && folded[c.id] && s !== 'risk' && s !== 'broken' && s !== 'cancelled' && !fastList(c, s).length) {
         html += '<div class="gv-sum">' + c.legs.map(function (l) { return esc(G.trainLabel(l.train)) + ' ' + esc(l.board.time); }).join(' → ') + '</div>' +
@@ -1038,6 +1151,7 @@
           '<button type="button" class="btn-sm secondary" data-act="dismiss" data-id="' + esc(c.id) + '">❌ ' + esc(T('guard.ask.no', null, 'Nie jechałem')) + '</button></div></div>';
       }
       if (remOn() && s !== 'done' && s !== 'missed') html += remHtml(c);
+      html += noteCard(c);
       if (v2()) return html + foot2(c, false) + '</div>';
       html += '<div class="c-foot"><span class="c-meta">' + (lastAt && s !== 'waiting' ? esc(T('guard.updated', { time: new Date(lastAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }, 'Aktualizacja: ' + new Date(lastAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))) : '') + '</span>' +
         '<span class="c-actions"><button type="button" class="btn-sm secondary" data-act="refresh">↻ ' + esc(T('guard.refresh', null, 'Odśwież')) + '</button>' +
@@ -1084,16 +1198,18 @@
     var pendingRender = false;
     function render() {
       var ae = document.activeElement;
-      if (ae && list.contains(ae) && (ae.classList.contains('seg301') || ae.tagName === 'INPUT' && ae.type === 'number')) { pendingRender = true; return; }
+      if (ae && list.contains(ae) && (ae.classList.contains('seg301') || ae.closest('.tn-f,.tn-due') || ae.tagName === 'INPUT' && ae.type === 'number')) { pendingRender = true; return; }
       pendingRender = false;
       var conns = S.all();
       var msg = savedMsg ? '<div class="saved-msg">' + esc(savedMsg) + ' <a href="/dziennik/" style="color:#bff3d8">' + esc(T('guard.ask.openJournal', null, 'Otwórz dzienniczek →')) + '</a></div>' : '';
+      var np = notePanel(conns); msg = np + msg;
       if (!conns.length) list.innerHTML = opts.hideWhenEmpty ? msg : msg + '<div class="empty">' + T('guard.empty', null, 'Nie pilnujesz jeszcze żadnego połączenia.<br>W <a href="/planer/">planerze</a> kliknij „🛡️ Pilnuj” przy wyniku — albo dodaj przejazd do planu w dzienniczku.') + '</div>';
       else list.innerHTML = msg + conns.map(cardHtml).join('') + (v2() && window.StopsView && StopsView.xNote && conns.some(function (c) { return c.legs.length > 1; }) ? '<details class="gv-how2"><summary>' + esc(T('planer.pv2.howXfer', null, 'ⓘ jak liczymy zapas')) + '</summary>' + StopsView.xNote() + '</details>' : '');
       gzRestore();
       // W „Moje” (planer) bez pilnowanych połączeń cała sekcja znika.
-      if (opts.hideWhenEmpty) root.hidden = !conns.length && !savedMsg;
+      if (opts.hideWhenEmpty) root.hidden = !conns.length && !savedMsg && !np;
       count();
+      if (np && noteFocus && shown) { var nf = list.querySelector('.tn-hl'); if (nf && !noteShown) { noteShown = true; nf.scrollIntoView({ block: 'center' }); } }
       if (focusId && shown) { var el = document.getElementById('g-' + focusId); if (el) { el.scrollIntoView({ block: 'center' }); focusId = null; } }
     }
     list.addEventListener('click', function (e) {
@@ -1131,6 +1247,8 @@
       var b = e.target.closest('button[data-act]'); if (!b) return;
       var act = b.dataset.act, id = b.dataset.id;
       var c = S.all().find(function (x) { return x.id === id; });
+      if (/^tn(Del|Done|Later)$/.test(act)) { if (document.activeElement) document.activeElement.blur(); noteAct(act, b.dataset.nid); return; }
+      if (act === 'tnAdd' && c) { if (document.activeElement) document.activeElement.blur(); noteAdd(c); return; }
       if (act === 'refresh') { cache = {}; refresh(); return; }
       if (act === 'seg301' && c) { open301(c, Number(b.dataset.i)); return; }
       if (act === 'remDel' && c) { var cf = remCfg(c); saveRem(c, { mins: G.remindMins(cf).filter(function (m) { return m !== Number(b.dataset.m); }) }); return; }
@@ -1153,7 +1271,13 @@
       if (act === 'altRetry' && c) { delete alts[id]; findAlternatives(c, results[id]); render(); }
     });
 
+    list.addEventListener('input', function (e) {
+      var el = e.target; if (!el.classList) return;
+      if (el.classList.contains('tn-later')) noteLater[el.dataset.nid] = el.value;
+      if (el.classList.contains('tn-in') && noteDraft[el.dataset.id]) noteDraft[el.dataset.id][el.dataset.f] = el.value;
+    });
     list.addEventListener('change', function (e) {
+      if (e.target.classList.contains('tn-in')) { var ti = e.target; if (noteDraft[ti.dataset.id]) noteDraft[ti.dataset.id][ti.dataset.f] = ti.value; if (ti.dataset.f === 'k') { if (document.activeElement) document.activeElement.blur(); render(); } return; }
       var el = e.target, id = el.dataset && el.dataset.id; if (!id) return;
       var c = S.all().find(function (x) { return x.id === id; }); if (!c) return;
       if (el.classList.contains('seg301')) {
@@ -1167,9 +1291,9 @@
       if (el.classList.contains('rem-on')) { saveRem(c, { on: el.checked }); if (el.checked && window.AlarmSound) AlarmSound.play(); }
       else if (el.classList.contains('rem-walk')) { var w = Math.round(Number(el.value)); if (w >= 0 && w <= 120) saveRem(c, { walk: w }); }
     });
-    list.addEventListener('toggle', function (e) { var d = e.target; if (d && d.classList && d.classList.contains('rem-d')) remOpen[d.dataset.id] = d.open; }, true);
-    list.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.classList.contains('rem-add')) { e.preventDefault(); var bt = e.target.parentNode.querySelector('[data-act="remAdd"]'); if (bt) bt.click(); } });
-    list.addEventListener('focusout', function () { setTimeout(function () { if (pendingRender) render(); }, 50); });
+    list.addEventListener('toggle', function (e) { var d = e.target; if (d && d.classList && d.classList.contains('rem-d')) remOpen[d.dataset.id] = d.open; if (d && d.classList && d.classList.contains('tn')) noteOpen[d.dataset.id] = d.open; }, true);
+    list.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.f === 'text') { e.preventDefault(); var ac = S.all().find(function (x) { return x.id === e.target.dataset.id; }); e.target.blur(); if (ac) noteAdd(ac); return; } if (e.key === 'Enter' && e.target.classList.contains('rem-add')) { e.preventDefault(); var bt = e.target.parentNode.querySelector('[data-act="remAdd"]'); if (bt) bt.click(); } });
+    list.addEventListener('focusout', function (e) { setTimeout(function () { if (pendingRender) render(); }, e.target.closest && e.target.closest('.tn-f,.tn-due') ? 400 : 50); });   // formularz przypomnienia: przycisk nie może zniknąć spod palca
     // Ustawienia
     function fillSettings() { var s = S.settings(); q('#gvLead').value = String(s.leadMin); q('#gvMin').value = String(s.minTransfer); q('#gvAuto').checked = s.autoPlan; q('#gvSound').checked = !window.AlarmSound || AlarmSound.isEnabled(); }
     if (q('#gvVol')) {

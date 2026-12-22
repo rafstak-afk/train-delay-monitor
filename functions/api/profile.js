@@ -1,3 +1,6 @@
+import GuardCoreMod from "../../guard-core.js";   // TODO 298: do którego dnia serwer ma pilnować przypomnień w podróży
+const G = (GuardCoreMod && GuardCoreMod.noteLast) ? GuardCoreMod : globalThis.GuardCore;
+
 const CORS_JSON = {
   "Access-Control-Allow-Origin": "*",
   "Content-Type": "application/json; charset=utf-8",
@@ -222,8 +225,11 @@ export async function onRequest(context) {
 
     // Przypomnienia o wyjściu: indeks profili, które je mają (remind-tick co minutę czyta tylko te profile).
     // Zapis indeksu wyłącznie gdy zmienia się data ostatniego przypomnienia profilu.
-    if (patch.guardReminders !== undefined) {
-      try { await updateRemindIndex(env, token, patch.guardReminders); } catch (e) {}
+    // TODO 298: także przypomnienia w podróży; „co podróż” zależy od listy pilnowanych i planu, więc liczymy też przy ich zmianie.
+    const hasNotes = Array.isArray(merged.tripNotes) && merged.tripNotes.length;
+    if (patch.guardReminders !== undefined || patch.tripNotes !== undefined ||
+        (hasNotes && ["guardedConnections", "plannedTrips", "guardSettings", "guardPlanOff"].some(k => patch[k] !== undefined))) {
+      try { await updateRemindIndex(env, token, merged.guardReminders, hasNotes ? G.noteLast(merged.tripNotes, G.connectionsOf(merged)) : ""); } catch (e) {}
     }
 
     return json({ ok: true, data: merged });
@@ -233,8 +239,8 @@ export async function onRequest(context) {
 }
 
 const REMIND_INDEX_KEY = "remind:index";
-async function updateRemindIndex(env, token, rem) {
-  let last = "";
+async function updateRemindIndex(env, token, rem, noteLast) {
+  let last = noteLast || "";
   if (rem && typeof rem === "object") for (const k of Object.keys(rem)) { const r = rem[k]; if (r && r.on && typeof r.date === "string" && r.date > last) last = r.date; }
   let idx = {};
   try { idx = JSON.parse((await env.USER_PROFILES.get(REMIND_INDEX_KEY)) || "{}") || {}; } catch (e) { idx = {}; }
