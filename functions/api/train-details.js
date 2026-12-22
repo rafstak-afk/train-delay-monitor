@@ -280,7 +280,8 @@ function routeHasTrain(r, want) {
     .some(v => normTrainNo(v) === want);
 }
 // Inny kurs tego samego pociągu z danymi o ruchu (najwyżej 2 stacje × 1 rozkład + 2 próby ruchu).
-async function findAltCourse(route, { trainNum, trainOrderId, scheduleId, orderId, operatingDate, boardId, toOut }, apiKey, dbg = []) {
+// unsure.v = true: nie dało się sprawdzić (odmowa albo błąd PLK inny niż 404) — wtedy brak ruchu nie znaczy „odwołany” (TODO 306).
+async function findAltCourse(route, { trainNum, trainOrderId, scheduleId, orderId, operatingDate, boardId, toOut, unsure = {} }, apiKey, dbg = []) {
   const sts = Array.isArray(route.stations) ? route.stations : [];
   // najpierw stacja, z której otwarto pociąg (tam tablica pokazuje oba kursy — 37100 SPODEK, Tarnowskie Góry), potem krańcowe
   const ids = [...new Set([boardId, sts[0] && sts[0].stationId, sts[sts.length - 1] && sts[sts.length - 1].stationId].filter(Boolean).map(String))].slice(0, 2);
@@ -288,7 +289,7 @@ async function findAltCourse(route, { trainNum, trainOrderId, scheduleId, orderI
   let tries = 0;
   for (const sid of ids) {
     let data = null;
-    try { data = await plkGet(`/schedules?dateFrom=${operatingDate}&dateTo=${operatingDate}&stations=${encodeURIComponent(sid)}`, apiKey, 300); /* świeży rozkład (5 min): PLK dodaje kursy w ciągu dnia (37100 SPODEK 13.11) */ } catch (e) { dbg.push(sid + ":err " + String(e && e.message || e).slice(0, 30)); continue; }
+    try { data = await plkGet(`/schedules?dateFrom=${operatingDate}&dateTo=${operatingDate}&stations=${encodeURIComponent(sid)}`, apiKey, 300); /* świeży rozkład (5 min): PLK dodaje kursy w ciągu dnia (37100 SPODEK 13.11) */ } catch (e) { unsure.v = true; dbg.push(sid + ":err " + String(e && e.message || e).slice(0, 30)); continue; }
     const routes = Array.isArray(data && data.routes) ? data.routes : [];
     // trainOrderId z linku bywa błędny (= orderId); prawdziwy bierzemy z tego samego rozkładu stacji (wpis z naszym orderId)
     const toIds = new Set([trainOrderId, ...routes.filter(r => String(r.orderId) === String(orderId)).map(r => r.trainOrderId)].filter(Boolean).map(String));
@@ -302,7 +303,7 @@ async function findAltCourse(route, { trainNum, trainOrderId, scheduleId, orderI
       try {
         const ops = await plkGet(`/operations/train/${encodeURIComponent(sch)}/${encodeURIComponent(r.orderId)}/${encodeURIComponent(operatingDate)}`, apiKey);
         if (ops) return { scheduleId: String(sch), orderId: String(r.orderId), operationData: ops };
-      } catch (e) { dbg.push(r.orderId + ":" + String(e && e.message || e).slice(0, 30)); }
+      } catch (e) { if (!/404/.test(String(e && e.message || e))) unsure.v = true; dbg.push(r.orderId + ":" + String(e && e.message || e).slice(0, 30)); }
     }
   }
   return null;
@@ -337,7 +338,7 @@ export async function onRequestGet(context) {
   }
 
   let opsError = null;
-  const altDbg = [];
+  const altDbg = [], unsure = {};
   const startedAt = Date.now();
   // 30.11 (TODO 138 etap 0): ruch pociągu (/operations) z pamięci brzegowej, gdy młodszy niż 60 s — wspólnie dla wszystkich
   // (planer odświeżający listę co minutę, Moje pociągi, push-tick). PLK najwyżej 1 zapytanie na kurs na minutę w danym centrum
@@ -368,23 +369,29 @@ export async function onRequestGet(context) {
     let route = routeData?.route || routeData || {};
     // TODO 155 (8.12): tablice zapasowe zawsze lite — bez dociągania do 30 tras, których tu nie używamy (8.12 6:47: 171 odmów PLK); noalt=1 — pociąg odjeżdża dopiero za > 90 min, brak ruchu jest normalny
     if (!operationData && /404/.test(String(opsError || "")) && operatingDate === todayWarsaw() && url.searchParams.get("noalt") !== "1") {
-      const stP = url.searchParams.get("station") || "", stIdP = url.searchParams.get("stationId") || "";
+      const stP = url.searchParams.get("station") || url.searchParams.get("altStation") || "", stIdP = url.searchParams.get("stationId") || "";
       let boardId = stIdP;
       if (!boardId && stP && stationNames) { const low = stP.toLowerCase(); for (const s of (Array.isArray(route.stations) ? route.stations : [])) { const nm = stationNames.get(String(s.stationId)) || stationNames.get(Number(s.stationId)) || ""; if (String(nm).toLowerCase() === low) { boardId = s.stationId; break; } } }
       const toOut = new Set();
-      let alt = await findAltCourse(route, { trainNum, trainOrderId, scheduleId, orderId, operatingDate, boardId, toOut }, apiKey, altDbg).catch(e => { altDbg.push("x " + String(e && e.message || e).slice(0, 40)); return null; });
+      let alt = await findAltCourse(route, { trainNum, trainOrderId, scheduleId, orderId, operatingDate, boardId, toOut, unsure }, apiKey, altDbg).catch(e => { altDbg.push("x " + String(e && e.message || e).slice(0, 40)); return null; });
       // Ostatnia próba: tablica stacji (ta sama, którą widzi użytkownik; PLK potrafi trzymać kurs pod innym ID stacji —
       // 37100/37101 SPODEK w Tarnowskich Górach 13.11). Dopasowanie po trainOrderId; tablica jest w pamięci podręcznej.
-      if (!alt && stP && toOut.size) {
+      // TODO 306: także po numerze pociągu — zapisany numer zlecenia bywa spoza dzisiejszego rozkładu i wtedy toOut jest puste.
+      // Dopiero od 60 min przed startem z początku trasy (wcześniej brak ruchu jest normalny) — oszczędza zapytania PLK.
+      const dep0 = /^(\d{1,2}):(\d{2})/.exec(String((route.stations || []).map(s => s.departureTime).find(Boolean) || "").replace(/^.*T/, ""));
+      const nowHM = new Date().toLocaleTimeString("sv-SE", { timeZone: "Europe/Warsaw", hour: "2-digit", minute: "2-digit" }).split(":");
+      const due = !dep0 || (+nowHM[0]) * 60 + (+nowHM[1]) >= (+dep0[1]) * 60 + (+dep0[2]) - 60;
+      if (!alt && due && stP && (toOut.size || trainNum)) {
         try {
           const dq = new URLSearchParams({ station: stP, date: operatingDate, time: "00:00", limit: "300", lite: "1" });
           const dj = await (await fetch(new URL("/api/departures?" + dq.toString(), request.url))).json();
-          const row = (Array.isArray(dj.departures) ? dj.departures : []).find(d => d.orderId && String(d.orderId) !== String(orderId) && toOut.has(String(d.trainOrderId)));
+          const row = (Array.isArray(dj.departures) ? dj.departures : []).find(d => d.orderId && String(d.orderId) !== String(orderId) && (toOut.has(String(d.trainOrderId)) || (trainNum && normTrainNo(d.train || d.trainNumber) === normTrainNo(trainNum))));
           altDbg.push("board " + (row ? row.orderId : "-"));
           if (row) {
             const sch = String(row.scheduleId || scheduleId);
-            const ops = await plkGet(`/operations/train/${encodeURIComponent(sch)}/${encodeURIComponent(row.orderId)}/${encodeURIComponent(operatingDate)}`, apiKey).catch(e => { altDbg.push("board ops " + String(e && e.message || e).slice(0, 30)); return null; });
+            const ops = await plkGet(`/operations/train/${encodeURIComponent(sch)}/${encodeURIComponent(row.orderId)}/${encodeURIComponent(operatingDate)}`, apiKey).catch(e => { if (!/404/.test(String(e && e.message || e))) unsure.v = true; altDbg.push("board ops " + String(e && e.message || e).slice(0, 30)); return null; });
             if (ops) alt = { scheduleId: sch, orderId: String(row.orderId), operationData: ops };
+            else if (/^[PC]$/i.test(String(row.status || ""))) unsure.v = true;   // tablica: pociąg w ruchu albo dojechał
           }
         } catch (e) { altDbg.push("board x " + String(e && e.message || e).slice(0, 30)); }
       }
@@ -552,6 +559,7 @@ export async function onRequestGet(context) {
         opsError,
         fallback: fallback || undefined, opsStale: opsStale ?? undefined, boardStation: boardStation || undefined,
         opsCached: opsFromCache || undefined,   // TODO 138 etap 0: ruch z pamięci (< 60 s), bez zapytania do PLK
+        altUnsure: (!operationData && unsure.v) || undefined,   // TODO 306: nie zgadujemy odwołania (guard-core likelyCancelled)
         altFrom, altDbg: altDbg.length ? altDbg : undefined,
         opsStations: opStations.length,
         opsGeneratedAt: (operationData && operationData.generatedAt) || null,

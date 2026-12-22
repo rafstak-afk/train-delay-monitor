@@ -800,13 +800,13 @@ function activeGuardConnections(profile, now, nowMinutes) {
 // kurs na ten dzień po numerze i stacji wsiadania (smart-lookup) i drugie pytanie. Bez zmiany — pierwsza odpowiedź.
 async function trainDetailsForDay(origin, leg, date) {
   const num = (leg.train && leg.train.number) || "";
-  let d = await fetchJson(origin, "/api/train-details?" + new URLSearchParams({ scheduleId: leg.scheduleId || "", orderId: leg.orderId, operatingDate: date, train: num }));
+  const st = (leg.board && leg.board.stationName) || "";   // stacja — dla tablicy zapasowej w train-details (TODO 306)
+  let d = await fetchJson(origin, "/api/train-details?" + new URLSearchParams({ scheduleId: leg.scheduleId || "", orderId: leg.orderId, operatingDate: date, train: num, altStation: st }));
   // TODO 185: pociąg wyruszył przed północą (np. wsiadamy 00:30, start 23:10) — dzień kursu wg PLK jest wcześniejszy
   const back = GuardCore.nightBack(d, leg);
   if (back > 0) { date = GuardCore.addDays(date, -back); const dn = await fetchJson(origin, "/api/train-details?" + new URLSearchParams({ scheduleId: leg.scheduleId || "", orderId: leg.orderId, operatingDate: date, train: num })); if (dn && !dn.error) d = dn; }
-  const st = leg.board && leg.board.stationName;
   if (!d || !d.diag || d.diag.opsOk !== false || !num || !st) return d;
-  const j = await fetchJson(origin, "/api/v2/smart-lookup?" + new URLSearchParams({ train: num, station: st, date }));
+  const j = await fetchJson(origin, "/api/v2/smart-lookup?" + new URLSearchParams({ train: num, station: st, date, fresh: "1" }));   // TODO 306: świeży numer zlecenia
   if (!j || !j.ok || !j.orderId || String(j.orderId) === String(leg.orderId)) return d;
   const d2 = await fetchJson(origin, "/api/train-details?" + new URLSearchParams({ scheduleId: j.scheduleId, orderId: j.orderId, operatingDate: date, train: num }));
   return d2 && d2.diag && d2.diag.opsOk ? d2 : d;
@@ -815,6 +815,7 @@ function guardTrainFetcher(origin) {
   const cache = new Map();
   let gzmRt = null;   // dane na żywo GZM — raz na przebieg (i tak z pamięci podręcznej 20 s)
   const krkRt = {};   // TODO 56: Kraków — jw., osobno A / M / T
+  let bbRt = null;    // TODO 302: Bielsko-Biała
   return (leg, date) => {
     if (leg.mode === "gzm") {
       if (/^(krkL|zgL):/.test(leg.trip || "")) return Promise.resolve({ gzm: true, ok: false, t: null, f: null });   // TODO 178: MLD, TODO 221: CZ/SK — sam rozkład
@@ -822,6 +823,10 @@ function guardTrainFetcher(origin) {
       if (kf) {
         if (!krkRt[kf]) krkRt[kf] = fetchJson(origin, "/api/krk-rt?f=" + kf);
         return krkRt[kf].then(rt => ({ gzm: true, ok: !!(rt && rt.ok), t: rt && rt.ok && rt.trips ? rt.trips[leg.trip] || null : null, f: null }));
+      }
+      if (/^bie\d/.test(leg.trip || "")) {
+        if (!bbRt) bbRt = fetchJson(origin, "/api/bb-rt");
+        return bbRt.then(rt => ({ gzm: true, ok: !!(rt && rt.ok), t: rt && rt.ok && rt.trips ? rt.trips[leg.trip] || null : null, f: null }));
       }
       if (!gzmRt) gzmRt = fetchJson(origin, "/api/gzm-rt?fc=1");
       return gzmRt.then(rt => ({ gzm: true, ok: !!(rt && rt.ok), t: rt && rt.ok && rt.trips ? rt.trips[leg.trip] || null : null, f: rt && rt.ok && rt.fc ? rt.fc[leg.trip] || null : null }));
@@ -864,7 +869,7 @@ async function ksNotices(today) {
 async function carrierNotices(origin, conns, today) {
   const nums = new Set(), lines = new Set(), trips = new Set();
   for (const c of conns) for (const l of c.legs || []) {
-    if (/^(krk|ryb|cze|wro|opo)/.test(l.trip || "")) continue;   // komunikaty ZTM nie dotyczą linii krakowskich
+    if (/^(krk|ryb|cze|wro|opo|bie)/.test(l.trip || "")) continue;   // komunikaty ZTM nie dotyczą linii krakowskich
     if (l.mode === "gzm") { if (l.trip) trips.add(String(l.trip)); if (l.train && l.train.number) lines.add(String(l.train.number)); }
     else if (l.train && l.train.number) nums.add(String(l.train.number));
   }

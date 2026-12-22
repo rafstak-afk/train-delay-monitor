@@ -42,13 +42,13 @@ function connectionsOf(profile) {
 // kurs na ten dzień po numerze i stacji wsiadania (smart-lookup) i drugie pytanie. Bez zmiany — pierwsza odpowiedź.
 async function trainDetailsForDay(origin, leg, date) {
   const num = (leg.train && leg.train.number) || "";
-  let d = await fetchJson(origin, "/api/train-details?" + new URLSearchParams({ scheduleId: leg.scheduleId || "", orderId: leg.orderId, operatingDate: date, train: num }));
+  const st = (leg.board && leg.board.stationName) || "";   // stacja — dla tablicy zapasowej w train-details (TODO 306)
+  let d = await fetchJson(origin, "/api/train-details?" + new URLSearchParams({ scheduleId: leg.scheduleId || "", orderId: leg.orderId, operatingDate: date, train: num, altStation: st }));
   // TODO 185: pociąg wyruszył przed północą (np. wsiadamy 00:30, start 23:10) — dzień kursu wg PLK jest wcześniejszy
   const back = G.nightBack(d, leg);
   if (back > 0) { date = G.addDays(date, -back); const dn = await fetchJson(origin, "/api/train-details?" + new URLSearchParams({ scheduleId: leg.scheduleId || "", orderId: leg.orderId, operatingDate: date, train: num })); if (dn && !dn.error) d = dn; }
-  const st = leg.board && leg.board.stationName;
   if (!d || !d.diag || d.diag.opsOk !== false || !num || !st) return d;
-  const j = await fetchJson(origin, "/api/v2/smart-lookup?" + new URLSearchParams({ train: num, station: st, date }));
+  const j = await fetchJson(origin, "/api/v2/smart-lookup?" + new URLSearchParams({ train: num, station: st, date, fresh: "1" }));   // TODO 306: świeży numer zlecenia
   if (!j || !j.ok || !j.orderId || String(j.orderId) === String(leg.orderId)) return d;
   const d2 = await fetchJson(origin, "/api/train-details?" + new URLSearchParams({ scheduleId: j.scheduleId, orderId: j.orderId, operatingDate: date, train: num }));
   return d2 && d2.diag && d2.diag.opsOk ? d2 : d;
@@ -66,11 +66,13 @@ export async function onRequestPost(context) {
   const trainCache = new Map();
   let gzmRt = null;
   const krkRt = {};
+  let bbRt = null;
   const reading = async (leg, date) => {
     if (leg.mode === "gzm") {
       if (/^(krkL|zgL):/.test(leg.trip || "")) return G.readLeg(leg, { gzm: true, t: null });   // TODO 178: MLD, TODO 221: CZ/SK — sam rozkład
       const kf = (/^krk([AMT]):/.exec(leg.trip || "") || [])[1];   // TODO 56: Kraków
       if (kf) { if (!krkRt[kf]) krkRt[kf] = fetchJson(origin, "/api/krk-rt?f=" + kf); const k = await krkRt[kf]; return G.readLeg(leg, { gzm: true, t: k && k.ok && k.trips ? k.trips[leg.trip] || null : null }); }
+      if (/^bie\d/.test(leg.trip || "")) { if (!bbRt) bbRt = fetchJson(origin, "/api/bb-rt"); const k = await bbRt; return G.readLeg(leg, { gzm: true, t: k && k.ok && k.trips ? k.trips[leg.trip] || null : null }); }   // TODO 302: Bielsko-Biała
       if (!gzmRt) gzmRt = fetchJson(origin, "/api/gzm-rt?fc=1");   // TODO 288: z prognozą, gdy pojazd kończy jeszcze poprzedni kurs
       const rt = await gzmRt, ok = rt && rt.ok, f = ok && rt.fc && rt.fc[leg.trip];
       return G.readLeg(leg, { gzm: true, t: (ok && rt.trips && rt.trips[leg.trip]) || (f ? [null, f[0], null, null, null, "fc", f[1], f[2]] : null) });

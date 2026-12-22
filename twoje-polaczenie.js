@@ -10,7 +10,7 @@
   var DAY = 1440, EVENING = 18 * 60 /* od tej godziny kierunek „na jutro rano” pokazuje jutrzejsze odjazdy */, JOURNAL_DAYS = 90, MIN_SCORE = 3;
   var W = { journal: 2, journalOld: 1, search: 1, pinned: 4, guard: 2 };
 
-  function on() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  function on() { return true; }   // 22.12: dla wszystkich (decyzja autora)
   function read(k, def) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? def : v; } catch (e) { return def; } }
   function norm(s) { return String(s || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").replace(/\s+/g, " "); }
   function hm(s) { var m = /(\d{1,2}):(\d{2})/.exec(String(s || "")); return m ? (+m[1]) * 60 + (+m[2]) : null; }
@@ -339,7 +339,7 @@
       return busNet(when(c).date).then(function (n) { var a = norm(c.from), b = norm(c.to), f = 0, g = 0; n.names.forEach(function (x) { x = norm(x); if (x === a) f = 1; if (x === b) g = 1; }); return f && g ? "bus" : c.gzm ? "none" : "rail"; });
     });
   }
-  function busRt() { var k = "rt|" + Math.floor(Date.now() / 25000); return memo[k] || (memo[k] = getJson("/api/gzm-rt", { cache: "no-store" }).then(function (j) { return j && j.ok && j.trips || {}; }).catch(function () { return {}; })); }
+  function busRt() { var k = "rt|" + Math.floor(Date.now() / 25000); return memo[k] || (memo[k] = getJson("/api/gzm-rt?fc=1", { cache: "no-store" }).then(function (j) { var t = j && j.ok && j.trips || {}, f = j && j.fc || {}; Object.keys(f).forEach(function (k) { if (!t[k]) t[k] = [null, f[k][0], null, null, null, "fc"]; }); return t; }).catch(function () { return {}; })); }
   function busDeps(n, from, to) {   // wszystkie bezpośrednie kursy dnia: [{ m, a, pi, i, j, t0, tid }]
     var A = norm(from), B = norm(to), is = n.names.map(norm), out = [], pats = {};
     n.pats.forEach(function (p, pi) {
@@ -367,6 +367,7 @@
   function stand(code) { var c = String(code || ""), m = /^[a-z]{3}_/.test(c) ? null : /(\d{2})([a-z]*)$/i.exec(c); var v = m && +m[1] ? (+m[1]) + m[2] : "", s = "st. {n}"; try { var q = window.I18n && I18n.t ? I18n.t("gzm.stand") : ""; if (q && q !== "gzm.stand") s = q; } catch (e) {} return v ? " · " + s.replace("{n}", v) : ""; }   // jak standTxt w guard-view.js
   function busLine(it) { var l = it.conn.legs[0]; return "<b style=\"font-size:13.5px;color:#fff\">" + esc(l.train.category + " " + l.train.number) + "</b> " + esc(l.train.name + stand(l.board.code)); }
   function connOf(it, date) { return it.conn ? Object.assign({ id: GuardCore.connectionId(date, it.conn.legs), createdAt: new Date().toISOString() }, it.conn) : GuardCore.fromItinerary(it, { date: date }); }
+  function fcTxt() { try { var v = window.I18n && I18n.t ? I18n.t("gzm.fcShort") : null; if (v && v !== "gzm.fcShort") return v; } catch (e) {} return "prognoza — autobus kończy poprzedni kurs"; }
   function liveBus(box, c) {
     busRt().then(function (rt) {
       if (!box.isConnected || cur() !== c) return;
@@ -374,13 +375,13 @@
       box._res.list.forEach(function (it, i) {
         var x = it.busT, l = rt[x.tid], row = box.querySelector('.tp-it[data-i="' + i + '"]'), ev = null; if (!row) return;
         if (l) {
-          any = true; ev = { x: l[1] === "X", d: l[1] === "X" ? null : Math.round((l[1] || 0) / 60), near: "" };
+          any = true; ev = { x: l[1] === "X", d: l[1] === "X" ? null : Math.round((l[1] || 0) / 60), near: "", fc: l[5] === "fc" ? fcTxt() : "" };   // TODO 304: autobus kończy jeszcze poprzedni kurs
           if (l[2] != null) { var bd = 1e9, nm = ""; n.pats[x.pi][1].forEach(function (s) { var q = n.stops[s], d2 = Math.pow(q[1] - l[2], 2) + Math.pow((q[2] - l[3]) * 0.64, 2); if (d2 < bd) { bd = d2; nm = n.names[q[0]]; } }); ev.near = T("near", "w pobliżu: {st}").replace("{st}", nm) + (l[4] ? " · " + T("ago", "{n} min temu").replace("{n}", Math.max(0, Math.round((Date.now() / 1000 - l[4]) / 60))) : ""); }
         }
         if (x.m + Math.max(0, ev && ev.d || 0) < now) gone = true;
         box._ev[i] = ev;
         row.querySelector('[data-l="dep"]').innerHTML = timeHtml(it.departureTime, ev && ev.d); row.querySelector('[data-l="arr"]').innerHTML = timeHtml(it.arrivalTime, ev && ev.d);
-        var lv = row.querySelector(".lv"); lv.textContent = ev ? ev.x ? "⚫ " + T("cancelled", "odwołany") : ev.near ? "📍 " + ev.near : "" : ""; lv.style.color = ev && ev.x ? "#f87171" : "#b8c6d6";
+        var lv = row.querySelector(".lv"); lv.textContent = ev ? ev.x ? "⚫ " + T("cancelled", "odwołany") : ev.fc ? "⏳ " + ev.fc : ev.near ? "📍 " + ev.near : "" : ""; lv.style.color = ev && ev.x ? "#f87171" : "#b8c6d6";
         detail(box, i);
       });
       var m = document.getElementById("tpMode"); if (m) m.textContent = any ? T("live", "na żywo · {t}").replace("{t}", fmt(now)) : T("bySchedule", "najbliższe odjazdy wg rozkładu");
@@ -423,7 +424,7 @@
     if (it.busT) {
       var L = it.conn.legs[0], bd = ev && ev.d;
       el.innerHTML = "<div>" + timeHtml(it.departureTime, bd) + " " + esc(L.board.stationName + stand(L.board.code)) + "<br>" + timeHtml(it.arrivalTime, bd) + " " + esc(L.alight.stationName + stand(L.alight.code)) +
-        "<small>" + esc(ev && ev.x ? "⚫ " + T("cancelled", "odwołany") : ev && ev.near ? "📍 " + ev.near : T("noLive", "brak danych na żywo — godziny wg rozkładu")) + "</small></div>";
+        "<small>" + esc(ev && ev.x ? "⚫ " + T("cancelled", "odwołany") : ev && ev.fc ? "⏳ " + ev.fc : ev && ev.near ? "📍 " + ev.near : T("noLive", "brak danych na żywo — godziny wg rozkładu")) + "</small></div>";
       return;
     }
     el.innerHTML = (it.legs || []).map(function (l, k) {

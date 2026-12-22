@@ -1024,6 +1024,7 @@
     "ctaBoard": "🚉 Otevřít tabuli",
     "ctaContact": "💬 Připomínky a kontakt",
     "srcAbroad": "Vlaky v Česku a na Slovensku pocházejí z oficiálních jízdních řádů: CIS JŘ (Správa železnic) a ŽSR.",
+    "srcCity": "MHD — otevřená data: ZTM GZM (CC BY 4.0), ZTP Kraków a Koleje Małopolskie (CC BY 4.0), Komunikacja Miejska Rybnik (CC BY 4.0), město Wrocław (CC0), MZK Opole a Miejski Zarząd Dróg w Bielsku-Białej (CC BY 4.0, dane.its.bielsko.pl). Data jsme zpracovali.",
     "srcAbroadDe": "Vlaky v Česku, na Slovensku a v Německu pocházejí z oficiálních jízdních řádů: CIS JŘ (Správa železnic), ŽSR a DELFI e.V. (CC BY 4.0).",
     "footnote": "Údaje o jízdním řádu a zpožděních pocházejí z veřejného API PLK (PKP Polskie Linie Kolejowe S.A.). Aplikace není oficiální službou PKP ani PLK.<br>Máte otázku, na kterou tu není odpověď? <a href=\"/kontakt/\">Napište nám</a>.",
     "toc_przesiadki": "🔁 Přestupy",

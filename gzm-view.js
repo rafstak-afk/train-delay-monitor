@@ -191,7 +191,7 @@
   function miasto(c) { return window.Miasta ? Miasta.get(c) : null; }
   function cxT(m) { return function (k, p, fb) {
     if (k === "gzm.license") return "Źródło danych rozkładowych: ZTM GZM (CC BY 4.0) i " + m.lic;
-    return String(mixT(k, p, fb)).replace(/w okolicy Krakowa/g, "w okolicy " + m.g).replace(/w Krakowie/g, m.w).replace(/Krakowa/g, m.g).replace(/Kraków/g, m.n);
+    return String(mixT(k, p, fb)).replace(/w okolicy Krakowa/g, "w okolicy " + m.g).replace(/w Krakowie/g, m.w).replace(/Krakowa/g, m.g).replace(/Kraków|Krakov[aě]|Cracovia|Краков[аі]|Краків|Кракові/g, m.n);
   }; }
   function mixNet(a, b, name) {   // sieć Krakowa dopisana za siecią GZM; powtórzona nazwa przystanku dostaje dopisek „(Kraków)”
     var has = {}, N = a.names.length, S = a.stops.length, L = a.lines.length, P = a.pats.length; a.names.forEach(function (n) { has[n] = 1; });
@@ -274,8 +274,10 @@
         return gzLast && Date.now() - gzLast.at < 120000 ? gzLast.j : null;
       });
     }
+    // TODO 302: Bielsko-Biała ma dane na żywo (/api/bb-rt); pozostałe nowe miasta — sam rozkład
+    function cxRt() { return opts.city !== "bie" ? [] : fetch("/api/bb-rt").then(function (r) { return r.json(); }).then(function (j) { return j && j.ok && j.age != null && j.age < 180 ? [j] : []; }).catch(function () { return []; }); }
     function getRt() {
-      if (!gzm) return Promise.all([CX ? [] : rtKrk(), mix ? gzRt("?fc=1").then(function (j) { return j ? fcMerge(j) : null; }) : null]).then(function (r) {
+      if (!gzm) return Promise.all([CX ? cxRt() : rtKrk(), mix ? gzRt("?fc=1").then(function (j) { return j ? fcMerge(j) : null; }) : null]).then(function (r) {
         var l = r[0].concat(r[1] || []);
         rtOk = l.length > 0; rt = rtOk ? { ok: true, trips: Object.assign.apply(null, [{}].concat(l.map(function (j) { return j.trips; }))) } : null; rtAt = Date.now();
       });

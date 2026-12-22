@@ -1024,6 +1024,7 @@
     "ctaBoard": "🚉 Відкрити табло",
     "ctaContact": "💬 Відгуки та контакт",
     "srcAbroad": "Поїзди в Чехії та Словаччині — з офіційних розкладів: CIS JŘ (Správa železnic) і ŽSR.",
+    "srcCity": "Міський транспорт — відкриті дані: ZTM GZM (CC BY 4.0), ZTP Kraków і Koleje Małopolskie (CC BY 4.0), Komunikacja Miejska Rybnik (CC BY 4.0), місто Вроцлав (CC0), MZK Opole та Miejski Zarząd Dróg w Bielsku-Białej (CC BY 4.0, dane.its.bielsko.pl). Дані опрацьовано нами.",
     "srcAbroadDe": "Поїзди в Чехії, Словаччині та Німеччині — з офіційних розкладів: CIS JŘ (Správa železnic), ŽSR і DELFI e.V. (CC BY 4.0).",
     "footnote": "Дані про розклад і затримки надходять із публічного API PLK (PKP Polskie Linie Kolejowe S.A.). Застосунок не є офіційним сервісом PKP чи PLK.<br>Маєте запитання, на яке тут немає відповіді? <a href=\"/kontakt/\">Напишіть нам</a>.",
     "toc_przesiadki": "🔁 Пересадки",

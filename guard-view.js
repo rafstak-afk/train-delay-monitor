@@ -166,6 +166,10 @@
           if (!krkRt[kf] || Date.now() - krkRt[kf].at > 20000) krkRt[kf] = { at: Date.now(), p: fetch('/api/krk-rt?f=' + kf).then(function (r) { return r.json(); }).catch(function () { return null; }) };
           return krkRt[kf].p.then(function (rt) { return { gzm: true, t: rt && rt.ok && rt.trips ? rt.trips[leg.trip] || null : null }; });
         }
+        if (/^bie\d/.test(leg.trip || '')) {   // TODO 302: Bielsko-Biała
+          if (!krkRt.bie || Date.now() - krkRt.bie.at > 20000) krkRt.bie = { at: Date.now(), p: fetch('/api/bb-rt').then(function (r) { return r.json(); }).catch(function () { return null; }) };
+          return krkRt.bie.p.then(function (rt) { return { gzm: true, t: rt && rt.ok && rt.trips ? rt.trips[leg.trip] || null : null }; });
+        }
         // TODO 161 (dla wszystkich od 5.12.2026, v8.59): ?fc=1 — prognoza startu, gdy autobus tej brygady jeszcze kończy poprzedni kurs
         if (!gzmRtP || Date.now() - gzmRtAt > 20000) { gzmRtAt = Date.now();
           gzmRtP = fetch('/api/gzm-rt?fc=1', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
@@ -176,7 +180,7 @@
       var k = leg.scheduleId + '|' + leg.orderId + '|' + date;
       var c = cache[k];
       if (c && Date.now() - c.at < 50000) return Promise.resolve(c.data);
-      var qs = new URLSearchParams({ scheduleId: leg.scheduleId, orderId: leg.orderId, operatingDate: date, train: (leg.train && leg.train.number) || '' });
+      var qs = new URLSearchParams({ scheduleId: leg.scheduleId, orderId: leg.orderId, operatingDate: date, train: (leg.train && leg.train.number) || '', altStation: (leg.board && leg.board.stationName) || '' });   // stacja — dla tablicy zapasowej (TODO 306)
       var get = function (q) { return fetch('/api/train-details?' + q.toString(), { headers: { Accept: 'application/json' }, cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
       return get(qs).then(function (d) {
         // TODO 185: pociąg wyruszył przed północą — jego dzień kursu wg PLK jest o tyle dni wcześniejszy
@@ -187,7 +191,7 @@
         // zapisany kurs innego dnia (numery kursów zmieniają się między dniami) — kurs na ten dzień po numerze i stacji
         var num = leg.train && leg.train.number, st = leg.board && leg.board.stationName;
         if (!d || !d.diag || d.diag.opsOk !== false || !num || !st) return d;
-        return fetch('/api/v2/smart-lookup?' + new URLSearchParams({ train: num, station: st, date: date }).toString(), { cache: 'no-store' })
+        return fetch('/api/v2/smart-lookup?' + new URLSearchParams({ train: num, station: st, date: date, fresh: '1' }).toString(), { cache: 'no-store' })
           .then(function (r) { return r.json(); }).then(function (j) {
             if (!j || !j.ok || !j.orderId || String(j.orderId) === String(leg.orderId)) return d;
             return get(new URLSearchParams({ scheduleId: j.scheduleId, orderId: j.orderId, operatingDate: date, train: num })).then(function (d2) { return d2 && d2.diag && d2.diag.opsOk ? d2 : d; });
@@ -862,7 +866,7 @@
     }
     // TODO 301 (notatka 23mho4; autor i testerzy): odcinek autobusu/tramwaju — „gdzie wysiadasz?” w trakcie i poprawka przed zapisem do dzienniczka
     var seg301 = {};   // id|nr odcinka → { stops, err, b, a, open }
-    function on301() { try { return localStorage.getItem('showVersionBadge') === '1' || localStorage.getItem('earlyTester') === '1'; } catch (e) { return false; } }
+    function on301() { return true; }   // 22.12: dla wszystkich (decyzja autora)
     function can301(l) { return on301() && l && l.mode === 'gzm' && l.trip && !/^(krkL|zgL):/.test(l.trip) && !!window.GzmTripStops; }
     function open301(c, i) {
       var k = c.id + '|' + i, l = c.legs[i], g = seg301[k];

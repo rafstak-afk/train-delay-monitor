@@ -1024,6 +1024,7 @@
     "ctaBoard": "🚉 Abrir el panel",
     "ctaContact": "💬 Opiniones y contacto",
     "srcAbroad": "Los trenes en Chequia y Eslovaquia proceden de horarios oficiales: CIS JŘ (Správa železnic) y ŽSR.",
+    "srcCity": "Transporte urbano — datos abiertos: ZTM GZM (CC BY 4.0), ZTP Kraków y Koleje Małopolskie (CC BY 4.0), Komunikacja Miejska Rybnik (CC BY 4.0), Ayuntamiento de Wrocław (CC0), MZK Opole y Miejski Zarząd Dróg w Bielsku-Białej (CC BY 4.0, dane.its.bielsko.pl). Datos procesados por nosotros.",
     "srcAbroadDe": "Los trenes en Chequia, Eslovaquia y Alemania proceden de horarios oficiales: CIS JŘ (Správa železnic), ŽSR y DELFI e.V. (CC BY 4.0).",
     "footnote": "Los datos de horarios y retrasos proceden de la API pública de PLK (PKP Polskie Linie Kolejowe S.A.). Esta aplicación no es un servicio oficial de PKP ni de PLK.<br>¿Tienes una pregunta que no está aquí? <a href=\"/kontakt/\">Escríbenos</a>.",
     "toc_przesiadki": "🔁 Transbordos",

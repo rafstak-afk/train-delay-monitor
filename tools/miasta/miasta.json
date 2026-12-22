@@ -19,5 +19,10 @@
     "nazwa": "Opole", "min": 300, "osm": "opolskie", "format": "txc",
     "zrodlo": { "typ": "wydania", "url": "https://www.mzkopole.pl/o-firmie/otwarte-dane/", "wzor": "[^\"'<> ]*otwarte-dane/data/(\\d{4})\\.(\\d\\d)\\.(\\d\\d)\\.zip" },
     "licencja": "Źródłem pochodzenia danych jest Miejski Zakład Komunikacyjny sp. z o.o. w Opolu. Dane przetworzone.", "strona": "https://www.mzkopole.pl/o-firmie/otwarte-dane/"
+  },
+  "bie": {
+    "nazwa": "Bielsko-Biała", "min": 300, "osm": "slaskie",
+    "zrodlo": { "typ": "plik", "url": "https://dane.its.bielsko.pl/dataset/6c69190f-93d6-4733-8ef5-57060809b709/resource/cd08c068-ed9e-44df-a5c9-dfb71fb4ebcb/download/gtfs.zip" },
+    "licencja": "Źródło danych: Miejski Zarząd Dróg w Bielsku-Białej, licencja CC BY 4.0. Dane przetworzone.", "strona": "https://dane.its.bielsko.pl/dataset/its-bielsko-gtfs"
   }
 }

@@ -1024,6 +1024,7 @@
     "ctaBoard": "🚉 Open the board",
     "ctaContact": "💬 Feedback and contact",
     "srcAbroad": "Trains in Czechia and Slovakia come from official timetables: CIS JŘ (Správa železnic) and ŽSR.",
+    "srcCity": "City transport — open data: ZTM GZM (CC BY 4.0), ZTP Kraków and Koleje Małopolskie (CC BY 4.0), Komunikacja Miejska Rybnik (CC BY 4.0), City of Wrocław (CC0), MZK Opole and Miejski Zarząd Dróg w Bielsku-Białej (CC BY 4.0, dane.its.bielsko.pl). Data processed by us.",
     "srcAbroadDe": "Trains in Czechia, Slovakia and Germany come from official timetables: CIS JŘ (Správa železnic), ŽSR and DELFI e.V. (CC BY 4.0).",
     "footnote": "Timetable and delay data come from the public PLK API (PKP Polskie Linie Kolejowe S.A.). This app is not an official PKP or PLK service.<br>Have a question that isn't answered here? <a href=\"/kontakt/\">Write to us</a>.",
     "toc_przesiadki": "🔁 Changes",

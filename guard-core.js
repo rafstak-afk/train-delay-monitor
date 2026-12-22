@@ -83,7 +83,7 @@
   }
   function likelyCancelled(data, stop) {
     var dg = data && data.diag;
-    if (!dg || dg.opsOk !== false || !/404/.test(String(dg.opsError || "")) || data.lastConfirmedStation) return false;
+    if (!dg || dg.opsOk !== false || !/404/.test(String(dg.opsError || "")) || dg.altUnsure || data.lastConfirmedStation) return false;   // altUnsure (TODO 306): PLK nie pozwoliło sprawdzić, czy pociąg nie jedzie pod nowym numerem zlecenia
     // 26.11 (RJ 14022): PLK podał utrudnienie „Wydłużone przygotowanie wagonów do drogi” — pociąg ruszył później, nie był odwołany.
     // Gdy PLK podaje powód utrudnienia, który NIE jest odwołaniem, nie zgadujemy odwołania.
     var ds = Array.isArray(data.disruptions) ? data.disruptions : [];

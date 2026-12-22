@@ -42,6 +42,14 @@ echo "Testy planera na zwięzłym rozkładzie (TODO 194)..."
 node --no-warnings scripts/planner-slim-test.mjs | tail -1
 
 echo ""
+echo "Testy biegu pociągu — nowy numer zlecenia w dniu (TODO 306)..."
+node --no-warnings scripts/train-details-test.mjs
+
+echo ""
+echo "Testy danych na żywo Bielsko-Biała (TODO 302)..."
+node --no-warnings scripts/bb-rt-test.mjs
+
+echo ""
 echo "Testy kalendarza kursowania (TODO 163)..."
 node scripts/kalendarz-test.mjs | tail -1
 

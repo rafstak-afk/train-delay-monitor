@@ -23,6 +23,9 @@ function todayIso() {
 // (także weekend/święto z innym rozkładem) ma osobny wpis.
 const STATION_SEARCH_CACHE_TTL = 86400;
 const SCHEDULES_CACHE_TTL = 21600;
+// TODO 306 (22.12): fresh=1 — rozkład najwyżej sprzed 5 min. PLK potrafi w ciągu dnia dać pociągowi nowy numer zlecenia
+// (40623 21.12: 887099925 → 932554478), a kopia sprzed kilku godzin dalej podawała stary.
+const FRESH_CACHE_TTL = 300;
 
 async function plkFetch(path, key, cacheTtl = 0) {
   try {
@@ -83,7 +86,7 @@ export async function onRequest(context) {
   const stationName = (url.searchParams.get("station") || "").trim();
   const planTime = (url.searchParams.get("time") || "").trim();
   const date = url.searchParams.get("date") || todayIso();
-  const key = getApiKey(context);
+  const key = getApiKey(context), fresh = url.searchParams.get("fresh") === "1";
 
   if (!key) {
     return json({ ok: false, error: "Brak klucza PLK_API_KEY" }, 401);
@@ -119,7 +122,8 @@ export async function onRequest(context) {
       "/schedules?stations=" + encodeURIComponent(stationId) +
       "&dateFrom=" + date + "&dateTo=" + date;   // bez pageSize — jak tablica odjazdów; pageSize=500 ucinał duże stacje (Katowice ~700 kursów)
 
-    const schedData = await plkFetch(schedulesPath, key, SCHEDULES_CACHE_TTL);
+    // osobny adres (nieznany parametr PLK pomija), żeby nie trafić w 6-godzinną kopię
+    const schedData = await plkFetch(schedulesPath + (fresh ? "&fresh=1" : ""), key, fresh ? FRESH_CACHE_TTL : SCHEDULES_CACHE_TTL);
 
     if (!schedData || schedData._error) {
       return json({

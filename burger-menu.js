@@ -65,11 +65,9 @@
     },
     title: function () { return mt("title", "Moje"); }
   };
-  // 20.12 TODO 202 (203 krok 2, najpierw profil autora): „⭐ Twoje połączenie” pod zakładkami Moje (twoje-polaczenie.js)
+  // 20.12 TODO 202 (203 krok 2; 22.12 dla wszystkich): „⭐ Twoje połączenie” pod zakładkami Moje (twoje-polaczenie.js)
   var tpLoad = null;
   function tp202(nav) {
-    var au = false; try { au = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
-    if (!au) return;
     if (window.TwojePolaczenie) { TwojePolaczenie.mount(nav); return; }
     if (!tpLoad) tpLoad = new Promise(function (ok, no) { var s = document.createElement("script"); s.src = "/twoje-polaczenie.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
     tpLoad.then(function () { var cur = document.getElementById("mojeTabs"); if (cur && window.TwojePolaczenie) TwojePolaczenie.mount(cur); }, function () { tpLoad = null; });
@@ -147,7 +145,7 @@
   // Pozycja spoza listy (np. dodana później) trafia na koniec — nic nie znika. Sekcja bez widocznych pozycji nie ma nagłówka.
   function t120On() { if (Date.now() >= Date.parse('2026-12-07T17:00:00+01:00')) return true; try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
   // ✨ Nowości: kropka na ☰, dopóki najnowszy wpis nie był oglądany (id najnowszego wpisu z /nowosci/ — zmieniać razem z listą tam)
-  var NEWS_LATEST = "n5";
+  var NEWS_LATEST = "n7";
   function newsUnseen() {
     try {
       if (location.pathname.indexOf("/nowosci") === 0) return false;

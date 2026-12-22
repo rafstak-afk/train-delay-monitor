@@ -1024,6 +1024,7 @@
     "ctaBoard": "🚉 Tafel öffnen",
     "ctaContact": "💬 Feedback und Kontakt",
     "srcAbroad": "Züge in Tschechien und der Slowakei stammen aus offiziellen Fahrplänen: CIS JŘ (Správa železnic) und ŽSR.",
+    "srcCity": "Nahverkehr — offene Daten: ZTM GZM (CC BY 4.0), ZTP Kraków und Koleje Małopolskie (CC BY 4.0), Komunikacja Miejska Rybnik (CC BY 4.0), Stadt Wrocław (CC0), MZK Opole und Miejski Zarząd Dróg w Bielsku-Białej (CC BY 4.0, dane.its.bielsko.pl). Daten von uns verarbeitet.",
     "srcAbroadDe": "Züge in Tschechien, der Slowakei und Deutschland stammen aus offiziellen Fahrplänen: CIS JŘ (Správa železnic), ŽSR und DELFI e.V. (CC BY 4.0).",
     "footnote": "Fahrplan- und Verspätungsdaten stammen aus der öffentlichen PLK-API (PKP Polskie Linie Kolejowe S.A.). Die App ist kein offizieller Dienst von PKP oder PLK.<br>Hast du eine Frage, die hier nicht beantwortet wird? <a href=\"/kontakt/\">Schreib uns</a>.",
     "toc_przesiadki": "🔁 Umstiege",
