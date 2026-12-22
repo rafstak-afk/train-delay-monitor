@@ -161,7 +161,7 @@
   }
   function isFc(t) { return !!(t && t[5] === "fc"); }
   function isSt(t) { return !!(t && t[5] === "st"); }   // 22.12: stoi na pierwszym przystanku po planowej godzinie (/api/gzm-rt)
-  function stTxt(n) { return T0("linie.rtStand", { n: n }, "jeszcze nie odjechał — stoi na pierwszym przystanku, +{n} min").replace("{n}", n); }
+  function stTxt(n) { return T0("linie.rtStand", { n: n }, "jeszcze nie odjechał z pierwszego przystanku, +{n} min").replace("{n}", n); }
   function nowOn(date) { var n = warsawNow(); var dd = Math.round((Date.parse(n.date) - Date.parse(date)) / 86400000); return n.min + dd * 1440; }
   var TYPE_ICON = { bus: "🚌", tram: "🚋", trolley: "🚎" };
 

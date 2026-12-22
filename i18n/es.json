@@ -2029,7 +2029,7 @@
     "rtNear": "vehículo cerca de: {s}",
     "rtAgo": "hace {n} min",
     "rtXs": "cancelado",
-    "rtStand": "aún no ha salido: está en la primera parada, +{n} min",
+    "rtStand": "aún no ha salido de la primera parada, +{n} min",
     "rtStandS": "aún no ha salido de la primera parada",
     "rtOnTimeS": "puntual",
     "rtStopNote2": "Retraso bajo la hora = datos en vivo del operador (se actualizan cada 30 s). Sin nota — hora del horario.",

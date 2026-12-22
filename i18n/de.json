@@ -2029,7 +2029,7 @@
     "rtNear": "Fahrzeug in der Nähe: {s}",
     "rtAgo": "vor {n} Min.",
     "rtXs": "fällt aus",
-    "rtStand": "noch nicht abgefahren — steht an der ersten Haltestelle, +{n} Min.",
+    "rtStand": "noch nicht an der ersten Haltestelle abgefahren, +{n} Min.",
     "rtStandS": "noch nicht an der ersten Haltestelle abgefahren",
     "rtOnTimeS": "pünktlich",
     "rtStopNote2": "Verspätung unter der Uhrzeit = Live-Daten des Betreibers (alle 30 s aktualisiert). Ohne Zusatz — Fahrplanzeit.",

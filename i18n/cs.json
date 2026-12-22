@@ -2029,7 +2029,7 @@
     "rtNear": "vozidlo poblíž: {s}",
     "rtAgo": "před {n} min",
     "rtXs": "zrušen",
-    "rtStand": "ještě neodjel — stojí na první zastávce, +{n} min",
+    "rtStand": "ještě neodjel z první zastávky, +{n} min",
     "rtStandS": "ještě neodjel z první zastávky",
     "rtOnTimeS": "včas",
     "rtStopNote2": "Zpoždění pod časem = živá data dopravce (obnova každých 30 s). Bez poznámky — čas podle jízdního řádu.",
