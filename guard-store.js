@@ -136,6 +136,13 @@
     write(NOTE_KEY, next);
     return { tripNotes: next };
   }
+  // Przypomnienia z profilu → telefon. Stare jednorazowe (ok. 2 dni po podróży) znikają też z profilu — jeden zapis, tylko gdy jest co usunąć.
+  function takeNotes(p) {
+    if (!p || !Array.isArray(p.tripNotes)) return;
+    var next = GuardCore.notePrune(p.tripNotes, today()); write(NOTE_KEY, next);
+    if (next.length < p.tripNotes.length) ProfileSync.push({ tripNotes: next });
+  }
+  function refreshNotes() { return hasProfile() ? ProfileSync.pull().then(takeNotes).catch(function () {}) : Promise.resolve(); }
   function setNotes(fn) {
     var apply = function (base) { var next = GuardCore.notePrune(fn(base), today()); write(NOTE_KEY, next); return next; };
     var before = read(NOTE_KEY, []), local = apply(before);
@@ -186,7 +193,7 @@
       if (p.guardSettings && typeof p.guardSettings === "object") write(SET_KEY, p.guardSettings);
       if (Array.isArray(p.guardPlanOff)) write(OFF_KEY, p.guardPlanOff);
       if (p.guardReminders && typeof p.guardReminders === "object") write(REM_KEY, p.guardReminders);
-      if (Array.isArray(p.tripNotes)) write(NOTE_KEY, p.tripNotes);
+      takeNotes(p);
       if (Array.isArray(p.plannedTrips)) write(PLAN_KEY, p.plannedTrips);
       return true;
     }).catch(function () { return false; });
@@ -299,7 +306,7 @@
   }
 
   window.GuardStore = {
-    notes: notes, setNotes: setNotes,
+    notes: notes, setNotes: setNotes, refreshNotes: refreshNotes,
     reminders: reminders, reminder: reminder, setReminder: setReminder,
     settings: settings, saveSettings: saveSettings, all: all, manual: manual, isGuarded: isGuarded,
     add: add, xferBeacon: xferBeacon, remove: remove, replace: replace, refreshFromProfile: refreshFromProfile,

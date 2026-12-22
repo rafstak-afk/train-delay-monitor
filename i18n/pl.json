@@ -1067,6 +1067,7 @@
     "kindPlace": "📍 Znam to miejsce (dojście z peronu)",
     "placeTpl": "Stacja: {station}\nPrzystanek: {stop}\nIle minut idzie się z peronu na przystanek (z którego peronu?): \nSchody / winda / pochylnia po drodze: \nPrzejścia dla pieszych (ze światłami?): \nInne uwagi: ",
     "placePublic": "Pomiary dojść są powszechnie dostępne: wysłany czas, stacja i opis drogi mogą zostać opublikowane w danych aplikacji (bez Twoich danych osobowych).",
+    "rodo4": "📝 Przypomnienia w podróży: treść, którą wpiszesz (np. „odebrać paczkę”), i podróż, której dotyczy, zapisujemy w Twoim profilu — tylko po to, żeby wysłać Ci powiadomienie o właściwej chwili. Nie używamy do tego lokalizacji telefonu: chwilę liczymy z rozkładu i opóźnień. Powiadomienie idzie zaszyfrowane przez usługę powiadomień Twojej przeglądarki (np. Google, Apple, Mozilla). Treść zobaczy każdy, kto zna token profilu albo widzi Twój zablokowany ekran, więc nie wpisuj tam haseł ani poufnych danych. Przypomnienie usuniesz przyciskiem ✕ albo „Zrobione”; jednorazowe znikają same przy następnym otwarciu Pilnowanych, gdy od podróży minęły ok. 2 dni.",
     "rodo3": "📊 Anonimowe statystyki użycia: telefon liczy, ile razy w danym dniu otwarto poszczególne widoki (np. tablicę, planer, Pilnowane) i użyto kilku funkcji (np. wyszukanie, 📌 Zapisz, 🛡️ Pilnuj), i po wyjściu z aplikacji (najwyżej co 10 minut) wysyła same sumy — razem z językiem strony oraz informacją tak/nie, czy aplikacja jest zainstalowana, czy masz profil i czy zezwoliłeś na powiadomienia. Bez tokenu profilu, bez adresu IP, stacji i tras; serwer zapisuje tylko, kiedy paczka dotarła — nie da się z nich ustalić, kim jesteś ani dokąd jeździsz. Służą tylko do tego, żeby wiedzieć, które funkcje są potrzebne. Wyłączysz je w Menu ☰ → „📊 Anonimowe statystyki”."
   },
   "profilePrompt": {
@@ -1409,6 +1410,8 @@
     "planB": "Plan B",
     "openTrain": "Pokaż cały bieg pociągu",
     "note": {
+      "priv": "Prywatność ›",
+      "pushAt": "Włącz powiadomienia w Pilnowanych, żeby przypomnienie przyszło przy zamkniętej aplikacji ›",
       "title": "Przypomnij mi w podróży",
       "ph": "np. odebrać paczkę z InPost",
       "phA": "Treść przypomnienia",

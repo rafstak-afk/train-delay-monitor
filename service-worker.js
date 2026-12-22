@@ -17,7 +17,7 @@ const STATIC_FILES = [
 // Nadal tylko pliki aplikacji; dane o pociągach i rozkłady (/api/, /data/…) — zawsze z sieci.
 const APP_PAGES = ["/planer/", "/moje-pociagi/", "/notatka/", "/dziennik/", "/profil/"];
 const APP_SCRIPTS = ["/offline-bar.js", "/tt-banner.js", "/i18n.js", "/i18n/pl.json", "/profile-sync.js", "/burger-menu.js", "/dostepnosc.js", "/pwa-install.js",
-  "/tutorial.js", "/profile-prompt.js", "/chat-assistant.js", "/alarm-sound.js", "/guard-core.js", "/guard-store.js", "/guard-view.js",
+  "/tutorial.js", "/profile-prompt.js", "/chat-assistant.js", "/alarm-sound.js", "/guard-core.js", "/guard-store.js", "/note-view.js", "/guard-view.js",
   "/gzm-core.js", "/gzm-raptor.js", "/miasta.js", "/gzm-view.js", "/city-transit.js", "/stops-view.js", "/bikes-near.js", "/nearest-stations.js",
   "/walk-measure.js", "/kursowanie.js", "/kursowanie-view.js", "/przenosiny.js", "/home-v2.js", "/home-v3.js", "/home-v4.js",
   "/survey.js", "/timetable-change.js", "/twoje-polaczenie.js", "/sounds/alarm-rp1.mp3"];

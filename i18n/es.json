@@ -1067,6 +1067,7 @@
     "kindPlace": "📍 Conozco el lugar (camino desde el andén)",
     "placeTpl": "Estación: {station}\nParada: {stop}\nMinutos del andén a la parada (¿qué andén?): \nEscaleras / ascensor / rampa: \nPasos de peatones (¿con semáforo?): \nOtras notas: ",
     "placePublic": "Las mediciones a pie son públicas: el tiempo, la estación y la descripción del camino que envíes pueden publicarse en los datos de la aplicación (sin tus datos personales).",
+    "rodo4": "📝 Recordatorios de viaje: el texto que escribes (p. ej. «recoger un paquete») y el viaje al que pertenece se guardan en tu perfil, solo para enviarte la notificación en el momento adecuado. No usamos la ubicación del teléfono: el momento se calcula con el horario y los retrasos. La notificación viaja cifrada por el servicio de notificaciones de tu navegador (p. ej. Google, Apple, Mozilla). Cualquiera que conozca el token de tu perfil o vea tu pantalla de bloqueo puede leer el texto, así que no escribas contraseñas ni datos confidenciales. Puedes borrarlo con ✕ o «Hecho»; los recordatorios únicos desaparecen solos la próxima vez que abras tus viajes vigilados, cuando hayan pasado unos 2 días desde el viaje.",
     "rodo3": "📊 Estadísticas de uso anónimas: tu teléfono cuenta cuántas veces al día se abrió cada vista (p. ej. el panel, el planificador, Vigiladas) y se usaron algunas funciones (p. ej. búsqueda, 📌 Guardar, 🛡️ Vigilar), y al salir de la app (como máximo cada 10 minutos) envía solo los totales — junto con el idioma de la página y sí/no si la app está instalada, si tienes perfil y si permitiste notificaciones. Sin token de perfil, sin dirección IP, estaciones ni rutas; el servidor solo registra cuándo llegaron los datos — no permiten saber quién eres ni adónde viajas. Solo sirven para saber qué funciones se necesitan. Desactívalas en Menú ☰ → «📊 Estadísticas anónimas»."
   },
   "profilePrompt": {
@@ -1409,6 +1410,8 @@
     "planB": "Plan B",
     "openTrain": "Ver todo el recorrido del tren",
     "note": {
+      "priv": "Privacidad ›",
+      "pushAt": "Activa las notificaciones en Vigilados para recibir el recordatorio con la aplicación cerrada ›",
       "title": "Recuérdame durante el viaje",
       "ph": "p. ej. recoger un paquete",
       "phA": "Texto del recordatorio",

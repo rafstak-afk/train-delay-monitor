@@ -1067,6 +1067,7 @@
     "kindPlace": "📍 I know this place (walk from the platform)",
     "placeTpl": "Station: {station}\nStop: {stop}\nMinutes from the platform to the stop (which platform?): \nStairs / lift / ramp on the way: \nPedestrian crossings (with lights?): \nOther notes: ",
     "placePublic": "Walking measurements are publicly available: the time, station and route description you send may be published in the app's data (without your personal data).",
+    "rodo4": "📝 Trip reminders: the text you enter (e.g. “pick up a parcel”) and the trip it belongs to are stored in your profile — only so that we can send you the notification at the right moment. We don't use your phone's location for this: the moment is worked out from the timetable and delays. The notification travels encrypted through your browser's push service (e.g. Google, Apple, Mozilla). Anyone who knows your profile token or can see your lock screen can read the text, so don't enter passwords or confidential data. Delete a reminder with ✕ or “Done”; one-time reminders disappear by themselves the next time you open Watched, once about 2 days have passed since the trip.",
     "rodo3": "📊 Anonymous usage statistics: your phone counts how many times a day each view was opened (e.g. the board, planner, Watched) and a few features were used (e.g. search, 📌 Save, 🛡️ Watch), and when you leave the app (at most every 10 minutes) sends only the totals — together with the page language and yes/no whether the app is installed, whether you have a profile and whether you allowed notifications. No profile token, no IP address, no stations or routes; the server only records when the data arrived — they cannot reveal who you are or where you travel. They are used only to learn which features are needed. Turn them off in Menu ☰ → “📊 Anonymous statistics”."
   },
   "profilePrompt": {
@@ -1409,6 +1410,8 @@
     "planB": "Plan B",
     "openTrain": "Show the train’s full route",
     "note": {
+      "priv": "Privacy ›",
+      "pushAt": "Turn on notifications in Watched so the reminder arrives when the app is closed ›",
       "title": "Remind me during the trip",
       "ph": "e.g. pick up a parcel",
       "phA": "Reminder text",

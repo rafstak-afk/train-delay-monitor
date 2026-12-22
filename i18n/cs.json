@@ -1067,6 +1067,7 @@
     "kindPlace": "📍 Znám to místo (cesta z nástupiště)",
     "placeTpl": "Stanice: {station}\nZastávka: {stop}\nKolik minut z nástupiště na zastávku (z kterého nástupiště?): \nSchody / výtah / rampa: \nPřechody (se semaforem?): \nDalší poznámky: ",
     "placePublic": "Měření pěších cest jsou veřejně dostupná: odeslaný čas, stanice a popis cesty mohou být zveřejněny v datech aplikace (bez tvých osobních údajů).",
+    "rodo4": "📝 Připomenutí na cestě: text, který zadáš (např. „vyzvednout balík“), a cestu, ke které patří, ukládáme do tvého profilu — jen proto, abychom ti ve správnou chvíli poslali oznámení. Polohu telefonu k tomu nepoužíváme: čas počítáme z jízdního řádu a zpoždění. Oznámení jde šifrovaně přes službu oznámení tvého prohlížeče (např. Google, Apple, Mozilla). Text uvidí každý, kdo zná token profilu nebo vidí tvou zamčenou obrazovku, proto tam nepiš hesla ani důvěrné údaje. Připomenutí smažeš tlačítkem ✕ nebo „Hotovo“; jednorázová zmizí sama při dalším otevření hlídaných spojení, když od cesty uplynuly asi 2 dny.",
     "rodo3": "📊 Anonymní statistiky používání: telefon počítá, kolikrát za den byla otevřena jednotlivá zobrazení (např. tabule, plánovač, Hlídané) a použity některé funkce (např. hledání, 📌 Uložit, 🛡️ Hlídat), a po opuštění aplikace (nejvýše jednou za 10 minut) odešle jen součty — spolu s jazykem stránky a ano/ne, zda je aplikace nainstalovaná, zda máte profil a zda jste povolili oznámení. Bez tokenu profilu, bez IP adresy, stanic a tras; server zaznamená jen to, kdy data dorazila — nelze z nich zjistit, kdo jste ani kam jezdíte. Slouží jen k tomu, abychom věděli, které funkce jsou potřeba. Vypnete je v Menu ☰ → „📊 Anonymní statistiky“."
   },
   "profilePrompt": {
@@ -1409,6 +1410,8 @@
     "planB": "Plán B",
     "openTrain": "Zobrazit celou trasu vlaku",
     "note": {
+      "priv": "Soukromí ›",
+      "pushAt": "Zapni oznámení u hlídaných spojení, aby připomenutí přišlo i při zavřené aplikaci ›",
       "title": "Připomeň mi na cestě",
       "ph": "např. vyzvednout balík",
       "phA": "Text připomenutí",
