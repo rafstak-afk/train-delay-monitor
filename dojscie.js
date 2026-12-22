@@ -31,6 +31,14 @@
   function minutes(m) { return Math.max(1, Math.ceil(m / SPEED)); }
   function mTxt(m) { return m < 950 ? Math.max(10, Math.round(m / 10) * 10) + " m" : (Math.round(m / 100) / 10).toString().replace(".", ",") + " km"; }
 
+  // 22.12 (uwaga autora): aplikacja Mapy na Androidzie pomija travelmode=walking z linku https i proponuje samochód.
+  // Tam otwieramy ją poleceniem google.navigation z mode=w (od razu nawigacja piesza); bez aplikacji — zwykły link.
+  var AND = /Android/i.test(root.navigator && navigator.userAgent || "");
+  function googleUrl(p, android) {
+    var q = p.lat.toFixed(6) + "," + p.lon.toFixed(6), web = "https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=" + q;
+    return android ? "intent:q=" + q + "&mode=w#Intent;scheme=google.navigation;package=com.google.android.apps.maps;S.browser_fallback_url=" + encodeURIComponent(web) + ";end" : web;
+  }
+
   function css() {
     if (document.getElementById("dojscieCss")) return;
     var s = document.createElement("style"); s.id = "dojscieCss";
@@ -66,10 +74,10 @@
     var near = function () { if (pos) stands.sort(function (a, b) { return dist([pos.lat, pos.lon], [a.lat, a.lon]) - dist([pos.lat, pos.lon], [b.lat, b.lon]); }); };
     near();
     var sel = stands[0], picked = false, route = null, state = pos ? "" : "gps", lastAsk = 0, asks = 0, seq = 0, view = null, moved = false;
-    var gUrl = function () { return "https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=" + sel.lat.toFixed(6) + "," + sel.lon.toFixed(6); };
+    var gUrl = function () { return googleUrl(sel, AND); };
 
     if (!agreed()) {
-      body.innerHTML = "<p>" + esc(T("ask", null, "Mapa i droga pochodzą z serwerów OpenStreetMap. Żeby je pokazać, telefon wyśle tam Twoje położenie i wybrany przystanek. My go nie zapisujemy.")) + '</p><div class="dj-b"><button type="button" class="pri" data-ok="1">' + esc(T("yes", null, "Zgoda, pokaż drogę")) + '</button><a class="b" target="_blank" rel="noopener" href="' + esc(gUrl()) + '">' + esc(T("google", null, "Nawiguj w Mapach Google ↗")) + "</a></div>";
+      body.innerHTML = "<p>" + esc(T("ask", null, "Mapa i droga pochodzą z serwerów OpenStreetMap. Żeby je pokazać, telefon wyśle tam Twoje położenie i wybrany przystanek. My go nie zapisujemy.")) + '</p><div class="dj-b"><button type="button" class="pri" data-ok="1">' + esc(T("yes", null, "Zgoda, pokaż drogę")) + '</button><a class="b"' + (AND ? "" : ' target="_blank" rel="noopener"') + ' href="' + esc(gUrl()) + '">' + esc(T("google", null, "Nawiguj w Mapach Google ↗")) + "</a></div>";
       body.querySelector("[data-ok]").onclick = function () { try { localStorage.setItem(OK_KEY, "1"); } catch (e) {} start(); };
       body.querySelector("[data-ok]").focus();
     } else start();
@@ -77,7 +85,7 @@
     function start() {
       body.innerHTML = '<div class="dj-m"><div class="dj-tl"></div><svg aria-hidden="true"></svg><div class="dj-z"><button type="button" data-z="1" aria-label="' + esc(T("in", null, "Przybliż")) + '">+</button><button type="button" data-z="-1" aria-label="' + esc(T("out", null, "Oddal")) + '">−</button><button type="button" data-fit="1" aria-label="' + esc(T("fit", null, "Pokaż całą drogę")) + '">⤢</button></div>' +
         '<div class="dj-a">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS</a></div></div>' +
-        '<div class="dj-s" role="status"></div><div class="dj-c"></div><div class="dj-b"><a class="b pri" target="_blank" rel="noopener">' + esc(T("google", null, "Nawiguj w Mapach Google ↗")) + '</a></div><div class="dj-n">' + esc(T("note", null, "Droga z mapy OpenStreetMap — w terenie może się różnić (przejścia, remonty). Kropka idzie za telefonem, póki mapka jest otwarta.")) + "</div>";
+        '<div class="dj-s" role="status"></div><div class="dj-c"></div><div class="dj-b"><a class="b pri"' + (AND ? "" : ' target="_blank" rel="noopener"') + '>' + esc(T("google", null, "Nawiguj w Mapach Google ↗")) + '</a></div><div class="dj-n">' + esc(T("note", null, "Droga z mapy OpenStreetMap — w terenie może się różnić (przejścia, remonty). Kropka idzie za telefonem, póki mapka jest otwarta.")) + "</div>";
       var m = body.querySelector(".dj-m"), pt = {}, pinch = 0;
       m.addEventListener("pointerdown", function (e) { if (e.target.closest("button,a")) return; pt[e.pointerId] = [e.clientX, e.clientY]; try { m.setPointerCapture(e.pointerId); } catch (x) {} pinch = 0; });
       m.addEventListener("pointermove", function (e) {
@@ -169,7 +177,7 @@
       m.querySelector("svg").innerHTML = s;
     }
   }
-  var api = { open: open, along: along, dist: dist, parseRoute: parseRoute, minutes: minutes };
+  var api = { open: open, along: along, dist: dist, parseRoute: parseRoute, minutes: minutes, googleUrl: googleUrl };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.Dojscie = api;
 })(typeof window !== "undefined" ? window : globalThis);

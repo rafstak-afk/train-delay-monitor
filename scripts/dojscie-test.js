@@ -12,4 +12,7 @@ const r = D.parseRoute({ code: "Ok", routes: [{ distance: 250, geometry: { coord
 t("odpowiedź serwera: lon,lat → lat,lon", r.m === 250 && r.pts[0][0] === 50.3 && r.pts[1][1] === 18.952);
 t("brak drogi / zła odpowiedź → null", D.parseRoute({ code: "NoRoute" }) === null && D.parseRoute(null) === null && D.parseRoute({ code: "Ok", routes: [] }) === null);
 t("minuty w górę, najmniej 1", D.minutes(5) === 1 && D.minutes(73) === 2);
+const g = D.googleUrl({ lat: 50.25, lon: 19 }, true), w = D.googleUrl({ lat: 50.25, lon: 19 }, false);
+t("Mapy Google, Android: nawigacja piesza + zwykły link w zapasie", g.startsWith("intent:q=50.250000,19.000000&mode=w#Intent;scheme=google.navigation;package=com.google.android.apps.maps;") && g.includes(encodeURIComponent(w)) && g.endsWith(";end"));
+t("Mapy Google, inne: link pieszy", w.includes("travelmode=walking") && w.endsWith("50.250000,19.000000"));
 console.log((bad ? "✘ " : "OK: ") + ok + " testów mapki dojścia" + (bad ? ", błędów " + bad : "")); process.exit(bad ? 1 : 0);
