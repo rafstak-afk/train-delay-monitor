@@ -189,6 +189,15 @@ t("brygada: a punktualnie → brak prognozy", Object.keys(R.blockForecast({ a: [
 t("brygada: a −2 (przed czasem) → brak prognozy", Object.keys(R.blockForecast({ a: [10, -120] }, BL, 920)).length === 0);
 t("brygada: a odwołany → brak prognozy", Object.keys(R.blockForecast({ a: [10, "X"] }, BL, 920)).length === 0);
 t("brygada: b już w danych na żywo → nie nadpisujemy", Object.keys(R.blockForecast({ a: [10, 300], b: [0, 0] }, BL, 920)).length === 0);
+// 22.12: autobus stoi na pierwszym przystanku po planowej godzinie (seq 0), a ZTM podaje 0
+const SB = { a: [900, 930, null, null, null] }, st = (t, m) => R.standing({ a: t }, SB, m, 1000).a;
+t("pętla: 4,6 min po planie, ZTM 0 → +4 i „st”", JSON.stringify(st([0, 0, 50, 19, 990], 904.6)) === "[0,240,50,19,990,\"st\"]");
+t("pętla: przed planem bez zmian", st([0, 0, 50, 19, 990], 899)[5] === undefined);
+t("pętla: ZTM podaje więcej niż my → zostaje większe", st([0, 300, 50, 19, 990], 902)[1] === 300);
+t("pętla: już w trasie (seq 1) bez zmian", st([1, 0, 50, 19, 990], 905)[1] === 0);
+t("pętla: stara pozycja (> 3 min) bez zmian", st([0, 0, 50, 19, 700], 905)[1] === 0);
+t("pętla: 30 min po planie z „0” → bez danych na żywo", st([0, 0, 50, 19, 990], 930) === undefined);
+t("pętla: 30 min po planie, ZTM też podaje +28 → zostaje", st([0, 1680, 50, 19, 990], 930)[1] === 1800);
 fc = R.blockForecast({ a: [27, 60] }, BL, 933.4);
 t("brygada: po planowym starcie b autobus wciąż na a → start nie wcześniej niż teraz (+3)", fc.b && fc.b[0] === 180, JSON.stringify(fc));
 const GC = require("../guard-core.js");

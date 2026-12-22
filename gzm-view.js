@@ -160,6 +160,8 @@
     return j;
   }
   function isFc(t) { return !!(t && t[5] === "fc"); }
+  function isSt(t) { return !!(t && t[5] === "st"); }   // 22.12: stoi na pierwszym przystanku po planowej godzinie (/api/gzm-rt)
+  function stTxt(n) { return T0("linie.rtStand", { n: n }, "jeszcze nie odjechał — stoi na pierwszym przystanku, +{n} min").replace("{n}", n); }
   function nowOn(date) { var n = warsawNow(); var dd = Math.round((Date.parse(n.date) - Date.parse(date)) / 86400000); return n.min + dd * 1440; }
   var TYPE_ICON = { bus: "🚌", tram: "🚋", trolley: "🚎" };
 
@@ -395,6 +397,8 @@
       var pos = "";
       if (isFc(rtT)) {
         pos = '<div class="gz-trip-pos" style="color:#ffd400">⏳ ' + esc(T("gzm.tFc", { n: dl, t: C.fmt(tr[1] + dl) }, "autobus kończy poprzedni kurs — start ok. {t} (prognoza +{n} min)").replace("{n}", dl).replace("{t}", C.fmt(tr[1] + dl))) + "</div>";
+      } else if (isSt(rtT)) {
+        pos = '<div class="gz-trip-pos" style="color:#ffd400">⏳ ' + esc(stTxt(dl)) + "</div>";
       } else if (rtT && rtT[2] != null) {
         var ago = rtT[4] ? Math.max(0, Math.round((Date.now() / 1000 - rtT[4]) / 60)) : null;
         pos = '<div class="gz-trip-pos">📍 ' + esc(T("gzm.tPos", { s: net.name[seq[nearIdx]] }, "pojazd teraz w pobliżu: {s}")) + (ago != null ? " · " + esc(T("gzm.tAgo", { n: ago }, "{n} min temu")) : "") +
@@ -2947,7 +2951,7 @@
       }
       var isToday = date === warsawNow().date, nowT = nowOn(date), schedIdx = -1;
       if (isToday) seq.forEach(function (sx, i) { if (tr[1] + off[2 * i + 1] <= nowT) schedIdx = i; });
-      var pos = { cx: !!(rtT && rtT[1] === "X"), live: !!rtT && !isFc(rtT), fc: isFc(rtT) ? dl : null, near: nearIdx, ago: ago, lat: rtT ? rtT[2] : null, lon: rtT ? rtT[3] : null,
+      var pos = { cx: !!(rtT && rtT[1] === "X"), live: !!rtT && !isFc(rtT), fc: isFc(rtT) ? dl : null, st: isSt(rtT) ? dl : null, near: nearIdx, ago: ago, lat: rtT ? rtT[2] : null, lon: rtT ? rtT[3] : null,
         here: nearIdx >= 0 ? nearIdx : (cur != null ? cur - 1 : -1), sched: schedIdx, start: tr[1], end: tr[1] + off[2 * (seq.length - 1) + 1], today: isToday, nowT: nowT };
       return { rows: rows, ib: ib, ia: ia, dl: dl, pos: pos };
     }
@@ -3020,6 +3024,7 @@
       var p = data.pos; if (!p) return "";
       var nm = function (i) { return i >= 0 && data.rows[i] ? data.rows[i].n : ""; };
       if (p.cx) return L("⚫ " + esc(T("gzm.v3pGzCx", null, "kurs odwołany (ZTM)")), "bad");
+      if (p.st) return L("⏳ " + esc(stTxt(p.st)));
       if (p.live && p.near >= 0) {
         var old = p.ago != null && p.ago > 5, map = p.lat != null ? ' · <a href="https://www.openstreetmap.org/?mlat=' + p.lat + "&mlon=" + p.lon + "#map=17/" + p.lat + "/" + p.lon + '" target="_blank" rel="noopener">🗺️ ' + esc(T("gzm.tMap", null, "mapa")) + "</a>" : "";
         return L((old ? "🕒 " : "🟢 ") + esc(T("gzm.v3pNear", { s: nm(p.near) }, "jedzie · w pobliżu: {s}").replace("{s}", nm(p.near))) +

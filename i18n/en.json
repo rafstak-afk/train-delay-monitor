@@ -2029,6 +2029,8 @@
     "rtNear": "vehicle near: {s}",
     "rtAgo": "{n} min ago",
     "rtXs": "cancelled",
+    "rtStand": "not departed yet — waiting at the first stop, +{n} min",
+    "rtStandS": "not yet departed from the first stop",
     "rtOnTimeS": "on time",
     "rtStopNote2": "Delay under the time = live data from the operator (refreshed every 30 s). No note — scheduled time.",
     "rtStopLoad": "📡 checking live data…",

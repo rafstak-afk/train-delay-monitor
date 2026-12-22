@@ -457,7 +457,8 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   function fcMerge(j) { if (j.fc && j.trips) Object.keys(j.fc).forEach(function (k) { if (!j.trips[k]) j.trips[k] = [null, j.fc[k][0], null, null, null, "fc", j.fc[k][1], j.fc[k][2]]; }); }
   function isFc(t) { return !!(t && t[5] === "fc"); }
   function Tg(k, fb) { var v = window.I18n && I18n.t ? I18n.t("gzm." + k) : null; return v && v !== "gzm." + k ? v : fb; }
-  function fcTag(d) { return d.fc ? '<small style="display:block;font-size:12px;color:#fbbf24">⏳ ' + esc(Tg("fcShort", "prognoza — autobus kończy poprzedni kurs")) + "</small>" : ""; }
+  function isSt(t) { return !!(t && t[5] === "st"); }   // stoi na pierwszym przystanku po planowej godzinie
+  function fcTag(d) { return d.st ? '<small style="display:block;font-size:12px;color:#fbbf24">⏳ ' + esc(T("rtStandS", null, "jeszcze nie odjechał z początku trasy")) + "</small>" : d.fc ? '<small style="display:block;font-size:12px;color:#fbbf24">⏳ ' + esc(Tg("fcShort", "prognoza — autobus kończy poprzedni kurs")) + "</small>" : ""; }
   function rtKind(tid) { return /^krk/.test(tid) ? "krk" : /^bie\d/.test(tid) ? "bie" : S.area === "gzm" ? "gzm" : null; }
   function liveOf(tid, n, label) {
     var kind = rtKind(tid); if (!kind) return null;
@@ -484,6 +485,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     if (t[1] === "X") return '<div ' + st + '><b style="color:#f87171">🚫 ' + esc(T("rtX", null, "kurs odwołany")) + "</b></div>";
     var d = Math.round((t[1] || 0) / 60), near = "";
     if (isFc(t)) return '<div ' + st + '><b style="color:#fbbf24">⏳ ' + esc(Tg("tFc", "autobus kończy poprzedni kurs — start ok. {t} (prognoza +{n} min)").replace("{t}", hm(lv.t0 + d)).replace("{n}", d)) + "</b></div>";
+    if (isSt(t)) return '<div ' + st + '><b style="color:#fbbf24">⏳ ' + esc(T("rtStand", { n: d }, "jeszcze nie odjechał — stoi na pierwszym przystanku, +{n} min")) + "</b></div>";
     if (t[2] != null) { var bd = 1e9, bi = -1; p[1].forEach(function (sx, i) { var q = n.stops[sx], d2 = Math.pow(q[1] - t[2], 2) + Math.pow((q[2] - t[3]) * 0.64, 2); if (d2 < bd) { bd = d2; bi = i; } }); if (bi >= 0) near = nameOf(n, p[1][bi]); }
     var ago = t[4] ? Math.max(0, Math.round((Date.now() / 1000 - t[4]) / 60)) : null;
     var dTxt = d >= 1 ? T("rtLate", { n: d }, "opóźnienie +{n} min") : d <= -1 ? T("rtEarly", { n: -d }, "przed czasem {n} min") : T("rtOnTime", null, "jedzie planowo");
@@ -600,7 +602,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
         if (!lv.ok) return; rtOk = true;
         var t = lv.t; if (!t) return;
         if (t[1] === "X") { d.x = 1; return; }
-        d.dl = Math.round((t[1] || 0) / 60); d.e = d.m + d.dl; d.fc = isFc(t);
+        d.dl = Math.round((t[1] || 0) / 60); d.e = d.m + d.dl; d.fc = isFc(t); d.st = isSt(t);
         // TODO 281 (19.12): numer przystanku z ZTM ma luki (jest o 0–7 większy niż kolejność w rozkładzie), więc sam nie wystarcza —
         // kurs znikał kilka przystanków przed nami. Odjechał dopiero, gdy minęła też godzina z opóźnieniem.
         if (t[0] > d.k && d.e < real) { d.gone = 1; d.dl = d.e = null; }
@@ -839,7 +841,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
       if (d.m < real - 60 || d.m > real + 180) return;
       var o = Object.assign({ e: d.m }, d), lv = d.tid && d.m <= real + 120 ? liveOf(d.tid, n, "") : null, t = lv && lv.ok && lv.t;
       if (lv && lv.ok) S._jrt = 1;
-      if (t) { if (t[1] === "X") o.x = 1; else { o.dl = Math.round((t[1] || 0) / 60); o.e = d.m + o.dl; o.fc = isFc(t); } }
+      if (t) { if (t[1] === "X") o.x = 1; else { o.dl = Math.round((t[1] || 0) / 60); o.e = d.m + o.dl; o.fc = isFc(t); o.st = isSt(t); } }
       if (o.e >= real - JKEEP) out.push(o);
     });
     return out.sort(function (a, b) { return a.e - b.e; });

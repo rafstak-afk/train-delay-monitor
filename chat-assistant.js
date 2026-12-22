@@ -1495,7 +1495,7 @@
   }
   function ldRt(area) {
     var g = function (u) { return fetch(u, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) { return j && j.ok ? j.trips || {} : {}; }).catch(function () { return {}; }); };
-    if (area !== "krk") return g("/api/gzm-rt");
+    if (area !== "krk") return g("/api/gzm-rt?fc=1");
     return Promise.all([g("/api/krk-rt?f=A"), g("/api/krk-rt?f=T"), g("/api/krk-rt?f=M")]).then(function (v) { return Object.assign({}, v[0], v[1], v[2]); });
   }
   // TODO 232: tekst o opóźnieniach linii miejskiej (GZM albo Kraków + Małopolska); używa go zwykły czat i rozmówca (TODO 233)

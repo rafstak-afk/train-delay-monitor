@@ -197,5 +197,22 @@
     return fc;
   }
 
-  return { decodeFeed: decodeFeed, blockForecast: blockForecast };
+  // 22.12 (pytanie autora o pętlę): autobus skończył poprzedni kurs i stoi na pierwszym przystanku (seq 0), a godzina odjazdu minęła —
+  // ZTM potrafi dalej podawać „0 min”. Opóźnienie = ile minut po planie już stoi (rośnie), wpis dostaje [5] = "st" („jeszcze nie odjechał”).
+  // Ponad STAND_MAX min po planie to zwykle źle przypisany albo niewylogowany pojazd — wtedy bez danych na żywo (zostaje rozkład).
+  // Zwraca nową mapę kursów (wejściowej nie zmienia — jest wspólna dla kilku zapytań).
+  var STAND_MAX = 20;
+  function standing(trips, blocks, nowMin, nowS) {
+    var out = {};
+    Object.keys(trips || {}).forEach(function (tid) {
+      var t = trips[tid], b = blocks && blocks[tid]; out[tid] = t;
+      if (!t || !b || t[0] !== 0 || t[1] === "X" || !t[4] || nowS - t[4] > 180) return;   // tylko świeża pozycja na pierwszym przystanku
+      var late = nowMin - b[0]; if (late < 1) return;
+      if (late > STAND_MAX && late - (+t[1] || 0) / 60 > 5) { delete out[tid]; return; }
+      out[tid] = [0, Math.max(+t[1] || 0, Math.floor(late) * 60), t[2], t[3], t[4], "st"];
+    });
+    return out;
+  }
+
+  return { decodeFeed: decodeFeed, blockForecast: blockForecast, standing: standing };
 });

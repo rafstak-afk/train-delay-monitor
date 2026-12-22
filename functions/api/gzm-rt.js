@@ -8,7 +8,7 @@
 //   GET /api/gzm-rt?diag=1     → diagnostyka połączenia (status, bajty, czas)
 //   GET /api/gzm-rt?fc=1       → to samo + fc: { tripId: [opóźnienie s, kurs, którym autobus jedzie teraz, ile kursów wstecz] }
 //                                — TODO 161: prognoza startu kursu, gdy autobus (ta sama brygada) jeszcze kończy poprzedni
-//                                kurs; brygady z plików blocks/<dzień>/<h>.json (gałąź gzm-data, build GZM)
+//                                kurs; w trips: [5] = "st" — stoi na pierwszym przystanku po planowej godzinie; brygady z plików blocks/<dzień>/<h>.json (gałąź gzm-data, build GZM)
 import GzmRtCoreMod from "../../gzm-rt-core.js";
 import { shared, jsonCached, warsawParts } from "../_rt-memo.js";
 const GzmRtCore = (GzmRtCoreMod && GzmRtCoreMod.decodeFeed) ? GzmRtCoreMod : globalThis.GzmRtCore;
@@ -44,7 +44,9 @@ async function forecast(trips) {
     const all = {}; for (const f of files) if (f && f.t) Object.assign(all, f.t);
     return all;
   });
-  return GzmRtCore.blockForecast(trips, blocks, now.min);
+  // najpierw „stoi na pierwszym przystanku po czasie”, potem prognoza — spóźniony start przechodzi też na następny kurs
+  const st = GzmRtCore.standing(trips, blocks, now.min, Date.now() / 1000);
+  return { trips: st, fc: GzmRtCore.blockForecast(st, blocks, now.min) };
 }
 
 export async function onRequestGet(context) {
@@ -72,7 +74,7 @@ export async function onRequestGet(context) {
       const base = await shared("gzm-base", 10, decodeBase);
       const body = Object.assign({}, base, { age: base.ts ? Math.round(Date.now() / 1000 - base.ts) : null });
       if (withFc) {
-        try { body.fc = await forecast(base.trips); } catch (e) { body.fc = {}; body.fcError = String(e && e.message || e); }
+        try { Object.assign(body, await forecast(base.trips)); } catch (e) { body.fc = {}; body.fcError = String(e && e.message || e); }
       }
       return JSON.stringify(body);
     });

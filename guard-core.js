@@ -413,7 +413,7 @@
       var gt = data && data.t, cx = !!(gt && gt[1] === "X"), gd = gt && !cx ? Math.round((gt[1] || 0) / 60) : 0;
       // TODO 161: gt[5] === "fc" — prognoza z brygady (autobus jeszcze jedzie poprzednim kursem), kurs nie ruszył
       var fcb = !!(gt && gt[5] === "fc"), src = fcb ? "fcBlock" : gt ? "live" : "sched";
-      return { noData: false, gzm: true, cancelled: cx, started: !!gt && !fcb, boarded: false, arrived: false,
+      return { noData: false, gzm: true, cancelled: cx, started: !!gt && !fcb && gt[5] !== "st", boarded: false, arrived: false,
         plannedDep: leg.board.time, plannedArr: leg.alight.time, delayDep: gd, delayArr: gd, depSource: src, arrSource: src, platformDep: "", platformArr: "" };
     }
     if (!data || data.error || !Array.isArray(data.route) || !data.route.length) return { noData: true };

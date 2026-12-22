@@ -2029,6 +2029,8 @@
     "rtNear": "pojazd w pobliżu: {s}",
     "rtAgo": "{n} min temu",
     "rtXs": "odwołany",
+    "rtStand": "jeszcze nie odjechał — stoi na pierwszym przystanku, +{n} min",
+    "rtStandS": "jeszcze nie odjechał z początku trasy",
     "rtOnTimeS": "planowo",
     "rtStopNote2": "Opóźnienie pod godziną = na żywo z danych przewoźnika (odświeżane co 30 s). Bez dopisku — godzina z rozkładu.",
     "rtStopLoad": "📡 sprawdzam dane na żywo…",
