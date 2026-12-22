@@ -356,7 +356,7 @@ function renderCard2(o) {
   else if (isDelayed) pill = '<span class="mp2-pl ' + (delay >= 10 ? 'b' : 'w') + '">+' + delay + ' min</span>';
   // TODO 239 (notatka 15.12 ktxe0i, IC 38115): sama tablica stacji nie zna prognozy pociągu, który jest jeszcze daleko —
   // „o czasie” tylko z pełnej trasy (to samo źródło co Pilnowane i powiadomienia), inaczej neutralnie „czekam na prognozę”.
-  else if (isLoaded && row && !row._rich && !/brak|niedost/i.test(statusText)) pill = '<span class="mp2-pl g">⏳ ' + mp2Esc(mp2T('noForecast', null, 'czekam na prognozę')) + '</span>';
+  else if (isLoaded && row && (!row._rich || row._noData) && !/brak|niedost/i.test(statusText)) pill = '<span class="mp2-pl g">⏳ ' + mp2Esc(mp2T('noForecast', null, 'czekam na prognozę')) + '</span>';
   else if (isLoaded && row && !/brak|niedost/i.test(statusText)) pill = '<span class="mp2-pl ok">🟢 ' + mp2Esc(mp2T('onTime', null, 'o czasie')) + '</span>';
   const label = [trainLabel, trainName].filter(Boolean).join(' ');
   const arr = hasArrival ? mp2T('arrival', { time: mp2Hm(d.plannedArrivalTime) + (d.arrivalDelay > 0 ? ' (+' + d.arrivalDelay + ')' : '') }, 'przyjazd {time}') : '';
@@ -1137,6 +1137,10 @@ async function fetchTrainByNumber(trainNum, station, _isRetry, ctx) {
       }
     }
 
+    // TODO 308 (22.12, IC 83174 Szczecin 20:45 → Tarnowskie Góry 04:53): pociąg wyruszył przed północą — PLK liczy kurs po dniu
+    // wyjazdu, a bez operatingDate dostaliśmy kurs z NASTĘPNEJ nocy. Bierzemy wcześniejszy, także gdy nie ma w nim danych o ruchu.
+    data = await previousDayRun(data, trainNum, station);
+
     let lastSt = data.lastConfirmedStation || data.lastStation || data.lastLocation;
     
     // Walidacja statusu - czy pociąg faktycznie zakończył bieg, czy dopiero czeka na odjazd
@@ -1218,6 +1222,9 @@ async function fetchTrainByNumber(trainNum, station, _isRetry, ctx) {
     }
 
     return {
+      ...(data.operatingDate ? { operatingDate: data.operatingDate } : {}),   // link do biegu otwiera ten sam dzień kursu
+      // TODO 308: PLK nie dał ruchu — karta nie może pisać „o czasie”
+      _noData: !!data.diag && data.diag.opsOk === false && !data.diag.fallback,
       _rich: true,   // TODO 239: pełna trasa z train-details (jest prognoza PLK dla Twojej stacji)
       scheduleId: data.scheduleId || data.id,
       orderId: data.orderId,
@@ -1254,6 +1261,35 @@ async function fetchTrainByNumber(trainNum, station, _isRetry, ctx) {
   } catch (e) {
     return null;
   }
+}
+
+async function previousDayRun(data, trainNum, station) {
+  const back = window.GuardCore ? GuardCore.nightBack(data, { board: { stationName: station } }) : 0;
+  if (back <= 0) return data;
+  const date = GuardCore.addDays(data.operatingDate, -back);
+  const details = async (course) => {
+    const q = new URLSearchParams({ train: trainNum, station: station, scheduleId: course.scheduleId, orderId: course.orderId, operatingDate: date });
+    if (course.trainOrderId) q.set("trainOrderId", course.trainOrderId);
+    try {
+      const r = await fetchWithTimeout(`/api/train-details?${q.toString()}`, { cache: "no-store" });
+      const d = r.ok ? await r.json() : null;
+      return d && !d.error ? d : null;
+    } catch (_) { return null; }
+  };
+  const same = await details(data);
+  if (same && same.diag && same.diag.opsOk) return same;
+  // numer zlecenia bywa inny w każdym dniu (TODO 306) — szukamy kursu z tamtego dnia
+  try {
+    const r = await fetchWithTimeout(`/api/v2/smart-lookup?${new URLSearchParams({ train: trainNum, station: station, date: date })}`, { cache: "no-store" });
+    const j = r.ok ? await r.json() : null;
+    if (j && j.ok && j.orderId && String(j.orderId) !== String(data.orderId)) {
+      const other = await details(j);
+      if (other) return other;
+    }
+  } catch (_) {}
+  // nie udało się pobrać wcześniejszego kursu — zostaje trasa bez ruchu, nigdy dane z następnej nocy
+  return same || { ...data, operatingDate: date, delay: 0, lastConfirmedStation: "", isFinished: false, diag: { opsOk: false },
+    route: data.route.map(s => ({ ...s, status: "upcoming", forecastArrivalDelay: null, forecastDepartureDelay: null })) };
 }
 
 // Zwraca osobno nazwę stacji i godzinę — statusText niżej buduje z nich
