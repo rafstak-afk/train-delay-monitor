@@ -564,8 +564,8 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     if (keep && keep.scrollIntoView && keep.getBoundingClientRect().top > innerHeight * 0.7) keep.scrollIntoView({ block: "center" });
   }
 
-  // TODO 277 (22.12, profil autora): 🗺️ zamiast ikonki przystanku — mapka z dojściem z mojego położenia (dojscie.js, wczytywany po stuknięciu)
-  var W277 = false, w277L = null; try { W277 = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
+  // TODO 277 (22.12): 🗺️ zamiast ikonki przystanku — mapka z dojściem z mojego położenia (dojscie.js, wczytywany po stuknięciu)
+  var W277 = true, w277L = null;   // 22.12: dla wszystkich (decyzja autora)
   if (W277) (window.I18n && I18n.ready ? Promise.resolve(I18n.ready).catch(function () {}) : Promise.resolve()).then(function () {
     var el = document.querySelector('[data-i18n="linie.note"]'); if (el) { el.setAttribute("data-i18n", "linie.note277"); el.textContent = T("note277", null, "Rozkład z danych przewoźników (GZM — ZTM, Kraków — ZTP, autobusy MLD). Godziny według rozkładu, bez opóźnień. Położenie sprawdzamy tylko po stuknięciu. Wysyłamy je wyłącznie po Twojej zgodzie na mapkę z dojściem — do serwera tras OpenStreetMap."); }
   });

@@ -54,7 +54,15 @@
       ".dj-b{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px}.dj-n{padding:0 14px 12px;font-size:12px;color:#b8c3cf;line-height:1.4}.dj p{margin:0;padding:4px 14px 8px;font-size:15px;line-height:1.45}";
     document.head.appendChild(s);
   }
-  function agreed() { try { return localStorage.getItem(OK_KEY) === "1"; } catch (e) { return false; } }
+  // Regulamin serwera tras: najwyżej 1 zapytanie na sekundę — wspólny licznik dla wszystkich otwarć mapki.
+  var GAP = 1100, lastAsk = 0;
+  // Wyłącznik bez wydawania wersji (/api/ustawienia); brak odpowiedzi w 2,5 s = mapka działa.
+  function mapOn() {
+    return new Promise(function (ok) { var t = setTimeout(function () { ok(true); }, 2500);
+      fetch("/api/ustawienia").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { clearTimeout(t); ok(!(j && j.mapa === false)); }, function () { clearTimeout(t); ok(true); }); });
+  }
+  // zgoda „2” (22.12): treść mówi też o dzienniku serwera tras — kto zgodził się na starą („1”), dostaje pytanie jeszcze raz
+  function agreed() { try { return localStorage.getItem(OK_KEY) === "2"; } catch (e) { return false; } }
 
   function open(o) {
     css();
@@ -64,7 +72,7 @@
     ov.innerHTML = '<div class="dj"><div class="dj-t"><b>🚶 ' + esc(T("title", { s: o.name }, "Dojście: {s}")) + '</b><button type="button" data-x="1" aria-label="' + esc(T("close", null, "Zamknij")) + '">✕</button></div><div class="dj-body"></div></div>';
     document.body.appendChild(ov);
     var body = ov.querySelector(".dj-body"), watch = null, closed = false, ctl = null;
-    function close() { if (closed) return; closed = true; if (watch != null) navigator.geolocation.clearWatch(watch); if (ctl) ctl.abort(); document.removeEventListener("keydown", key); root.removeEventListener("resize", onSize); ov.remove(); if (back && !back.isConnected && back.id) back = document.getElementById(back.id); if (back && back.focus) back.focus(); }
+    function close() { if (closed) return; closed = true; if (watch != null) navigator.geolocation.clearWatch(watch); if (ctl) ctl.abort(); clearTimeout(wait); document.removeEventListener("keydown", key); root.removeEventListener("resize", onSize); ov.remove(); if (back && !back.isConnected && back.id) back = document.getElementById(back.id); if (back && back.focus) back.focus(); }
     function key(e) { if (e.key === "Escape") close(); }
     function onSize() { if (view) { fit(); } }
     document.addEventListener("keydown", key); root.addEventListener("resize", onSize);
@@ -73,19 +81,24 @@
 
     var near = function () { if (pos) stands.sort(function (a, b) { return dist([pos.lat, pos.lon], [a.lat, a.lon]) - dist([pos.lat, pos.lon], [b.lat, b.lon]); }); };
     near();
-    var sel = stands[0], picked = false, route = null, state = pos ? "" : "gps", lastAsk = 0, asks = 0, seq = 0, view = null, moved = false;
+    var sel = stands[0], picked = false, route = null, state = pos ? "" : "gps", wait = null, asks = 0, seq = 0, view = null, moved = false;
     var gUrl = function () { return googleUrl(sel, AND); };
 
-    if (!agreed()) {
-      body.innerHTML = "<p>" + esc(T("ask", null, "Mapa i droga pochodzą z serwerów OpenStreetMap. Żeby je pokazać, telefon wyśle tam Twoje położenie i wybrany przystanek. My go nie zapisujemy.")) + '</p><div class="dj-b"><button type="button" class="pri" data-ok="1">' + esc(T("yes", null, "Zgoda, pokaż drogę")) + '</button><a class="b"' + (AND ? "" : ' target="_blank" rel="noopener"') + ' href="' + esc(gUrl()) + '">' + esc(T("google", null, "Nawiguj w Mapach Google ↗")) + "</a></div>";
-      body.querySelector("[data-ok]").onclick = function () { try { localStorage.setItem(OK_KEY, "1"); } catch (e) {} start(); };
+    var gA = function (c) { return '<a class="' + c + '"' + (AND ? "" : ' target="_blank" rel="noopener"') + ' href="' + esc(gUrl()) + '">' + esc(T("google", null, "Nawiguj w Mapach Google ↗")) + "</a>"; };
+    body.innerHTML = "<p>⏳</p>";
+    mapOn().then(function (on) {
+      if (closed) return;
+      if (!on) { body.innerHTML = "<p>" + esc(T("off", null, "Mapka dojścia jest chwilowo wyłączona. Drogę pokażą Mapy Google.")) + '</p><div class="dj-b">' + gA("b pri") + "</div>"; return; }
+      if (agreed()) { start(); return; }
+      body.innerHTML = "<p>" + esc(T("ask", null, "Mapa i droga pochodzą z serwerów OpenStreetMap. Żeby je pokazać, telefon wyśle tam Twoje położenie i wybrany przystanek. My go nie zapisujemy, ale serwer tras notuje takie zapytania w swoim dzienniku.")) + '</p><div class="dj-b"><button type="button" class="pri" data-ok="1">' + esc(T("yes", null, "Zgoda, pokaż drogę")) + '</button>' + gA("b") + "</div>";
+      body.querySelector("[data-ok]").onclick = function () { try { localStorage.setItem(OK_KEY, "2"); } catch (e) {} start(); };
       body.querySelector("[data-ok]").focus();
-    } else start();
+    });
 
     function start() {
       body.innerHTML = '<div class="dj-m"><div class="dj-tl"></div><svg aria-hidden="true"></svg><div class="dj-z"><button type="button" data-z="1" aria-label="' + esc(T("in", null, "Przybliż")) + '">+</button><button type="button" data-z="-1" aria-label="' + esc(T("out", null, "Oddal")) + '">−</button><button type="button" data-fit="1" aria-label="' + esc(T("fit", null, "Pokaż całą drogę")) + '">⤢</button></div>' +
         '<div class="dj-a">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS</a></div></div>' +
-        '<div class="dj-s" role="status"></div><div class="dj-c"></div><div class="dj-b"><a class="b pri"' + (AND ? "" : ' target="_blank" rel="noopener"') + '>' + esc(T("google", null, "Nawiguj w Mapach Google ↗")) + '</a></div><div class="dj-n">' + esc(T("note", null, "Droga z mapy OpenStreetMap — w terenie może się różnić (przejścia, remonty). Kropka idzie za telefonem, póki mapka jest otwarta.")) + "</div>";
+        '<div class="dj-s" role="status"></div><div class="dj-c"></div><div class="dj-b"><a class="b pri"' + (AND ? "" : ' target="_blank" rel="noopener"') + '>' + esc(T("google", null, "Nawiguj w Mapach Google ↗")) + '</a></div><div class="dj-n">' + esc(T("note", null, "Droga z mapy OpenStreetMap — w terenie może się różnić (przejścia, remonty). Kropka idzie za telefonem, póki mapka jest otwarta.")) + ' <a style="color:#8ab4f8" href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">' + esc(T("report", null, "Zgłoś błąd na mapie ↗")) + "</a></div>";
       var m = body.querySelector(".dj-m"), pt = {}, pinch = 0;
       m.addEventListener("pointerdown", function (e) { if (e.target.closest("button,a")) return; pt[e.pointerId] = [e.clientX, e.clientY]; try { m.setPointerCapture(e.pointerId); } catch (x) {} pinch = 0; });
       m.addEventListener("pointermove", function (e) {
@@ -120,7 +133,9 @@
       var here = [pos.lat, pos.lon], end = [sel.lat, sel.lon];
       if (dist(here, end) > MAX_M) { route = null; state = "far"; draw(); info(); return; }
       if (!force && (Date.now() - lastAsk < 20000 || asks >= 15 || state === "load")) return;
-      lastAsk = Date.now(); asks++; var my = ++seq; if (ctl) ctl.abort(); ctl = root.AbortController ? new AbortController() : null;
+      var my = ++seq, gap = lastAsk + GAP - Date.now(); if (ctl) ctl.abort(); clearTimeout(wait);
+      if (gap > 0) { state = "load"; info(); wait = setTimeout(function () { ask(true); }, Math.min(gap, GAP)); return; }   // szybkie stukanie po stanowiskach: pytamy tylko o ostatnie
+      lastAsk = Date.now(); asks++; ctl = root.AbortController ? new AbortController() : null;
       var c = ctl, tm = setTimeout(function () { if (c) c.abort(); }, 12000);
       state = "load"; info();
       fetch(ROUTER + [here, end].map(function (p) { return p[1].toFixed(5) + "," + p[0].toFixed(5); }).join(";") + "?overview=full&geometries=geojson", { signal: c ? c.signal : undefined, referrerPolicy: "origin" })
