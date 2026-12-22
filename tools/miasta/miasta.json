@@ -24,5 +24,10 @@
     "nazwa": "Bielsko-Biała", "min": 300, "osm": "slaskie",
     "zrodlo": { "typ": "plik", "url": "https://dane.its.bielsko.pl/dataset/6c69190f-93d6-4733-8ef5-57060809b709/resource/cd08c068-ed9e-44df-a5c9-dfb71fb4ebcb/download/gtfs.zip" },
     "licencja": "Źródło danych: Miejski Zarząd Dróg w Bielsku-Białej, licencja CC BY 4.0. Dane przetworzone.", "strona": "https://dane.its.bielsko.pl/dataset/its-bielsko-gtfs"
+  },
+  "chr": {
+    "nazwa": "Chrzanów", "min": 100, "osm": "malopolskie",
+    "zrodlo": { "typ": "strona", "url": "https://zkkm.pl/rozklady-jazdy-format-gtfs/", "wzor": "https://zkkm\\.pl/files/pl/gtfs/google-transit[^\"'<> ]*\\.zip" },
+    "licencja": "Źródło danych: Związek Komunalny „Komunikacja Międzygminna” w Chrzanowie. Dane przetworzone.", "strona": "https://zkkm.pl/rozklady-jazdy-format-gtfs/"
   }
 }

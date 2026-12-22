@@ -9,7 +9,9 @@
     // warunki MZK Opole (§ 4 regulaminu): dokładnie to zdanie, data wytworzenia i pozyskania, informacja o przetworzeniu i o odpowiedzialności
     opo: { n: "Opole", w: "w Opolu", g: "Opola", c: [50.667, 17.925], hub: "Opole Główne", box: "17.6,50.95,19.75,49.9", lic: "Źródłem pochodzenia danych jest Miejski Zakład Komunikacyjny sp. z o.o. w Opolu", more: "Dane przetworzone; MZK nie odpowiada za skutki korzystania z nich." },
     // TODO 302: rozkład MZK i opóźnienia na żywo (/api/bb-rt)
-    bie: { n: "Bielsko-Biała", w: "w Bielsku-Białej", g: "Bielska-Białej", c: [49.822, 19.046], hub: "Bielsko-Biała Główna", box: "18.2,50.75,19.75,49.65", lic: "Miejski Zarząd Dróg w Bielsku-Białej (CC BY 4.0), dane przetworzone" }
+    bie: { n: "Bielsko-Biała", w: "w Bielsku-Białej", g: "Bielska-Białej", c: [49.822, 19.046], hub: "Bielsko-Biała Główna", box: "18.2,50.75,19.75,49.65", lic: "Miejski Zarząd Dróg w Bielsku-Białej (CC BY 4.0), dane przetworzone" },
+    // zgoda ZKKM z 22.12.2026 (e-mail): plik wolno pobierać z ich strony; sam rozkład, bez danych na żywo
+    chr: { au: 1, n: "Chrzanów", w: "w Chrzanowie", g: "Chrzanowa", c: [50.14, 19.40], hub: "Chrzanów", box: "18.2,50.75,19.75,49.9", lic: "Związek Komunalny „Komunikacja Międzygminna” w Chrzanowie, dane przetworzone" }
   };
   function dd(s) { s = String(s || "").slice(0, 10).split("-"); return s.length === 3 ? +s[2] + "." + s[1] + "." + s[0] : "?"; }
   function author() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }

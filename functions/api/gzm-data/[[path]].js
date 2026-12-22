@@ -6,9 +6,9 @@
 const RAW = "https://raw.githubusercontent.com/rafstak-afk/train-delay-monitor/gzm-data/";
 // 14.12 (TODO 222): Niemcy — de/ na osobnej gałęzi de-data (budowana raz w tygodniu, .github/workflows/de-data.yml)
 const RAW_DE = "https://raw.githubusercontent.com/rafstak-afk/train-delay-monitor/de-data/";
-// 16.12 (TODO 267): kolejne miasta — ryb/ cze/ wro/ opo/ bie/ na osobnej gałęzi miasta-data (.github/workflows/miasta-data.yml)
-const RAW_M = "https://raw.githubusercontent.com/rafstak-afk/train-delay-monitor/miasta-data/", MIASTO = /^(ryb|cze|wro|opo|bie)\//;
-const ALLOWED = /^((ryb|cze|wro|opo|bie)\/((index|feeders|egress|stop-names)\.json|stations\/\d{1,7}(-arr|-walk)?\.json|stopwalk\/\2\.json|network\/\d{4}-\d{2}-\d{2}\.json)|de\/index\.json|de\/network\/\d{4}-\d{2}-\d{2}\.json|zg\/index\.json|zg\/network\/\d{4}-\d{2}-\d{2}\.json|(?:krk|mlp)\/(index|feeders|egress|stop-names)\.json|(?:krk|mlp)\/stations\/\d{1,7}(-arr|-walk)?\.json|(?:krk|mlp)\/stopwalk\/krk\.json|(?:krk|mlp)\/network\/\d{4}-\d{2}-\d{2}\.json|index\.json|feeders\.json|egress\.json|raport\.json|raport.html|stop-names.json|stations\/\d{1,7}(-arr|-walk)?\.json|stopwalk\/\d{7}\.json|network\/\d{4}-\d{2}-\d{2}\.json|watch\/\d{4}-\d{2}-\d{2}\.json|km\/[A-Z0-9-]{1,12}\.json)$/;   // -walk / stopwalk: mapki 🗺️ (TODO 20) — wcześniej odrzucane (przegląd 20.11)
+// 16.12 (TODO 267): kolejne miasta — ryb/ cze/ wro/ opo/ bie/ chr/ na osobnej gałęzi miasta-data (.github/workflows/miasta-data.yml)
+const RAW_M = "https://raw.githubusercontent.com/rafstak-afk/train-delay-monitor/miasta-data/", MIASTO = /^(ryb|cze|wro|opo|bie|chr)\//;
+const ALLOWED = /^((ryb|cze|wro|opo|bie|chr)\/((index|feeders|egress|stop-names)\.json|stations\/\d{1,7}(-arr|-walk)?\.json|stopwalk\/\2\.json|network\/\d{4}-\d{2}-\d{2}\.json)|de\/index\.json|de\/network\/\d{4}-\d{2}-\d{2}\.json|zg\/index\.json|zg\/network\/\d{4}-\d{2}-\d{2}\.json|(?:krk|mlp)\/(index|feeders|egress|stop-names)\.json|(?:krk|mlp)\/stations\/\d{1,7}(-arr|-walk)?\.json|(?:krk|mlp)\/stopwalk\/krk\.json|(?:krk|mlp)\/network\/\d{4}-\d{2}-\d{2}\.json|index\.json|feeders\.json|egress\.json|raport\.json|raport.html|stop-names.json|stations\/\d{1,7}(-arr|-walk)?\.json|stopwalk\/\d{7}\.json|network\/\d{4}-\d{2}-\d{2}\.json|watch\/\d{4}-\d{2}-\d{2}\.json|km\/[A-Z0-9-]{1,12}\.json)$/;   // -walk / stopwalk: mapki 🗺️ (TODO 20) — wcześniej odrzucane (przegląd 20.11)
 const TYPES = { json: "application/json; charset=utf-8", html: "text/html; charset=utf-8" };
 
 export async function onRequestGet(context) {

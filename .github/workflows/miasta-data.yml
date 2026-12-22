@@ -1,6 +1,6 @@
 name: miasta-data
 
-# TODO 267 (16.12.2026): rozkłady kolejnych miast (Rybnik, Częstochowa, Wrocław, Opole, Bielsko-Biała — lista w tools/miasta/miasta.json).
+# TODO 267 (16.12.2026): rozkłady kolejnych miast (Rybnik, Częstochowa, Wrocław, Opole, Bielsko-Biała, Chrzanów — lista w tools/miasta/miasta.json).
 # Osobna akcja i osobna gałąź `miasta-data` (zawsze JEDEN commit bez historii) — awaria tutaj nie dotyka GZM ani Krakowa.
 # Rusza sama po każdej akcji gzm-data (tę budzi codziennie o 7:00 Cloudflare Worker); zegar GitHuba to tylko zapas.
 # Miasto, którego nie uda się zbudować, zostaje z poprzednimi danymi.
@@ -32,7 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
-      MIASTA: ryb cze wro opo bie
+      MIASTA: ryb cze wro opo bie chr
     steps:
       - uses: actions/checkout@v5
         with:
