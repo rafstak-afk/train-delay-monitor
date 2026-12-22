@@ -1067,6 +1067,7 @@
     "kindPlace": "📍 Ich kenne den Ort (Weg vom Bahnsteig)",
     "placeTpl": "Bahnhof: {station}\nHaltestelle: {stop}\nMinuten vom Bahnsteig zur Haltestelle (welcher Bahnsteig?): \nTreppen / Aufzug / Rampe unterwegs: \nFußgängerüberwege (mit Ampel?): \nSonstiges: ",
     "placePublic": "Gehzeit-Messungen sind öffentlich: Die gesendete Zeit, der Bahnhof und die Wegbeschreibung können in den Daten der App veröffentlicht werden (ohne deine persönlichen Daten).",
+    "rodo4": "📝 Erinnerungen unterwegs: Der Text, den du eingibst (z. B. „Paket abholen“), und die zugehörige Fahrt werden in deinem Profil gespeichert — nur, um dir die Benachrichtigung im richtigen Moment zu schicken. Den Standort deines Handys nutzen wir dafür nicht: Der Zeitpunkt wird aus Fahrplan und Verspätungen berechnet. Die Benachrichtigung läuft verschlüsselt über den Push-Dienst deines Browsers (z. B. Google, Apple, Mozilla). Wer dein Profil-Token kennt oder deinen Sperrbildschirm sieht, kann den Text lesen — gib also keine Passwörter oder vertraulichen Daten ein. Löschen kannst du mit ✕ oder „Erledigt“; einmalige Erinnerungen verschwinden von selbst, wenn du die überwachten Verbindungen das nächste Mal öffnest und seit der Fahrt etwa 2 Tage vergangen sind.",
     "rodo3": "📊 Anonyme Nutzungsstatistik: Dein Handy zählt, wie oft an einem Tag einzelne Ansichten geöffnet (z. B. Abfahrtstafel, Planer, Überwacht) und einige Funktionen genutzt wurden (z. B. Suche, 📌 Speichern, 🛡️ Überwachen), und sendet beim Verlassen der App (höchstens alle 10 Minuten) nur die Summen — zusammen mit der Sprache der Seite und ja/nein, ob die App installiert ist, ob du ein Profil hast und ob du Benachrichtigungen erlaubt hast. Kein Profil-Token, keine IP-Adresse, keine Bahnhöfe oder Strecken; der Server speichert nur, wann die Daten ankamen — daraus lässt sich nicht ablesen, wer du bist oder wohin du fährst. Sie dienen nur dazu zu erkennen, welche Funktionen gebraucht werden. Ausschalten: Menü ☰ → „📊 Anonyme Statistik“."
   },
   "profilePrompt": {
@@ -1409,6 +1410,8 @@
     "planB": "Plan B",
     "openTrain": "Ganzen Zuglauf anzeigen",
     "note": {
+      "priv": "Datenschutz ›",
+      "pushAt": "Aktiviere Benachrichtigungen bei den überwachten Verbindungen, damit die Erinnerung auch bei geschlossener App kommt ›",
       "title": "Erinnere mich unterwegs",
       "ph": "z. B. Paket abholen",
       "phA": "Text der Erinnerung",

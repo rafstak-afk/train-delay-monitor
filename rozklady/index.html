@@ -892,6 +892,21 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     return { date: warsaw(0).date, leg: { mode: "gzm", trip: d.tid, kind: kind, train: { category: { bus: "🚌", tram: "🚋", trolley: "🚎" }[kind], number: d.l, name: "→ " + d.h }, board: pt(d.k, d.m), alight: pt(b, d.t0 + p[2][2 * b]), walkBefore: null } };
   }
   function jGuards() { var t = warsaw(0).date; return ls("guardedConnectionsV1").filter(function (c) { return c && c.date === t && c.legs && c.legs.length === 1 && c.legs[0].mode === "gzm" && c.legs[0].board; }); }
+  // TODO 298 krok 2 (22.12, profil autora): 📝 „Przypomnij mi w podróży” przy wybranym kursie — ten sam formularz co w Pilnowanych (note-view.js)
+  var jNV = null, jNL = null;
+  function jNotes(n) {
+    try { if (localStorage.getItem("showVersionBadge") !== "1") return null; } catch (e) { return null; }
+    if (jNV) return jNV;
+    if (!jNL) jNL = guardLibs().then(function () { return window.NoteView || new Promise(function (ok, no) { var s = document.createElement("script"); s.src = "/note-view.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }).then(function () {
+      jNV = NoteView.create($("out"), { conns: function () { return GuardStore.all(); }, render: function () { if (S.mode === "near" && S.jade && jNV.n) renderJade(jNV.n); }, fresh: function () { return false; }, pushFar: true,
+        trip: function (c) {   // na żywo tylko pojedynczy autobus/tramwaj; resztę (pociągi, przesiadki) liczą Pilnowane i serwer
+          var l = c.legs.length === 1 && c.legs[0].mode === "gzm" && c.legs[0], v = l && rtKind(l.trip) && jNV.n ? liveOf(l.trip, jNV.n, "") : null;
+          return v && v.ok ? GuardCore.noteTrip(c, [GuardCore.readLeg(l, { gzm: true, t: v.t || null })]) : l && !(rtKind(l.trip) && !RT[rtKind(l.trip)]) ? null : undefined; } });
+      jNV.n = n; if (S._rr) S._rr();
+      return GuardStore.refreshNotes().then(function () { if (S._rr) S._rr(); });
+    }).catch(function () { jNL = null; });
+    return null;
+  }
   function jRow(n, d, real, to) {
     var have = jGuards().some(function (c) { return c.legs[0].trip === d.tid && c.legs[0].board.stationName === d.nm; });
     var tag = d.x ? '<span class="d x">' + esc(T("rtXs", null, "odwołany")) + "</span>" : d.dl == null ? "" : '<span class="d ' + (d.dl >= 2 ? "late" : d.dl <= -1 ? "early" : "ok") + '">' + esc(d.dl >= 1 ? "+" + d.dl + " min" : d.dl <= -1 ? "−" + -d.dl + " min" : T("rtOnTimeS", null, "planowo")) + "</span>";
@@ -899,7 +914,8 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
       (d.x || !d.tid || !rtKind(d.tid) ? "<span></span>" : have ? '<b class="jon">🛡️ ✓</b>' : '<button type="button" class="jgo" data-jg="' + esc([d.pi, d.t0, d.k, d.nm, to || ""].join("~")) + '" aria-label="' + esc(T("jade.go", null, "Jadę tym") + ": " + d.l + " → " + d.h + ", " + hm(d.m)) + '">' + esc(T("jade.go", null, "Jadę tym")) + "</button>") + "</div>";
   }
   function renderJade(n) {
-    S._rr = function () { var a = document.activeElement; if (S.mode === "near" && S.jade && !(a && a.classList.contains("j301"))) renderJade(n); };
+    S._rr = function () { var a = document.activeElement; if (S.mode === "near" && S.jade && !(a && (a.classList.contains("j301") || a.closest(".tn-f,.tn-due")))) renderJade(n); };
+    var NV = jNotes(n); if (NV) NV.n = n;
     var real = warsaw(0).min, p = S.pos, often = jOften(), h = "", dist = {}; S._jrt = 0; S.jx = S.jx || {}; S.jids = S.jids || {};
     // wybrany kurs — na górze, z wyborem przystanku „wysiadasz” także w trakcie jazdy
     jGuards().forEach(function (c) {
@@ -910,8 +926,9 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
         for (var i = d.k + 1; i < pt[1].length; i++) o += '<option value="' + i + '"' + (i === cur ? " selected" : "") + ">" + esc(hm(d.t0 + pt[2][2 * i]) + "  " + nameOf(n, pt[1][i]) + (i === pt[1].length - 1 ? " · " + T("g301end", null, "koniec trasy") : "")) + "</option>"; }
       h += '<div class="jsel" role="status"><div><b style="color:#34d399">' + esc(T("gOn", null, "🛡️ Pilnowane")) + "</b> · <b>" + esc(l.train.category + " " + l.train.number) + "</b> " + esc(l.board.time + " " + l.board.stationName) + "</div>" +
         (o ? '<label>⏹ ' + esc(T("g301", null, "wysiadasz:")) + ' <select class="j301" data-id="' + esc(c.id) + '" data-d="' + esc([d.pi, d.t0, d.k, d.nm].join("~")) + '">' + o + "</select></label>" : "<div>⏹ " + esc(l.alight.time + " " + l.alight.stationName) + "</div>") +
-        '<div class="jact"><a href="/planer/?gid=' + encodeURIComponent(c.id) + '#pilnowane">' + esc(T("gShow", null, "Pokaż ›")) + '</a><button type="button" data-ju="' + esc(c.id) + '">' + esc(T("jade.undo", null, "Cofnij")) + "</button></div></div>";
+        '<div class="jact"><a href="/planer/?gid=' + encodeURIComponent(c.id) + '#pilnowane">' + esc(T("gShow", null, "Pokaż ›")) + '</a><button type="button" data-ju="' + esc(c.id) + '">' + esc(T("jade.undo", null, "Cofnij")) + "</button></div></div>" + (NV ? '<div style="margin:-2px 0 8px">' + NV.card(c) + "</div>" : "");
     });
+    if (NV) h = NV.panel(GuardStore.all()) + h;
     if (S.gErr) h += '<div class="info err">' + esc(T("gFail", null, "Nie udało się dodać. Spróbuj ponownie.")) + "</div>";
     if (!p) h += '<div class="info err">' + esc(T("gpsErr", null, "Nie udało się odczytać położenia (brak zgody albo sygnału). Wybierz obszar ręcznie.")) + "</div>";
     if (p) n.stops.forEach(function (s) { var d = kmTo(p.lat, p.lon, s[1], s[2]), nm = n.names[s[0]]; if (!(dist[nm] <= d)) dist[nm] = d; });
