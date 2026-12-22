@@ -80,6 +80,11 @@ html.rz2 #days{gap:6px}html.rz2 #days .lbl{display:none}
 .nr{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin:0 0 8px;cursor:pointer;display:block;width:100%;text-align:left;color:#fff;font:inherit}
 .nr-h{display:flex;gap:8px;align-items:baseline}.nr-h b{font-size:15px}.nr-h .k{margin-left:auto;font-size:12.5px;color:var(--muted);white-space:nowrap}
 .nr-d{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:13.5px;padding:3px 0}.nr-d .sb{min-width:34px;text-align:center;border-radius:6px;padding:2px 6px;font-weight:900;font-size:12.5px}.nr-d .w{color:#d8e2ee;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* TODO 195: „Jadę tym” */
+html.jade #app>.panel,html.jade #areas,html.jade .rz-seg{display:none}
+.jst,.jsel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin:0 0 8px}.jsel{border-color:#1f6b4f;background:#12352b;font-size:14px;line-height:1.4}.jsel label{display:flex;align-items:center;gap:8px;margin-top:7px}.jsel select{flex:1;min-width:0;min-height:40px;border-radius:10px;border:1px solid #34495e;background:#101820;color:#fff;font-size:16px;padding:0 8px}
+.jact{display:flex;gap:18px;margin-top:5px}.jact a,.jact button{color:#8ab4f8;background:none;border:0;padding:8px 0;font:700 13.5px inherit;font-family:inherit;text-decoration:none;cursor:pointer}
+.jd{display:grid;grid-template-columns:62px 40px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13.5px}.jd .t b{display:block;font-size:14.5px}.jd .t small{color:var(--muted);font-size:12px;margin-right:4px}.jd .t .d{display:block;font-size:12px;font-weight:800;white-space:nowrap}.jd .d.late{color:#fbbf24}.jd .d.ok{color:#34d399}.jd .d.early{color:#60a5fa}.jd .d.x{color:#f87171}.jd .sb{text-align:center;border-radius:6px;padding:3px 4px;font-weight:900;font-size:12.5px}.jd .w{color:#d8e2ee;overflow-wrap:anywhere;line-height:1.25}.jgo{min-height:38px;border-radius:19px;border:1px solid #2b6cb0;background:#0b57d0;color:#fff;font:800 12.5px Arial,sans-serif;padding:3px 11px;max-width:94px;line-height:1.15;cursor:pointer}.jon{color:#34d399}.jfr{font-size:12.5px;color:var(--muted);margin-top:5px}
 .rz-dt{position:relative;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;padding:0 11px;min-height:32px;font-size:13.5px;color:#fff;background:var(--card);cursor:pointer}
 .rz-dt.on{background:var(--yel);border-color:var(--yel);color:#101820;font-weight:800}
 .rz-dt input[type=date]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
@@ -378,12 +383,14 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   var showNo = 0;
   function show() {
     var no = ++showNo;
+    document.documentElement.classList.toggle("jade", !!(S.jade && S.mode === "near" && S.pos));
     setChips();
     var area = S.area, other = area === "gzm" ? "krk" : "gzm";
     $("out").innerHTML = '<div class="info">⏳ ' + esc(T("loading", null, "Wczytuję rozkład…")) + "</div>";
     load(area, S.day).then(function (n) {
       if (R270 && no !== showNo) return;   // w międzyczasie wybrano co innego
       fillList(n);
+      if (S.mode === "near" && S.jade) { renderJade(n); return; }
       if (S.mode === "near" && S.pos) { renderNear(n); return; }
       if (S.mode === "stop") { renderStop(n); return; }
       if (!S.label) { $("out").innerHTML = RZ2 ? lineGrid(n) : ""; return; }
@@ -455,7 +462,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
       Promise.all(urls.map(function (u) { return fetch(u, { cache: "no-store" }).then(function (r) { return r.json(); }).catch(function () { return null; }); })).then(function (l) {
         var ok = l.filter(function (j) { return j && j.ok && j.age != null && j.age < 180; });
         RT[kind] = { at: Date.now(), ok: ok.length > 0, trips: Object.assign.apply(null, [{}].concat(ok.map(function (j) { return j.trips || {}; }))) };
-      }).then(function () { rtBusy[kind] = false; if (S.mode === "line" && S.label === label) render(n, label); else if (RZ2 && S.mode === "stop" && S._rr) S._rr(); }, function () { rtBusy[kind] = false; });
+      }).then(function () { rtBusy[kind] = false; if (S.mode === "line" && S.label === label) render(n, label); else if (RZ2 && (S.mode === "stop" || (S.jade && S.mode === "near")) && S._rr) S._rr(); }, function () { rtBusy[kind] = false; });
     }
     if (!c) return { loading: true };
     return { ok: c.ok, t: c.trips[tid] || null, at: c.at };
@@ -801,6 +808,107 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
       $("out").onclick = function (e) { if (e.target.id === "nearMore") { S.nearR = (S.nearR || 0) + 1; renderNear(n); return; } var b = e.target.closest("[data-near]"); if (!b) return; S.mode = "stop"; S.stop = b.dataset.near; S.lf = ""; S.limit = 40; S.back = 0; $("q").value = S.stop; show(); window.scrollTo({ top: 0 }); };
     });
   }
+  // ===== TODO 195 / 203 krok 3 (21.12, profil autora): „🚏 Jadę tym” (/rozklady/?jade=1) — GPS → najbliższe przystanki → odjazdy
+  // na żywo → jedno stuknięcie = Pilnowane. Cel można wybrać później (domyślnie koniec trasy albo cel z Dzienniczka).
+  // Do Dzienniczka przejazd trafia jak zwykle po potwierdzeniu w Pilnowanych.
+  var JKEEP = 3;   // tyle minut po odjeździe kurs zostaje na liście (stukamy często już w pojeździe)
+  function ls(k) { try { var v = JSON.parse(localStorage.getItem(k) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+  function jDeps(n, name) {
+    var c = n._jd || (n._jd = {}); if (c[name]) return c[name];
+    var ni = n.names.indexOf(name), out = [];
+    if (ni >= 0) n.pats.forEach(function (p, pi) {
+      for (var k = 0; k < p[1].length - 1; k++) if (n.stops[p[1][k]][0] === ni) {
+        var ln = n.lines[p[0]];
+        (n.tripsOf[pi] || []).forEach(function (t0) { out.push({ m: t0 + p[2][2 * k + 1], l: ln[0], ty: ln[1], h: ln[2], t0: t0, pi: pi, k: k, s: p[1][k], tid: n.tidOf[pi + "|" + t0], nm: name }); });
+      }
+    });
+    return (c[name] = out.sort(function (a, b) { return a.m - b.m || a.l.localeCompare(b.l); }));
+  }
+  // kursy jeszcze do złapania: z opóźnieniem na żywo, posortowane po rzeczywistej godzinie
+  function jNext(n, deps, real) {
+    var out = [];
+    deps.forEach(function (d) {
+      if (d.m < real - 60 || d.m > real + 180) return;
+      var o = Object.assign({ e: d.m }, d), lv = d.tid && d.m <= real + 120 ? liveOf(d.tid, n, "") : null, t = lv && lv.ok && lv.t;
+      if (lv && lv.ok) S._jrt = 1;
+      if (t) { if (t[1] === "X") o.x = 1; else { o.dl = Math.round((t[1] || 0) / 60); o.e = d.m + o.dl; } }
+      if (o.e >= real - JKEEP) out.push(o);
+    });
+    return out.sort(function (a, b) { return a.e - b.e; });
+  }
+  // cel z Dzienniczka: { „linia|wsiadasz”: { „wysiadasz”: ile razy } } z ostatnich 90 dni
+  function jOften() {
+    var min = warsaw(-90).date, m = {};
+    ls("dziennikPodrozy").forEach(function (e) { if (!e || e.mode !== "gzm" || !e.boardStation || !e.alightStation || !(e.date >= min)) return; var k = e.trainNumber + "|" + e.boardStation, a = m[k] || (m[k] = {}); a[e.alightStation] = (a[e.alightStation] || 0) + 1; });
+    return m;
+  }
+  function jIdx(n, d, name) { var st = n.pats[d.pi][1]; for (var i = d.k + 1; i < st.length; i++) if (n.names[n.stops[st[i]][0]] === name) return i; return -1; }
+  function jLeg(n, d, b) {
+    var p = n.pats[d.pi], st = p[1], kind = d.ty === 0 ? "tram" : d.ty === 11 ? "trolley" : "bus";
+    var pt = function (k, m) { var s = n.stops[st[k]]; return { stationName: n.names[s[0]], time: hm(m), code: String(s[3] || ""), lat: s[1], lon: s[2] }; };
+    return { date: warsaw(0).date, leg: { mode: "gzm", trip: d.tid, kind: kind, train: { category: { bus: "🚌", tram: "🚋", trolley: "🚎" }[kind], number: d.l, name: "→ " + d.h }, board: pt(d.k, d.m), alight: pt(b, d.t0 + p[2][2 * b]), walkBefore: null } };
+  }
+  function jGuards() { var t = warsaw(0).date; return ls("guardedConnectionsV1").filter(function (c) { return c && c.date === t && c.legs && c.legs.length === 1 && c.legs[0].mode === "gzm" && c.legs[0].board; }); }
+  function jRow(n, d, real, to) {
+    var have = jGuards().some(function (c) { return c.legs[0].trip === d.tid && c.legs[0].board.stationName === d.nm; });
+    var tag = d.x ? '<span class="d x">' + esc(T("rtXs", null, "odwołany")) + "</span>" : d.dl == null ? "" : '<span class="d ' + (d.dl >= 2 ? "late" : d.dl <= -1 ? "early" : "ok") + '">' + esc(d.dl >= 1 ? "+" + d.dl + " min" : d.dl <= -1 ? "−" + -d.dl + " min" : T("rtOnTimeS", null, "planowo")) + "</span>";
+    return '<div class="jd"><span class="t"><b>' + esc(d.x ? hm(d.m) : inMin(d.e, real)) + "</b><small>" + hm(d.m) + "</small>" + tag + '</span><span class="sb b' + d.ty + '">' + esc(d.l) + '</span><span class="w">→ ' + esc(to || d.h) + (postHtml(n, d.s)) + "</span>" +
+      (d.x || !d.tid || !rtKind(d.tid) ? "<span></span>" : have ? '<b class="jon">🛡️ ✓</b>' : '<button type="button" class="jgo" data-jg="' + esc([d.pi, d.t0, d.k, d.nm, to || ""].join("~")) + '" aria-label="' + esc(T("jade.go", null, "Jadę tym") + ": " + d.l + " → " + d.h + ", " + hm(d.m)) + '">' + esc(T("jade.go", null, "Jadę tym")) + "</button>") + "</div>";
+  }
+  function renderJade(n) {
+    S._rr = function () { var a = document.activeElement; if (S.mode === "near" && S.jade && !(a && a.classList.contains("j301"))) renderJade(n); };
+    var real = warsaw(0).min, p = S.pos, often = jOften(), h = "", dist = {}; S._jrt = 0; S.jx = S.jx || {}; S.jids = S.jids || {};
+    // wybrany kurs — na górze, z wyborem przystanku „wysiadasz” także w trakcie jazdy
+    jGuards().forEach(function (c) {
+      var l = c.legs[0], t = function (x) { var m = /(\d+):(\d+)/.exec(x || ""); return m ? +m[1] * 60 + +m[2] : 0; }, b = t(l.board.time), a = t(l.alight.time); if (a < b) a += 1440;
+      if (!S.jids[c.id] && (b > real + 20 || a < real - 15)) return;
+      var d = jDeps(n, l.board.stationName).filter(function (x) { return x.tid === l.trip && hm(x.m) === l.board.time; })[0], o = "";
+      if (d) { var pt = n.pats[d.pi], cur = -1; pt[1].forEach(function (s, i) { if (i > d.k && n.names[n.stops[s][0]] === l.alight.stationName && (cur < 0 || hm(d.t0 + pt[2][2 * i]) === l.alight.time)) cur = i; });
+        for (var i = d.k + 1; i < pt[1].length; i++) o += '<option value="' + i + '"' + (i === cur ? " selected" : "") + ">" + esc(hm(d.t0 + pt[2][2 * i]) + "  " + nameOf(n, pt[1][i]) + (i === pt[1].length - 1 ? " · " + T("g301end", null, "koniec trasy") : "")) + "</option>"; }
+      h += '<div class="jsel" role="status"><div><b style="color:#34d399">' + esc(T("gOn", null, "🛡️ Pilnowane")) + "</b> · <b>" + esc(l.train.category + " " + l.train.number) + "</b> " + esc(l.board.time + " " + l.board.stationName) + "</div>" +
+        (o ? '<label>⏹ ' + esc(T("g301", null, "wysiadasz:")) + ' <select class="j301" data-id="' + esc(c.id) + '" data-d="' + esc([d.pi, d.t0, d.k, d.nm].join("~")) + '">' + o + "</select></label>" : "<div>⏹ " + esc(l.alight.time + " " + l.alight.stationName) + "</div>") +
+        '<div class="jact"><a href="/planer/?gid=' + encodeURIComponent(c.id) + '#pilnowane">' + esc(T("gShow", null, "Pokaż ›")) + '</a><button type="button" data-ju="' + esc(c.id) + '">' + esc(T("jade.undo", null, "Cofnij")) + "</button></div></div>";
+    });
+    if (S.gErr) h += '<div class="info err">' + esc(T("gFail", null, "Nie udało się dodać. Spróbuj ponownie.")) + "</div>";
+    if (!p) h += '<div class="info err">' + esc(T("gpsErr", null, "Nie udało się odczytać położenia (brak zgody albo sygnału). Wybierz obszar ręcznie.")) + "</div>";
+    if (p) n.stops.forEach(function (s) { var d = kmTo(p.lat, p.lon, s[1], s[2]), nm = n.names[s[0]]; if (!(dist[nm] <= d)) dist[nm] = d; });
+    // częste przejazdy z Dzienniczka (od 2 razy), najbliższy kurs w ciągu godziny
+    var fr = [];
+    Object.keys(often).forEach(function (k) { var i = k.indexOf("|"), line = k.slice(0, i), from = k.slice(i + 1); if (p && !(dist[from] <= 1.5)) return;
+      Object.keys(often[k]).forEach(function (to) { if (often[k][to] < 2) return;
+        var d = jNext(n, jDeps(n, from).filter(function (x) { return x.l === line && x.m <= real + 60 && jIdx(n, x, to) > 0; }), real)[0]; if (d) fr.push({ c: often[k][to], d: d, to: to }); }); });
+    fr.sort(function (a, b) { return b.c - a.c || a.d.e - b.d.e; });
+    if (fr.length) h += '<div class="jst"><div class="nr-h"><b>⭐ ' + esc(T("jade.often", null, "Często jeździsz")) + "</b></div>" + fr.slice(0, 3).map(function (f) { return '<div class="jfr">🚏 ' + esc(f.d.nm) + "</div>" + jRow(n, f.d, real, f.to); }).join("") + "</div>";
+    var near = p ? Object.keys(dist).filter(function (k) { return dist[k] <= 2; }).sort(function (a, b) { return dist[a] - dist[b]; }) : [], max = S.jn || 4;
+    if (p && !near.length) h += '<div class="info">' + esc(T("nearNone", null, "W pobliżu nie ma przystanków z tego obszaru.")) + "</div>";
+    h += near.slice(0, max).map(function (nm) {
+      var all = jNext(n, jDeps(n, nm), real), cap = S.jx[nm] ? 14 : 4, km = dist[nm];
+      return '<div class="jst"><div class="nr-h"><b>🚏 ' + esc(nm) + '</b><span class="k">' + (km < 1 ? Math.round(km * 100) * 10 + " m" : km.toFixed(1).replace(".", ",") + " km") + "</span></div>" +
+        (all.length ? all.slice(0, cap).map(function (d) { return jRow(n, d, real); }).join("") : '<div class="k" style="font-size:13px;color:var(--muted)">' + esc(T("noMoreDeps", { d: T("todayL", null, "dziś") }, "Na {d} nie ma już odjazdów z tego przystanku.")) + "</div>") +
+        (all.length > cap && !S.jx[nm] ? '<button type="button" class="lg-more" data-jx="' + esc(nm) + '">' + esc(T("moreDeps", null, "Pokaż kolejne odjazdy")) + " ▾</button>" : "") + "</div>";
+    }).join("");
+    if (near.length > max) h += '<button type="button" class="lg-more" id="jMore">' + esc(T("jade.stops", null, "Pokaż dalsze przystanki ▾")) + "</button>";
+    h += '<div><button type="button" class="btn sec" id="jGps">📍 ' + esc(T("jade.retry", null, "Sprawdź położenie jeszcze raz")) + "</button></div>";
+    h = '<div class="head"><span class="badge" style="background:#34495e">🚏</span><div><div class="k" data-live="1">' + esc(aName(S.area) + (p ? " · " + T("nearAcc", { m: Math.round(p.acc || 0) }, "dokładność ok. {m} m") : "") + (S._jrt ? " · " + T("jade.live", null, "na żywo") + " " + hm(real) : "")) + '</div><div class="h">' + esc(T("jade.go", null, "Jadę tym")) + "</div></div></div>" +
+      '<div class="note" style="margin:0 2px 10px">' + esc(T("jade.hint", null, "Stuknij „Jadę tym” przy swoim kursie — trafi do Pilnowanych. Po przejeździe zapytam, czy dopisać go do Dzienniczka.")) + "</div>" + h;
+    $("out").innerHTML = h;
+    var pick = function (v) { v = v.split("~"); return jDeps(n, v[3]).filter(function (x) { return x.pi === +v[0] && x.t0 === +v[1] && x.k === +v[2]; })[0]; };
+    var again = function () { if (S.mode === "near" && S.jade) renderJade(n); };
+    var put = function (d, b, top) { var g = jLeg(n, d, b); guardAdd(g, function () { if (!S.gErr) S.jids[GuardCore.connectionId(g.date, [g.leg])] = 1; again(); if (top) window.scrollTo({ top: 0, behavior: "smooth" }); }); };
+    $("out").querySelectorAll(".j301").forEach(function (s) { s.onchange = function () { var d = pick(s.dataset.d), b = +s.value; s.blur(); if (d) put(d, b); }; });
+    $("out").onclick = function (e) {
+      var g = e.target.closest("[data-jg]"), x = e.target.closest("[data-jx]"), u = e.target.closest("[data-ju]");
+      if (g) { var d = pick(g.dataset.jg), to = g.dataset.jg.split("~")[4], b = -1; if (!d) return; g.disabled = true;
+        if (!to) { var o = often[d.l + "|" + d.nm] || {}; to = Object.keys(o).filter(function (a) { return jIdx(n, d, a) > 0; }).sort(function (a, c) { return o[c] - o[a]; })[0]; }
+        if (to) b = jIdx(n, d, to);
+        if (window.Usage) Usage.hit("act.jade");
+        put(d, b > 0 ? b : n.pats[d.pi][1].length - 1, true); return; }
+      if (x) { S.jx[x.dataset.jx] = 1; renderJade(n); return; }
+      if (u) { u.disabled = true; guardLibs().then(function () { return GuardStore.remove(u.dataset.ju); }).then(again, again); return; }
+      if (e.target.id === "jMore") { S.jn = max + 4; renderJade(n); return; }
+      if (e.target.id === "jGps") gps();
+    };
+  }
   function gps() {
     if (RZ2) {
       S.gps = true; setChips();
@@ -812,7 +920,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
         S.area = best; S.pos = { lat: la, lon: lo, acc: pos.coords.accuracy }; S.mode = "near"; S.nearR = 0; S.day = 0; S.time = null; $("q").value = "";
         try { localStorage.setItem("linieObszar", best); } catch (e) {}
         show();
-      }, function () { S.gps = false; setChips(); $("out").innerHTML = '<div class="info err">' + esc(T("gpsErr", null, "Nie udało się odczytać położenia (brak zgody albo sygnału). Wybierz obszar ręcznie.")) + "</div>"; }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+      }, function () { S.gps = false; setChips(); if (S.jade) { S.pos = null; S.mode = "near"; S.day = 0; S.time = null; show(); return; } $("out").innerHTML = '<div class="info err">' + esc(T("gpsErr", null, "Nie udało się odczytać położenia (brak zgody albo sygnału). Wybierz obszar ręcznie.")) + "</div>"; }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
       return;
     }
     S.gps = true; setChips();
@@ -846,6 +954,8 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   document.addEventListener("click", function (e) { if (!e.target.closest(".bar")) { $("dd").hidden = true; $("q").setAttribute("aria-expanded", "false"); $("dd2").hidden = true; $("q2").setAttribute("aria-expanded", "false"); } });
 
   var q = new URLSearchParams(location.search), saved = null, P = null;
+  try { S.jade = q.get("jade") === "1" && localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}   // TODO 195: profil autora
+  if (S.jade) { S.mode = "near"; (window.I18n && I18n.ready ? Promise.resolve(I18n.ready).catch(function () {}) : Promise.resolve()).then(function () { var h = document.querySelector("h1"); h.textContent = MojeTabs.title(); }); }
   if (q.get("kier")) P = { kier: q.get("kier"), t: q.get("t") != null ? +q.get("t") : null, przyst: q.get("przyst") || "" };
   try { saved = localStorage.getItem("linieObszar"); } catch (e) {}
   S.area = AREA[q.get("obszar")] ? q.get("obszar") : AREA[saved] ? saved : "gzm";
@@ -855,7 +965,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     if (q.get("data")) for (var di = 0; di <= MAXD; di++) if (warsaw(di).date === q.get("data")) S.day = di;
     var qg = /^(\d{1,2}):(\d{2})$/.exec(q.get("godz") || ""); if (qg) S.time = +qg[1] * 60 + +qg[2];
   }
-  S.label = q.get("linia") || ""; S.stop = q.get("przystanek") || ""; S.to = q.get("do") || ""; $("q2").value = S.to; S.mode = S.stop ? "stop" : S.label ? "line" : ""; $("q").value = S.stop || S.label; S.trip = -1;
+  S.label = q.get("linia") || ""; S.stop = q.get("przystanek") || ""; S.to = q.get("do") || ""; $("q2").value = S.to; S.mode = S.jade ? "near" : S.stop ? "stop" : S.label ? "line" : ""; $("q").value = S.stop || S.label; S.trip = -1;
   // słownik języka wczytuje się w tle — rysujemy po nim (bez tego treść zostawała po polsku)
   if (MOJE) {
     document.documentElement.classList.add("moje-k");
@@ -866,10 +976,10 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
       favPull(mojeShow);
     });
   } else {
-    (window.I18n && I18n.ready ? Promise.resolve(I18n.ready).catch(function () {}) : Promise.resolve()).then(show);
+    (window.I18n && I18n.ready ? Promise.resolve(I18n.ready).catch(function () {}) : Promise.resolve()).then(S.jade ? gps : show);
     favPull(function () { document.querySelectorAll("[data-fav-k]").forEach(function (b) { var on = favIdx(b.dataset.favK, b.dataset.favV, S.area) >= 0; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.textContent = b.classList.contains("ic") ? (on ? "★" : "☆") : on ? T("favOn", null, "★ W Moje") : T("favAdd", null, "☆ Dodaj do Moje"); }); });
   }
-  window.addEventListener("langchange", function () { if (S.label) show(); });
+  window.addEventListener("langchange", function () { if (S.label || (S.jade && S.mode === "near")) show(); });
 })();
 </script>
 </body>

@@ -95,11 +95,11 @@
     var guardHash = function () { var h = location.hash || ""; return h === "#pilnowane" || (mojeOn() && h === "#polaczenia"); };
     if (mojeOn()) return [NAV[0],
       // 16.12 (najpierw profil autora): „Moje” otwiera domyślnie zakładkę Połączenia
-      { href: moje203() ? "/planer/#polaczenia" : "/moje-pociagi/", ik: "/moje-pociagi/", ic: "🚆", key: "common.bottomNav.myTrains", fallback: "Moje", m: function (p) { return p.indexOf("/moje-pociagi") === 0 || (p.indexOf("/rozklady") === 0 && /[?&]moje=1/.test(location.search)) || (moje203() && p.indexOf("/planer") === 0 && guardHash()); } },
-      { href: "/planer/", ic: "🧭", key: "common.bottomNav.planner", fallback: "Planer", m: function (p) { return (p.indexOf("/planer") === 0 && !guardHash()) || (p.indexOf("/rozklady") === 0 && !/[?&]moje=1/.test(location.search)); } },
+      { href: moje203() ? "/planer/#polaczenia" : "/moje-pociagi/", ik: "/moje-pociagi/", ic: "🚆", key: "common.bottomNav.myTrains", fallback: "Moje", m: function (p) { return p.indexOf("/moje-pociagi") === 0 || (p.indexOf("/rozklady") === 0 && /[?&](moje|jade)=1/.test(location.search)) || (moje203() && p.indexOf("/planer") === 0 && guardHash()); } },
+      { href: "/planer/", ic: "🧭", key: "common.bottomNav.planner", fallback: "Planer", m: function (p) { return (p.indexOf("/planer") === 0 && !guardHash()) || (p.indexOf("/rozklady") === 0 && !/[?&](moje|jade)=1/.test(location.search)); } },
       { href: "/planer/#polaczenia", ic: "🛡️", key: "planer.tabGuard", fallback: "Pilnowane", m: function (p) { return !moje203() && p.indexOf("/planer") === 0 && guardHash(); } }];
     return [NAV[0], NAV[1],
-      { href: "/planer/", ic: "🧭", key: "common.bottomNav.planner", fallback: "Planer", m: function (p) { return (p.indexOf("/planer") === 0 && !guardHash()) || (p.indexOf("/rozklady") === 0 && !/[?&]moje=1/.test(location.search)); } },
+      { href: "/planer/", ic: "🧭", key: "common.bottomNav.planner", fallback: "Planer", m: function (p) { return (p.indexOf("/planer") === 0 && !guardHash()) || (p.indexOf("/rozklady") === 0 && !/[?&](moje|jade)=1/.test(location.search)); } },
       { href: "/planer/#pilnowane", ic: "🛡️", key: "planer.tabGuard", fallback: "Pilnowane", m: function (p) { return p.indexOf("/planer") === 0 && guardHash(); } }];
   }
   var NAV_CSS =

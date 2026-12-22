@@ -165,7 +165,8 @@
   }
 
   // ===== Karta =====
-  var CSS = ".tp-card{background:linear-gradient(180deg,#1f2d3d,#1b2633);border:1px solid #3b5573;border-radius:14px;padding:11px 12px 10px;margin:0 0 12px;color:#fff;font-family:Arial,sans-serif}" +
+  var CSS = ".tp-jade{display:flex;align-items:center;gap:8px;min-height:40px;box-sizing:border-box;border-radius:20px;border:1px solid #2b6cb0;background:#0b57d0;color:#fff;font:14px Arial,sans-serif;padding:0 14px;margin:0 0 12px;text-decoration:none}.tp-jade span{margin-left:auto;font-size:12.5px;color:#dbeafe}" +
+    ".tp-card{background:linear-gradient(180deg,#1f2d3d,#1b2633);border:1px solid #3b5573;border-radius:14px;padding:11px 12px 10px;margin:0 0 12px;color:#fff;font-family:Arial,sans-serif}" +
     ".tp-hd{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:#ffcc00;text-transform:uppercase;letter-spacing:.04em}.tp-hd span{flex:1}" +
     ".tp-hd button{background:none;border:0;color:#8fc3ff;font:600 12px Arial,sans-serif;cursor:pointer;padding:4px 5px;text-transform:none;letter-spacing:0}" +
     ".tp-why{font-size:12.5px;color:#b8c6d6;margin:6px 0 2px;line-height:1.35}" +
@@ -362,7 +363,7 @@
       }) };
     });
   }
-  function stand(code) { var c = String(code || ""), m = /^[a-z]{3}_/.test(c) ? null : /(\d{2})([a-z]*)$/i.exec(c); return m && +m[1] ? " · st. " + (+m[1]) + m[2] : ""; }   // jak standTxt w guard-view.js
+  function stand(code) { var c = String(code || ""), m = /^[a-z]{3}_/.test(c) ? null : /(\d{2})([a-z]*)$/i.exec(c); var v = m && +m[1] ? (+m[1]) + m[2] : "", s = "st. {n}"; try { var q = window.I18n && I18n.t ? I18n.t("gzm.stand") : ""; if (q && q !== "gzm.stand") s = q; } catch (e) {} return v ? " · " + s.replace("{n}", v) : ""; }   // jak standTxt w guard-view.js
   function busLine(it) { var l = it.conn.legs[0]; return "<b style=\"font-size:13.5px;color:#fff\">" + esc(l.train.category + " " + l.train.number) + "</b> " + esc(l.train.name + stand(l.board.code)); }
   function connOf(it, date) { return it.conn ? Object.assign({ id: GuardCore.connectionId(date, it.conn.legs), createdAt: new Date().toISOString() }, it.conn) : GuardCore.fromItinerary(it, { date: date }); }
   function liveBus(box, c) {
@@ -551,12 +552,24 @@
       card.addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && e.target.matches('[data-tp="det"]')) { e.preventDefault(); onClick(card, e); } });
       card.addEventListener("submit", function (e) { onSubmit(card, e); });
       render(card);
+      // słownik wczytuje się w tle, język można też zmienić na stronie → rysujemy jeszcze raz (odjazdy z pamięci, bez nowych zapytań)
+      if (!langOn) { langOn = true; window.addEventListener("langchange", relang); if (window.I18n && I18n.ready) Promise.resolve(I18n.ready).then(relang, function () {}); }
     }
     if (after.nextElementSibling !== card) after.parentNode.insertBefore(card, after.nextSibling);
+    // TODO 195 / 203 krok 3: wejście do „Jadę tym” (przystanki obok i odjazdy na żywo)
+    var j = document.getElementById("tpJade");
+    if (!j) { j = document.createElement("a"); j.id = "tpJade"; j.className = "tp-jade"; j.href = "/rozklady/?jade=1"; j.innerHTML = jadeHtml(); }
+    if (card.nextElementSibling !== j) card.parentNode.insertBefore(j, card.nextSibling);
     if (window.GuardCore && window.GuardStore) markGuarded(card.querySelector("#tpList") || card);
     return card;
   }
-  function unmount() { stopLive(); var c = document.getElementById("tpCard"); if (c) c.remove(); }
+  var langOn = false;
+  function jadeHtml() { return "🚏 <b>" + esc(T("jade", "Jadę tym")) + "</b><span>" + esc(T("jadeSub", "jestem na przystanku")) + " ›</span>"; }
+  function relang() {
+    var c = document.getElementById("tpCard"), j = document.getElementById("tpJade"); if (!c) return;
+    c.setAttribute("aria-label", T("title", "Twoje połączenie")); render(c); if (j) j.innerHTML = jadeHtml();
+  }
+  function unmount() { stopLive(); var c = document.getElementById("tpCard"); if (c) c.remove(); var j = document.getElementById("tpJade"); if (j) j.remove(); }
 
   window.TwojePolaczenie = { _when: when, on: on, mount: mount, unmount: unmount, _pick: pick, _collect: collect, _choose: choose, _candidates: candidates, _busDeps: busDeps };
   if (typeof module !== "undefined" && module.exports) module.exports = window.TwojePolaczenie;
