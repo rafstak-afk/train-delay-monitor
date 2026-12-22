@@ -173,6 +173,7 @@
     ".tp-chips{display:flex;gap:6px;overflow-x:auto;margin:8px 0 2px;padding-bottom:2px;scrollbar-width:none}.tp-chips::-webkit-scrollbar{display:none}" +
     ".tp-chips button{flex:none;max-width:72%;min-height:32px;border-radius:16px;border:1px solid #34495e;background:#22313f;color:#d8e2ee;font:700 12.5px Arial,sans-serif;padding:0 11px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
     ".tp-chips button[aria-pressed=true]{background:#ffcc00;border-color:#ffcc00;color:#101820}" +
+    "@media (hover:hover) and (pointer:fine){.tp-chips{flex-wrap:wrap;overflow:visible}.tp-chips button{max-width:100%}}" +   /* 22.12 notatka g7j4r4: na komputerze pigułek nie dało się przesunąć — zawijamy */
     ".tp-rt{font-size:17px;font-weight:800;margin:6px 0 1px;line-height:1.25}.tp-us{font-size:12.5px;color:#b8c6d6}" +
     ".tp-list{margin:8px 0 4px}.tp-st{font-size:13px;color:#b8c6d6;padding:6px 0}" +
     ".tp-it{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #2c3e52}.tp-it:first-child{border-top:0}" +

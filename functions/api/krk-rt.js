@@ -16,10 +16,33 @@ const f32 = () => new DataView(B.buffer, B.byteOffset + P, 4).getFloat32(0, true
 
 // onEntity(koniec komunikatu) dla każdego TripUpdate (pole 3) / VehiclePosition (pole 4); zwraca czas pliku
 function feed(buf, field, onEntity) {
-  B = buf; P = 0; let ts = 0;
-  each(buf.length, (no, e) => {
-    if (no === 1 && e) each(e, (n, e2, l, w) => { if (n === 3 && w === 0) { ts = vi(); return true; } });
-    else if (no === 2 && e) each(e, (n, e2) => { if (n === field && e2) onEntity(e2); });
+  B = buf; P = 0; let ts = 0, n0 = 0;
+  const header = e => each(e, (n, e2, l, w) => { if (n === 3 && w === 0) { ts = vi(); return true; } });
+  const entity = (e, lim) => each(Math.min(e, lim), (n, e2) => { if (n === field && e2) onEntity(Math.min(e2, lim)); });
+  try {
+    each(buf.length, (no, e) => {
+      if (no === 1 && e) header(e);
+      else if (no === 2 && e) { entity(e, buf.length); n0++; }
+    });
+    return ts;
+  } catch (x) {}
+  // 22.12 (notatka i61iey: tramwaje w Krakowie bez danych na żywo): ZTP od 21.12 podaje w części wpisów TripUpdates_T złą długość
+  // (np. 552 zamiast 1324 bajtów), a jeden zły wpis psuł cały plik („protobuf 7”). Wtedy czytamy wpis po wpisie: koniec wpisu =
+  // początek następnego (pole 2, a w nim najpierw id), a zły wpis pomijamy.
+  const starts = [];
+  for (let i = 0; i < buf.length - 4; i++) {
+    if (buf[i] !== 0x12) continue;
+    P = i + 1; let l; try { l = vi(); } catch (x) { continue; }
+    const c = P, il = buf[c + 1];
+    if (buf[c] !== 0x0a || !il || il > 60 || c + 2 + il > buf.length) continue;
+    let ok = true; for (let j = c + 2; j < c + 2 + il; j++) if (buf[j] < 0x20 || buf[j] > 0x7e) { ok = false; break; }
+    if (ok) starts.push([i, c]);
+  }
+  ts = 0;
+  try { P = 0; const k = vi(); if (k >>> 3 === 1 && (k & 7) === 2) { const l = vi(); header(P + l); } } catch (x) {}
+  starts.forEach(([i, c], k) => {
+    const lim = k + 1 < starts.length ? starts[k + 1][0] : buf.length;
+    try { P = c; entity(lim, lim); } catch (x) {}
   });
   return ts;
 }
