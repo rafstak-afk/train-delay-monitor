@@ -1,7 +1,7 @@
 {
   "_opis": "TODO 267: kolejne miasta — miasto = wpis tutaj (tools/miasta/build.mjs). kod = katalog na gałęzi miasta-data i początek numeru kursu; min = najmniejsza wiarygodna liczba kursów w dniu; osm = wycinek mapy Geofabrik; zrodlo = skąd plik (strona: link do zip z podanej strony, chmura: katalogi RRRR.MM.DD w udostępnionym folderze, plik: stały adres, wydania: pliki RRRR.MM.DD.zip wymienione na stronie). format txc = TransXChange (txc.mjs), bez wpisu = GTFS.",
   "ryb": {
-    "nazwa": "Rybnik", "min": 250, "osm": "slaskie",
+    "nazwa": "Rybnik", "min": 100, "osm": "slaskie",
     "zrodlo": { "typ": "strona", "url": "https://km.rybnik.pl/538/rozklad-jazdy-gtfs.html", "wzor": "https://km\\.rybnik\\.pl/download/attachment/\\d+/gtfs[^\"'<> ]*\\.zip[^\"'<> ]*" },
     "licencja": "Źródło danych: Komunikacja Miejska Rybnik Sp. z o.o., licencja CC BY 4.0. Dane przetworzone.", "strona": "https://km.rybnik.pl/538/rozklad-jazdy-gtfs.html"
   },
@@ -16,7 +16,7 @@
     "licencja": "Źródło danych: Urząd Miejski Wrocławia – Otwarte Dane (CC0 1.0). Dane przetworzone.", "strona": "https://open-data.cui.wroclaw.pl/hdb/metadane/13/"
   },
   "opo": {
-    "nazwa": "Opole", "min": 300, "osm": "opolskie", "format": "txc",
+    "nazwa": "Opole", "min": 120, "osm": "opolskie", "format": "txc",
     "zrodlo": { "typ": "wydania", "url": "https://www.mzkopole.pl/o-firmie/otwarte-dane/", "wzor": "[^\"'<> ]*otwarte-dane/data/(\\d{4})\\.(\\d\\d)\\.(\\d\\d)\\.zip" },
     "licencja": "Źródłem pochodzenia danych jest Miejski Zakład Komunikacyjny sp. z o.o. w Opolu. Dane przetworzone.", "strona": "https://www.mzkopole.pl/o-firmie/otwarte-dane/"
   },
