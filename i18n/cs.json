@@ -1445,7 +1445,8 @@
       "eText": "Napiš, co připomenout.",
       "eTime": "Vyber čas.",
       "eMax": "Nejvýše {n} připomenutí — nějaké smaž.",
-      "ePast": "Tato chvíle už minula — vyber pozdější."
+      "ePast": "Tato chvíle už minula — vyber pozdější.",
+      "eBefore": "To je před odjezdem ({t}) — vyber čas během cesty nebo po ní."
     },
     "rem": {
       "short": "Odchod z domu {t}",

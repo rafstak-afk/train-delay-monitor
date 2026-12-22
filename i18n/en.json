@@ -1445,7 +1445,8 @@
       "eText": "Enter what to remind you about.",
       "eTime": "Choose a time.",
       "eMax": "At most {n} reminders — delete one first.",
-      "ePast": "That moment has already passed — choose a later one."
+      "ePast": "That moment has already passed — choose a later one.",
+      "eBefore": "That is before departure ({t}) — choose a time during or after the trip."
     },
     "rem": {
       "short": "Leave home at {t}",

@@ -89,6 +89,8 @@
       if (n.k === 'at') n.t = d.t;
       if (!text) err = T('guard.note.eText', null, 'Wpisz, o czym przypomnieć.');
       else if (n.k === 'at' && G.hm(d.t) == null) err = T('guard.note.eTime', null, 'Wybierz godzinę.');
+      // Godzina sprzed odjazdu oznaczałaby następny dzień; to ma sens tylko przy przejeździe przez północ (do 3 h po przyjeździe).
+      else if (n.k === 'at' && G.hm(d.t) < G.hm(c.legs[0].board.time) && G.hm(d.t) + 1440 > G.lastArrMin(c) + 180) err = T('guard.note.eBefore', { t: c.legs[0].board.time }, 'To przed odjazdem ({t}) — wybierz godzinę w czasie podróży albo po niej.').replace('{t}', c.legs[0].board.time);
       else if (S.notes().length >= G.NOTE_MAX) err = T('guard.note.eMax', { n: G.NOTE_MAX }, 'Najwyżej {n} przypomnień — usuń któreś.').replace('{n}', G.NOTE_MAX);
       else {
         var o = G.noteOccs([Object.assign({}, n, { since: 0 })], [c])[0];

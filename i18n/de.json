@@ -1445,7 +1445,8 @@
       "eText": "Gib ein, woran erinnert werden soll.",
       "eTime": "Wähle eine Uhrzeit.",
       "eMax": "Höchstens {n} Erinnerungen — lösche zuerst eine.",
-      "ePast": "Dieser Zeitpunkt ist schon vorbei — wähle einen späteren."
+      "ePast": "Dieser Zeitpunkt ist schon vorbei — wähle einen späteren.",
+      "eBefore": "Das liegt vor der Abfahrt ({t}) — wähle eine Zeit während oder nach der Fahrt."
     },
     "rem": {
       "short": "Aus dem Haus um {t}",

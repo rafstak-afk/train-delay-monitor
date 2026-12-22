@@ -1445,7 +1445,8 @@
       "eText": "Escribe qué recordar.",
       "eTime": "Elige una hora.",
       "eMax": "Máximo {n} recordatorios: elimina alguno.",
-      "ePast": "Ese momento ya ha pasado: elige uno posterior."
+      "ePast": "Ese momento ya ha pasado: elige uno posterior.",
+      "eBefore": "Es antes de la salida ({t}): elige una hora durante el viaje o después."
     },
     "rem": {
       "short": "Salir de casa a las {t}",

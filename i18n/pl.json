@@ -1445,7 +1445,8 @@
       "eText": "Wpisz, o czym przypomnieć.",
       "eTime": "Wybierz godzinę.",
       "eMax": "Najwyżej {n} przypomnień — usuń któreś.",
-      "ePast": "Ta chwila już minęła — wybierz późniejszą."
+      "ePast": "Ta chwila już minęła — wybierz późniejszą.",
+      "eBefore": "To przed odjazdem ({t}) — wybierz godzinę w czasie podróży albo po niej."
     },
     "rem": {
       "short": "Wyjście z domu {t}",
