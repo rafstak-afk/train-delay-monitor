@@ -49,6 +49,7 @@ node --no-warnings scripts/train-details-test.mjs
 echo ""
 echo "Testy wyboru miasta w planerze..."
 node scripts/miasta-test.js
+node --no-warnings scripts/miasta-lista-test.mjs
 
 echo ""
 echo "Testy danych na żywo Bielsko-Biała (TODO 302)..."

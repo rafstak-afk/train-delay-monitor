@@ -1,7 +1,7 @@
 // TODO 267 (16.12.2026): dane komunikacji miejskiej kolejnych miast w TYM SAMYM układzie plików co GZM i Kraków — miasto = wpis w miasta.json.
 //   node tools/miasta/build.mjs --miasto=ryb --out=KATALOG [--prev=KATALOG] [--zip=PLIK] [--date=RRRR-MM-DD]
 // Kraków i GZM mają własne programy (tools/gzm) i ten plik ich nie dotyka. Gdy budowanie się nie uda, zostają poprzednie dane (--prev).
-// Numery kursów: „ryb0:<trip_id>~<dzień>”, słupki: „ryb_<kod>”. Przejścia piesze: walk-<kod>.json (tools/gzm/krk-walk.mjs, © OpenStreetMap
+// Numery kursów: „ryb0:<trip_id>~<dzień>” (źródło „lista”: numer wydania, „wro181:…”), słupki: „ryb_<kod>”. Przejścia piesze: walk-<kod>.json (tools/gzm/krk-walk.mjs, © OpenStreetMap
 // contributors, ODbL); przystanek, którego tam nie ma: szacunek (linia prosta × 1,4 przy 1,2 m/s + 2 min) z oznaczeniem „do sprawdzenia”.
 import fs from "fs";
 import os from "os";
@@ -11,6 +11,7 @@ import * as G from "../gzm/gtfs.mjs";
 import { addFar } from "../gzm/far.mjs";
 import { simplify } from "../gzm/stop-walk.mjs";
 import { readTxc } from "./txc.mjs";
+import { pickReleases } from "./lista.mjs";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(DIR, "../..");
 const args = Object.fromEntries(process.argv.slice(2).map(a => { const m = /^--([^=]+)(?:=(.*))?$/.exec(a); return m ? [m[1], m[2] == null ? true : m[2]] : [a, true]; }));
@@ -30,7 +31,7 @@ async function get(url, opt = {}) {
   }
   throw new Error(new URL(url).host + ": " + (last.message || last));
 }
-async function sources(days) {
+async function sources(days, all) {   // all = days z dniem poprzednim na początku (kursy po północy)
   if (args.zip) return [{ zip: path.resolve(args.zip), from: null }];
   const Z = M.zrodlo, dir = fs.mkdtempSync(path.join(os.tmpdir(), KOD + "-")), save = (n, b) => { if (b.readUInt32BE(0) !== 0x504b0304) throw new Error("to nie jest plik ZIP"); const p = path.join(dir, n + ".zip"); fs.writeFileSync(p, b); return p; };
   if (Z.typ === "plik") return [{ zip: save("0", await get(Z.url)), from: null }];
@@ -43,6 +44,7 @@ async function sources(days) {
     const use = [...ds.filter(d => d <= days[0]).slice(-1), ...ds.filter(d => d > days[0] && d <= days[days.length - 1])]; if (!use.length) throw new Error("brak wydania na dziś: " + ds.join(" "));
     const out = []; for (const d of use) out.push({ zip: save(d, await get(all.get(d))), from: d }); return out;
   }
+  if (Z.typ === "lista") return pickReleases((await get(Z.url)).toString("utf8"), Z, all, M.min, async (nr, href) => save(nr, await get(new URL(href, Z.url).href)));   // Wrocław: wydania nachodzą na siebie
   const auth = { Authorization: "Basic " + Buffer.from(Z.token + ":").toString("base64") }, base = Z.url + encodeURIComponent(Z.katalog) + "/";   // publiczne udostępnienie, bez hasła
   const list = async (u, depth) => [...(await get(u, { method: "PROPFIND", headers: { ...auth, Depth: depth } })).toString("utf8").matchAll(/<d:href>([^<]+)/g)].map(x => decodeURIComponent(x[1]));
   const dirs = [...new Set((await list(base, "1")).map(h => (/\/(\d{4})\.(\d\d)\.(\d\d)\/$/.exec(h) || []).slice(1).join("-")).filter(Boolean))].sort();
@@ -78,7 +80,7 @@ async function readFeed(f, src, next, days) {
     return { f, stops, trips };
   }
   const cal = G.readTable(src.zip, "calendar.txt"), cd = G.readTable(src.zip, "calendar_dates.txt"), byD = new Map(); for (const r of cd) (byD.get(r.date) || byD.set(r.date, []).get(r.date)).push(r);
-  const on = days.map((d, i) => (src.from && i > 0 && d < src.from) || (next && d >= next.from) ? new Set() : G.activeServices(cal, byD.get(G.ymd(d)) || [], d));
+  const on = days.map((d, i) => (src.days && !src.days.has(d)) || (src.from && i > 0 && d < src.from) || (next && d >= next.from) ? new Set() : G.activeServices(cal, byD.get(G.ymd(d)) || [], d));
   const routes = new Map(G.readTable(src.zip, "routes.txt").map(r => { const t = +r.route_type; return [r.route_id, [r.route_short_name.trim(), t === 900 || t === 0 ? 0 : t === 800 || t === 11 ? 11 : 3]]; }));
   const stops = new Map(G.readTable(src.zip, "stops.txt").map(s => [s.stop_id, s])), trips = new Map();
   for (const t of G.readTable(src.zip, "trips.txt")) { const d = on.map(s => s.has(t.service_id)); if (d.some(Boolean)) trips.set(t.trip_id, { on: d, rt: routes.get(t.route_id) || ["?", 3], head: (t.trip_headsign || "").trim(), rows: [] }); }
@@ -123,8 +125,8 @@ function walkOf(id, c, d) {
 
 async function fresh() {
   const today = args.date || pl(new Date()), dow = new Date(today + "T12:00:00Z").getUTCDay();
-  const n = Math.max(3, (dow === 0 ? 7 : 7 - dow) + 1), days = Array.from({ length: n + 1 }, (_, i) => G.addDays(today, i - 1)), dates = days.slice(1), src = await sources(dates), feeds = [];
-  for (let i = 0; i < src.length; i++) feeds.push(await readFeed(i, src[i], src[i + 1], days));
+  const n = Math.max(3, (dow === 0 ? 7 : 7 - dow) + 1), days = Array.from({ length: n + 1 }, (_, i) => G.addDays(today, i - 1)), dates = days.slice(1), src = await sources(dates, days), feeds = [];
+  for (let i = 0; i < src.length; i++) feeds.push(await readFeed(src[i].nr || i, src[i], src[i + 1], days));
   let nets = dates.map((d, i) => network(feeds, i + 1, days));
   const thin = nets.findIndex(x => x.trips.length < M.min);
   if (thin >= 0 && thin < 2) throw new Error("za mało kursów " + dates[thin] + ": " + nets[thin].trips.length);

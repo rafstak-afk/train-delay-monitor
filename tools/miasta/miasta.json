@@ -12,7 +12,7 @@
   },
   "wro": {
     "nazwa": "Wrocław", "min": 3000, "osm": "dolnoslaskie", "wersaliki": true, "bezNumeru": "^(GALERIA DOMINIKAŃSKA|PL\\. JANA PAWŁA II) \\d\\d$",
-    "zrodlo": { "typ": "plik", "url": "https://open-data.cui.wroclaw.pl/hdb/download/172/" },
+    "zrodlo": { "typ": "lista", "url": "https://open-data.cui.wroclaw.pl/hdb/ft/6/", "wzor": "/hdb/download/(\\d+)/" },
     "licencja": "Źródło danych: Urząd Miejski Wrocławia – Otwarte Dane (CC0 1.0). Dane przetworzone.", "strona": "https://open-data.cui.wroclaw.pl/hdb/metadane/13/"
   },
   "opo": {
