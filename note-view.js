@@ -1,9 +1,9 @@
 // TODO 298: 📝 przypomnienia w podróży — wspólny formularz i lista dla Pilnowanych (guard-view.js) i „🚏 Jadę tym” (rozklady/).
-// Logika chwil i treści: guard-core.js, zapis: guard-store.js. Na razie tylko profil autora (NoteView.on).
+// Logika chwil i treści: guard-core.js, zapis: guard-store.js. Od 22.12 dla wszystkich (NoteView.on).
 // NoteView.create(root, { trip(conn), fresh(), conns(), render(), noteKey }) → { panel, card, sum, tick, focusKey }
 (function () {
   "use strict";
-  function on() { try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }
+  function on() { return true; }   // 22.12: dla wszystkich (decyzja autora)
   function noteOn() { return on() && !!(window.GuardCore && GuardCore.noteOccs && window.GuardStore && GuardStore.setNotes); }
   function T(k, p, fb) { if (window.I18n) { var v = I18n.t(k, p); if (v !== k) return v; } return fb != null ? fb : k; }
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }

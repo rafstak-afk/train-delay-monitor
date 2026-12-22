@@ -980,7 +980,6 @@ async function runGuard(env, origin, token, profile, subs, conns, fetchTrain, su
   const author = true, rotBoards = new Map();
   let startAlt;
   let waitStats;
-  let rotAuthor;   // TODO 308: na razie tylko profil autora
   for (const conn of conns) {
     if (conn._remind) {
       const prevR = prevState[conn.id] || {};
@@ -1092,9 +1091,8 @@ async function runGuard(env, origin, token, profile, subs, conns, fetchTrain, su
     // TODO 308: spóźniony skład → opóźniony odjazd. Gdy ten sam przebieg wysyła już skrót albo powiadomienie o obiegu, nie dublujemy.
     const rotHits = res.legs.map((x, i) => ({ i, hit: rotPush(x, prev && prev.rot && prev.rot[i] != null ? prev.rot[i] : prev && prev.pre ? prev.pre[i] : null) })).filter(o => o.hit);
     if (rotHits.length && subs.length) {
-      if (rotAuthor === undefined) rotAuthor = profile.showVersion === true && await isAuthor(env, token);
       const inMain = !!kind && GuardCore.message(conn, res, kind, lang, null).body.startsWith("🔁");
-      for (const { i, hit } of rotAuthor ? rotHits : []) {
+      for (const { i, hit } of rotHits) {
         let sent = (briefNow && GuardCore.rotationRisk(res.legs[i])) || (inMain && i === res.legs.findIndex(x => GuardCore.rotationRisk(x)));
         if (!sent) {
           const m = rotPushMessage(conn, res, i, hit, lang);

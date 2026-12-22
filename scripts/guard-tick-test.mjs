@@ -198,7 +198,7 @@ if (!works) fail++;
     if (reset) store.set("guardstate:" + TOKEN, JSON.stringify({ [c4.id]: { status: "risk", delayA: null, hist: [], brief: today } }));
     delayIn = late; return tick(0);
   };
-  for (const [sv, late, reset, want, label] of [[false, 40, true, 0, "zwykły profil — na razie cisza"], [true, 40, true, 1, "autor, skład +40 — powiadomienie"], [true, 42, false, 0, "+42 — cisza"], [true, 48, false, 1, "+48 — powiadomienie"], [true, 0, false, 2, "skład nadrobił — „opóźnienie maleje” i dotychczasowe „znów bezpiecznie”"]]) {
+  for (const [sv, late, reset, want, label] of [[false, 40, true, 1, "zwykły profil — powiadomienie (od 22.12 dla wszystkich)"], [true, 40, true, 1, "autor, skład +40 — powiadomienie"], [true, 42, false, 0, "+42 — cisza"], [true, 48, false, 1, "+48 — powiadomienie"], [true, 0, false, 2, "skład nadrobił — „opóźnienie maleje” i dotychczasowe „znów bezpiecznie”"]]) {
     const x = await run(sv, late, reset), ok = x.pushes === want && !x.errors.length; if (!ok) fail++;
     console.log((ok ? "  ✔ " : "  ✘ ") + "TODO 308 (przebieg): " + label + "  [push: " + x.pushes + (x.errors.length ? ", błędy: " + x.errors.join("; ") : "") + "]");
   }

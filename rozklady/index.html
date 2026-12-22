@@ -892,10 +892,9 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     return { date: warsaw(0).date, leg: { mode: "gzm", trip: d.tid, kind: kind, train: { category: { bus: "🚌", tram: "🚋", trolley: "🚎" }[kind], number: d.l, name: "→ " + d.h }, board: pt(d.k, d.m), alight: pt(b, d.t0 + p[2][2 * b]), walkBefore: null } };
   }
   function jGuards() { var t = warsaw(0).date; return ls("guardedConnectionsV1").filter(function (c) { return c && c.date === t && c.legs && c.legs.length === 1 && c.legs[0].mode === "gzm" && c.legs[0].board; }); }
-  // TODO 298 krok 2 (22.12, profil autora): 📝 „Przypomnij mi w podróży” przy wybranym kursie — ten sam formularz co w Pilnowanych (note-view.js)
+  // TODO 298 krok 2 (22.12, dla wszystkich): 📝 „Przypomnij mi w podróży” przy wybranym kursie — ten sam formularz co w Pilnowanych (note-view.js)
   var jNV = null, jNL = null;
   function jNotes(n) {
-    try { if (localStorage.getItem("showVersionBadge") !== "1") return null; } catch (e) { return null; }
     if (jNV) return jNV;
     if (!jNL) jNL = guardLibs().then(function () { return window.NoteView || new Promise(function (ok, no) { var s = document.createElement("script"); s.src = "/note-view.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }).then(function () {
       jNV = NoteView.create($("out"), { conns: function () { return GuardStore.all(); }, render: function () { if (S.mode === "near" && S.jade && jNV.n) renderJade(jNV.n); }, fresh: function () { return false; }, pushFar: true,

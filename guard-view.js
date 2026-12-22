@@ -412,9 +412,9 @@
       return cityNets[k];
     }
     function distM(a, b, c, d) { var R = 6371000, t = Math.PI / 180, x = Math.pow(Math.sin((c - a) * t / 2), 2) + Math.cos(a * t) * Math.cos(c * t) * Math.pow(Math.sin((d - b) * t / 2), 2); return 2 * R * Math.asin(Math.sqrt(x)); }
-    // ===== TODO 229 (B), 22.12 — PROFIL AUTORA: „jedź dalej tym samym pociągiem”. Dalsze stacje z trasy, którą Pilnowane już mają (bez zapytań do PLK),
+    // ===== TODO 229 (B), 22.12 — dla wszystkich: „jedź dalej tym samym pociągiem”. Dalsze stacje z trasy, którą Pilnowane już mają (bez zapytań do PLK),
     // z każdej dojazd do celu z najbliższych przystanków; pokazujemy tylko, gdy na miejscu jest się wcześniej niż przy wysiadce wg planu.
-    function stayOn229() { try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }
+    function stayOn229() { return true; }   // 22.12: dla wszystkich (decyzja autora)
     var stIdx = {};
     function stationIdx(dir) {
       if (!stIdx[dir]) { stIdx[dir] = fetch('/api/gzm-data/' + dir + 'index.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); stIdx[dir].catch(function () { delete stIdx[dir]; }); }
