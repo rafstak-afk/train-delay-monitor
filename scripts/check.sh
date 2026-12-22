@@ -28,6 +28,7 @@ node scripts/v3-cards-test.js
 echo ""
 echo "Testy Pilnowanych (strażnik przesiadek)..."
 node scripts/guard-test.js | tail -1
+node scripts/dojscie-test.js | tail -1
 
 echo ""
 echo "Testy strażnika w tle (push-tick na atrapie KV i API; po 22:00 pomija się)..."

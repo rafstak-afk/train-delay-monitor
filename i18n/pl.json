@@ -2006,6 +2006,9 @@
   "linie": {
     "g301": "wysiadasz:",
     "g301end": "koniec trasy",
+    "note277": "Rozkład z danych przewoźników (GZM — ZTM, Kraków — ZTP, autobusy MLD). Godziny według rozkładu, bez opóźnień. Położenie sprawdzamy tylko po stuknięciu. Wysyłamy je wyłącznie po Twojej zgodzie na mapkę z dojściem — do serwera tras OpenStreetMap.",
+    "nearNote277": "Odległość w linii prostej. Stuknij przystanek, by zobaczyć wszystkie odjazdy (na żywo) i 🗺️ dojście. Do tej listy położenie nie jest nigdzie wysyłane.",
+    "walk": {"btn":"dojście","title":"Dojście: {s}","close":"Zamknij","ask":"Mapa i droga pochodzą z serwerów OpenStreetMap. Żeby je pokazać, telefon wyśle tam Twoje położenie i wybrany przystanek. My go nie zapisujemy.","yes":"Zgoda, pokaż drogę","google":"Nawiguj w Mapach Google ↗","in":"Przybliż","out":"Oddal","fit":"Pokaż całą drogę","note":"Droga z mapy OpenStreetMap — w terenie może się różnić (przejścia, remonty). Kropka idzie za telefonem, póki mapka jest otwarta.","wait":"Ustalam położenie…","nogps":"Telefon nie podał położenia — pokazuję tylko przystanek.","far":"{d} w linii prostej — za daleko na mapkę dojścia.","time":"ok. {n} min · {d}","there":"Jesteś na miejscu.","load":"Wytyczam drogę…","err":"Nie udało się wytyczyć drogi. W linii prostej {d}.","again":"Spróbuj ponownie","post":"st. {n}","acc":"położenie z dokładnością ok. {n} m","noLoad":"Nie udało się wczytać mapki. Spróbuj ponownie."},
     "jade": {"go":"Jadę tym","hint":"Stuknij „Jadę tym” przy swoim kursie — trafi do Pilnowanych. Po przejeździe zapytam, czy dopisać go do Dzienniczka.","stops":"Pokaż dalsze przystanki ▾","undo":"Cofnij","often":"Często jeździsz","retry":"Sprawdź położenie jeszcze raz","live":"na żywo"},
     "gAdd": "🛡️ Pilnuj",
     "gOn": "🛡️ Pilnowane",

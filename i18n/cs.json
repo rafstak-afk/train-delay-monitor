@@ -2006,6 +2006,9 @@
   "linie": {
     "g301": "výstup:",
     "g301end": "konec trasy",
+    "note277": "Jízdní řád z dat dopravců (GZM – ZTM, Krakov – ZTP, autobusy MLD). Časy podle jízdního řádu, bez zpoždění. Polohu zjišťujeme jen po klepnutí. Odesílá se pouze s vaším souhlasem s pěší mapou – na server tras OpenStreetMap.",
+    "nearNote277": "Vzdušná vzdálenost. Klepněte na zastávku pro všechny odjezdy (živě) a 🗺️ pěší cestu. Pro tento seznam se poloha nikam neodesílá.",
+    "walk": {"btn":"cesta","title":"Pěšky: {s}","close":"Zavřít","ask":"Mapa a trasa pocházejí ze serverů OpenStreetMap. Aby se zobrazily, telefon tam odešle vaši polohu a vybranou zastávku. My ji neukládáme.","yes":"Souhlasím, ukázat trasu","google":"Navigovat v Mapách Google ↗","in":"Přiblížit","out":"Oddálit","fit":"Ukázat celou trasu","note":"Trasa z OpenStreetMap – na místě se může lišit (přechody, opravy). Tečka sleduje telefon, dokud je mapa otevřená.","wait":"Zjišťuji polohu…","nogps":"Telefon neposkytl polohu – ukazuji jen zastávku.","far":"{d} vzdušnou čarou – na pěší mapu je to příliš daleko.","time":"asi {n} min · {d}","there":"Jste na místě.","load":"Hledám trasu…","err":"Trasu se nepodařilo najít. Vzdušnou čarou {d}.","again":"Zkusit znovu","post":"st. {n}","acc":"poloha s přesností asi {n} m","noLoad":"Mapu se nepodařilo načíst. Zkuste to znovu."},
     "jade": {"go":"Jedu tímhle","hint":"Klepni u svého spoje na „Jedu tímhle“ — přidá se k hlídaným. Po jízdě se zeptám, zda ho zapsat do deníku.","stops":"Ukázat další zastávky ▾","undo":"Vrátit zpět","often":"Často jezdíš","retry":"Zjistit polohu znovu","live":"živě"},
     "gAdd": "🛡️ Hlídat",
     "gOn": "🛡️ Hlídáno",

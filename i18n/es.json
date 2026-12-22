@@ -2006,6 +2006,9 @@
   "linie": {
     "g301": "te bajas en:",
     "g301end": "final del recorrido",
+    "note277": "Horario con datos de los operadores (GZM: ZTM, Cracovia: ZTP, autobuses MLD). Horas programadas, sin retrasos. Comprobamos tu ubicación solo al tocar. Se envía únicamente si aceptas el mapa a pie, al servidor de rutas de OpenStreetMap.",
+    "nearNote277": "Distancia en línea recta. Toca una parada para ver todas las salidas (en vivo) y el 🗺️ camino a pie. Para esta lista tu ubicación no se envía a ningún sitio.",
+    "walk": {"btn":"a pie","title":"A pie hasta: {s}","close":"Cerrar","ask":"El mapa y la ruta vienen de los servidores de OpenStreetMap. Para mostrarlos, el teléfono enviará allí tu ubicación y la parada elegida. Nosotros no la guardamos.","yes":"De acuerdo, mostrar la ruta","google":"Navegar en Google Maps ↗","in":"Acercar","out":"Alejar","fit":"Mostrar toda la ruta","note":"Ruta de OpenStreetMap: sobre el terreno puede variar (cruces, obras). El punto sigue al teléfono mientras el mapa está abierto.","wait":"Buscando tu ubicación…","nogps":"El teléfono no dio la ubicación; muestro solo la parada.","far":"{d} en línea recta: demasiado lejos para el mapa a pie.","time":"aprox. {n} min · {d}","there":"Has llegado.","load":"Buscando la ruta…","err":"No se pudo encontrar la ruta. {d} en línea recta.","again":"Reintentar","post":"andén {n}","acc":"ubicación con precisión de unos {n} m","noLoad":"No se pudo cargar el mapa. Inténtalo de nuevo."},
     "jade": {"go":"Voy en este","hint":"Toca «Voy en este» junto a tu viaje y pasará a Vigiladas. Al terminar te preguntaré si lo añado al diario.","stops":"Mostrar más paradas ▾","undo":"Deshacer","often":"Sueles viajar en","retry":"Comprobar la ubicación otra vez","live":"en vivo"},
     "gAdd": "🛡️ Vigilar",
     "gOn": "🛡️ Vigilado",

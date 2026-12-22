@@ -2006,6 +2006,9 @@
   "linie": {
     "g301": "getting off at:",
     "g301end": "end of the route",
+    "note277": "Timetable from operators' data (GZM – ZTM, Kraków – ZTP, MLD buses). Scheduled times, without delays. We check your location only when you tap. It is sent only if you agree to the walking map – to the OpenStreetMap route server.",
+    "nearNote277": "Straight-line distance. Tap a stop to see all departures (live) and the 🗺️ walk. For this list your location is not sent anywhere.",
+    "walk": {"btn":"walk","title":"Walk to: {s}","close":"Close","ask":"The map and route come from OpenStreetMap servers. To show them, your phone will send your location and the chosen stop there. We do not store it.","yes":"Agree, show the route","google":"Navigate in Google Maps ↗","in":"Zoom in","out":"Zoom out","fit":"Show the whole route","note":"Route from OpenStreetMap – it may differ on site (crossings, roadworks). The dot follows your phone while the map is open.","wait":"Finding your location…","nogps":"Your phone did not provide a location – showing the stop only.","far":"{d} in a straight line – too far for a walking map.","time":"approx. {n} min · {d}","there":"You are there.","load":"Finding the route…","err":"Could not find a route. {d} in a straight line.","again":"Try again","post":"stand {n}","acc":"location accurate to approx. {n} m","noLoad":"Could not load the map. Try again."},
     "jade": {"go":"I'm taking this","hint":"Tap “I'm taking this” next to your trip — it goes to Guarded. After the ride I'll ask whether to add it to your Journal.","stops":"Show more stops ▾","undo":"Undo","often":"You often take","retry":"Check my location again","live":"live"},
     "gAdd": "🛡️ Guard",
     "gOn": "🛡️ Guarded",
