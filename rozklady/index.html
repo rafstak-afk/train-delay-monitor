@@ -603,6 +603,14 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     var labs = Object.keys(lines).sort(function (a, b) { return n.labels.indexOf(a) - n.labels.indexOf(b); });
     if (S.lf && !lines[S.lf]) S.lf = "";
     var list = deps.filter(function (d) { return !S.lf || d.l === S.lf; }), first = 0;
+    // TODO 309 (notatka smybjr): stanowiska jako przyciski — dowolnie wiele naraz; pokazujemy tylko te, z których coś tu odjeżdża
+    var pfKey = S.area + "|" + S.stop;
+    if (!S.pf || S.pf.key !== pfKey) S.pf = { key: pfKey, on: {} };
+    var posts = [];
+    if (RZ2) list.forEach(function (d) { var p = postOf(n, d.s); if (p && posts.indexOf(p) < 0) posts.push(p); });
+    posts.sort(function (a, b) { return parseInt(a, 10) - parseInt(b, 10) || (a < b ? -1 : a > b ? 1 : 0); });
+    var picked = posts.length > 1 ? posts.filter(function (p) { return S.pf.on[p]; }) : [];
+    if (picked.length) list = list.filter(function (d) { return picked.indexOf(postOf(n, d.s)) >= 0; });
     while (first < list.length && list[first].m < now) first++;
     var bk = Math.min(S.back || 0, first); first -= bk;   // notatka 15.12 rarf50: wcześniejsze odjazdy
     var shown = list.slice(first, first + S.limit);
@@ -630,6 +638,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     var h = '<div class="head">' + (W277 ? '<button type="button" class="badge walk" id="walk277" aria-label="' + esc(T("walk.title", { s: S.stop }, "Dojście: {s}")) + '" title="' + esc(T("walk.title", { s: S.stop }, "Dojście: {s}")) + '">🗺️<small>' + esc(T("walk.btn", null, "dojście")) + "</small></button>" : '<span class="badge" style="background:#34495e">🚏</span>') + '<div><div class="k">' + esc(aName(S.area)) + " · " + esc(dayName()) + '</div><div class="h">' + esc(S.stop) + "</div></div></div>";
     h += starHtml("stop", S.stop);
     h += '<div class="chips" id="lf"><button type="button" class="chip' + (S.lf ? "" : " on") + '" data-lf="">' + esc(T("allLines", null, "Wszystkie linie")) + "</button>" + labs.map(function (l) { return '<button type="button" class="chip' + (S.lf === l ? " on" : "") + '" data-lf="' + esc(l) + '">' + esc(l) + "</button>"; }).join("") + "</div>";
+    if (posts.length > 1) h += '<div class="chips" id="pf" role="group"><button type="button" class="chip' + (picked.length ? "" : " on") + '" data-pf="" aria-pressed="' + !picked.length + '">' + esc(T("allPosts", null, "Wszystkie stanowiska")) + "</button>" + posts.map(function (p) { var on = picked.indexOf(p) >= 0; return '<button type="button" class="chip' + (on ? " on" : "") + '" data-pf="' + esc(p) + '" aria-pressed="' + on + '">' + esc(T("postS", { n: p }, "st. {n}")) + "</button>"; }).join("") + "</div>";
     if (!shown.length) h += '<div class="info">' + esc(T("noMoreDeps", { d: dayName() }, "Na {d} nie ma już odjazdów z tego przystanku.")) + "</div>";
     else {
       h += '<div class="list">' + (first > 0 ? earlierBtn() : "") + shown.map(function (d) {
@@ -637,6 +646,8 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
         var tm = hm(d.m), tag = "";
         if (d.x) tm += '<span class="d x">' + esc(T("rtXs", null, "odwołany")) + "</span>";
         else if (d.dl != null) tm += '<span class="d ' + (d.dl >= 2 ? "late" : d.dl <= -1 ? "early" : "ok") + '">' + esc(d.dl >= 1 ? "+" + d.dl + " min" : d.dl <= -1 ? "−" + -d.dl + " min" : T("rtOnTimeS", null, "planowo")) + "</span>";
+        // TODO 310 (notatka ozrcaf): godzina z doliczonym opóźnieniem, żeby nie liczyć samemu
+        if (!d.x && d.dl != null && (d.dl >= 1 || d.dl <= -1)) tm += '<span class="d ' + (d.dl >= 2 ? "late" : d.dl <= -1 ? "early" : "ok") + '">→ ' + hm(d.e) + "</span>";
         return '<button type="button" class="dep' + (d.gone || (d.e != null ? d.e : d.m) < now ? ' past" style="opacity:.55' : '') + '" data-l="' + esc(d.l) + '" data-h="' + esc(d.h) + '" data-t0="' + d.t0 + '"><span class="t">' + tm + '</span><span class="sb b' + d.ty + '">' + esc(d.l) + "</span><span>→ " + esc(d.h) + (d.s != null ? postHtml(n, d.s) : "") + tag + fcTag(d) + "</span></button>";
       }).join("") + (list.length > first + S.limit ? '<button type="button" class="more" id="more">' + esc(T("moreDeps", null, "Pokaż kolejne odjazdy")) + "</button>" : "") + "</div>";
       if (live) h += '<div class="note" data-live="1">' + esc(rtOk ? T("rtStopNote2", null, "Opóźnienie pod godziną = na żywo z danych przewoźnika (odświeżane co 30 s). Bez dopisku — godzina z rozkładu.") : T("rtStopLoad", null, "📡 sprawdzam dane na żywo…")) + "</div>";
@@ -646,6 +657,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     $("out").onclick = function (e) {
       if (e.target.closest("#walk277")) { walk277(n, ni); return; }
       var c = e.target.closest("[data-lf]"); if (c) { S.lf = c.dataset.lf; S.limit = 40; renderStop(n); return; }
+      var pf = e.target.closest("[data-pf]"); if (pf) { var k = pf.dataset.pf; if (!k) S.pf.on = {}; else S.pf.on[k] = !S.pf.on[k]; S.limit = 40; renderStop(n); return; }
       if (e.target.id === "more") { S.limit += 40; renderStop(n); return; }
       if (e.target.id === "earlier") { S.back = (S.back || 0) + 10; S.limit += 10; renderStop(n); return; }
       var d = e.target.closest(".dep"); if (d) { P = { kier: d.dataset.h, t: +d.dataset.t0, przyst: S.stop }; S.mode = "line"; S.label = d.dataset.l; S.dir = 0; S.trip = -1; S.open = -1; $("q").value = S.label; show(); window.scrollTo({ top: 0 }); }

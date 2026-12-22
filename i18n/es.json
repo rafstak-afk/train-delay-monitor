@@ -2120,6 +2120,7 @@
     "allFromStop": "Todas las salidas de la parada",
     "noStop": "No hay parada «{s}» en la zona {a}.",
     "allLines": "Todas las líneas",
+    "allPosts": "Todos los andenes",
     "noMoreDeps": "No hay más salidas de esta parada {d}.",
     "moreDeps": "Mostrar más salidas",
     "pageTitle": "Líneas de transporte urbano — Czy zdążę?",

@@ -2120,6 +2120,7 @@
     "allFromStop": "Alle Abfahrten an dieser Haltestelle",
     "noStop": "Im Gebiet {a} gibt es keine Haltestelle „{s}“.",
     "allLines": "Alle Linien",
+    "allPosts": "Alle Steige",
     "noMoreDeps": "{d} keine weiteren Abfahrten an dieser Haltestelle.",
     "moreDeps": "Weitere Abfahrten zeigen",
     "pageTitle": "Linien des Nahverkehrs — Czy zdążę?",

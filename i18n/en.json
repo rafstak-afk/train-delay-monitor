@@ -2120,6 +2120,7 @@
     "allFromStop": "All departures from this stop",
     "noStop": "There is no stop “{s}” in the {a} area.",
     "allLines": "All lines",
+    "allPosts": "All stands",
     "noMoreDeps": "No more departures from this stop {d}.",
     "moreDeps": "Show more departures",
     "pageTitle": "City transit lines — Czy zdążę?",

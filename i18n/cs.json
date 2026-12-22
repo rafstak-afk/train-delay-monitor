@@ -2120,6 +2120,7 @@
     "allFromStop": "Všechny odjezdy ze zastávky",
     "noStop": "V oblasti {a} není zastávka „{s}“.",
     "allLines": "Všechny linky",
+    "allPosts": "Všechna stanoviště",
     "noMoreDeps": "{d} už ze zastávky nic nejede.",
     "moreDeps": "Zobrazit další odjezdy",
     "pageTitle": "Linky MHD — Czy zdążę?",
