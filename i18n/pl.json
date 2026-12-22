@@ -1366,6 +1366,7 @@
     "altTitle": "Alternatywy od stacji {st}, od {time}",
     "altLoading": "Szukam połączeń…",
     "altYourBus": "Twój autobus nadal osiągalny",
+    "stayTicket": "Sprawdź, czy bilet na pociąg obejmuje dalszy odcinek.",
     "altNone": "Nie znalazłem alternatyw.",
     "altRetry": "Szukaj ponownie",
     "fastTitle": "Szybciej dojedziesz ze stacji {st}",

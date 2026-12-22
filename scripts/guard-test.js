@@ -514,6 +514,29 @@ test("19.12: start za granicą — „prawdopodobnie odwołany” od pierwszej s
   delete r.route[0].noOps; eq(!!G.rotationQuery(r, wd), true, "krajowy — obieg jak dotąd");
 });
 
+test("TODO 229 (B): jedź dalej — stacje za stacją wysiadania z godziną na żywo", () => {
+  const leg = { train: { number: "1" }, board: { stationName: "A", time: "23:20" }, alight: { stationName: "B", time: "23:40" } };
+  const mk = (o) => ({ status: "", delay: 6, lastConfirmedStation: "A", disruptions: o.dis || [], route: [
+    { stationName: "A", status: "confirmed", plannedDeparture: "23:20", departureDelay: 6 },
+    Object.assign({ stationName: "B", status: "upcoming", plannedArrival: "23:40", plannedDeparture: "23:41", forecastArrivalDelay: 6 }, o.b),
+    Object.assign({ stationName: "C", status: "upcoming", plannedArrival: "23:50", forecastArrivalDelay: 5 }, o.c),
+    { stationName: "D", status: "upcoming", plannedArrival: "00:10" }, { stationName: "E", status: "upcoming", plannedArrival: "00:40" }] });
+  const s = (o) => G.stayStops(leg, mk(o || {})).map((x) => x.name + x.t).join();
+  eq(s(), "C1435,D1456", "prognoza, bieżące opóźnienie, po północy, najwyżej 45 min");
+  eq(s({ b: { status: "confirmed", actualArrival: "23:46" } }), "C1435,D1456", "stoi na stacji wysiadania — jeszcze można zostać");
+  eq(s({ b: { status: "confirmed", actualArrival: "23:46", actualDeparture: "23:47" } }), "", "już odjechał");
+  eq(s({ c: { status: "confirmed" } }), "", "minął dalszą stację");
+  eq(s({ c: { platform: "BUS" } }), "", "dalej autobus zastępczy");
+  eq(G.stayStops(leg, { status: "X", route: mk({}).route }).length, 0, "odwołany");
+  eq(G.stayStops(leg, null).length, 0, "brak danych");
+});
+test("TODO 229 (B): tylko szybsze niż wysiadka wg planu, ten sam autobus → bliższa stacja", () => {
+  const L = [{ station: "C", arr: 900, key: "x" }, { station: "D", arr: 900, key: "x" }, { station: "E", arr: 895, key: "y" }, { station: "F", arr: 910, key: "z" }];
+  eq(G.stayBest(L, 910).map((x) => x.station).join(), "E,C", "");
+  eq(G.stayBest(L, 895).length, 0, "bez zysku nic");
+  eq(G.stayBest(L, null, 9).length, 3, "brak dojazdu ze stacji przesiadki → wszystkie");
+});
+
 let fail = 0;
 for (const t of T) { try { await t.fn(); console.log("  ✔ " + t.name); } catch (e) { fail++; console.log("  ✘ " + t.name + "\n      " + e.message); } }
 console.log("\n" + (T.length - fail) + "/" + T.length + " testów OK");

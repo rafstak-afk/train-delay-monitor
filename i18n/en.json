@@ -1366,6 +1366,7 @@
     "altTitle": "Alternatives from {st}, from {time}",
     "altLoading": "Searching for connections…",
     "altYourBus": "Your bus is still reachable",
+    "stayTicket": "Check that your train ticket covers the extra section.",
     "altNone": "No alternatives found.",
     "altRetry": "Search again",
     "fastTitle": "Get there faster from {st}",

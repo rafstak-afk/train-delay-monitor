@@ -1366,6 +1366,7 @@
     "altTitle": "Alternativen ab {st}, ab {time}",
     "altLoading": "Suche Verbindungen…",
     "altYourBus": "Dein Bus ist noch erreichbar",
+    "stayTicket": "Prüfe, ob deine Zugfahrkarte für die weitere Strecke gilt.",
     "altNone": "Keine Alternativen gefunden.",
     "altRetry": "Erneut suchen",
     "fastTitle": "Schneller ans Ziel ab {st}",

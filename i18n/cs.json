@@ -1366,6 +1366,7 @@
     "altTitle": "Alternativy ze stanice {st}, od {time}",
     "altLoading": "Hledám spojení…",
     "altYourBus": "Váš autobus je stále dosažitelný",
+    "stayTicket": "Zkontrolujte, zda jízdenka na vlak platí i pro další úsek.",
     "altNone": "Alternativy jsem nenašel.",
     "altRetry": "Hledat znovu",
     "fastTitle": "Dojedeš rychleji ze stanice {st}",

@@ -390,6 +390,31 @@
     for (var i = fromIdx || 0; i < (route || []).length; i++) if (norm(route[i].stationName) === n) return i;
     return -1;
   }
+  // TODO 229 (B): „jedź dalej tym samym pociągiem” — stacje za stacją wysiadania z godziną wg danych o ruchu (do 45 min, najwyżej 8).
+  // Pusto, gdy: brak danych, pociąg odwołany, już odjechał ze stacji wysiadania. Pomijamy zastępczy autobus, odcinek odwołany i część za granicą.
+  function stayStops(leg, data) {
+    var r = readLeg(leg, data); if (!leg || leg.mode === "gzm" || r.noData || r.cancelled) return [];
+    var route = data.route, bi = r.boardIdx, ai = findStop(route, leg.alight.stationName, bi + 1), a = route[ai];
+    if (r.posIdx > ai || (a.status === "confirmed" && a.actualDeparture)) return [];
+    var out = [], t0 = hm(String(r.plannedArr || "").slice(0, 5)), prev = t0, last = t0 + (r.delayArr || 0); if (t0 == null) return [];
+    for (var i = ai + 1; i < route.length && out.length < 8; i++) {
+      var s = route[i], p = hm(String(s.plannedArrival || s.plannedTime || s.plannedDeparture || "").slice(0, 5));
+      if (p == null) continue;
+      while (p < prev - 720) p += 1440;
+      if (p < prev || p - t0 > 45 || s.noOps || isBus(s.platform) || partialCancel(data, ai, i)) break;
+      prev = p;
+      var d = stopDelay(s, data, "arr").delay; last = Math.max(last, p + (d == null ? r.delayArr || 0 : d));
+      out.push({ name: s.stationName, t: last });
+    }
+    return out;
+  }
+  // Tylko propozycje szybsze niż najlepszy dojazd ze stacji przesiadki; ten sam dalszy przejazd z dwóch stacji → bliższa (krótszy bilet).
+  function stayBest(list, baseArr, n) {
+    var seen = {};
+    return (list || []).filter(function (x) { return x && (baseArr == null || x.arr < baseArr); })
+      .filter(function (x) { var k = x.key || x.station; if (seen[k]) return false; seen[k] = 1; return true; })
+      .sort(function (x, y) { return x.arr - y.arr; }).slice(0, n || 2);
+  }
   // TODO 147: JEDNA zasada opóźnienia na stacji dla Pilnowanych i Moich pociągów (eksport G.stopDelay).
   // Opóźnienie na stacji: potwierdzone → rzeczywiste; dalej → prognoza PLK;
   // bez prognozy → bieżące opóźnienie pociągu (jeśli już jedzie), inaczej 0.
@@ -1232,7 +1257,7 @@
   var api = {
     REM_DEFAULTS: REM_DEFAULTS, remindMins: remindMins, remindPlan: remindPlan, remindShift: remindShift, remindText: remindText, remindIcs: remindIcs,
     DEFAULTS: DEFAULTS, RANK: RANK, MAX_ACTIVE: MAX_ACTIVE,
-    lastArrMin: lastArrMin, stopDelay: stopDelay, buildJournalEntries: buildJournalEntries, kmFor: kmFor, remindMessage: remindMessage,
+    lastArrMin: lastArrMin, stopDelay: stopDelay, stayStops: stayStops, stayBest: stayBest, buildJournalEntries: buildJournalEntries, kmFor: kmFor, remindMessage: remindMessage,
     altOrigin: altOrigin, altQuery: altQuery, pickAlternatives: pickAlternatives, altText: altText, filterCancelledAlts: filterCancelledAlts, fasterOrigin: fasterOrigin, fasterPick: fasterPick, fasterAgain: fasterAgain, fasterFind: fasterFind, ticketInfo: ticketInfo, ticketText: ticketText, legStops: legStops, honUrl: HON_URL,
     norm: norm, hm: hm, fmt: fmt, addDays: addDays, legDate: legDate, nightBack: nightBack, connectionId: connectionId, fromItinerary: fromItinerary, fromPlannedTrips: fromPlannedTrips,
     timeWindow: timeWindow, isActive: isActive, readLeg: readLeg, plkStart: plkStart, evalTransfer: evalTransfer, evaluate: evaluate, setSoftMargin: setSoftMargin,

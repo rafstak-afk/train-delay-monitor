@@ -387,7 +387,7 @@
     function findAlternatives(c, res) {
       var o = G.altOrigin(c, res, { startAlt: t153On() }); if (!o) return;
       if (o.mixed && !o.plkTo) {   // dalej od razu autobus — PLK nie pomoże
-        if (betaOn() && window.GzmRaptor) { alts[c.id] = { loading: true, origin: o }; render(); cityPlanB(c, o).then(function (cl) { alts[c.id] = { list: [], city: cl, origin: o }; render(); }, function () { alts[c.id] = { list: [], origin: o }; render(); }); return; }
+        if (betaOn() && window.GzmRaptor) { alts[c.id] = { loading: true, origin: o }; render(); cityPlanB(c, o).then(function (cl) { alts[c.id] = { list: [], city: cl, origin: o }; render(); }, function () { alts[c.id] = { list: [], origin: o }; render(); }).then(function () { addStay(c, o, res); }); return; }
         alts[c.id] = { list: [], origin: o }; render(); return;
       }
       alts[c.id] = { loading: true, origin: o };
@@ -411,6 +411,64 @@
       return cityNets[k];
     }
     function distM(a, b, c, d) { var R = 6371000, t = Math.PI / 180, x = Math.pow(Math.sin((c - a) * t / 2), 2) + Math.cos(a * t) * Math.cos(c * t) * Math.pow(Math.sin((d - b) * t / 2), 2); return 2 * R * Math.asin(Math.sqrt(x)); }
+    // ===== TODO 229 (B), 22.12 — PROFIL AUTORA: „jedź dalej tym samym pociągiem”. Dalsze stacje z trasy, którą Pilnowane już mają (bez zapytań do PLK),
+    // z każdej dojazd do celu z najbliższych przystanków; pokazujemy tylko, gdy na miejscu jest się wcześniej niż przy wysiadce wg planu.
+    function stayOn229() { try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }
+    var stIdx = {};
+    function stationIdx(dir) {
+      if (!stIdx[dir]) { stIdx[dir] = fetch('/api/gzm-data/' + dir + 'index.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); stIdx[dir].catch(function () { delete stIdx[dir]; }); }
+      return stIdx[dir];
+    }
+    function stayStopsOf(c, o, res) { var i = o.keep - 1, l = c.legs[i]; return i >= 0 && l && l.mode !== 'gzm' && c.legs[o.keep].mode === 'gzm' && res && res.raw && res.raw[i] ? G.stayStops(l, res.raw[i]) : []; }
+    function addStay(c, o, res) {
+      var a = alts[c.id]; if (!stayOn229() || !a || a.origin !== o) return;
+      var next = stayStopsOf(c, o, res), last = c.legs[c.legs.length - 1]; if (!next.length || last.mode !== 'gzm') return;
+      var dir = String(last.trip || '').indexOf('krk') === 0 ? 'mlp/' : '', base = a.city && a.city.length ? Math.min.apply(null, a.city.map(function (x) { return x.arr; })) : null;
+      return Promise.all([cityNet(dir, c.date), stationIdx(dir), !dir && gzmRtP ? gzmRtP.catch(function () { return null; }) : null]).then(function (v) {
+        var net = v[0], rt = v[2] && v[2].ok ? v[2] : null, code = {}, st = {}, to = [], toW = {}, now = nowWarsawMin(c.date);
+        net.j.stops.forEach(function (s, ix) {
+          code[s[3]] = ix;
+          var dn = last.alight.lat != null ? distM(last.alight.lat, last.alight.lon, net.lat[ix], net.lon[ix]) : 1e9, same = net.name[ix] === last.alight.stationName;
+          if (same || dn <= 250) { toW[ix] = same ? 0 : Math.ceil(dn * 1.15 / 72); to.push({ s: ix, walk: toW[ix] }); }
+        });
+        v[1].stations.forEach(function (x) { st[G.norm(x.n)] = x; });
+        if (!to.length) return;
+        var found = [];
+        next.forEach(function (n) {
+          var s = st[G.norm(n.name)]; if (!s || n.t < now) return;
+          var from = [], foot = null;
+          (s.s || []).forEach(function (p) {
+            var ix = code[p[0]]; if (ix == null) return;
+            var w = window.GzmWalkAdj ? window.GzmWalkAdj(p[3], p[4] == null || p[4] === -2 ? undefined : p[4], p[5]).min : p[3], t = n.t + 1 + w;   // +1 min zapasu na przesiadkę
+            from.push({ s: ix, t: t });
+            if (toW[ix] != null && (foot == null || t + toW[ix] < foot)) foot = t + toW[ix];
+          });
+          if (foot != null) found.push({ station: n.name, at: n.t, arr: foot, key: 'pieszo', txt: '🚶 ' + (foot - n.t) + ' min' });
+          if (!from.length) return;
+          var r = GzmRaptor.search(net, { fromStops: from, toStops: to, dep: n.t, rt: rt, maxTransfers: 2, count: 6, maxDep: n.t + 90 }).sort(function (x, y) { return x.arr - y.arr; })[0];
+          if (r) found.push({ station: n.name, at: n.t, arr: r.arrTotal, key: r.legs.filter(function (q) { return q.type === 'ride'; }).map(function (q) { return q.trip; }).join('>'), txt: cityTxt(net, r) });
+        });
+        var best = G.stayBest(found, base, 2);
+        if (best.length && alts[c.id] === a) { a.stay = best; a.stayBase = base; render(); }
+      }).catch(function () {});
+    }
+    function stayHtml(c, a, r) {
+      if (!a.stay || !stayOn229() || !stayStopsOf(c, a.origin, r).length) return '';   // pociąg już odjechał ze stacji wysiadania → propozycja znika
+      var tr = G.trainLabel(c.legs[a.origin.keep - 1].train), plan = G.hm(c.legs[c.legs.length - 1].alight.time);
+      return a.stay.map(function (x) {
+        var d = plan != null ? x.arr - plan : null, n = a.stayBase != null ? a.stayBase - x.arr : 0;
+        return '<div class="alt gv-stay"><div><div style="color:#ffd400;font-weight:700">🚆 ' + esc(T('gzm.altStay', { l: tr, s: x.station }, 'jedź dalej {l} do: {s}').replace('{l}', tr).replace('{s}', x.station)) + ' (' + esc(G.fmt(x.at)) + ')</div>' +
+          '<b>' + esc(T('gzm.altArr', { t: G.fmt(x.arr) }, 'przyjazd {t}').replace('{t}', G.fmt(x.arr))) + '</b>' + (d == null ? '' : ' · ' + esc(d <= 0 ? '✅ ' + T('gzm.altSame', null, 'bez straty') : '+' + d + ' min')) +
+          (n > 0 ? ' · <span style="color:var(--green)">' + esc(T('guard.fastGain', { n: n, t: G.fmt(a.stayBase) }, '{n} min wcześniej niż {t}').replace('{n}', n).replace('{t}', G.fmt(a.stayBase))) + '</span>' : '') +
+          '<div class="src">' + x.txt + '</div><div class="src">🎫 ' + esc(T('guard.stayTicket', null, 'Sprawdź, czy bilet na pociąg obejmuje dalszy odcinek.')) + '</div></div></div>';
+      }).join('');
+    }
+    function cityTxt(net, r) {
+      return r.legs.map(function (q) {
+        if (q.type === 'walk') return q.min ? '🚶 ' + q.min + ' min' : '';
+        return ({ bus: '🚌', tram: '🚋', trolley: '🚎' }[q.kind] || '🚌') + ' <b>' + esc(q.line) + '</b> ' + G.fmt(q.dep) + ' ' + esc(q.fromName || net.name[q.from]) + ' → ' + esc(q.toName || net.name[q.to]);
+      }).filter(Boolean).join(' · ');
+    }
     function cityPlanB(c, o) {
       var legs = c.legs, j = -1; for (var i = o.keep; i < legs.length; i++) if (legs[i].mode === 'gzm') { j = i; break; }
       var L = legs[j], last = legs[legs.length - 1];
@@ -932,6 +990,7 @@
       var a = alts[c.id];
       if (a && (s === 'risk' || s === 'broken' || s === 'cancelled' || s === 'missed')) {
         html += '<div class="alts"><h4>🔀 ' + (s === 'risk' ? esc(T('guard.planB', null, 'Plan B')) + ': ' : '') + esc(T('guard.altTitle', { st: a.origin.station, time: a.origin.time }, 'Alternatywy z ' + a.origin.station + ' od ' + a.origin.time)) + '</h4>';
+        html += stayHtml(c, a, r);
         if (a.loading) html += '<div class="src">' + esc(T('guard.altLoading', null, 'Szukam połączeń…')) + '</div>';
         else if (a.city) a.city.forEach(function (x) {   // TODO 229: plan B z autobusami policzony od razu
           var d = x.diff, dTxt = d == null ? '' : d <= 0 ? '✅ ' + T('gzm.altSame', null, 'bez straty') : '+' + d + ' min';
