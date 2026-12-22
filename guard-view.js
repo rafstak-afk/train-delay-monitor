@@ -984,6 +984,28 @@
         '<button type="button" class="btn-sm danger" data-act="remove" data-id="' + esc(c.id) + '">' + esc(T('guard.stop', null, 'Przestań pilnować')) + '</button></span></div></div>';
       return html;
     }
+    // TODO 307 (notatka vi34oh): rozwinięta trasa autobusu/tramwaju zostaje po odświeżeniu karty — ten sam blok wraca na miejsce,
+    // a nowe dane podmieniają treść dopiero, gdy przyjdą (rozwinięte przystanki pośrednie też zostają rozwinięte).
+    var gzBox = {};   // karta|dzień|kurs|skąd|dokąd → otwarty blok
+    function gzKey(gl) { var card = gl.closest('[id^="g-"]'), d = gl.dataset; return [card ? card.id : '', d.gdate, d.gtrip, d.gb, d.ga].join('|'); }
+    function gzFill(box, d) {
+      if (box._busy) return;
+      box._busy = true; box._at = lastAt; box._lang = curLang();
+      window.GzmTripHtml(d.gtrip, d.gdate, d.gb, d.ga).then(function (h) {
+        var mk = function (x, i) { return x.dataset.mk || '#' + i; }, open = {};
+        [].forEach.call(box.querySelectorAll('details'), function (x, i) { if (x.open) open[mk(x, i)] = 1; });
+        box.innerHTML = h; box._ok = true;
+        [].forEach.call(box.querySelectorAll('details'), function (x, i) { if (open[mk(x, i)]) x.open = true; });
+      }).catch(function () { if (!box._ok) { box.remove(); Object.keys(gzBox).forEach(function (k) { if (gzBox[k] === box) delete gzBox[k]; }); } })
+        .then(function () { box._busy = false; });
+    }
+    function gzRestore() {
+      [].forEach.call(list.querySelectorAll('[data-gtrip]'), function (gl) {
+        var box = gzBox[gzKey(gl)]; if (!box) return;
+        gl.insertAdjacentElement('afterend', box);
+        if (box._at !== lastAt || box._lang !== curLang()) gzFill(box, gl.dataset);
+      });
+    }
     var pendingRender = false;
     function render() {
       var ae = document.activeElement;
@@ -993,6 +1015,7 @@
       var msg = savedMsg ? '<div class="saved-msg">' + esc(savedMsg) + ' <a href="/dziennik/" style="color:#bff3d8">' + esc(T('guard.ask.openJournal', null, 'Otwórz dzienniczek →')) + '</a></div>' : '';
       if (!conns.length) list.innerHTML = opts.hideWhenEmpty ? msg : msg + '<div class="empty">' + T('guard.empty', null, 'Nie pilnujesz jeszcze żadnego połączenia.<br>W <a href="/planer/">planerze</a> kliknij „🛡️ Pilnuj” przy wyniku — albo dodaj przejazd do planu w dzienniczku.') + '</div>';
       else list.innerHTML = msg + conns.map(cardHtml).join('') + (v2() && window.StopsView && StopsView.xNote && conns.some(function (c) { return c.legs.length > 1; }) ? '<details class="gv-how2"><summary>' + esc(T('planer.pv2.howXfer', null, 'ⓘ jak liczymy zapas')) + '</summary>' + StopsView.xNote() + '</details>' : '');
+      gzRestore();
       // W „Moje” (planer) bez pilnowanych połączeń cała sekcja znika.
       if (opts.hideWhenEmpty) root.hidden = !conns.length && !savedMsg;
       count();
@@ -1020,14 +1043,14 @@
       // odcinek autobusu/tramwaju: rozwiń trasę kursu (z zakładki 🚆🚌 — gzm-view.js)
       var gl = e.target.closest('[data-gtrip]');
       if (gl && !e.target.closest('button:not([data-legkb]),a,summary,details')) {
-        var nx = gl.nextElementSibling;
-        if (nx && nx.classList.contains('gv-gztrip')) { nx.remove(); return; }
+        var gk = gzKey(gl);
+        if (gzBox[gk]) { gzBox[gk].remove(); delete gzBox[gk]; return; }
         // 13.12 (TODO 221): pociąg CZ/SK — bieg z rozkładu na /zagranica/
         var zc = /^zgL:/.test(gl.dataset.gtrip || "") ? S.all().reduce(function (f, c) { return f || (c.legs || []).filter(function (l) { return l.trip === gl.dataset.gtrip && l.zg; })[0]; }, null) : null;
         if (zc) { location.href = "/zagranica/?" + new URLSearchParams({ trip: zc.zg.trip, date: zc.zg.date, b: zc.zg.b, a: zc.zg.a }).toString(); return; }
         if (!window.GzmTripHtml) return;
         var box = document.createElement('div'); box.className = 'gv-gztrip'; box.textContent = '…'; gl.insertAdjacentElement('afterend', box);
-        window.GzmTripHtml(gl.dataset.gtrip, gl.dataset.gdate, gl.dataset.gb, gl.dataset.ga).then(function (h) { box.innerHTML = h; }).catch(function () { box.remove(); });
+        gzBox[gk] = box; gzFill(box, gl.dataset);
         return;
       }
       var b = e.target.closest('button[data-act]'); if (!b) return;
