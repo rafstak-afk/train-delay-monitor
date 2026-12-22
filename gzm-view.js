@@ -1958,8 +1958,14 @@
     });
     // dla 🛡️ Pilnowanych i innych widoków: trasa kursu GZM (HTML w opakowaniu .gz)
     if (gzm) window.GzmPlatMap = platMap;
+    // TODO 307: dane na żywo sprzed najwyżej 25 s (z Pilnowanych albo własne) wystarczą — bez ponownego pobierania przy każdym otwarciu i odświeżeniu
+    function tripRt() {
+      var g = gzm && window.GzmRtLast;
+      if (g && Date.now() - g.at < 25000 && g.at > rtAt) { rtOk = true; rt = g.j; rtAt = g.at; }
+      return rtOk && Date.now() - rtAt < 25000 ? Promise.resolve() : getRt().catch(function () {});
+    }
     var tripBox = function (tid, date, board, alight) {
-      return Promise.all([getNet(date), getRt().catch(function () {})]).then(function (r) { netP[date]._net = r[0]; var v3 = v3RideBox(tid, date, board, alight); return '<div class="gz">' + (v3 != null ? v3 : tripHtml(tid, date, board, alight)) + "</div>"; });   // TODO 286: jak w planerze
+      return Promise.all([getNet(date), tripRt()]).then(function (r) { netP[date]._net = r[0]; var v3 = v3RideBox(tid, date, board, alight); return '<div class="gz">' + (v3 != null ? v3 : tripHtml(tid, date, board, alight)) + "</div>"; });   // TODO 286: jak w planerze
     };
     // TODO 301: przystanki kursu (do wyboru odcinka w Pilnowanych i przy zapisie do dzienniczka)
     var tripStops = function (tid, date) {

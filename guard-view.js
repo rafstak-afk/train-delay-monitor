@@ -174,6 +174,7 @@
         if (!gzmRtP || Date.now() - gzmRtAt > 20000) { gzmRtAt = Date.now();
           gzmRtP = fetch('/api/gzm-rt?fc=1', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
             if (j && j.fc && j.trips) Object.keys(j.fc).forEach(function (k) { if (!j.trips[k]) j.trips[k] = [null, j.fc[k][0], null, null, null, 'fc', j.fc[k][1], j.fc[k][2]]; });
+            if (j && j.ok && j.age != null && j.age < 120) window.GzmRtLast = { at: Date.now(), j: j };   // TODO 307: trasa kursu (gzm-view.js) bierze te same dane, bez drugiego pobrania
             return j; }).catch(function () { return null; }); }
         return gzmRtP.then(function (rt) { return { gzm: true, t: rt && rt.ok && rt.trips ? rt.trips[leg.trip] || null : null }; });
       }
@@ -301,7 +302,7 @@
         });
       });
       return Promise.all(jobs).then(function () {
-        lastAt = Date.now(); render();
+        lastAt = Date.now(); render(); preNet();
         // co 1 min, gdy któraś przesiadka jest w ciągu 60 min; inaczej co 5 min —
         // tylko gdy widok jest pokazany
         var soon = conns.some(function (c) { var r = results[c.id]; if (!r || r.status === 'waiting' || r.status === 'done' || r.status === 'missed') return false; var nm = nowWarsawMin(c.date); return c.legs.some(function (l) { var t = G.hm(l.alight.time); return t != null && t - nm <= 60 && t - nm >= -30; }); });
@@ -1063,6 +1064,21 @@
         var box = gzBox[gzKey(gl)]; if (!box) return;
         gl.insertAdjacentElement('afterend', box);
         if (box._at !== lastAt || box._lang !== curLang()) gzFill(box, gl.dataset);
+      });
+    }
+    // TODO 307: rozkład sieci (ok. 0,5 MB) do trasy kursu pobieramy w tle, zanim ktoś ją rozwinie — tylko dla połączeń w oknie pilnowania,
+    // raz na dzień rozkładu i nie przy włączonym oszczędzaniu danych
+    var netPre = {};
+    function preNet() {
+      if (!shown || !window.GzmTripStops || (navigator.connection && navigator.connection.saveData)) return;
+      var lead = S.settings().leadMin;
+      S.all().forEach(function (c) {
+        if (!G.isActive(c, nowWarsawMin(c.date), lead)) return;
+        c.legs.forEach(function (l) {
+          var k = c.date + '|' + (/^[a-z]{3}/.exec(l.trip || '') || ['gzm'])[0];
+          if (l.mode !== 'gzm' || !l.trip || /^(krkL|zgL):/.test(l.trip) || netPre[k]) return;
+          netPre[k] = 1; window.GzmTripStops(l.trip, c.date).catch(function () { delete netPre[k]; });
+        });
       });
     }
     var pendingRender = false;
