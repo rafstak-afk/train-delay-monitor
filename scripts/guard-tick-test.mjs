@@ -150,6 +150,28 @@ if (!works) fail++;
     console.log((ok ? "  ✔ " : "  ✘ ") + "TODO 152: " + label + "  [push: " + x.pushes + (x.errors.length ? ", błędy: " + x.errors.join("; ") : "") + "]");
   }
 }
+// TODO 308: przesiadka już „na styk” (status się nie zmienia), a skład drugiego pociągu się spóźnia — osobne powiadomienie
+{
+  const C = { dep: nowMin + 45, arr: nowMin + 70 }, ch = { delay: 0, board: null };
+  const x = (delayDep, expDelay, extra) => ({ delayDep, started: false, rotation: Object.assign({ label: "S9 40360", delay: expDelay, expDelay }, extra || {}) });
+  for (const [got, want, label] of [
+    [mod.rotPush(x(10, 6), null), "late 10", "prognoza PLK +10, obieg +6 — powiadomienie z +10"],
+    [mod.rotPush(x(0, 4), null), "-", "+4 — cisza"],
+    [mod.rotPush(x(12, 6), 10), "-", "+2 od ostatniego — cisza"],
+    [mod.rotPush(x(15, 6), 10), "late 15", "+5 od ostatniego — powiadomienie"],
+    [mod.rotPush(x(0, 0), 10), "less 0", "skład nadrobił — „opóźnienie maleje”"],
+    [mod.rotPush(x(0, 0, { cancelled: true }), 10), "can X", "skład odwołany"],
+    [mod.rotPush(x(0, 0, { cancelled: true }), "X"), "-", "odwołanie tylko raz"],
+    [mod.rotPush(Object.assign(x(10, 6), { started: true }), null), "-", "pociąg już wyruszył — cisza"]]) {
+    const g = got ? got.kind + " " + got.level : "-", ok = g === want; if (!ok) fail++;
+    console.log((ok ? "  ✔ " : "  ✘ ") + "TODO 308: " + label + (ok ? "" : " (jest: " + g + ")"));
+  }
+  const m = mod.rotPushMessage({ legs: [{}, { train: { category: "Os", number: "40213" }, board: { stationName: "Chorzów Batory", time: "15:39" } }] },
+    { legs: [{}, x(10, 6, { delay: 12 })], transfers: [{ slack: 15 }] }, 1, { level: 10, kind: "late" }, "pl");
+  const okM = m.title === "🔁 Os 40213: prawdopodobnie ok. +10 min" && m.body === "Chorzów Batory: odjazd ok. 15:49 zamiast 15:39. Skład jedzie jeszcze jako S9 40360 +12 min. Na przesiadkę masz ok. 15 min.";
+  if (!okM) fail++;
+  console.log((okM ? "  ✔ " : "  ✘ ") + "TODO 308: treść — " + m.title + " | " + m.body);
+}
 // TODO 168: pociąg bez przesiadki spóźniony, inny dowiezie ≥ 10 min wcześniej — jedno powiadomienie na propozycję, tylko autor
 {
   rot152 = false; store.delete("guardstate:" + TOKEN);
@@ -165,6 +187,20 @@ if (!works) fail++;
     if (sv && d === 8) store.set("guardstate:" + TOKEN, JSON.stringify({ [c3.id]: { status: "ok", delayA: null, hist: [], brief: today } }));   // po zwykłym profilu — od nowa
     const x = await tick(0), ok = x.pushes === want && plannerCalls.length === calls && !x.errors.length; if (!ok) fail++;
     console.log((ok ? "  ✔ " : "  ✘ ") + "TODO 168: " + label + "  [push: " + x.pushes + ", szukań: " + plannerCalls.length + (x.errors.length ? ", błędy: " + x.errors.join("; ") : "") + "]");
+  }
+}
+// TODO 308 w przebiegu strażnika: status już „zagrożona”, więc zwykłe powiadomienie nie wyjdzie — wychodzi to o składzie
+{
+  fast168 = null; rot152 = true;
+  const c4 = { id: today + "|rot308", date: today, from: "Katowice", to: "Chorzów Batory", source: "planner", legs: [{ train: { category: "KŚ", number: "40500" }, scheduleId: "2026", orderId: "A2", board: { stationName: "Katowice", time: hm(A2.dep) }, alight: { stationName: "Chorzów Batory", time: hm(A2.dep + 20) } }] };
+  const run = async (sv, late, reset) => {
+    const p4 = JSON.parse(store.get(TOKEN)); p4.showVersion = sv; p4.guardedConnections = [c4]; p4.guardSettings = { leadMin: 120, minTransfer: 3 }; store.set(TOKEN, JSON.stringify(p4));
+    if (reset) store.set("guardstate:" + TOKEN, JSON.stringify({ [c4.id]: { status: "risk", delayA: null, hist: [], brief: today } }));
+    delayIn = late; return tick(0);
+  };
+  for (const [sv, late, reset, want, label] of [[false, 40, true, 0, "zwykły profil — na razie cisza"], [true, 40, true, 1, "autor, skład +40 — powiadomienie"], [true, 42, false, 0, "+42 — cisza"], [true, 48, false, 1, "+48 — powiadomienie"], [true, 0, false, 2, "skład nadrobił — „opóźnienie maleje” i dotychczasowe „znów bezpiecznie”"]]) {
+    const x = await run(sv, late, reset), ok = x.pushes === want && !x.errors.length; if (!ok) fail++;
+    console.log((ok ? "  ✔ " : "  ✘ ") + "TODO 308 (przebieg): " + label + "  [push: " + x.pushes + (x.errors.length ? ", błędy: " + x.errors.join("; ") : "") + "]");
   }
 }
 console.log(fail ? `\n${fail} błędów` : "\nwszystko OK");

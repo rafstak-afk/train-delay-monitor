@@ -931,6 +931,37 @@ const FC_LATE_MIN = 5, FC_TXT = {
   cs: ["{l} v {p}: asi +{n} min", "{s}: odjezd asi {t} místo {p}. Vozidlo ještě dokončuje předchozí spoj (prognóza)."],
   es: ["{l} de las {p}: unos +{n} min", "{s}: salida hacia las {t} en vez de las {p}. El vehículo aún termina su viaje anterior (previsión)."],
   uk: ["{l} о {p}: близько +{n} хв", "{s}: відправлення близько {t} замість {p}. Транспорт ще завершує попередній рейс (прогноз)."] };
+// TODO 308: osobne powiadomienie, gdy spóźniony skład opóźni odjazd pilnowanego pociągu, który jeszcze nie wyruszył.
+// Status przesiadki może się przy tym nie zmienić (już była „na styk”), więc zwykłe powiadomienie strażnika tego nie łapie.
+const ROT_PUSH_TX = {
+  pl: { late: ["🔁 {tr}: prawdopodobnie ok. +{n} min", "{st}: odjazd ok. {t} zamiast {p}. {why}"], less: ["🔁 {tr}: opóźnienie maleje", "{st}: odjazd ok. {t} (rozkład {p}). Nie zwlekaj. {why}"], can: ["⚠️ {tr}: skład może nie przyjechać", "{st} {p}: pociąg może zostać odwołany albo opóźniony. {why}"], set: "Skład jedzie jeszcze jako {in}.", xfer: " Na przesiadkę masz ok. {s} min." },
+  en: { late: ["🔁 {tr}: probably about +{n} min", "{st}: departure about {t} instead of {p}. {why}"], less: ["🔁 {tr}: the delay is shrinking", "{st}: departure about {t} (timetable {p}). Don't linger. {why}"], can: ["⚠️ {tr}: the train set may not arrive", "{st} {p}: the train may be cancelled or delayed. {why}"], set: "The train set is still running as {in}.", xfer: " About {s} min to change." },
+  de: { late: ["🔁 {tr}: wahrscheinlich ca. +{n} Min.", "{st}: Abfahrt ca. {t} statt {p}. {why}"], less: ["🔁 {tr}: die Verspätung sinkt", "{st}: Abfahrt ca. {t} (Fahrplan {p}). Nicht trödeln. {why}"], can: ["⚠️ {tr}: die Garnitur kommt evtl. nicht", "{st} {p}: der Zug kann ausfallen oder sich verspäten. {why}"], set: "Die Garnitur fährt noch als {in}.", xfer: " Zum Umsteigen ca. {s} Min." },
+  cs: { late: ["🔁 {tr}: nejspíš asi +{n} min", "{st}: odjezd asi {t} místo {p}. {why}"], less: ["🔁 {tr}: zpoždění klesá", "{st}: odjezd asi {t} (jízdní řád {p}). Neotálej. {why}"], can: ["⚠️ {tr}: souprava možná nepřijede", "{st} {p}: vlak může být zrušen nebo zpožděn. {why}"], set: "Souprava ještě jede jako {in}.", xfer: " Na přestup asi {s} min." },
+  es: { late: ["🔁 {tr}: probablemente unos +{n} min", "{st}: salida hacia las {t} en vez de las {p}. {why}"], less: ["🔁 {tr}: el retraso disminuye", "{st}: salida hacia las {t} (horario {p}). No te demores. {why}"], can: ["⚠️ {tr}: puede que la composición no llegue", "{st} {p}: el tren puede cancelarse o retrasarse. {why}"], set: "La composición aún circula como {in}.", xfer: " Unos {s} min para el transbordo." },
+  uk: { late: ["🔁 {tr}: імовірно бл. +{n} хв", "{st}: відправлення близько {t} замість {p}. {why}"], less: ["🔁 {tr}: затримка зменшується", "{st}: відправлення близько {t} (за розкладом {p}). Не зволікай. {why}"], can: ["⚠️ {tr}: состав може не прибути", "{st} {p}: поїзд можуть скасувати або затримати. {why}"], set: "Состав ще їде як {in}.", xfer: " На пересадку бл. {s} хв." } };
+export const ROT_MIN = 5;
+// Co wysłać dla odcinka i: prev = opóźnienie z ostatniego powiadomienia (liczba, „X” albo null). Zwraca { level, kind } albo null.
+export function rotPush(x, prev) {
+  const ro = x && x.rotation;
+  if (!ro || x.noData || x.started || x.cancelled) return null;
+  if (ro.cancelled || (ro.prev && ro.prev.cancelled)) return prev === "X" ? null : { level: "X", kind: "can" };
+  const n = Math.max(0, x.delayDep || 0, ro.expDelay || 0), was = typeof prev === "number" ? prev : null;
+  if (was == null) return GuardCore.rotationRisk(x) ? { level: n, kind: "late" } : null;
+  if (n >= was + ROT_MIN) return { level: n, kind: "late" };
+  return n <= was - ROT_MIN ? { level: n, kind: "less" } : null;
+}
+export function rotPushMessage(conn, res, i, hit, lang) {
+  const T = ROT_PUSH_TX[lang] || ROT_PUSH_TX.pl, l = conn.legs[i], x = res.legs[i], ro = x.rotation, tr = i > 0 ? res.transfers[i - 1] : null;
+  const n = hit.level === "X" ? 0 : hit.level, ref = ro.cancelled || !ro.prev || !ro.prev.cancelled ? ro : ro.prev;
+  const p = { tr: GuardCore.trainLabel(l.train), st: l.board.stationName, p: l.board.time, t: GuardCore.fmt(GuardCore.hm(l.board.time) + n), n };
+  const fill = s => s.replace(/\{([a-z]+)\}/g, (m, k) => p[k]);
+  p.why = T.set.replace("{in}", ref.label + (ref.delay ? " +" + ref.delay + " min" : ""));
+  let [title, body] = T[hit.kind].map(fill);
+  const slack = tr && typeof tr.slack === "number" ? tr.slack + n - Math.max(0, x.delayDep || 0) : null;
+  if (hit.kind !== "can" && slack != null && slack >= 0) body += T.xfer.replace("{s}", slack);
+  return { title, body };
+}
 // TODO 168: „⚡ szybciej dojedziesz innym pociągiem” — tytuł, treść, dopisek gdy pociąg jeszcze nie wyruszył
 const FAST_TXT = {
   pl: ["⚡ Szybciej: {tr} o {dep}", "{st} {dep} → {to} {arr}, {n} min wcześniej niż {old} (+{d} min).", " Ten pociąg jeszcze nie wyruszył."],
@@ -948,6 +979,7 @@ async function runGuard(env, origin, token, profile, subs, conns, fetchTrain, su
   const author = true, rotBoards = new Map();
   let startAlt;
   let waitStats;
+  let rotAuthor;   // TODO 308: na razie tylko profil autora
   for (const conn of conns) {
     if (conn._remind) {
       const prevR = prevState[conn.id] || {};
@@ -993,7 +1025,8 @@ async function runGuard(env, origin, token, profile, subs, conns, fetchTrain, su
     const prevForNotify = prev ? { status: prev.status, delayA: typeof prev.notifiedDelay === "number" ? prev.notifiedDelay : prev.delayA } : null;
     const kind = GuardCore.shouldNotify(prevForNotify, cur);
     next[conn.id] = { status: base.status, delayA: base.delayA, hist: hist.slice(-5), notifiedDelay: prev ? prev.notifiedDelay : undefined, alt: prev ? prev.alt : undefined, brief: prev ? prev.brief : undefined,
-      fc: Object.keys(fcStore).length ? fcStore : undefined, fcLate: prev ? prev.fcLate : undefined, fast: prev ? prev.fast : undefined };
+      fc: Object.keys(fcStore).length ? fcStore : undefined, fcLate: prev ? prev.fcLate : undefined, fast: prev ? prev.fast : undefined, rot: prev ? prev.rot : undefined };
+    let briefNow = false;
     // pilnowany autobus/tramwaj ruszy z pętli później o ≥ 5 min: powiadomienie raz, kolejne dopiero przy +5 min więcej; odjazd w ciągu 60 min
     const nwF = warsawNow(), relF = GuardCore.hm(nwF.time) + dayDiff(nwF.date, conn.date) * 1440;
     const lateF = conn.legs.map((l, i) => ({ l, x: res.legs[i] || {} })).filter(o => o.l.mode === "gzm" && o.x.depSource === "fcBlock" && o.x.delayDep >= FC_LATE_MIN && GuardCore.hm(o.l.board.time) - relF <= 60 && GuardCore.hm(o.l.board.time) + o.x.delayDep >= relF
@@ -1052,6 +1085,24 @@ async function runGuard(env, origin, token, profile, subs, conns, fetchTrain, su
           catch (e) { summary.errors.push(token + " push (brief): " + e.message); }
         }
         if (sent || !subs.length) next[conn.id].brief = conn.date;
+        briefNow = sent;
+      }
+    }
+    // TODO 308: spóźniony skład → opóźniony odjazd. Gdy ten sam przebieg wysyła już skrót albo powiadomienie o obiegu, nie dublujemy.
+    const rotHits = res.legs.map((x, i) => ({ i, hit: rotPush(x, prev && prev.rot && prev.rot[i] != null ? prev.rot[i] : prev && prev.pre ? prev.pre[i] : null) })).filter(o => o.hit);
+    if (rotHits.length && subs.length) {
+      if (rotAuthor === undefined) rotAuthor = profile.showVersion === true && await isAuthor(env, token);
+      const inMain = !!kind && GuardCore.message(conn, res, kind, lang, null).body.startsWith("🔁");
+      for (const { i, hit } of rotAuthor ? rotHits : []) {
+        let sent = (briefNow && GuardCore.rotationRisk(res.legs[i])) || (inMain && i === res.legs.findIndex(x => GuardCore.rotationRisk(x)));
+        if (!sent) {
+          const m = rotPushMessage(conn, res, i, hit, lang);
+          for (const sub of subs) {
+            try { const st = await sendPush(env, sub, { title: m.title, body: m.body, url: "/planer/?gid=" + encodeURIComponent(conn.id) + "#pilnowane", kind: "guard", tag: "rot-" + conn.id + "-" + i }); if (st >= 200 && st < 300) { sent = true; summary.pushSent++; summary.guardRotPushes = (summary.guardRotPushes || 0) + 1; } }
+            catch (e) { summary.errors.push(token + " push (skład): " + e.message); }
+          }
+        }
+        if (sent) next[conn.id].rot = Object.assign({}, next[conn.id].rot, { [i]: hit.level });
       }
     }
     if (!kind) continue;
