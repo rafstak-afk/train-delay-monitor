@@ -4516,6 +4516,24 @@
       stop: function () { shown = false; Object.keys(views).forEach(function (k) { views[k].v.stop(); }); },
       // 10.12: z zakładki „🚆 Pociąg” — przystanek zamiast stacji: wpisane pola trafiają tu, bez szukania
       stopHint: function (q) { return auto ? view("mix").stopMatch(q) : Promise.resolve([]); },
+      // 22.12: jak stopHint, ale też przystanki nowych miast (x.city = kod miasta, x.net = nazwa); dokładna nazwa na początku
+      stopHintAll: function (q) {
+        if (!auto) return Promise.resolve([]);
+        return Promise.all([view("mix").stopMatch(q), window.Miasta ? Miasta.stopNames().catch(function () { return {}; }) : {}]).then(function (r) {
+          var c = window.Miasta ? Miasta.stopsIn(r[1], q).slice(0, 3).map(function (x) { return { n: x.n, city: x.city, net: Miasta.get(x.city).n, x: x.x }; }) : [];
+          return c.filter(function (x) { return !x.x; }).concat(r[0], c.filter(function (x) { return x.x; }));
+        });
+      },
+      // sides: [{ q, pick, rail }] dla Skąd i Dokąd → { city, from, to } albo null; powtórzona w GZM nazwa dostaje dopisek „(miasto)” jak w mixNet
+      cityFor: function (sides) {
+        if (!auto || !window.Miasta) return Promise.resolve(null);
+        var v = view("mix");
+        return Promise.all([Miasta.stopNames(), Promise.all(sides.map(function (s) { return s.rail ? "x" : v.stopMatch(s.q).then(function (m) { return v.known(s.q) ? "x" : m.length ? "m" : ""; }); }))]).then(function (r) {
+          var c = Miasta.choose(r[0], sides.map(function (s, i) { return { q: s.q, pick: s.pick, rail: s.rail, mix: r[1][i] }; })); if (!c) return null;
+          var cv = view(c.city), nm = Miasta.get(c.city).n;
+          return cv.ddReady().then(function () { var o = sides.map(function (s, i) { var n = c.names[i] || s.q, d = n + " (" + nm + ")"; return c.names[i] && cv.known(d) ? d : n; }); return { city: c.city, from: o[0], to: o[1] }; });
+        }).catch(function () { return null; });
+      },
       // TODO 230: czy nazwa leży w sieci komunikacji (GZM / Kraków) — do wspólnej listy w planerze
       netOf: function (q) { if (!auto) return Promise.resolve(null); var v = view("mix"); return v.ddReady().then(function () { return v.netOf(q) || (v.known(q) ? "s" : null); }); },
       fill: function (q) { opened = true; manual = false; show(auto ? "mix" : cur); view(auto ? "mix" : cur).fill(q); if (auto) setTimeout(autoLbl, 300); },

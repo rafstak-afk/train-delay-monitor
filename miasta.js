@@ -13,7 +13,39 @@
   };
   function dd(s) { s = String(s || "").slice(0, 10).split("-"); return s.length === 3 ? +s[2] + "." + s[1] + "." + s[0] : "?"; }
   function author() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  // 22.12 (zrzut autora: „wapienica zapora” → „Nie znaleziono stacji”): przystanki nowych miast we wspólnym formularzu planera.
+  // names = { kod: [nazwy przystanków] }; wynik: [{ n, city, x: 0 dokładnie / 1 początki słów }]. Nazwa miasta w tekście („Rybnik Plac Wolności”) zawęża do niego.
+  function fold(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").replace(/[\s\-–.,()]+/g, " ").trim(); }
+  function inText(k, q) { var c = fold(L[k].n), t = " " + fold(q) + " ", w = c.split(" ")[0]; return t.indexOf(" " + c + " ") >= 0 ? c : t.indexOf(" " + w + " ") >= 0 ? w : ""; }
+  function stopsIn(names, q) {
+    var out = [];
+    Object.keys(names).forEach(function (k) {
+      if (!L[k]) return;
+      var c = inText(k, q), f = fold(q), f2 = c ? (" " + f + " ").replace(" " + c + " ", " ").trim() : f;
+      names[k].forEach(function (n) {
+        var nf = fold(n), ws = nf.split(" "), hit = function (x) { return x && x.split(" ").every(function (w) { return ws.some(function (z) { return z.indexOf(w) === 0; }); }); };
+        if (nf === f || (c && nf === f2)) out.push({ n: n, city: k, x: 0 }); else if (hit(f) || (c && hit(f2))) out.push({ n: n, city: k, x: 1 });
+      });
+    });
+    return out.sort(function (a, b) { return a.x - b.x || a.n.length - b.n.length || a.n.localeCompare(b.n, "pl"); });
+  }
+  // Które miasto dla szukania Skąd/Dokąd. sides = [{ q, pick: kod wybrany z listy, mix: "x" dokładnie w GZM/Krakowie | "m" częściowo | "", rail: stacja PLK }]
+  // Wynik: { city, names: [nazwa albo null] } albo null (GZM + Kraków jak dotąd).
+  function choose(names, sides) {
+    var city = null, m = sides.map(function (s) { return s.rail || !s.q ? [] : stopsIn(names, s.q); });
+    sides.forEach(function (s) { if (!city && s.pick && names[s.pick]) city = s.pick; });
+    sides.forEach(function (s, i) { if (!city && !s.rail && !s.mix) { if (m[i].length) city = m[i][0].city; else city = Object.keys(names).filter(function (k) { return L[k] && inText(k, s.q); })[0] || null; } });
+    sides.forEach(function (s, i) { if (!city && !s.rail && s.mix !== "x" && m[i].length && !m[i][0].x) city = m[i][0].city; });
+    return city ? { city: city, names: m.map(function (l) { var h = l.filter(function (y) { return y.city === city && !y.x; })[0]; return h ? h.n : null; }) } : null;
+  }
+  var namesP = null;
+  function loadNames() {
+    return namesP || (namesP = Promise.all(window.Miasta.list().map(function (k) {
+      return fetch("/api/gzm-data/" + k + "/stop-names.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (j) { return [k, (j && j.names) || null]; });
+    })).then(function (l) { var o = {}; l.forEach(function (x) { if (x[1]) o[x[0]] = Array.isArray(x[1]) ? x[1] : Object.keys(x[1]); }); if (l.some(function (x) { return !x[1]; })) namesP = null; return o; }));
+  }
   window.Miasta = {
+    stopNames: loadNames, stopsIn: stopsIn, choose: choose,
     on: function () { return true; },
     get: function (k) { return this.on() && Object.prototype.hasOwnProperty.call(L, k) && (!L[k].au || author()) ? L[k] : null; },
     // podpis źródła; f = plik z danymi (made = dzień wytworzenia u źródła, generated = dzień pobrania)

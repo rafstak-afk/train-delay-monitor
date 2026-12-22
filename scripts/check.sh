@@ -46,6 +46,10 @@ echo "Testy biegu pociągu — nowy numer zlecenia w dniu (TODO 306)..."
 node --no-warnings scripts/train-details-test.mjs
 
 echo ""
+echo "Testy wyboru miasta w planerze..."
+node scripts/miasta-test.js
+
+echo ""
 echo "Testy danych na żywo Bielsko-Biała (TODO 302)..."
 node --no-warnings scripts/bb-rt-test.mjs
 
