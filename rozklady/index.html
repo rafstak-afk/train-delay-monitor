@@ -77,6 +77,7 @@ html.rz2 #days{gap:6px}html.rz2 #days .lbl{display:none}
 .post{display:inline-block;font-size:11.5px;font-weight:800;color:#cfd8e3;background:#34495e;border-radius:5px;padding:1px 5px;margin-left:6px;vertical-align:1px}
 /* TODO 278 (18.12): numer stanowiska zawsze w tym samym miejscu — z prawej; znaczek linii w stałej kolumnie */
 .post{white-space:nowrap;flex:none}#out .dep{grid-template-columns:62px 54px minmax(0,1fr)}.dep .sb{justify-self:start}.dep>span:nth-child(3),.st>span:last-child{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}.nr-h .post+.k{margin-left:0}.nr-h .post{margin-left:auto}
+#out #pf{margin:0;padding:9px 12px;border-bottom:1px solid #2b3b4c}
 #fold283{display:block;min-height:36px;padding:6px 0}.g282{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 2px 10px;font-size:13.5px;color:var(--muted)}
 .nr{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin:0 0 8px;cursor:pointer;display:block;width:100%;text-align:left;color:#fff;font:inherit}
 .nr-h{display:flex;gap:8px;align-items:baseline}.nr-h b{font-size:15px}.nr-h .k{margin-left:auto;font-size:12.5px;color:var(--muted);white-space:nowrap}
@@ -638,16 +639,18 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     var h = '<div class="head">' + (W277 ? '<button type="button" class="badge walk" id="walk277" aria-label="' + esc(T("walk.title", { s: S.stop }, "Dojście: {s}")) + '" title="' + esc(T("walk.title", { s: S.stop }, "Dojście: {s}")) + '">🗺️<small>' + esc(T("walk.btn", null, "dojście")) + "</small></button>" : '<span class="badge" style="background:#34495e">🚏</span>') + '<div><div class="k">' + esc(aName(S.area)) + " · " + esc(dayName()) + '</div><div class="h">' + esc(S.stop) + "</div></div></div>";
     h += starHtml("stop", S.stop);
     h += '<div class="chips" id="lf"><button type="button" class="chip' + (S.lf ? "" : " on") + '" data-lf="">' + esc(T("allLines", null, "Wszystkie linie")) + "</button>" + labs.map(function (l) { return '<button type="button" class="chip' + (S.lf === l ? " on" : "") + '" data-lf="' + esc(l) + '">' + esc(l) + "</button>"; }).join("") + "</div>";
-    if (posts.length > 1) h += '<div class="chips" id="pf" role="group"><button type="button" class="chip' + (picked.length ? "" : " on") + '" data-pf="" aria-pressed="' + !picked.length + '">' + esc(T("allPosts", null, "Wszystkie stanowiska")) + "</button>" + posts.map(function (p) { var on = picked.indexOf(p) >= 0; return '<button type="button" class="chip' + (on ? " on" : "") + '" data-pf="' + esc(p) + '" aria-pressed="' + on + '">' + esc(T("postS", { n: p }, "st. {n}")) + "</button>"; }).join("") + "</div>";
+    var pfHtml = "";
+    if (posts.length > 1) pfHtml = '<div class="chips" id="pf" role="group"><button type="button" class="chip' + (picked.length ? "" : " on") + '" data-pf="" aria-pressed="' + !picked.length + '">' + esc(T("allPosts", null, "Wszystkie stanowiska")) + "</button>" + posts.map(function (p) { var on = picked.indexOf(p) >= 0; return '<button type="button" class="chip' + (on ? " on" : "") + '" data-pf="' + esc(p) + '" aria-pressed="' + on + '">' + esc(T("postS", { n: p }, "st. {n}")) + "</button>"; }).join("") + "</div>";
+    if (pfHtml && !shown.length) h += '<div class="list" style="margin-bottom:8px">' + pfHtml + "</div>";
     if (!shown.length) h += '<div class="info">' + esc(T("noMoreDeps", { d: dayName() }, "Na {d} nie ma już odjazdów z tego przystanku.")) + "</div>";
     else {
-      h += '<div class="list">' + (first > 0 ? earlierBtn() : "") + shown.map(function (d) {
+      h += '<div class="list">' + pfHtml + (first > 0 ? earlierBtn() : "") + shown.map(function (d) {
         // TODO 257: jak na tablicy kolejowej — godzina planowa, pod nią opóźnienie (na żywo)
         var tm = hm(d.m), tag = "";
         if (d.x) tm += '<span class="d x">' + esc(T("rtXs", null, "odwołany")) + "</span>";
         else if (d.dl != null) tm += '<span class="d ' + (d.dl >= 2 ? "late" : d.dl <= -1 ? "early" : "ok") + '">' + esc(d.dl >= 1 ? "+" + d.dl + " min" : d.dl <= -1 ? "−" + -d.dl + " min" : T("rtOnTimeS", null, "planowo")) + "</span>";
-        // TODO 310 (notatka ozrcaf): godzina z doliczonym opóźnieniem, żeby nie liczyć samemu
-        if (!d.x && d.dl != null && (d.dl >= 1 || d.dl <= -1)) tm += '<span class="d ' + (d.dl >= 2 ? "late" : d.dl <= -1 ? "early" : "ok") + '">→ ' + hm(d.e) + "</span>";
+        // TODO 310 (notatka ozrcaf): przy opóźnieniu godzina planowa przekreślona (.dep s), pod nią rzeczywista — jak w innych widokach
+        if (!d.x && d.dl != null && (d.dl >= 1 || d.dl <= -1)) tm = "<s>" + tm.slice(0, 5) + "</s>" + hm(d.e) + tm.slice(5);
         return '<button type="button" class="dep' + (d.gone || (d.e != null ? d.e : d.m) < now ? ' past" style="opacity:.55' : '') + '" data-l="' + esc(d.l) + '" data-h="' + esc(d.h) + '" data-t0="' + d.t0 + '"><span class="t">' + tm + '</span><span class="sb b' + d.ty + '">' + esc(d.l) + "</span><span>→ " + esc(d.h) + (d.s != null ? postHtml(n, d.s) : "") + tag + fcTag(d) + "</span></button>";
       }).join("") + (list.length > first + S.limit ? '<button type="button" class="more" id="more">' + esc(T("moreDeps", null, "Pokaż kolejne odjazdy")) + "</button>" : "") + "</div>";
       if (live) h += '<div class="note" data-live="1">' + esc(rtOk ? T("rtStopNote2", null, "Opóźnienie pod godziną = na żywo z danych przewoźnika (odświeżane co 30 s). Bez dopisku — godzina z rozkładu.") : T("rtStopLoad", null, "📡 sprawdzam dane na żywo…")) + "</div>";
