@@ -112,6 +112,13 @@ a.back{display:inline-block;margin-bottom:10px;color:var(--muted);text-decoratio
     })();
     </script>
     <div class="hint" data-i18n="profil.activeHint">Dane (ulubione stacje, listy pociągów, alarm) synchronizują się automatycznie na tym urządzeniu, dopóki token jest aktywny. Odpięcie NIE kasuje danych w chmurze — tylko przestaje je stąd synchronizować.</div>
+    <button class="btn secondary" id="delBtn" aria-expanded="false" aria-controls="delBox" data-i18n="profil.delBtn">🗑️ Usuń profil z serwera</button>
+    <div id="delBox" role="group" aria-labelledby="delTitle" hidden style="margin-top:10px;padding:12px;border:2px solid var(--red);border-radius:12px">
+      <b id="delTitle" data-i18n="profil.delTitle">Usunąć cały profil z serwera?</b>
+      <div style="margin-top:6px;line-height:1.5" data-i18n="profil.delText">Tego nie da się cofnąć. Znikną wszystkie dane zapisane pod tym tokenem, token przestanie działać na każdym urządzeniu, a powiadomienia, alarmy i przypomnienia przestaną przychodzić. Dane zapisane w przeglądarkach zostaną na tych urządzeniach.</div>
+      <button class="btn secondary" id="delNo" data-i18n="profil.delNo">Anuluj</button>
+      <button class="btn danger" id="delYes" data-i18n="profil.delYes">Tak, usuń na zawsze</button>
+    </div>
   </div>
 
   <div class="panel" id="createPanel">
@@ -210,6 +217,31 @@ document.getElementById('unlinkBtn').addEventListener('click', () => {
   setStatus(T('profil.unlinked'), 'ok');
   renderActive();
 });
+
+// 🗑️ Usunięcie profilu z serwera: przycisk → ramka z ostrzeżeniem → „Tak, usuń na zawsze”
+function delBox(open) {
+  document.getElementById('delBox').hidden = !open;
+  document.getElementById('delBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+document.getElementById('delBtn').addEventListener('click', () => {
+  const open = document.getElementById('delBox').hidden;
+  delBox(open);
+  if (open) { document.getElementById('delNo').focus({ preventScroll: true }); document.getElementById('delBox').scrollIntoView({ block: 'center' }); }
+});
+document.getElementById('delNo').addEventListener('click', () => { delBox(false); document.getElementById('delBtn').focus(); });
+document.getElementById('delYes').addEventListener('click', async () => {
+  const yes = document.getElementById('delYes'), no = document.getElementById('delNo');
+  yes.disabled = no.disabled = true;
+  setStatus(T('profil.deleting'), '');
+  const r = await ProfileSync.deleteProfile();
+  yes.disabled = no.disabled = false;
+  delBox(false);
+  setStatus(T(r === 'ok' ? 'profil.deleted' : r === 'author' ? 'profil.delAuthor' : 'profil.delFailed'), r === 'ok' ? 'ok' : 'err');
+  renderActive();
+  document.getElementById('status').scrollIntoView({ block: 'center' });
+});
+// usunięty na innym urządzeniu, gdy ta strona jest otwarta
+window.addEventListener('profiledeleted', () => renderActive());
 
 document.getElementById('loadBtn').addEventListener('click', async () => {
   const input = document.getElementById('tokenInput').value;

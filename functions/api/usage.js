@@ -6,6 +6,7 @@
 // tego dnia) z losowym kluczem indeksu. Wcześniej każdy licznik był osobnym zapisem pod wspólnym kluczem „use” i Cloudflare je
 // próbkował (z 15 próbnych zostało 5, pomnożone przez 3) — wyniki sprzed 7.12 są więc tylko orientacyjne.
 // Bez danych osobowych: żadnego tokenu, IP ani godziny z telefonu; nazwy liczników sprawdzane wzorcem. Bez zapisów KV.
+import { DEL_STATS_KEY } from "../profile-tomb.js";
 function json(d, s = 200, ttl = 0) {
   return new Response(JSON.stringify(d), { status: s, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": ttl ? "public, max-age=" + ttl : "no-store" } });
 }
@@ -71,5 +72,12 @@ export async function onRequestGet(context) {
   if (Array.isArray(keys)) { for (let i = keys.length - 1; i >= 0; i--) if (TEST.test(keys[i].licznik)) keys.splice(i, 1); keys.sort((a, b) => b.n - a.n); }
   if (Array.isArray(perDay)) perDay.sort((a, b) => (a.dzien < b.dzien ? -1 : 1));
   for (const l of [lang, pwa, prof, notif]) if (Array.isArray(l)) l.sort((a, b) => b.n - a.n);
-  return json({ ok: true, dni: one ? 1 : days, dzien: one || undefined, bezAutora: !!who, uwaga: "telefony = paczki dzienne (1 telefon = 1 na dzień); liczniki = suma z tych dni; dzień = dzień użycia; od 7.12 paczki przychodzą tego samego dnia (telefon liczony raz dziennie)", paczekOd7grudnia: Array.isArray(pkgs) ? pkgs.length : pkgs, telefonyNaDzien: perDay, liczniki: keys, jezyk: lang, pwa, profil: prof, powiadomienia: notif }, 200, one ? 120 : 600);
+  // 🗑️ usunięte profile — dokładna liczba z serwera (KV), niezależna od wyłączonych statystyk w telefonie
+  let del = null;
+  try {
+    const s = JSON.parse((await env.USER_PROFILES.get(DEL_STATS_KEY)) || "{}") || {}, from = new Date(Date.parse(today() + "T12:00:00Z") - (days - 1) * 864e5).toISOString().slice(0, 10);
+    const list = Object.entries(s.days || {}).filter(([d]) => (one ? d === one : d >= from)).sort().map(([dzien, n]) => ({ dzien, n }));
+    del = { odPoczatku: s.total || 0, okres: list.reduce((a, x) => a + x.n, 0), dni: list };
+  } catch (e) {}
+  return json({ ok: true, usunieteProfile: del, dni: one ? 1 : days, dzien: one || undefined, bezAutora: !!who, uwaga: "telefony = paczki dzienne (1 telefon = 1 na dzień); liczniki = suma z tych dni; dzień = dzień użycia; od 7.12 paczki przychodzą tego samego dnia (telefon liczony raz dziennie)", paczekOd7grudnia: Array.isArray(pkgs) ? pkgs.length : pkgs, telefonyNaDzien: perDay, liczniki: keys, jezyk: lang, pwa, profil: prof, powiadomienia: notif }, 200, one ? 120 : 600);
 }

@@ -78,6 +78,28 @@
     } catch (e) {}
   }
 
+  // Profil usunięty z serwera (tu albo na innym urządzeniu): odpinamy to urządzenie, dane w przeglądarce zostają.
+  function dropDeleted() {
+    clearToken(); forgetPush();
+    pendPatch = null; clearTimeout(flushTimer); flushTimer = null;
+    const w = pendWaiters; pendWaiters = []; w.forEach(function (f) { f(false); });
+    try { localStorage.removeItem(PENDING_KEY); } catch (e) {}
+    try { window.dispatchEvent(new Event("profiledeleted")); } catch (e) {}
+  }
+  // "ok" | "author" | kod błędu (wtedy nic się nie zmienia). Czeka na trwające zapisy, żeby nie minęły się z usunięciem.
+  async function deleteProfile() {
+    const token = getToken();
+    if (!token) return "no_token";
+    try { await Promise.race([flush(), new Promise(function (r) { setTimeout(r, 5000); })]); } catch (e) {}
+    try {
+      const res = await fetch("/api/profile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "delete", token: token, confirm: true }) });
+      const j = await res.json().catch(function () { return null; });
+      if (!res.ok || !j || !j.ok) return (j && j.code) || "http_" + res.status;
+    } catch (e) { return "network"; }
+    dropDeleted();
+    return "ok";
+  }
+
   const PULL_TIMEOUT_MS = 8000;
   async function pull() {
     const token = getToken();
@@ -98,6 +120,7 @@
       if (!res.ok) return null;
       const body = await res.json();
       const data = body && body.ok ? (body.data || null) : null;
+      if (body && body.deleted === true && getToken() === token) { dropDeleted(); return null; }
       if (data) markVerified();
       // Numer wersji w nagłówku tylko dla profilu z flagą showVersion
       // (ustawianą ręcznie w KV — profil autora), dla reszty ukryty.
@@ -263,6 +286,8 @@
       return true;
     }
     if (transient(first.code)) { savePending(patch); lastError = first.code; return false; }
+
+    if (first.code === "deleted") { if (getToken() === token) dropDeleted(); lastError = "deleted"; return false; }
 
     if (first.code === "no_profile") {
       if (isVerified()) {
@@ -441,6 +466,7 @@
     getToken,
     setToken,
     clearToken,
+    deleteProfile,
     normalize,
     format,
     isValid,

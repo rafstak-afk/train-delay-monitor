@@ -14,6 +14,7 @@
 // (moje-pociagi/index.html: smart-lookup + train-details) — żadnej
 // osobnej logiki dopasowania pociągu do kursu PLK.
 
+import { isDeleted } from "../profile-tomb.js";
 import { buildPushHTTPRequest } from "../_pushforge/main.js";
 // Strażnik przesiadek — ta sama logika statusów co w aplikacji (/pilnowane/).
 import GuardCoreMod from "../../guard-core.js";
@@ -1380,7 +1381,7 @@ export async function onRequestPost(context) {
       subsNow = await notifyForSource(env, token, subsNow, trainItems, "notifiedTrain", "lastSignatureTrain", "train", summary, now.date, lang, trainAlive);
       subsNow = await notifyForSource(env, token, subsNow, stationItems, "notifiedStation", "lastSignatureStation", "station", summary, now.date, lang);
 
-      if (subsNow !== subs) {
+      if (subsNow !== subs && !(await isDeleted(env, token))) {   // profil usunięty w trakcie: nie zapisuj go z powrotem
         profile.pushSubscriptions = subsNow;
         delete profile.pushLastSignature; // pole z poprzedniej, wadliwej logiki — już nieużywane
 

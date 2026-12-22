@@ -20,6 +20,7 @@ const TOKEN_RE = /^[A-Z0-9]{16}$/;
 
 // Indeks profili z subskrypcją push (TODO 8, etap 4): posortowana lista tokenów w kluczu "push:index".
 // push-tick co 5 min czyta tylko te profile zamiast listować całe KV; raz na godzinę pełne listowanie odbudowuje indeks.
+import { isDeleted } from "../profile-tomb.js";
 const PUSH_INDEX_KEY = "push:index";
 async function setPushIndex(env, token, has) {
   let idx = null;
@@ -81,7 +82,7 @@ export async function onRequest(context) {
   }
 
   const existingRaw = await env.USER_PROFILES.get(token);
-  if (!existingRaw) {
+  if (!existingRaw || await isDeleted(env, token)) {
     return json({ ok: false, code: "no_profile", error: "Nie ma takiego profilu — załóż profil, żeby alarmy mogły działać w tle." }, 404);
   }
 

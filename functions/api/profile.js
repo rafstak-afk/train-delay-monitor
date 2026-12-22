@@ -1,3 +1,4 @@
+import { isDeleted, deleteProfile } from "../profile-tomb.js";
 import GuardCoreMod from "../../guard-core.js";   // TODO 298: do którego dnia serwer ma pilnować przypomnień w podróży
 const G = (GuardCoreMod && GuardCoreMod.noteLast) ? GuardCoreMod : globalThis.GuardCore;
 
@@ -136,6 +137,8 @@ export async function onRequest(context) {
     // pkt 78 (20.11): odczyt POST-em {action:"get"} — token w treści zamiast w adresie (GET ?token= zostaje dla starszych kart)
     if (body?.action === "get") {
       const raw = await env.USER_PROFILES.get(token);
+      // usunięty na innym urządzeniu → telefon odpina się sam (profile-sync.js)
+      if (!raw && await isDeleted(env, token)) return json({ ok: true, data: null, deleted: true });
       return json({ ok: true, data: raw ? JSON.parse(raw) : null });
     }
     // Wcześni testerzy (14.12): flagę „tester” nadaje/zdejmuje tylko profil autora (showVersion ustawione ręcznie w KV).
@@ -155,6 +158,14 @@ export async function onRequest(context) {
       return json({ ok: false, code: "rate", error: "Za dużo zapisów profilu dziś — spróbuj jutro." }, 429);
     }
 
+    // 🗑️ Usunięcie całego profilu (profil/): wymaga confirm, żeby nie wywołała go pomyłka w zapytaniu.
+    if (body?.action === "delete") {
+      if (body?.confirm !== true) return json({ ok: false, error: "Brak potwierdzenia" }, 400);
+      if (await isAuthor(env, token)) return json({ ok: false, code: "author", error: "Profil autora usuwa się ręcznie w KV." }, 403);
+      try { return json({ ok: true, ...(await deleteProfile(env, token, rlDay())) }); }
+      catch (e) { return json({ ok: false, code: "delete_failed", error: "Nie udało się usunąć profilu — spróbuj ponownie." }, 500); }
+    }
+
     const patch = body?.patch;
     // Flag uprawnień nie da się ustawić zwykłym zapisem profilu: showVersion (tryb autora) tylko ręcznie w KV,
     // tester tylko przez setTester z profilu autora. (14.12: zamknięty ukryty adres ?wersja=1.)
@@ -171,6 +182,11 @@ export async function onRequest(context) {
     }
 
     const existingRaw = await env.USER_PROFILES.get(token);
+
+    if (await isDeleted(env, token)) {
+      if (existingRaw) await env.USER_PROFILES.delete(token);   // zdążył wrócić z równoległego zapisu
+      return json({ ok: false, code: "deleted", error: "Ten profil został usunięty." }, 410);
+    }
 
     if (!existingRaw) {
       if (body?.create !== true) {
