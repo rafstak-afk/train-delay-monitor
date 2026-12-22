@@ -1,5 +1,5 @@
 // TODO 267 (16.12.2026): kolejne miasta w aplikacji — jeden spis dla planera (gzm-view.js) i Rozkładów. Dane: tools/miasta → /api/gzm-data/<kod>/…
-// 22.12: dla wszystkich (decyzja autora) oprócz miast z „au: 1” (profil autora) — Częstochowa czeka na wyjaśnienie licencji. Wyłączenie: on() → false.
+// 22.12: dla wszystkich (decyzja autora) oprócz miast z „au: 1” (profil autora) — Częstochowa czeka na wyjaśnienie licencji. Chrzanów też dla wszystkich od 22.12. Wyłączenie: on() → false.
 (function () {
   "use strict";
   var L = {
@@ -11,7 +11,7 @@
     // TODO 302: rozkład MZK i opóźnienia na żywo (/api/bb-rt)
     bie: { n: "Bielsko-Biała", w: "w Bielsku-Białej", g: "Bielska-Białej", c: [49.822, 19.046], hub: "Bielsko-Biała Główna", box: "18.2,50.75,19.75,49.65", lic: "Miejski Zarząd Dróg w Bielsku-Białej (CC BY 4.0), dane przetworzone" },
     // zgoda ZKKM z 22.12.2026 (e-mail): plik wolno pobierać z ich strony; sam rozkład, bez danych na żywo
-    chr: { au: 1, n: "Chrzanów", w: "w Chrzanowie", g: "Chrzanowa", c: [50.14, 19.40], hub: "Chrzanów", box: "18.2,50.75,19.75,49.9", lic: "Związek Komunalny „Komunikacja Międzygminna” w Chrzanowie, dane przetworzone" }
+    chr: { n: "Chrzanów", w: "w Chrzanowie", g: "Chrzanowa", c: [50.14, 19.40], hub: "Chrzanów", box: "18.2,50.75,19.75,49.9", lic: "Związek Komunalny „Komunikacja Międzygminna” w Chrzanowie, dane przetworzone" }
   };
   function dd(s) { s = String(s || "").slice(0, 10).split("-"); return s.length === 3 ? +s[2] + "." + s[1] + "." + s[0] : "?"; }
   function author() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
