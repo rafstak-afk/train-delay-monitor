@@ -1524,7 +1524,7 @@ function renderTrain(train,data){
   if(a>=0)html+='<div class="panel" id="busNote" style="border-color:#b7791f;color:#fbbf24;font-weight:800">'+esc(T('train.busSec',{a:stations[a].stationName,b:stations[b].stationName}))+'</div>'}
   // 19.12 (Ex 43016 Praha → Kraków): część trasy poza siecią PLK — mówimy, od której stacji będą dane
   {const ab=stations.filter(x=>x.noOps).length,pf=stations.find(x=>!x.noOps);
-  if(ab&&pf&&!stations.some(x=>x.status==='confirmed'))html+='<div class="panel" id="abroadNote" style="color:#cfe0f5">🌍 '+esc(T('train.abroadNote',{s:pf.stationName,t:pf.plannedArrival||pf.plannedTime||''},'Część trasy jest za granicą — PLK nie podaje tam pozycji ani opóźnień, godziny wg rozkładu. Pierwsze dane PLK: {s} (plan {t}).').replace('{s}',pf.stationName).replace('{t}',pf.plannedArrival||pf.plannedTime||''))+'</div>'}
+  if(ab&&pf&&!stations.some(x=>x.status==='confirmed'))html+='<div class="panel" id="abroadNote" style="color:#cfe0f5">🌍 '+esc(T('train.abroadNote',{s:pf.stationName,t:pf.plannedArrival||pf.plannedTime||''},'Część trasy jest za granicą — PLK nie podaje tam pozycji ani opóźnień, więc nie wiadomo, czy pociąg jest punktualny. Pokazane godziny to tylko plan. Pierwsze dane PLK: {s} (plan {t}).').replace('{s}',pf.stationName).replace('{t}',pf.plannedArrival||pf.plannedTime||''))+'</div>'}
   html+='<details class="legend"><summary>'+esc(T('train.legendSummary'))+'</summary><div class="hint">'+esc(T('train.legendText'))+'</div></details><div id="journalBar" class="journal-bar"></div><div id="journalSaveError" class="journal-note warn" style="display:none"></div><div class="route-table"><div class="rrow-head"><div>'+esc(T('train.colTime'))+'</div><div>'+esc(T('train.colDelay'))+'</div><div>'+esc(T('train.colStation'))+'</div><div>'+esc(T('train.colPlatform'))+'</div></div>';
 
   // TODO 74: tylko odcinek od wsiadania do wysiadki; reszta trasy pod „▸ wcześniejsze / dalsze stacje” (zaznaczenia 🚏/🏁 albo stacja z linku)
@@ -1545,7 +1545,7 @@ function renderTrain(train,data){
       if(t!=null&&t>=nm){
         if(i===passedIdx+1||(passedIdx<0&&i===focusIdx)){state='next';txt=T('train.bNext');badge='next'}
       }else if(s.noOps){
-        state='info';txt=T('train.bAbroad',null,'za granicą · wg rozkładu');badge='info';   // 19.12: PLK nie ma danych zza granicy
+        state='info';txt=T('train.bAbroad',null,'za granicą · brak danych');badge='info';   // 19.12: PLK nie ma danych zza granicy
       }else{
         state='info';txt=T('train.bNoInfo');badge='info';
       }

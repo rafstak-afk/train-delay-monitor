@@ -109,7 +109,7 @@
       else {
         var t = useAbs ? abs[i] : toMin(s.actualTime || s.plannedDeparture || s.plannedArrival || s.plannedTime);
         if ((!useAbs && !isToday) || (t != null && t >= nm)) { if (i === passedIdx + 1) { state = "next"; txt = T("train.bNext", null, "następna"); badge = "next"; } }
-        else if (s.noOps) { state = "info"; txt = T("train.bAbroad", null, "za granicą · wg rozkładu"); badge = "info"; }   // 19.12: poza siecią PLK
+        else if (s.noOps) { state = "info"; txt = T("train.bAbroad", null, "za granicą · brak danych"); badge = "info"; }   // 19.12: poza siecią PLK
         else { state = "info"; txt = T("train.bNoInfo", null, "brak info z API"); badge = "info"; }
       }
       var hasP = s.platform && s.platform !== "-", hasT = s.track && s.track !== "-";

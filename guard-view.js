@@ -675,7 +675,7 @@
           '<br>' + esc(T('guard.liveArrFc', { s: l.alight.stationName, t: aT }, 'przyjazd do: {s} ok. {t}').replace('{s}', l.alight.stationName).replace('{t}', aT)) + (rr.arrSource === 'forecast' ? ' <span style="color:#9fb0c2">(' + esc(T('guard.srcForecast', null, 'prognoza PLK')) + ')</span>' : '') + recoveryLine(l, rr);
       }
       else if (rr.started) s = '🟢 ' + esc(T('guard.liveRun', null, 'jedzie')) + (rr.posName ? ' · ' + esc(T('guard.liveLast', null, 'ostatnio')) + ': ' + esc(rr.posName) + (hhmm(rr.posTime) ? ' ' + esc(hhmm(rr.posTime)) : '') : '') + ' · ' + dl(rr.delayArr || rr.delayDep || 0);
-      else if (rr.abroad && abroadRun(c, rr)) s = '🌍 ' + esc(T('guard.liveAbroad', { o: rr.abroad.origin, t: rr.abroad.originDep }, 'jedzie za granicą wg rozkładu (z: {o} {t}) — PLK nie podaje tam pozycji ani opóźnień').replace('{o}', rr.abroad.origin).replace('{t}', rr.abroad.originDep)) +
+      else if (rr.abroad && abroadRun(c, rr)) s = '🌍 ' + esc(T('guard.liveAbroad', { o: rr.abroad.origin, t: rr.abroad.originDep }, 'za granicą — nie wiadomo, gdzie jest ani czy ma opóźnienie (wyjazd: {o} {t} wg planu)').replace('{o}', rr.abroad.origin).replace('{t}', rr.abroad.originDep)) +
         (rr.abroad.plkFrom ? '<br>' + esc(T('guard.liveAbroadFrom', { s: rr.abroad.plkFrom, t: rr.abroad.plkTime }, 'pierwsze dane PLK: {s} (plan {t})').replace('{s}', rr.abroad.plkFrom).replace('{t}', rr.abroad.plkTime)) : '');
       else s = '⏳ ' + esc(T('guard.liveNotYet', null, 'jeszcze nie wyjechał')) + (rr.delayDep > 0 ? ' · ' + esc(T('guard.liveFc', null, 'prognoza')) + ' ' + dl(rr.delayDep) : '') +
         (rr.depSource === 'fcBlock' ? ' · ' + esc(T('guard.liveFcBlock', null, 'autobus kończy poprzedni kurs')) : '');

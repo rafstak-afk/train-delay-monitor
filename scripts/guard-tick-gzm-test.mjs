@@ -77,7 +77,7 @@ for (const [d, wantPush, wantStatus, label, f, seq] of steps) {
 {
   const conn = { from: "A", to: "B", legs: [{ mode: "gzm", train: { category: "BUS", number: "900" }, board: { stationName: "A", time: "15:15" }, alight: { stationName: "B", time: "15:19" } }] };
   const body = (d, s) => mod.briefText(conn, { status: "ok", transfers: [], legs: [{ gzm: true, delayDep: d, depSource: s }] }, [], "pl").body;
-  for (const [d, s, re, l] of [[0, "sched", /wg rozkładu, bez danych na żywo/, "brak danych → „wg rozkładu”"], [0, "live", /15:15 planowo/, "na żywo 0 → „planowo”"], [20, "live", /\+20 min/, "na żywo +20"]]) {
+  for (const [d, s, re, l] of [[0, "sched", /— opóźnienie nieznane/, "brak danych → „opóźnienie nieznane”"], [0, "live", /15:15 planowo/, "na żywo 0 → „planowo”"], [20, "live", /\+20 min/, "na żywo +20"]]) {
     const b = body(d, s), ok = re.test(b); if (!ok) fail++; console.log((ok ? "  ✔ " : "  ✘ ") + "288 skrót: " + l + (ok ? "" : " — " + b));
   }
 }
@@ -87,8 +87,8 @@ for (const [d, wantPush, wantStatus, label, f, seq] of steps) {
   const ab = { origin: "Praha Hlavni Nadrazi", originDep: "17:23", board: true, plkFrom: "Chałupki", plkTime: "21:05" };
   const rd = [{ route: [{ stationName: "Praha Hlavni Nadrazi", plannedDeparture: "17:23" }], disruptions: [] }];
   const cases = [
-    [19 * 60 + 30, /wg rozkładu, bez danych na żywo, jedzie za granicą wg rozkładu \(start Praha Hlavni Nadrazi 17:23\), dane PLK od: Chałupki \(21:05\)/, /^📋 ❔/, "jedzie za granicą"],
-    [17 * 60, /bez danych na żywo, jeszcze nie wyruszył \(start Praha/, /^📋 ❔/, "jeszcze przed startem w Pradze"]];
+    [19 * 60 + 30, /opóźnienie nieznane, za granicą, pozycja nieznana \(wyjazd: Praha Hlavni Nadrazi 17:23\), dane PLK dopiero od: Chałupki \(plan 21:05\)/, /^📋 ❔/, "jedzie za granicą"],
+    [17 * 60, /opóźnienie nieznane, jeszcze nie wyruszył \(start Praha/, /^📋 ❔/, "jeszcze przed startem w Pradze"]];
   for (const [nowM, re, reT, l] of cases) {
     const b = mod.briefText(conn, { status: "ok", transfers: [], legs: [{ abroad: ab, started: false, delayDep: 0, depSource: "notStarted" }] }, rd, "pl", nowM);
     const ok = re.test(b.body) && reT.test(b.title) && !/planowo/.test(b.body); if (!ok) fail++;
