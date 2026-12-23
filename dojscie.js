@@ -131,7 +131,7 @@
     function ask(force) {
       if (!pos) { info(); return; }
       var here = [pos.lat, pos.lon], end = [sel.lat, sel.lon];
-      if (dist(here, end) > MAX_M) { route = null; state = "far"; draw(); info(); return; }
+      if (dist(here, end) > MAX_M) { route = null; state = "far"; if (moved) draw(); else fit(); info(); return; }
       if (!force && (Date.now() - lastAsk < 20000 || asks >= 15 || state === "load")) return;
       var my = ++seq, gap = lastAsk + GAP - Date.now(); if (ctl) ctl.abort(); clearTimeout(wait);
       if (gap > 0) { state = "load"; info(); wait = setTimeout(function () { ask(true); }, Math.min(gap, GAP)); return; }   // szybkie stukanie po stanowiskach: pytamy tylko o ostatnie
@@ -169,7 +169,7 @@
       var m = body.querySelector(".dj-m"); if (!m) return;
       var all = [[sel.lat, sel.lon]]; if (pos && state !== "far") all.push([pos.lat, pos.lon]); if (route) all = all.concat(route.pts);
       var w = m.clientWidth, h = m.clientHeight, z = 18, b;
-      for (; z > 11; z--) { b = all.reduce(function (a, p) { var x = X(p[1], z), y = Y(p[0], z); return [Math.min(a[0], x), Math.min(a[1], y), Math.max(a[2], x), Math.max(a[3], y)]; }, [1e12, 1e12, -1e12, -1e12]); if (b[2] - b[0] < w - 110 && b[3] - b[1] < h - 80) break; }
+      for (;; z--) { b = all.reduce(function (a, p) { var x = X(p[1], z), y = Y(p[0], z); return [Math.min(a[0], x), Math.min(a[1], y), Math.max(a[2], x), Math.max(a[3], y)]; }, [1e12, 1e12, -1e12, -1e12]); if (z <= 11 || (b[2] - b[0] < w - 110 && b[3] - b[1] < h - 80)) break; }
       view = { z: z, x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2 }; draw();
     }
     function zoom(d) { if (!view) return; var z = Math.max(11, Math.min(19, view.z + d)), k = Math.pow(2, z - view.z); view = { z: z, x: view.x * k, y: view.y * k }; moved = true; draw(); }
