@@ -99,6 +99,9 @@ html.jade #app>.panel,html.jade #areas,html.jade .rz-seg{display:none}
 .lg-more{border:0;background:none;color:#8ab4f8;font-size:13px;padding:6px 2px;cursor:pointer}
 .rt{font-size:12.5px;font-weight:800;margin-left:6px;white-space:nowrap}
 .rt.ok{color:#34d399}.rt.late{color:#fbbf24}.rt.x{color:#f87171}
+.dep .t .mn{display:block;white-space:nowrap;font-size:15px}.dep .t .mp{display:block;color:var(--muted);font-weight:600;font-size:12px}.dep .t .mp i{font-style:normal}.dep .t .mp .late{color:#fbbf24}.dep .t .mp .early{color:#60a5fa}
+html.mn313 #out .dep{grid-template-columns:76px 46px minmax(0,1fr)}
+.fw{position:relative;flex:1;min-width:0;display:flex}.fw input{flex:1;min-width:0;width:100%;padding-right:66px!important}.fw button{position:absolute;top:50%;transform:translateY(-50%);width:30px;height:30px;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:17px;cursor:pointer;padding:0}.fw .fx{right:34px;color:#ff6b6b}.fw .fg{right:4px}
 .dep s{color:var(--muted);font-weight:400;font-size:12px;display:block;line-height:1}
 /* TODO 253: sama gwiazdka jak na tablicy; TODO 257: opóźnienie przy godzinie */
 html.rz2 #out{position:relative}
@@ -495,7 +498,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     return '<div ' + st + '><b style="color:' + col + '">🟢 ' + esc(T("rtNow", null, "Na żywo:")) + " " + esc(dTxt) + "</b>" + (near ? "<br><span style=\"color:var(--muted)\">📍 " + esc(T("rtNear", { s: near }, "pojazd w pobliżu: {s}")) + (ago != null ? " · " + esc(T("rtAgo", { n: ago }, "{n} min temu")) : "") + "</span>" : "") + "</div>";
   }
 
-  setInterval(function () { if (!document.hidden && S._rr && !(document.activeElement && document.activeElement.id === "g301") && $("out").querySelector("[data-live]")) S._rr(); }, 30000);   // na żywo co 30 s
+  setInterval(function () { if (!document.hidden && S._rr && !(document.activeElement && document.activeElement.id === "g301") && $("out").querySelector("[data-live],[data-min]")) S._rr(); }, 30000);   // na żywo co 30 s
   function render(n, label) {
     S._rr = function () { render(n, label); };
     var ds = directions(n, label);
@@ -651,6 +654,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
         else if (d.dl != null) tm += '<span class="d ' + (d.dl >= 2 ? "late" : d.dl <= -1 ? "early" : "ok") + '">' + esc(d.dl >= 1 ? "+" + d.dl + " min" : d.dl <= -1 ? "−" + -d.dl + " min" : T("rtOnTimeS", null, "planowo")) + "</span>";
         // TODO 310 (notatka ozrcaf): przy opóźnieniu godzina planowa przekreślona (.dep s), pod nią rzeczywista — jak w innych widokach
         if (!d.x && d.dl != null && (d.dl >= 1 || d.dl <= -1)) tm = "<s>" + tm.slice(0, 5) + "</s>" + hm(d.e) + tm.slice(5);
+        tm = minCell(d, now) || tm;
         return '<button type="button" class="dep' + (d.gone || (d.e != null ? d.e : d.m) < now ? ' past" style="opacity:.55' : '') + '" data-l="' + esc(d.l) + '" data-h="' + esc(d.h) + '" data-t0="' + d.t0 + '"><span class="t">' + tm + '</span><span class="sb b' + d.ty + '">' + esc(d.l) + "</span><span>→ " + esc(d.h) + (d.s != null ? postHtml(n, d.s) : "") + tag + fcTag(d) + "</span></button>";
       }).join("") + (list.length > first + S.limit ? '<button type="button" class="more" id="more">' + esc(T("moreDeps", null, "Pokaż kolejne odjazdy")) + "</button>" : "") + "</div>";
       if (live && rtAny) h += '<div class="note" data-live="1">' + esc(rtOk ? T("rtStopNote2", null, "Opóźnienie pod godziną = na żywo z danych przewoźnika (odświeżane co 30 s). Bez dopisku — godzina z rozkładu.") : T("rtStopLoad", null, "📡 sprawdzam dane na żywo…")) + "</div>";
@@ -723,6 +727,15 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     });
     return deps.sort(function (a, b) { return a.m - b.m; });
   }
+  // TODO 313 (23.12, profil autora): dziś, do godziny przed odjazdem — „za N min”, pod spodem wyszarzona godzina planowa i ±N
+  function pa() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  if (pa()) document.documentElement.classList.add("mn313");
+  function minCell(d, now) {
+    var eff = d.e != null ? d.e : d.m;
+    if (!pa() || S.day || S.time != null || d.x || d.gone || eff < now || eff - now >= 60) return null;
+    var h = '<b class="mn" data-min>' + esc(inMin(eff, now)) + '</b><small class="mp">' + hm(d.m) + (d.dl >= 1 ? ' <i class="late">+' + d.dl + "</i>" : d.dl <= -1 ? ' <i class="early">−' + -d.dl + "</i>" : "") + "</small>";
+    return d.dl === 0 ? h + '<span class="d ok">' + esc(T("rtOnTimeS", null, "planowo")) + "</span>" : h;
+  }
   function inMin(m, now) { var d = m - now; return d <= 0 ? T("now", null, "teraz") : d < 60 ? T("inMin", { n: d }, "za {n} min") : hm(m); }
   function mojeShow() {
     var list = favs(), now = warsaw(0).min, out = $("out");
@@ -768,7 +781,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     h += '<div style="margin:-2px 0 8px"><button type="button" class="btn sec" id="swapDir">⇅ ' + esc(T("swapDir", { a: S.to, b: S.stop }, "Odwrotnie: {a} → {b}")) + "</button></div>";
     if (!shown.length) h += '<div class="info">' + esc(all.length ? T("noMoreDirect", { d: dayName() }, "Na {d} nie ma już bezpośrednich kursów.") : T("noDirect", null, "Nie ma bezpośredniej linii — potrzebna przesiadka.")) + "</div>";
     else h += '<div class="list">' + (first > 0 ? earlierBtn() : "") + shown.map(function (d) {
-      return '<button type="button" class="dep' + (d.m < now ? ' past" style="opacity:.55' : '') + '" data-l="' + esc(d.l) + '" data-h="' + esc(d.h) + '" data-t0="' + d.t0 + '"><span class="t">' + hm(d.m) + '</span><span class="sb b' + d.ty + '">' + esc(d.l) + "</span><span>→ " + esc(S.to) + " <b>" + hm(d.a) + '</b> <span style="color:var(--muted)">(' + (d.a - d.m) + " min)</span></span></button>";
+      return '<button type="button" class="dep' + (d.m < now ? ' past" style="opacity:.55' : '') + '" data-l="' + esc(d.l) + '" data-h="' + esc(d.h) + '" data-t0="' + d.t0 + '"><span class="t">' + (minCell(d, now) || hm(d.m)) + '</span><span class="sb b' + d.ty + '">' + esc(d.l) + "</span><span>→ " + esc(S.to) + " <b>" + hm(d.a) + '</b> <span style="color:var(--muted)">(' + (d.a - d.m) + " min)</span></span></button>";
     }).join("") + (all.length > first + S.limit ? '<button type="button" class="more" id="more">' + esc(T("moreDeps", null, "Pokaż kolejne odjazdy")) + "</button>" : "") + "</div>";
     h += '<div style="margin-top:10px">' + plan + "</div>";
     $("out").innerHTML = h;
@@ -1004,6 +1017,33 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     if (exact.length || items.length) { choose(exact[0] || items[0]); return; }
     S.mode = "line"; S.label = q; S.dir = 0; S.trip = -1; S.open = -1; $("q").blur(); $("dd").hidden = true; show();   // np. linia z innego obszaru → „Sprawdź w: …”
   };
+  // TODO 311 (23.12, profil autora): w polach ✕ (czyści) i ◎ (najbliższe przystanki z obecnego położenia)
+  if (pa()) [["q", "dd"], ["q2", "dd2"]].forEach(function (x) {
+    var inp = $(x[0]), w = document.createElement("span"); w.className = "fw";
+    inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+    var btn = function (c, t, label) { var b = document.createElement("button"); b.type = "button"; b.className = c; b.textContent = t; b.setAttribute("aria-label", label); b.title = label; w.appendChild(b); return b; };
+    var clr = btn("fx", "✕", T("clearF", null, "Wyczyść pole")), loc = btn("fg", "◎", T("locF", null, "Wpisz z mojego położenia"));
+    var sync = function () { clr.style.display = inp.value ? "" : "none"; };
+    inp.addEventListener("input", sync); inp.addEventListener("focus", sync); inp.addEventListener("blur", sync); sync();
+    setInterval(sync, 500);   // wartość bywa wpisywana z kodu (wybór z listy, zamiana kierunku)
+    clr.onclick = function (e) { e.stopPropagation(); inp.value = ""; if (x[0] === "q2") S.to = ""; $(x[1]).hidden = true; sync(); inp.focus(); };
+    loc.onclick = function (e) {
+      e.stopPropagation();
+      var fail = function () { msg('<div class="info err">' + esc(T("gpsErr", null, "Nie udało się odczytać położenia (brak zgody albo sygnału). Wybierz obszar ręcznie.")) + "</div>"); };
+      if (!navigator.geolocation) { fail(); return; }
+      msg('<div class="info">📍 ' + esc(T("gpsWait", null, "Sprawdzam położenie…")) + "</div>");
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        var n = curNet, near = {}; if (!n) { msg(""); return; }
+        n.stops.forEach(function (st) { var d = kmTo(pos.coords.latitude, pos.coords.longitude, st[1], st[2]), nm = n.names[st[0]]; if (d <= 3 && (near[nm] == null || d < near[nm])) near[nm] = d; });
+        var items = Object.keys(near).sort(function (a, b) { return near[a] - near[b]; }).slice(0, 6).map(function (nm) { var d = near[nm]; return { k: "stop", v: nm, t: nm + " · " + (d < 1 ? Math.round(d * 100) * 10 + " m" : d.toFixed(1).replace(".", ",") + " km") }; });
+        if (!items.length) { msg('<div class="info">' + esc(T("nearNone", null, "W pobliżu nie ma przystanków z tego obszaru.")) + "</div>"); return; }
+        msg("");
+        var dd = $(x[1]); if (x[0] === "q") ddItems = items; else dd2Items = items;
+        dd.innerHTML = '<div class="g">📍 ' + esc(T("nearT", null, "Najbliższe przystanki")) + "</div>" + items.map(function (it, i) { return '<button type="button" role="option" data-i="' + i + '"><span>' + esc(it.t) + "</span></button>"; }).join("");
+        dd.hidden = false;
+      }, fail, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+    };
+  });
   $("q").addEventListener("input", drawDd);
   $("q2").addEventListener("input", drawDd2);
   $("q2").addEventListener("focus", function () { if ($("q2").value) drawDd2(); });

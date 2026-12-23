@@ -32,6 +32,7 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
 .input-wrap input{padding-right:38px}
 .field-clear{display:none;position:absolute;right:4px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;border:0;background:transparent;color:var(--red);font-size:15px;cursor:pointer;align-items:center;justify-content:center;line-height:1}
 .field-clear.show{display:flex}
+.field-loc{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:30px;height:30px;border:0;border-radius:50%;background:transparent;color:#9fb3c8;font-size:17px;cursor:pointer;padding:0}
 .field-clear:hover{background:rgba(255,77,77,.12)}
 .swap-btn{position:absolute;right:10px;top:50%;transform:translateY(-50%);z-index:6;border:1px solid var(--line);background:var(--panel);color:#fff;border-radius:50%;width:38px;height:38px;font-size:16px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .swap-btn:hover{background:#2a3b4d}
@@ -852,6 +853,16 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
       updateClearVisibility(clearBtn,$(side+'Input'));
       hideDropdown(side);
     });
+    // TODO 311 (23.12, profil autora): ◎ w polu — od razu „Najbliższe stacje” z obecnego położenia
+    if(clearBtn&&pAuthor()){
+      var locBtn=document.createElement('button'); locBtn.type='button'; locBtn.className='field-loc'; locBtn.textContent='◎';
+      locBtn.title=T('planer.locField'); if(locBtn.title==='planer.locField')locBtn.title='Wpisz z mojego położenia'; locBtn.setAttribute('aria-label',locBtn.title);
+      clearBtn.parentNode.appendChild(locBtn); clearBtn.style.right='36px'; $(side+'Input').style.paddingRight='70px';
+      locBtn.addEventListener('click',function(e){
+        e.stopPropagation(); var inp=$(side+'Input'),dd=$(side+'Dropdown'),otherSide=side==='from'?'to':'from'; inp._nearOpen=true; dd.classList.add('open');
+        NearestStations.openIn(dd,function(s){inp._nearOpen=false;selected[side]={id:s.id||'',name:s.name};inp.value=s.name;updateClearVisibility(clearBtn,inp);hideDropdown(side)},null,(selected[otherSide]&&selected[otherSide].name)||$(otherSide+'Input').value);
+      });
+    }
     if(clearBtn){
       clearBtn.addEventListener('click',function(){
         selected[side]={id:'',name:''};
