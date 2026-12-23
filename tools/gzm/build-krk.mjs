@@ -18,7 +18,7 @@ import { simplify } from "./stop-walk.mjs";
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const args = Object.fromEntries(process.argv.slice(2).map(a => { const m = /^--([^=]+)(?:=(.*))?$/.exec(a); return m ? [m[1], m[2] == null ? true : m[2]] : [a, true]; }));
 const OUT = path.resolve(args.out || path.join(DIR, "out/krk"));
-const MLD = args.mld ? path.resolve(args.mld) : null, MLD_URL = "https://kolejemalopolskie.com.pl/rozklady_jazdy/ald-gtfs.zip";
+const MLD = args.mld ? path.resolve(args.mld) : null, MLD_URL = "https://gtfs.kolejemalopolskie.com.pl/?download=L2hvbWUvcmdfdXNlci9yZ191c2VyL0dURlMtU1QvR1RGUy56aXA%3D";   // TODO 212: ten sam rozkład co ald-gtfs.zip, ale numery kursów zgodne z danymi na żywo (GTFS-RT)
 const FEEDS = ["A", "M", "T"], BASE = "https://gtfs.ztp.krakow.pl/GTFS_KRK_";
 const RADIUS = 800, MAX_WALK = 10, DOWN_MAX = 120, UP_MAX = 90;
 const WF = path.join(DIR, "krk-walk-cache.json"), WALK = fs.existsSync(WF) ? JSON.parse(fs.readFileSync(WF, "utf8")) : { at: null, entries: {}, pairs: {} };

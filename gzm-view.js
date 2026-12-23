@@ -261,7 +261,7 @@
     }
     var krkLast = {};
     function rtKrk() {
-      return Promise.all(["A", "M", "T"].map(function (f) { return fetch("/api/krk-rt?f=" + f).then(function (r) { return r.json(); }).catch(function () { return null; }).then(function (j) {
+      return Promise.all(["A", "M", "T", "L"].map(function (f) { return fetch("/api/krk-rt?f=" + f).then(function (r) { return r.json(); }).catch(function () { return null; }).then(function (j) {
         if (j && j.ok && j.age != null && j.age < 180) { krkLast[f] = { at: Date.now(), j: j }; return j; }
         return krkLast[f] && Date.now() - krkLast[f].at < 120000 ? krkLast[f].j : null;   // chwilowa przerwa — ostatnie dane, do 2 min
       }); })).then(function (l) { return l.filter(Boolean); });

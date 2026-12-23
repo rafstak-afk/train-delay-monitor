@@ -848,8 +848,8 @@ function guardTrainFetcher(origin) {
   let bbRt = null;    // TODO 302: Bielsko-Biała
   return (leg, date) => {
     if (leg.mode === "gzm") {
-      if (/^(krkL|zgL):/.test(leg.trip || "")) return Promise.resolve({ gzm: true, ok: false, t: null, f: null });   // TODO 178: MLD, TODO 221: CZ/SK — sam rozkład
-      const kf = (/^krk([AMT]):/.exec(leg.trip || "") || [])[1];
+      if (/^zgL:/.test(leg.trip || "")) return Promise.resolve({ gzm: true, ok: false, t: null, f: null });   // TODO 221: CZ/SK — sam rozkład
+      const kf = (/^krk([AMTL]):/.exec(leg.trip || "") || [])[1];
       if (kf) {
         if (!krkRt[kf]) krkRt[kf] = fetchJson(origin, "/api/krk-rt?f=" + kf);
         return krkRt[kf].then(rt => ({ gzm: true, ok: !!(rt && rt.ok), t: rt && rt.ok && rt.trips ? rt.trips[leg.trip] || null : null, f: null }));

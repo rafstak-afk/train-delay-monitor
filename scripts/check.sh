@@ -43,6 +43,10 @@ echo "Testy zmian rozkładu linii (TODO 276)..."
 node scripts/zmiany-test.mjs
 
 echo ""
+echo "Testy danych na żywo MLD (TODO 212)..."
+node --no-warnings scripts/mld-rt-test.mjs
+
+echo ""
 echo "Testy GZM (sieć, dojazdy na pociąg, dane na żywo)..."
 node scripts/gzm-test.mjs | tail -1
 

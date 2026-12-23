@@ -471,7 +471,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     var c = RT[kind];
     if ((!c || Date.now() - c.at > 30000) && !rtBusy[kind]) {
       rtBusy[kind] = true;
-      var urls = kind === "gzm" ? ["/api/gzm-rt?fc=1"] : kind === "bie" ? ["/api/bb-rt"] : ["/api/krk-rt?f=A", "/api/krk-rt?f=M", "/api/krk-rt?f=T"];
+      var urls = kind === "gzm" ? ["/api/gzm-rt?fc=1"] : kind === "bie" ? ["/api/bb-rt"] : ["/api/krk-rt?f=A", "/api/krk-rt?f=M", "/api/krk-rt?f=T", "/api/krk-rt?f=L"];
       Promise.all(urls.map(function (u) { return fetch(u, { cache: "no-store" }).then(function (r) { return r.json(); }).catch(function () { return null; }); })).then(function (l) {
         var ok = l.filter(function (j) { return j && j.ok && j.age != null && j.age < 180; });
         ok.forEach(fcMerge);
