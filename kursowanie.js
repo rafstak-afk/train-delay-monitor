@@ -128,21 +128,34 @@
     return w + "przyjazd " + p.arr + " zamiast " + p.wasArr;
   }
 
-  var ON = ["W poniedziałek", "We wtorek", "W środę", "W czwartek", "W piątek", "W sobotę", "W niedzielę"];
+  // teksty w 6 językach — tu, bo tych samych używa aplikacja i serwer (powiadomienia)
+  // on = dni tygodnia „w czwartek”; time/arr/short/start/skip/bus = co się zmienia; {d} data, {n} nowa, {o} zwykła godzina, {s} stacja
+  var STR = {
+    pl: { on: ["W poniedziałek", "We wtorek", "W środę", "W czwartek", "W piątek", "W sobotę", "W niedzielę"], from: "Od {d}", range: "Od {a} do {b}", work: " (pn–pt)", train: " ten pociąg ", none: "nie kursuje.", bus: "Uwaga: na odcinku {a} – {b} autobus zastępczy.", busTime: "odjedzie o {n}, nie o {o}. ", busOther: "jedzie inaczej. ", time: "odjedzie o {n}, nie o {o}.", timeAnd: "odjedzie o {n}, nie o {o}, i ", arr: "dojedzie o {n}, nie o {o}.", short: "dojedzie tylko do stacji {s}.", start: "pojedzie dopiero od stacji {s}.", skip: "nie zatrzyma się na stacji {s}." },
+    cs: { on: ["V pondělí", "V úterý", "Ve středu", "Ve čtvrtek", "V pátek", "V sobotu", "V neděli"], from: "Od {d}", range: "Od {a} do {b}", work: " (po–pá)", train: " tento vlak ", none: "nejede.", bus: "Pozor: v úseku {a} – {b} náhradní autobus.", busTime: "odjede v {n}, ne v {o}. ", busOther: "jede jinak. ", time: "odjede v {n}, ne v {o}.", timeAnd: "odjede v {n}, ne v {o}, a ", arr: "přijede v {n}, ne v {o}.", short: "pojede jen do stanice {s}.", start: "pojede až ze stanice {s}.", skip: "nezastaví ve stanici {s}." },
+    de: { on: ["Am Montag", "Am Dienstag", "Am Mittwoch", "Am Donnerstag", "Am Freitag", "Am Samstag", "Am Sonntag"], from: "Ab dem {d}", range: "Vom {a} bis {b}", work: " (Mo–Fr)", train: " gilt für diesen Zug: ", none: "Er fällt aus.", bus: "Achtung: zwischen {a} und {b} Ersatzbus.", busTime: "Abfahrt {n} statt {o}. ", busOther: "Er fährt anders. ", time: "Abfahrt {n} statt {o}.", timeAnd: "Abfahrt {n} statt {o}; ", arr: "Ankunft {n} statt {o}.", short: "Er fährt nur bis {s}.", start: "Er fährt erst ab {s}.", skip: "Er hält nicht in {s}." },
+    en: { on: ["On Monday", "On Tuesday", "On Wednesday", "On Thursday", "On Friday", "On Saturday", "On Sunday"], from: "From {d}", range: "From {a} to {b}", work: " (Mon–Fri)", train: " this train ", none: "does not run.", bus: "Note: replacement bus between {a} and {b}.", busTime: "leaves at {n}, not {o}. ", busOther: "runs differently. ", time: "leaves at {n}, not {o}.", timeAnd: "leaves at {n}, not {o}, and ", arr: "arrives at {n}, not {o}.", short: "only goes as far as {s}.", start: "only starts from {s}.", skip: "does not stop at {s}." },
+    es: { on: ["El lunes", "El martes", "El miércoles", "El jueves", "El viernes", "El sábado", "El domingo"], from: "Desde el {d}", range: "Del {a} al {b}", work: " (lun–vie)", train: " este tren ", none: "no circula.", bus: "Atención: autobús sustitutivo entre {a} y {b}.", busTime: "sale a las {n}, no a las {o}. ", busOther: "circula de otra forma. ", time: "sale a las {n}, no a las {o}.", timeAnd: "sale a las {n}, no a las {o}, y ", arr: "llega a las {n}, no a las {o}.", short: "solo llega hasta {s}.", start: "sale solo desde {s}.", skip: "no para en {s}." },
+    uk: { on: ["У понеділок", "У вівторок", "У середу", "У четвер", "У п’ятницю", "У суботу", "У неділю"], from: "З {d}", range: "З {a} до {b}", work: " (пн–пт)", train: " цей поїзд ", none: "не курсує.", bus: "Увага: на ділянці {a} – {b} замінний автобус.", busTime: "вирушить о {n}, а не о {o}. ", busOther: "курсує інакше. ", time: "вирушить о {n}, а не о {o}.", timeAnd: "вирушить о {n}, а не о {o}, і ", arr: "прибуде о {n}, а не о {o}.", short: "їде лише до станції {s}.", start: "вирушає лише зі станції {s}.", skip: "не зупиняється на станції {s}." }
+  };
   function h(t) { return String(t || "").replace(/^0/, ""); }
-  function sentencePl(p) {
+  function fill(t, o) { return t.replace(/\{(\w)\}/g, function (m, k) { return o[k]; }); }
+  function sentence(p, lang) {
+    var T = STR[lang] || STR.pl;
     var work = p.dates.every(function (d) { return wday(d) <= 5; }) && diffDays(p.from, p.to) >= 7;
-    var w = (p.open ? "Od " + dm(p.from) : p.from === p.to ? ON[wday(p.from) - 1] + " " + dm(p.from) : "Od " + dm(p.from) + " do " + dm(p.to) + (work ? " (pn–pt)" : "")) + " ten pociąg ";
-    if (p.kind === "none") return w + "nie kursuje.";
-    if (p.kind === "bus") return w + (p.dd <= -EARLIER || p.dd >= LATER ? "odjedzie o " + h(p.dep) + ", nie o " + h(p.was) + ". " : "jedzie inaczej. ") + "Uwaga: na odcinku " + p.bus.from + " – " + p.bus.to + " autobus zastępczy.";
-    if (p.kind === "short") return w + (moved(p) ? "odjedzie o " + h(p.dep) + ", nie o " + h(p.was) + ", i " : "") + "dojedzie tylko do stacji " + p.at + ".";
-    if (p.kind === "start") return w + "pojedzie dopiero od stacji " + p.at + ".";
-    if (p.kind === "skipTo" || p.kind === "skipFrom") return w + "nie zatrzyma się na stacji " + p.at + ".";
-    if (p.dd <= -EARLIER || p.dd >= LATER) return w + "odjedzie o " + h(p.dep) + ", nie o " + h(p.was) + ".";
-    return w + "dojedzie o " + h(p.arr) + ", nie o " + h(p.wasArr) + ".";
+    var w = (p.open ? fill(T.from, { d: dm(p.from) }) : p.from === p.to ? T.on[wday(p.from) - 1] + " " + dm(p.from) : fill(T.range, { a: dm(p.from), b: dm(p.to) }) + (work ? T.work : "")) + T.train;
+    var t = { n: h(p.dep), o: h(p.was), s: p.at };
+    if (p.kind === "none") return w + T.none;
+    if (p.kind === "bus") return w + (moved(p) ? fill(T.busTime, t) : T.busOther) + fill(T.bus, { a: p.bus.from, b: p.bus.to });
+    if (p.kind === "short") return w + (moved(p) ? fill(T.timeAnd, t) : "") + fill(T.short, t);
+    if (p.kind === "start") return w + fill(T.start, t);
+    if (p.kind === "skipTo" || p.kind === "skipFrom") return w + fill(T.skip, t);
+    if (moved(p)) return w + fill(T.time, t);
+    return w + fill(T.arr, { n: h(p.arr), o: h(p.wasArr) });
   }
+  function sentencePl(p) { return sentence(p, "pl"); }
 
-  var api = { day: day, sentencePl: sentencePl, packDays: packDays, unpackDays: unpackDays, periods: periods, visible: visible, pushStage: pushStage, when: when, textPl: textPl };
+  var api = { sentence: sentence, day: day, sentencePl: sentencePl, packDays: packDays, unpackDays: unpackDays, periods: periods, visible: visible, pushStage: pushStage, when: when, textPl: textPl };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.TrainCalendar = api;
 })(typeof self !== "undefined" ? self : (typeof globalThis !== "undefined" ? globalThis : this));

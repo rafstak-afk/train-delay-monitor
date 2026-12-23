@@ -70,6 +70,7 @@ node --no-warnings scripts/bb-rt-test.mjs
 echo ""
 echo "Testy kalendarza kursowania (TODO 163)..."
 node scripts/kalendarz-test.mjs | tail -1
+node scripts/calendar-push-test.mjs | tail -1
 
 echo ""
 echo "Sprawdzam status Git..."

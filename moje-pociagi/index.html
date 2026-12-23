@@ -347,11 +347,13 @@ function mp2Hm(t) { const m = String(t || '').match(/(\d{1,2}):(\d{2})/); return
 
 function renderCard2(o) {
   const { item, index, row, d, tc, delay, isDelayed, cancelled, isFinished, isLoaded, hasArrival, trainLabel, trainName, via, platform, track, destStation, statusText, detailsUrl } = o;
-  const plan = mp2Hm(item.planTime) || item.planTime || '--:--';
+  const plan = mp2Hm(d.plannedTime) || d.plannedTime || '--:--';
   const real = isDelayed && !cancelled ? mp2Hm(d.time) : '';
   const big = real && real !== plan ? '<span class="mp2-tm ' + tc + '">' + mp2Esc(real) + '</span><span class="mp2-old">' + mp2Esc(plan) + '</span>' : '<span class="mp2-tm">' + mp2Esc(plan) + '</span>';
   let pill = '';
-  if (cancelled) pill = '<span class="mp2-pl b">🚫 ' + mp2Esc(I18n.t('index.badge.cancelled')) + '</span>';
+  const calNone = window.TrainCalendarView && (window.TrainCalendarView.todayFor(item) || {}).label;
+  if (calNone) pill = '<span class="mp2-pl b">🚫 ' + mp2Esc(calNone) + '</span>';
+  else if (cancelled) pill = '<span class="mp2-pl b">🚫 ' + mp2Esc(I18n.t('index.badge.cancelled')) + '</span>';
   else if (isFinished) pill = (isDelayed && delay > 0 ? '<span class="mp2-pl ' + (delay >= 10 ? 'b' : 'w') + '">+' + delay + ' min</span>' : '') + '<span class="mp2-pl g">🏁 ' + mp2Esc(mp2T('arrived', null, 'dojechał')) + '</span>';
   else if (isDelayed) pill = '<span class="mp2-pl ' + (delay >= 10 ? 'b' : 'w') + '">+' + delay + ' min</span>';
   // TODO 239 (notatka 15.12 ktxe0i, IC 38115): sama tablica stacji nie zna prognozy pociągu, który jest jeszcze daleko —
@@ -1573,6 +1575,9 @@ function renderCard(item, index, row) {
   const isFinished = row && (row.isFinished || row.status === "FINISHED" || row.status === "COMPLETED");
   const lastLoc = extractLastStation(row);
 
+  // TODO 163: dzisiejsza godzina z kalendarza kursowania (inna niż zapisana)
+  const calToday = window.TrainCalendarView && window.TrainCalendarView.todayFor(item);
+  const planT = (calToday && calToday.dep) || item.planTime;
   let statusText = I18n.t('mojePociagi.fetchingData');
   if (isLoaded) {
     if (isFinished) {
@@ -1586,18 +1591,20 @@ function renderCard(item, index, row) {
       const timeHtml = lastLoc.time ? ' <span class="last-time ' + timeClass + '">(' + escapeHtml(lastLoc.time) + ')</span>' : '';
       statusText = I18n.t('mojePociagi.lastSeen', {station: escapeHtml(lastLoc.station), timeHtml, dest: destText});
     } else {
-      statusText = I18n.t('mojePociagi.plannedDeparture', {time: item.planTime || "--:--"});
+      statusText = I18n.t('mojePociagi.plannedDeparture', {time: planT || "--:--"});
+    }
+    if (calToday && calToday.none) { statusText = '🚫 ' + calToday.label;
     }
   }
 
-  const adjustedTime = isDelayed ? getAdjustedTime(item.planTime, delay) : null;
+  const adjustedTime = isDelayed ? getAdjustedTime(planT, delay) : null;
   const hasArrival = !!(row && row.plannedArrivalTime);
 
   // Poniżej: dokładnie ten sam obiekt "d" i te same funkcje
   // (timeCellHtml/delayColHtml), co dla wiersza pociągu na tablicy głównej.
   const d = {
-    time: adjustedTime || item.planTime || '--:--',
-    plannedTime: item.planTime || '--:--',
+    time: adjustedTime || planT || '--:--',
+    plannedTime: planT || '--:--',
     delay: isDelayed ? delay : 0,
     arrivalTime: hasArrival ? row.arrivalTime : '',
     plannedArrivalTime: hasArrival ? row.plannedArrivalTime : '',

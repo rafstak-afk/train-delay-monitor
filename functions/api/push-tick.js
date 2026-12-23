@@ -15,6 +15,7 @@
 // osobnej logiki dopasowania pociągu do kursu PLK.
 
 import { isDeleted } from "../profile-tomb.js";
+import { dueReminders, weekAhead } from "../calendar-push.js";
 import { buildPushHTTPRequest } from "../_pushforge/main.js";
 // Strażnik przesiadek — ta sama logika statusów co w aplikacji (/pilnowane/).
 import GuardCoreMod from "../../guard-core.js";
@@ -1251,6 +1252,8 @@ export async function onRequestPost(context) {
   CZ_SRC = new URL(request.url).searchParams.get("guard") === "1" ? "pilnowane-co-minute" : "push-tick";
   if (new URL(request.url).searchParams.get("guard") === "1") return json({ ok: true, ...(await guardMinute(env, origin, now, nowMinutes, fetchGuardTrain, summary)) });
   const hotTokens = [];
+  try { await dueReminders({ env, origin, now, fetchJson, send: sendPush, summary }); }
+  catch (e) { summary.errors.push("kalendarz: " + e.message); }
 
   let dtChanges = null;
   try { dtChanges = await checkDisruptionTypes(env, origin, warsawNow().date, summary); }
@@ -1323,6 +1326,11 @@ export async function onRequestPost(context) {
           try { await sendPush(env, sub, ttNoticePayload(typeof profile.language === "string" ? profile.language : "pl")); summary.pushSent++; }
           catch (e) { summary.errors.push(`${token} push (nowy rozkład): ${e.message}`); }
         }
+      }
+      // TODO 163: o 5:00 — tydzień przed zmianą kursowania (na razie profil autora)
+      if (subs.length && trains.length && nowMinutes >= 300 && nowMinutes < 305 && profile.showVersion === true && await isAuthor(env, token)) {
+        try { await weekAhead({ env, origin, token, profile, subs, now, fetchJson, send: sendPush, summary }); }
+        catch (e) { summary.errors.push(token + " kalendarz: " + e.message); }
       }
       const watchedStations = (Array.isArray(profile.watchedStations) ? profile.watchedStations : [])
         .filter(Boolean).slice(0, MAX_WATCHED_STATIONS);
