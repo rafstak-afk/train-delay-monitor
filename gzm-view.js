@@ -1148,9 +1148,8 @@
       // (Android: wstecz / „Gotowe” chowa klawiaturę, ale pole zostaje aktywne, więc „blur” nie przychodzi)
       document.addEventListener("pointerdown", function (e) { if (dd.classList.contains("open") && !w.contains(e.target)) { nearBusy = false; close(); } }, true);
       if (window.visualViewport) { var vvH = visualViewport.height; visualViewport.addEventListener("resize", function () { var h = visualViewport.height; if (h > vvH + 120 && dd.classList.contains("open") && !nearBusy) close(); vvH = h; }); }
-      // TODO 311 (23.12, profil autora): ✕ i ◎ także w polach, które zostają nad wynikami („nie mają znikać w żadnym przypadku”)
-      var au311 = false; try { au311 = localStorage.getItem("showVersionBadge") === "1"; } catch (er) {}
-      if (au311 && (inp.id === "gzCFrom" || inp.id === "gzCTo")) {
+      // TODO 311 (23.12, dla wszystkich): ✕ i ◎ także w polach, które zostają nad wynikami („nie mają znikać w żadnym przypadku”)
+      if (inp.id === "gzCFrom" || inp.id === "gzCTo") {
         w.style.position = "relative"; inp.style.setProperty("padding-right", "116px", "important");   // po prawej zostaje miejsce na ⇅
         var mk = function (txt, right, color, title, fn) {
           var b = document.createElement("button"); b.type = "button"; b.textContent = txt; b.title = title; b.setAttribute("aria-label", title); b.className = "gz-f311";

@@ -367,6 +367,7 @@
     "fetchFailedSimple": "No se pudieron cargar los datos. Inténtalo de nuevo."
   },
   "planer": {
+    "locField": "Rellenar con mi ubicación",
     "uni": {"tab":"Conexiones","sub":"planifica tu viaje","pickStop":"Toca para elegir esta parada: buscaré una conexión con transporte urbano","plat":"andén {p}","xfer":"transbordo: {s}","fAll":"Todas","fTrain":"Solo tren","fFew":"Menos transbordos","kTrain":"Tren","kMix":"Tren + transporte urbano","kCity":"Transporte urbano"},
     "deNote": "Trenes en Alemania — según el horario (DELFI), sin retrasos en tiempo real.",
     "crossNote": "El planificador aún no combina viajes entre Chequia o Eslovaquia y Alemania — búscalo en dos partes, p. ej. hasta Praga y desde Praga.",
@@ -2044,6 +2045,8 @@
     "pc": "Ordenador (Chrome / Edge): icono de instalación ⊕ en la barra de direcciones o menú ⋮ → «Instalar Czy zdążę?»."
   },
   "linie": {
+    "clearF": "Borrar campo",
+    "locF": "Rellenar con mi ubicación",
     "g301": "te bajas en:",
     "g301end": "final del recorrido",
     "note277": "Horario con datos de los operadores (GZM: ZTM, Cracovia: ZTP, autobuses MLD). Horas programadas, sin retrasos. Comprobamos tu ubicación solo al tocar. Se envía únicamente si aceptas el mapa a pie, al servidor de rutas de OpenStreetMap.",

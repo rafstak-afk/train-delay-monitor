@@ -367,6 +367,7 @@
     "fetchFailedSimple": "Couldn't load the data. Please try again."
   },
   "planer": {
+    "locField": "Fill in from my location",
     "uni": {"tab":"Connections","sub":"plan your journey","pickStop":"Tap to pick this stop — I'll find a connection with city transport","plat":"platform {p}","xfer":"change at {s}","fAll":"All","fTrain":"Train only","fFew":"Fewest changes","kTrain":"Train","kMix":"Train + city transport","kCity":"City transport"},
     "deNote": "Trains in Germany — timetable only (DELFI), no live delays.",
     "crossNote": "The planner can't yet combine journeys between Czechia or Slovakia and Germany — search in two parts, e.g. to Prague and from Prague.",
@@ -2044,6 +2045,8 @@
     "pc": "Computer (Chrome / Edge): the install icon ⊕ in the address bar, or menu ⋮ → “Install Czy zdążę?”."
   },
   "linie": {
+    "clearF": "Clear field",
+    "locF": "Fill in from my location",
     "g301": "getting off at:",
     "g301end": "end of the route",
     "note277": "Timetable from operators' data (GZM – ZTM, Kraków – ZTP, MLD buses). Scheduled times, without delays. We check your location only when you tap. It is sent only if you agree to the walking map – to the OpenStreetMap route server.",

@@ -307,9 +307,9 @@
   // DOMContentLoaded sprawdzenie requiresHealthBox zawsze wypadało
   // negatywnie, po cichu chowając "🩺 API"/"📊 Limit" nawet na stronie,
   // która je ma.
-  // TODO 312 (23.12, profil autora): brak danych na żywo — ostrzeżenie (.nl312) świeci i pulsuje. Wydanie: usunąć warunek.
+  // TODO 312 (23.12, dla wszystkich): brak danych na żywo — ostrzeżenie (.nl312) świeci i pulsuje.
   try {
-    if (localStorage.getItem("showVersionBadge") === "1") {
+    {
       var s312 = document.createElement("style");
       s312.textContent = ".nl312{color:#fbbf24!important;font-weight:700;border:1px solid #fbbf24;border-radius:8px;padding:5px 8px;animation:nl312 1.6s ease-in-out infinite}" +
         "@keyframes nl312{0%,100%{box-shadow:0 0 0 0 rgba(251,191,36,0)}50%{box-shadow:0 0 10px 3px rgba(251,191,36,.75)}}" +

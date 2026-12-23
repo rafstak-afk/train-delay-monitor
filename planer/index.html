@@ -853,8 +853,8 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
       updateClearVisibility(clearBtn,$(side+'Input'));
       hideDropdown(side);
     });
-    // TODO 311 (23.12, profil autora): ◎ w polu — od razu „Najbliższe stacje” z obecnego położenia
-    if(clearBtn&&pAuthor()){
+    // TODO 311 (23.12, dla wszystkich): ◎ w polu — od razu „Najbliższe stacje” z obecnego położenia
+    if(clearBtn){
       var locBtn=document.createElement('button'); locBtn.type='button'; locBtn.className='field-loc'; locBtn.textContent='◎';
       locBtn.title=T('planer.locField'); if(locBtn.title==='planer.locField')locBtn.title='Wpisz z mojego położenia'; locBtn.setAttribute('aria-label',locBtn.title);
       clearBtn.parentNode.appendChild(locBtn); clearBtn.style.right='36px'; $(side+'Input').style.paddingRight='70px';

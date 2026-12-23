@@ -367,6 +367,7 @@
     "fetchFailedSimple": "Nie udało się pobrać danych. Spróbuj ponownie."
   },
   "planer": {
+    "locField": "Wpisz z mojego położenia",
     "uni": {"tab":"Połączenia","sub":"zaplanuj podróż","pickStop":"Dotknij, by wybrać ten przystanek — znajdę połączenie z komunikacją miejską","plat":"peron {p}","xfer":"przesiadka: {s}","fAll":"Wszystkie","fTrain":"Tylko pociąg","fFew":"Najmniej przesiadek","kTrain":"Pociąg","kMix":"Pociąg + komunikacja","kCity":"Komunikacja miejska"},
     "deNote": "Pociągi w Niemczech — z rozkładu (DELFI), bez opóźnień na żywo.",
     "crossNote": "Podróży między Czechami lub Słowacją a Niemcami planer jeszcze nie łączy — wyszukaj ją w dwóch częściach, np. do Pragi i z Pragi.",
@@ -2044,6 +2045,8 @@
     "pc": "Komputer (Chrome / Edge): ikona instalacji ⊕ w pasku adresu albo menu ⋮ → „Zainstaluj Czy zdążę?”."
   },
   "linie": {
+    "clearF": "Wyczyść pole",
+    "locF": "Wpisz z mojego położenia",
     "g301": "wysiadasz:",
     "g301end": "koniec trasy",
     "note277": "Rozkład z danych przewoźników (GZM — ZTM, Kraków — ZTP, autobusy MLD). Godziny według rozkładu, bez opóźnień. Położenie sprawdzamy tylko po stuknięciu. Wysyłamy je wyłącznie po Twojej zgodzie na mapkę z dojściem — do serwera tras OpenStreetMap.",

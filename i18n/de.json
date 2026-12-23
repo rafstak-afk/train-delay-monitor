@@ -367,6 +367,7 @@
     "fetchFailedSimple": "Daten konnten nicht geladen werden. Bitte erneut versuchen."
   },
   "planer": {
+    "locField": "Aus meinem Standort einsetzen",
     "uni": {"tab":"Verbindungen","sub":"Reise planen","pickStop":"Tippen, um diese Haltestelle zu wählen — ich suche eine Verbindung mit Nahverkehr","plat":"Bahnsteig {p}","xfer":"Umstieg: {s}","fAll":"Alle","fTrain":"Nur Zug","fFew":"Wenigste Umstiege","kTrain":"Zug","kMix":"Zug + Nahverkehr","kCity":"Nahverkehr"},
     "deNote": "Züge in Deutschland — laut Fahrplan (DELFI), ohne Echtzeit-Verspätungen.",
     "crossNote": "Reisen zwischen Tschechien bzw. der Slowakei und Deutschland kann der Planer noch nicht verbinden — suche in zwei Teilen, z. B. nach Prag und ab Prag.",
@@ -2044,6 +2045,8 @@
     "pc": "Computer (Chrome / Edge): Installationssymbol ⊕ in der Adressleiste oder Menü ⋮ → „Czy zdążę? installieren“."
   },
   "linie": {
+    "clearF": "Feld leeren",
+    "locF": "Aus meinem Standort einsetzen",
     "g301": "Ausstieg:",
     "g301end": "Endstation",
     "note277": "Fahrplan aus Daten der Betreiber (GZM – ZTM, Krakau – ZTP, MLD-Busse). Planzeiten, ohne Verspätungen. Den Standort prüfen wir nur nach Antippen. Gesendet wird er nur, wenn du der Fußwegkarte zustimmst – an den Routenserver von OpenStreetMap.",

@@ -367,6 +367,7 @@
     "fetchFailedSimple": "Data se nepodařilo načíst. Zkus to znovu."
   },
   "planer": {
+    "locField": "Vyplnit podle mé polohy",
     "uni": {"tab":"Spojení","sub":"naplánuj cestu","pickStop":"Klepni a vyber tuto zastávku — najdu spojení s MHD","plat":"nástupiště {p}","xfer":"přestup: {s}","fAll":"Vše","fTrain":"Jen vlak","fFew":"Nejméně přestupů","kTrain":"Vlak","kMix":"Vlak + MHD","kCity":"MHD"},
     "deNote": "Vlaky v Německu — podle jízdního řádu (DELFI), bez zpoždění v reálném čase.",
     "crossNote": "Cesty mezi Českem nebo Slovenskem a Německem plánovač zatím nespojuje — vyhledejte je ve dvou částech, např. do Prahy a z Prahy.",
@@ -2044,6 +2045,8 @@
     "pc": "Počítač (Chrome / Edge): ikona instalace ⊕ v adresním řádku nebo nabídka ⋮ → „Nainstalovat Czy zdążę?“."
   },
   "linie": {
+    "clearF": "Vymazat pole",
+    "locF": "Vyplnit podle mé polohy",
     "g301": "výstup:",
     "g301end": "konec trasy",
     "note277": "Jízdní řád z dat dopravců (GZM – ZTM, Krakov – ZTP, autobusy MLD). Časy podle jízdního řádu, bez zpoždění. Polohu zjišťujeme jen po klepnutí. Odesílá se pouze s vaším souhlasem s pěší mapou – na server tras OpenStreetMap.",
