@@ -480,10 +480,10 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   function liveHtml(lv, n, p) {
     var st = 'data-live="1" style="margin:0 2px 8px;font-size:14px;line-height:1.45"';
     if (lv.loading) return '<div class="m" ' + st + '>' + esc(T("rtLoad", null, "📡 sprawdzam dane na żywo…")) + "</div>";
-    if (!lv.ok) return '<div class="m" ' + st + '>' + esc(T("rtOff", null, "📡 dane na żywo chwilowo niedostępne — godziny wg rozkładu")) + "</div>";
+    if (!lv.ok) return '<div class="m nl312" ' + st + '>' + esc(T("rtOff", null, "📡 dane na żywo chwilowo niedostępne — nie wiadomo, czy są opóźnienia")) + "</div>";
     var t = lv.t;
     // TODO 275 (drugi wątek): kurs już w trasie, a pojazdu nie ma w danych przewoźnika — nie piszemy „jeszcze nie wyruszył”
-    if (!t) return '<div class="m" ' + st + '>' + esc(lv.run ? T("rtNoneRun", null, "📡 brak danych na żywo dla tego kursu — przewoźnik nie podaje pozycji tego pojazdu, godziny wg rozkładu") : T("rtNone", null, "📡 brak danych na żywo dla tego kursu (pojazd jeszcze nie wyruszył albo nie nadaje) — godziny wg rozkładu")) + "</div>";
+    if (!t) return '<div class="m nl312" ' + st + '>' + esc(lv.run ? T("rtNoneRun", null, "📡 brak danych na żywo dla tego kursu — przewoźnik nie podaje pozycji tego pojazdu, nie wiadomo, czy jest opóźniony") : T("rtNone", null, "📡 brak danych na żywo dla tego kursu (pojazd jeszcze nie wyruszył albo nie nadaje) — nie wiadomo, czy jest opóźniony")) + "</div>";
     if (t[1] === "X") return '<div ' + st + '><b style="color:#f87171">🚫 ' + esc(T("rtX", null, "kurs odwołany")) + "</b></div>";
     var d = Math.round((t[1] || 0) / 60), near = "";
     if (isFc(t)) return '<div ' + st + '><b style="color:#fbbf24">⏳ ' + esc(Tg("tFc", "autobus kończy poprzedni kurs — start ok. {t} (prognoza +{n} min)").replace("{t}", hm(lv.t0 + d)).replace("{n}", d)) + "</b></div>";

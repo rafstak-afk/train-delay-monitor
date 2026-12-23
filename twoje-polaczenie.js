@@ -424,14 +424,14 @@
     if (it.busT) {
       var L = it.conn.legs[0], bd = ev && ev.d;
       el.innerHTML = "<div>" + timeHtml(it.departureTime, bd) + " " + esc(L.board.stationName + stand(L.board.code)) + "<br>" + timeHtml(it.arrivalTime, bd) + " " + esc(L.alight.stationName + stand(L.alight.code)) +
-        "<small>" + esc(ev && ev.x ? "⚫ " + T("cancelled", "odwołany") : ev && ev.fc ? "⏳ " + ev.fc : ev && ev.near ? "📍 " + ev.near : T("noLive", "brak danych na żywo — godziny wg rozkładu")) + "</small></div>";
+        "<small" + (ev && (ev.x || ev.fc || ev.near) ? "" : ' class="nl312"') + ">" + esc(ev && ev.x ? "⚫ " + T("cancelled", "odwołany") : ev && ev.fc ? "⏳ " + ev.fc : ev && ev.near ? "📍 " + ev.near : T("noLive", "brak danych na żywo — nie wiadomo, czy jest opóźniony")) + "</small></div>";
       return;
     }
     el.innerHTML = (it.legs || []).map(function (l, k) {
       var x = ev && ev.legs[k], pl = function (p) { return p && p !== "-" ? " · " + T("plat", "peron {p}").replace("{p}", p) : ""; };
-      var pos = !x || x.noData ? T("noLive", "brak danych na żywo — godziny wg rozkładu") : x.cancelled ? "⚫ " + T("cancelled", "odwołany") : x.posName ? "📍 " + T("pos", "ostatnio: {st}").replace("{st}", x.posName + (x.posTime ? " " + x.posTime : "")) : T("notYet", "jeszcze nie wyjechał");
+      var pos = !x || x.noData ? T("noLive", "brak danych na żywo — nie wiadomo, czy jest opóźniony") : x.cancelled ? "⚫ " + T("cancelled", "odwołany") : x.posName ? "📍 " + T("pos", "ostatnio: {st}").replace("{st}", x.posName + (x.posTime ? " " + x.posTime : "")) : T("notYet", "jeszcze nie wyjechał");
       return "<div><b style=\"font-size:13px\">" + esc([l.train && l.train.category, l.train && l.train.number].filter(Boolean).join(" ") || "🚌") + "</b><br>" +
-        timeHtml(l.board.time, dDep(x)) + " " + esc(l.board.stationName + pl(x && x.platformDep || l.board.platform)) + "<br>" + timeHtml(l.alight.time, dArr(x)) + " " + esc(l.alight.stationName + pl(x && x.platformArr)) + "<small>" + esc(pos) + "</small></div>";
+        timeHtml(l.board.time, dDep(x)) + " " + esc(l.board.stationName + pl(x && x.platformDep || l.board.platform)) + "<br>" + timeHtml(l.alight.time, dArr(x)) + " " + esc(l.alight.stationName + pl(x && x.platformArr)) + "<small" + (!x || x.noData ? ' class="nl312"' : "") + ">" + esc(pos) + "</small></div>";
     }).join("");
   }
   function known(src) { return src && src !== "notStarted" && src !== "none"; }

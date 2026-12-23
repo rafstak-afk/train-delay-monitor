@@ -409,7 +409,7 @@
         if (date === warsawNow().date) seq.forEach(function (sx, i) { if (tr[1] + off[2 * i + 1] <= nowT) schedIdx = i; });
         var inRun = schedIdx >= 0 && schedIdx < seq.length - 1 && tr[1] <= nowT;
         if (inRun) { curSeq = schedIdx + 1; nearIdx = -2; }
-        pos = '<div class="gz-trip-pos" style="color:var(--muted)">' + esc(T("gzm.tNoPos", null, "brak pozycji na żywo — godziny wg rozkładu")) +
+        pos = '<div class="gz-trip-pos nl312" style="color:var(--muted)">' + esc(T("gzm.tNoPos", null, "brak pozycji na żywo — nie wiadomo, czy jest opóźniony")) +
           (inRun ? '<br><span style="color:#ffd400">🕒 ' + esc(T("gzm.tSched", { a: net.name[seq[schedIdx]], b: net.name[seq[schedIdx + 1]] }, "wg rozkładu teraz między: {a} → {b}")) + "</span>" : "") + "</div>";
         var schedBetween = inRun ? schedIdx : -1;
       }
@@ -655,7 +655,7 @@
       var head = '<div class="gz-head"><b>🚉 ' + esc(file.name) + "</b> " + plkLink(file.name) +
         '<div class="gz-sub">' + (trainInfo ? esc(T("gzm.trainArr", { plan: C.fmt(trainInfo.plan), real: C.fmt(trainInfo.plan + trainInfo.delay), d: trainInfo.delay }, "Pociąg: przyjazd {plan}" + (trainInfo.delay ? " → {real} (+{d} min)" : ""))) + (trainInfo.platform ? " · " + esc(T("gzm.platform", { p: trainInfo.platform }, "peron {p}")) : "") + " · " : "") +
         esc(cfg.alighted || arr <= now ? T("gzm.fromNow", null, "liczę od teraz + dojście z peronu") : T("gzm.fromArr", { t: C.fmt(arr) }, "liczę od przyjazdu {t} + dojście z peronu")) + "</div>" +
-        '<div class="gz-live ' + (rtOk ? "on" : "off") + '">' + (rtOk ? "● " + esc(T("gzm.liveOn", null, "na żywo")) : "○ " + esc(T("gzm.liveOff", null, "dane na żywo niedostępne, pokazuję rozkład"))) + "</div>" +
+        '<div class="gz-live ' + (rtOk ? "on" : "off nl312") + '">' + (rtOk ? "● " + esc(T("gzm.liveOn", null, "na żywo")) : "○ " + esc(T("gzm.liveOff", null, "dane na żywo niedostępne — pokazuję rozkład, opóźnienia nieznane"))) + "</div>" +
         (!cfg.alighted && arr > now - 1 && arr - now < 120 ? '<div style="margin-top:8px"><button type="button" class="gz-btn" data-act="alight">🚶 ' + esc(T("gzm.alighted", null, "Już wysiadłem")) + "</button></div>" : "") +
         "</div>";
       // 5 propozycji (+ „pokaż kolejne 5”)
@@ -1398,7 +1398,7 @@
       var seen = new Set();
       all = all.filter(function (m) { var k = m.train.it.departureTime + "|" + m.train.it.arrivalTime + "|" + m.part.station.id; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 6);
       if (!all.length) { res.innerHTML = '<div class="gz-empty">' + esc(T("gzm.bNone", null, "Nie znalazłem pociągu, na który zdążysz z tego przystanku w ciągu 2 godzin.")) + "</div>"; return; }
-      var liveTxt = '<div class="gz-live ' + (rtOk ? "on" : "off") + '" style="margin:4px 2px">' + (rtOk ? "● " + esc(T("gzm.liveOn", null, "na żywo")) : "○ " + esc(T("gzm.liveOff", null, "dane na żywo niedostępne, pokazuję rozkład"))) + "</div>";
+      var liveTxt = '<div class="gz-live ' + (rtOk ? "on" : "off nl312") + '" style="margin:4px 2px">' + (rtOk ? "● " + esc(T("gzm.liveOn", null, "na żywo")) : "○ " + esc(T("gzm.liveOff", null, "dane na żywo niedostępne — pokazuję rozkład, opóźnienia nieznane"))) + "</div>";
       res.innerHTML = liveTxt + all.map(function (m) {
         var it = m.train.it, L = m.latest;
         var legs = (it.legs || []).map(function (l) { return esc(((l.train && l.train.category) || "") + " " + ((l.train && l.train.number) || "")); }).join(" + ");
@@ -2349,7 +2349,7 @@
         if (!route || !route.length) return head + '<div class="gz-sub">' + esc(T("gzm.tNone", null, "Brak danych o biegu tego kursu.")) + "</div>";
         var nb = normName(l.board.stationName), na = normName(l.alight.stationName), lastC = -1;
         route.forEach(function (r, j) { if (r.status === "confirmed") lastC = j; });
-        var pos = c.d.lastConfirmedStation ? '<div class="gz-trip-pos">📍 ' + esc(T("gzm.tTrainPos", { s: c.d.lastConfirmedStation.station || c.d.lastConfirmedStation, n: c.d.delay || 0 }, "ostatnio potwierdzony: {s} · opóźnienie {n} min")) + "</div>" : '<div class="gz-trip-pos" style="color:var(--muted)">' + esc(T("gzm.tNoPos", null, "brak pozycji na żywo — godziny wg rozkładu")) + "</div>";
+        var pos = c.d.lastConfirmedStation ? '<div class="gz-trip-pos">📍 ' + esc(T("gzm.tTrainPos", { s: c.d.lastConfirmedStation.station || c.d.lastConfirmedStation, n: c.d.delay || 0 }, "ostatnio potwierdzony: {s} · opóźnienie {n} min")) + "</div>" : '<div class="gz-trip-pos nl312" style="color:var(--muted)">' + esc(T("gzm.tNoPos", null, "brak pozycji na żywo — nie wiadomo, czy jest opóźniony")) + "</div>";
         var rows = route.map(function (r, j) {
           var nm = normName(r.stationName), me = nm === nb || nm === na;
           // na stacji wysiadki — przyjazd, w pozostałych — odjazd
@@ -3025,7 +3025,7 @@
         if (t.fdl > 0) return L("⏳ " + esc(T("gzm.v3pLateStart", { s: t.first, t: C.fmt(t.start), n: t.fdl }, "jeszcze nie wyjechał z: {s} — opóźniony start (plan {t}, prognoza +{n} min)").replace("{s}", t.first).replace("{t}", C.fmt(t.start)).replace("{n}", t.fdl)));
         if (t.start != null && t.nowT < t.start) return L("⏳ " + esc(T("gzm.v3pNotYet", { s: t.first, t: C.fmt(t.start) }, "jeszcze nie wyjechał z: {s} (start {t})").replace("{s}", t.first).replace("{t}", C.fmt(t.start))));
         if (t.fdl === 0) return L("⏳ " + esc(T("gzm.v3pNoDep", { s: t.first, t: C.fmt(t.start) }, "PLK nie potwierdził jeszcze odjazdu z: {s} (plan {t})").replace("{s}", t.first).replace("{t}", C.fmt(t.start))), "old");
-        return L("❔ " + esc(T("gzm.v3pNoData", null, "brak danych z PLK o położeniu pociągu")), "old");
+        return L("❔ " + esc(T("gzm.v3pNoData", null, "brak danych z PLK o położeniu pociągu")), "old nl312");
       }
       var p = data.pos; if (!p) return "";
       var nm = function (i) { return i >= 0 && data.rows[i] ? data.rows[i].n : ""; };
@@ -3040,10 +3040,10 @@
       if (!p.today) return "";
       if (p.fc) return L("⏳ " + esc(T("gzm.v3pGzFc", { s: nm(0), t: C.fmt(p.start), n: p.fc }, "jeszcze nie wyjechał z: {s} — autobus kończy poprzedni kurs (plan {t}, prognoza +{n} min)").replace("{s}", nm(0)).replace("{t}", C.fmt(p.start)).replace("{n}", p.fc)));
       if (p.nowT < p.start) return L("⏳ " + esc(T("gzm.v3pGzNotYet", { s: nm(0), t: C.fmt(p.start) }, "jeszcze nie wyjechał z: {s} (wg rozkładu start {t})").replace("{s}", nm(0)).replace("{t}", C.fmt(p.start))), "old");
-      if (p.nowT < p.end && p.sched >= 0) return L("🕒 " + esc(T("gzm.v3pSched", { a: nm(p.sched), b: nm(p.sched + 1) }, "brak pozycji na żywo — wg rozkładu powinien być między: {a} → {b}").replace("{a}", nm(p.sched)).replace("{b}", nm(p.sched + 1))), "old");
+      if (p.nowT < p.end && p.sched >= 0) return L("🕒 " + esc(T("gzm.v3pSched", { a: nm(p.sched), b: nm(p.sched + 1) }, "brak pozycji na żywo, opóźnienie nieznane — wg planu byłby między: {a} → {b}").replace("{a}", nm(p.sched)).replace("{b}", nm(p.sched + 1))), "old nl312");
       // TODO 238 (notatka 15.12): po końcu kursu ZTM nie podaje pozycji — zamiast ogólnego „brak danych” mówimy, że kurs się skończył
       if (p.end != null && p.nowT >= p.end && authorFlag()) return L("✔ " + esc(T("gzm.v3pGzDone", { t: C.fmt(p.end) }, "kurs zakończony (wg rozkładu {t}) — dane na żywo są tylko w czasie jazdy").replace("{t}", C.fmt(p.end))), "old");
-      return L("❔ " + esc(T("gzm.v3pGzNoData", null, "brak danych na żywo — godziny wg rozkładu")), "old");
+      return L("❔ " + esc(T("gzm.v3pGzNoData", null, "brak danych na żywo — nie wiadomo, czy jest opóźniony")), "old nl312");
     }
     function v3tRow(t, sup, name, sub, cls, dcls) {
       return '<div class="v3t-r' + (cls ? " " + cls : "") + '"><div class="t' + (dcls && dcls.indexOf("sm") >= 0 ? " sm" : "") + '">' + (t != null ? (sup && typeof sup === "object" ? v3Time(t, sup.d, true) : C.fmt(t) + (sup || "")) : "") + '</div><div class="d' + (dcls ? " " + dcls : "") + '"></div><div class="n' + (dcls && dcls.indexOf("sm") >= 0 ? " sm" : "") + '">' + name + (sub ? "<small>" + sub + "</small>" : "") + "</div></div>";
@@ -3881,7 +3881,7 @@
         // TODO 287 (18.12, notatka 1na5ed): wyszarzone (odjechane) połączenie też się rozwija — bez „Pilnuj / Zapisz”
         try { var gk = detKey(x); if (detOpen[gk]) return '<div class="v2c-open" data-detk="' + esc(gk) + '"><button type="button" class="v2c-hide" data-det="' + esc(gk) + '">▴ ' + esc(T("gzm.v2cHide", null, "zwiń do listy")) + "</button>" + (x.net ? v2NetCard(x.net, null, x) : v2TrainCard(x, null, S)) + "</div>"; } catch (e) {}
         try { return v3Card(x, S, detKey(x), true); } catch (e) { return ""; } }).join("") : "";
-      res.innerHTML = memNote() + gpsWarn(S) + aliasNote(S) + walkTop + (!gzm ? "" : bkWhole(S, geo, base, out)) + goneH + (S.date !== warsawNow().date ? '<div class="gz-live off" style="margin:4px 2px">📅 ' + esc(T("gzm.uSched", { d: S.date }, "{d} — godziny wg rozkładu")) + "</div>" : '<div class="gz-live ' + (rtOk ? "on" : "off") + '" style="margin:4px 2px">' + (rtOk ? "● " + esc(T("gzm.liveOn", null, "na żywo")) : "○ " + esc(T("gzm.liveOff", null, "dane na żywo niedostępne, pokazuję rozkład"))) + "</div>") +
+      res.innerHTML = memNote() + gpsWarn(S) + aliasNote(S) + walkTop + (!gzm ? "" : bkWhole(S, geo, base, out)) + goneH + (S.date !== warsawNow().date ? '<div class="gz-live off" style="margin:4px 2px">📅 ' + esc(T("gzm.uSched", { d: S.date }, "{d} — godziny wg rozkładu")) + "</div>" : '<div class="gz-live ' + (rtOk ? "on" : "off nl312") + '" style="margin:4px 2px">' + (rtOk ? "● " + esc(T("gzm.liveOn", null, "na żywo")) : "○ " + esc(T("gzm.liveOff", null, "dane na żywo niedostępne — pokazuję rozkład, opóźnienia nieznane"))) + "</div>") +
         out.map(function (x, i) {
           v2Cur[i] = x;
           // TODO 76 (profil autora): lista jak w oficjalnych wyszukiwarkach — 3 linijki, szczegóły po stuknięciu
@@ -4237,7 +4237,7 @@
       var guardOk = !!(window.GuardStore && window.GuardCore && GuardStore.enabled && GuardStore.enabled());
       cState.shown = out;   // TODO 136: przed rysowaniem — karty widzą sąsiadów („➡️ Zamiast”)
       setTimeout(function () { try { window.dispatchEvent(new CustomEvent("gzmrendered", { detail: { res: res } })); } catch (e) {} }, 0);   // TODO 230: wspólna lista w planerze
-      res.innerHTML = memNote() + '<div class="gz-live ' + (rtOk ? "on" : "off") + '" style="margin:4px 2px">' + (rtOk ? "● " + esc(T("gzm.liveOn", null, "na żywo")) : "○ " + esc(T("gzm.liveOff", null, "dane na żywo niedostępne, pokazuję rozkład"))) + "</div>" +
+      res.innerHTML = memNote() + '<div class="gz-live ' + (rtOk ? "on" : "off nl312") + '" style="margin:4px 2px">' + (rtOk ? "● " + esc(T("gzm.liveOn", null, "na żywo")) : "○ " + esc(T("gzm.liveOff", null, "dane na żywo niedostępne — pokazuję rozkład, opóźnienia nieznane"))) + "</div>" +
         out.map(function (x, i) {
           if (x.hub) return hubCard(x);
           if (x.net) return netCard(x.net);
