@@ -464,9 +464,9 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   function Tg(k, fb) { var v = window.I18n && I18n.t ? I18n.t("gzm." + k) : null; return v && v !== "gzm." + k ? v : fb; }
   function isSt(t) { return !!(t && t[5] === "st"); }   // stoi na pierwszym przystanku po planowej godzinie
   function fcTag(d) { return d.st ? '<small style="display:block;font-size:12px;color:#fbbf24">⏳ ' + esc(T("rtStandS", null, "jeszcze nie odjechał z początku trasy")) + "</small>" : d.fc ? '<small style="display:block;font-size:12px;color:#fbbf24">⏳ ' + esc(Tg("fcShort", "prognoza — autobus kończy poprzedni kurs")) + "</small>" : ""; }
-  function rtKind(tid) { return /^krk/.test(tid) ? "krk" : /^bie\d/.test(tid) ? "bie" : S.area === "gzm" ? "gzm" : null; }
-  function liveOf(tid, n, label) {
-    var kind = rtKind(tid); if (!kind) return null;
+  function rtKind(tid, area) { return /^krk/.test(tid) ? "krk" : /^bie\d/.test(tid) ? "bie" : (area || S.area) === "gzm" ? "gzm" : null; }
+  function liveOf(tid, n, label, area) {
+    var kind = rtKind(tid, area); if (!kind) return null;
     var c = RT[kind];
     if ((!c || Date.now() - c.at > 30000) && !rtBusy[kind]) {
       rtBusy[kind] = true;
@@ -475,7 +475,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
         var ok = l.filter(function (j) { return j && j.ok && j.age != null && j.age < 180; });
         ok.forEach(fcMerge);
         RT[kind] = { at: Date.now(), ok: ok.length > 0, trips: Object.assign.apply(null, [{}].concat(ok.map(function (j) { return j.trips || {}; }))) };
-      }).then(function () { rtBusy[kind] = false; if (S.mode === "line" && S.label === label) render(n, label); else if (RZ2 && (S.mode === "stop" || (S.jade && S.mode === "near")) && S._rr) S._rr(); }, function () { rtBusy[kind] = false; });
+      }).then(function () { rtBusy[kind] = false; if (MOJE) mojeShow(); else if (S.mode === "line" && S.label === label) render(n, label); else if (RZ2 && (S.mode === "stop" || (S.jade && S.mode === "near")) && S._rr) S._rr(); }, function () { rtBusy[kind] = false; });
     }
     if (!c) return { loading: true };
     return { ok: c.ok, t: c.trips[tid] || null, at: c.at };
@@ -723,7 +723,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
       var st = p[1];
       for (var k = 0; k < st.length - 1; k++) if (n.stops[st[k]][0] === ni) {
         var ln = n.lines[p[0]], off = p[2][2 * k + 1];
-        (n.tripsOf[pi] || []).forEach(function (t0) { deps.push({ m: t0 + off, l: ln[0], ty: ln[1], h: ln[2], s: st[k] }); });
+        (n.tripsOf[pi] || []).forEach(function (t0) { deps.push({ m: t0 + off, l: ln[0], ty: ln[1], h: ln[2], s: st[k], t0: t0, pi: pi, k: k }); });
       }
     });
     return deps.sort(function (a, b) { return a.m - b.m; });
@@ -747,13 +747,13 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     var areas = {}; list.forEach(function (f) { areas[f.a] = 1; });
     Promise.all(Object.keys(areas).map(function (a) { return load(a, 0).then(function (n) { return [a, n]; }, function () { return [a, null]; }); })).then(function (rs) {
       var N = {}; rs.forEach(function (r) { N[r[0]] = r[1]; });
-      var h = "";
+      var h = "", st = {};
       if (stops.length) {
         h += '<div class="mk-sec">' + esc(T("mojeStops", null, "Moje przystanki")) + "</div>";
         h += stops.map(function (f) {
-          var n = N[f.a], deps = n ? stopDeps(n, f.v) : null, nx = (deps || []).filter(function (d) { return d.m >= now; }).slice(0, 3);
+          var n = N[f.a], deps = n ? stopDeps(n, f.v) : null, nx = deps ? mojeNext(n, f.a, deps, now, st) : [];
           return '<div class="mk"><div class="mk-h"><b>' + esc(f.v) + '</b><span class="k">' + esc(aName(f.a)) + '</span><a href="/rozklady/?przystanek=' + encodeURIComponent(f.v) + "&obszar=" + f.a + '">' + esc(T("timetable", null, "Rozkład ›")) + "</a></div>" +
-            (nx.length ? nx.map(function (d) { return '<div class="mk-d"><span class="sb b' + d.ty + '">' + esc(d.l) + '</span><span class="w">→ ' + esc(d.h) + postHtml(n, d.s) + "</span><b>" + esc(inMin(d.m, now)) + "</b></div>"; }).join("")
+            (nx.length ? nx.map(function (d) { return '<div class="mk-d"><span class="sb b' + d.ty + '">' + esc(d.l) + '</span><span class="w">→ ' + esc(d.h) + postHtml(n, d.s) + "</span>" + mojeTime(d, now) + "</div>"; }).join("")
               : '<div class="k" style="font-size:13px;color:var(--muted)">' + esc(n ? T("noMoreDeps", { d: T("todayL", null, "dziś") }, "Na {d} nie ma już odjazdów z tego przystanku.") : T("loadErr", null, "Nie udało się wczytać rozkładu.")) + "</div>") + "</div>";
         }).join("");
       }
@@ -765,9 +765,31 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
         }).join("");
       }
       h += '<a class="btn sec" style="display:inline-block;text-decoration:none;margin-top:4px" href="/rozklady/">' + esc(T("mojeAdd", null, "+ Dodaj przystanek lub linię")) + "</a>";
-      h += '<div class="note">' + esc(T("mojeNote", null, "Godziny wg rozkładu. Opóźnienia na żywo — w kolejnym kroku.")) + "</div>";
+      if (st.any) h += '<div class="note">' + esc(st.ok ? T("rtStopNote2", null, "Opóźnienie pod godziną = na żywo z danych przewoźnika (odświeżane co 30 s). Bez dopisku — godzina z rozkładu.") : st.load ? T("rtStopLoad", null, "📡 sprawdzam dane na żywo…") : T("rtOff", null, "📡 dane na żywo chwilowo niedostępne — nie wiadomo, czy są opóźnienia")) + "</div>";
       out.innerHTML = h;
     });
+  }
+  // TODO 234 (23.12): 3 najbliższe odjazdy z opóźnieniem na żywo — te same zasady co przy przystanku (w tym TODO 281)
+  function mojeNext(n, area, deps, now, st) {
+    var cand = deps.filter(function (d) { return d.m >= now - 30; });
+    cand.forEach(function (d) {
+      if (d.m > now + 120) return;
+      var tid = n.tidOf[d.pi + "|" + d.t0]; if (!tid) return;
+      var lv = liveOf(tid, n, "", area); if (!lv) return; st.any = 1; if (lv.loading) { st.load = 1; return; }
+      if (!lv.ok) { st.off = 1; return; } st.ok = 1;
+      var t = lv.t; if (!t) return;
+      if (t[1] === "X") { d.x = 1; return; }
+      d.dl = Math.round((t[1] || 0) / 60); d.e = d.m + d.dl;
+      if (t[0] > d.k && d.e < now) d.gone = 1;
+    });
+    var eff = function (d) { return d.e != null ? d.e : d.m; };
+    return cand.filter(function (d) { return !d.gone && eff(d) >= now; }).sort(function (a, b) { return eff(a) - eff(b); }).slice(0, 3);
+  }
+  function mojeTime(d, now) {
+    var eff = d.e != null ? d.e : d.m, tag = "";
+    if (d.x) tag = '<small style="display:block;color:#f87171">🚫 ' + esc(T("rtXs", null, "odwołany")) + "</small>";
+    else if (d.dl != null) tag = '<small style="display:block;color:' + (d.dl >= 2 ? "#fbbf24" : d.dl <= -1 ? "#60a5fa" : "#34d399") + '">' + esc(d.dl >= 1 ? "+" + d.dl + " min" : d.dl <= -1 ? "−" + -d.dl + " min" : T("rtOnTimeS", null, "planowo")) + "</small>";
+    return '<b style="text-align:right">' + esc(inMin(eff, now)) + tag + "</b>";
   }
   function earlierBtn() { return '<button type="button" class="more" id="earlier" style="margin:0 0 6px">▲ ' + esc(T("earlierDeps", null, "Wcześniejsze odjazdy")) + "</button>"; }
   function renderStopTo(n, ni) {
@@ -1094,7 +1116,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     var h1 = document.querySelector("h1"); h1.removeAttribute("data-i18n");
     (window.I18n && I18n.ready ? Promise.resolve(I18n.ready).catch(function () {}) : Promise.resolve()).then(function () {
       h1.textContent = MojeTabs.title(); try { document.title = MojeTabs.title() + " — Czy zdążę?"; } catch (e) {}
-      MojeTabs.mount($("msg"), "city"); mojeShow(); setInterval(function () { if (!document.hidden) mojeShow(); }, 60000);
+      MojeTabs.mount($("msg"), "city"); mojeShow(); setInterval(function () { if (!document.hidden) mojeShow(); }, 30000);
       favPull(mojeShow);
     });
   } else {
