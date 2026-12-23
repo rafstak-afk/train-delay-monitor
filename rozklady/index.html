@@ -415,6 +415,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
 
   // --- dane na żywo kursu (notatka 15.12 l08tk6) ---
   // ===== TODO 282/283 (18.12, notatki testera 5il945 i rhecg6; autor i testerzy): „🛡️ Pilnuj” od razu przy kursie + zwijanie listy godzin
+  var F316 = false; try { F316 = localStorage.getItem('showVersionBadge') === '1'; } catch (e) {}   // TODO 316 (23.12, profil autora): siatka godzin przy przystanku domyślnie zwinięta
   var G282 = true;   // 18.12: dla wszystkich (decyzja autora)
   var gLoad = null;
   function guardLibs() {
@@ -539,6 +540,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
         var deps = k < p[1].length - 1 ? depsAt(n, d, n.stops[s][0]) : [], nx = -1;
         for (var j = 0; j < deps.length; j++) if (deps[j] >= now) { nx = j; break; }
         h += '<div class="deps">' + (gIn && deps.length ? guardHtml(gLeg) : "") + '<div class="m">' + esc(deps.length ? T("depsTo", { h: d.head, n: deps.length }, "Odjazdy w stronę: {h} ({n})") : T("terminus", null, "Przystanek końcowy")) + "</div>";
+        if (F316 && S.fold == null) S.fold = 1;
         if (G282 && deps.length) h += '<button type="button" class="lg-more" id="fold283" aria-expanded="' + !S.fold + '">' + esc(S.fold ? T("foldShow", null, "pokaż inne godziny ▾") : T("foldHide", null, "zwiń godziny ▴")) + "</button>";
         if (deps.length && !(G282 && S.fold)) h += '<div class="times">' + deps.map(function (m, j) { return '<button type="button" class="tm' + (j === nx ? " next" : m < now ? " past" : "") + (m === tm ? " cur" : "") + '" data-m="' + m + '">' + hm(m) + "</button>"; }).join("") + "</div>";
         h += '<a class="btn" style="display:inline-block;text-decoration:none" href="/planer/?gzFrom=' + encodeURIComponent(nm) + "&city=" + CITY[S.area] + '">' + esc(T("planFrom", null, "Planuj stąd")) + '</a> <button type="button" class="btn sec" data-stopall="' + esc(nm) + '">🚏 ' + esc(T("allFromStop", null, "Wszystkie odjazdy z przystanku")) + "</button></div>";
@@ -560,7 +562,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
           for (var r = 0; r < pq[1].length - 1; r++) if (n.stops[pq[1][r]][0] === ni) { ok = trips[q].t0 + pq[2][2 * r + 1] === want; break; }
           if (ok) { S.trip = q; break; } }
         render(n, label); return; }
-      var st = e.target.closest(".st"); if (st) { var k = +st.dataset.k; S.open = S.open === k ? -1 : k; S.fold = 0; render(n, label); return; }
+      var st = e.target.closest(".st"); if (st) { var k = +st.dataset.k; S.open = S.open === k ? -1 : k; S.fold = F316 ? 1 : 0; render(n, label); return; }
       if (e.target.id === "tp" && S.trip > 0) { S.trip--; render(n, label); }
       if (e.target.id === "tn") { S.trip++; render(n, label); }
     };

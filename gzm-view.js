@@ -1148,6 +1148,20 @@
       // (Android: wstecz / „Gotowe” chowa klawiaturę, ale pole zostaje aktywne, więc „blur” nie przychodzi)
       document.addEventListener("pointerdown", function (e) { if (dd.classList.contains("open") && !w.contains(e.target)) { nearBusy = false; close(); } }, true);
       if (window.visualViewport) { var vvH = visualViewport.height; visualViewport.addEventListener("resize", function () { var h = visualViewport.height; if (h > vvH + 120 && dd.classList.contains("open") && !nearBusy) close(); vvH = h; }); }
+      // TODO 311 (23.12, profil autora): ✕ i ◎ także w polach, które zostają nad wynikami („nie mają znikać w żadnym przypadku”)
+      var au311 = false; try { au311 = localStorage.getItem("showVersionBadge") === "1"; } catch (er) {}
+      if (au311 && (inp.id === "gzCFrom" || inp.id === "gzCTo")) {
+        w.style.position = "relative"; inp.style.setProperty("padding-right", "116px", "important");   // po prawej zostaje miejsce na ⇅
+        var mk = function (txt, right, color, title, fn) {
+          var b = document.createElement("button"); b.type = "button"; b.textContent = txt; b.title = title; b.setAttribute("aria-label", title); b.className = "gz-f311";
+          b.style.cssText = "position:absolute;top:50%;transform:translateY(-50%);right:" + right + "px;width:30px;height:30px;border:0;border-radius:50%;background:transparent;font-size:17px;cursor:pointer;padding:0;color:" + color;
+          b.addEventListener("mousedown", function (e) { e.preventDefault(); }); b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); fn(); }); w.appendChild(b);
+        };
+        mk("✕", 82, "#e5484d", T0("planer.clear", null, "Wyczyść"), function () { clearTimeout(timer); picked = false; nearBusy = false; inp._typed = null; inp.value = ""; inp.dispatchEvent(new Event("input", { bubbles: true })); inp.focus(); });
+        mk("◎", 50, "#7c93ab", T0("planer.locField", null, "Wpisz z mojego położenia"), function () {
+          if (!window.NearestStations) return; clearTimeout(timer); dd.innerHTML = nearOpt(); dd.classList.add("open"); var o = dd.querySelector("[data-near-open]"); if (o) o.click();
+        });
+      }
       inp.addEventListener("focus", function () { show(); });
       inp.addEventListener("blur", function () { setTimeout(close, 180); });
       // ↓/↑ zaznaczenie, Enter wybiera (wyszukiwanie uruchamia dotychczasowy Enter), Esc zamyka
