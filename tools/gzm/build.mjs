@@ -10,6 +10,7 @@
 // — Action wypycha go na gałąź `gzm-data`. Jeśli coś się nie uda albo walidacja
 // nie przejdzie, out/ NIE jest nadpisywany (najpierw budujemy do out.tmp/).
 import { addFar } from "./far.mjs";
+import * as Z from "./zmiany.mjs";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -508,6 +509,7 @@ async function main() {
   if (!only || args.network) {
     fs.mkdirSync(path.join(TMP, "network"), { recursive: true });
     let farDone = false, farDoneSw = false, kmDone = false;
+    const fpDays = {};   // TODO 276: odciski rozkładu linii na dzień
     // TODO 71: przejścia między przystankami (≤ 300 m) po drogach z OSM — brakujące pary liczone raz i trzymane w pamięci
     const swF = path.join(DIR, "stop-walk-cache.json"), swCache = readJson(swF, { v: 1, entries: {} });
     if (!args["no-stop-walk"]) {
@@ -518,6 +520,7 @@ async function main() {
     for (const d of dates) {
       if (!zipsFor(d)) continue;
       const net = await buildNetwork(d, zipsFor);
+      fpDays[d] = Z.fingerprints(net);
       // fw: [indeks A, indeks B, minuty, ...] — czasy przejść z OSM (bez par, dla których mapa nie zna drogi)
       { const ix = new Map(net.stops.map((s, i) => [s[3], i])), fw = [], fwr = [];
         for (const [k, v] of Object.entries(swCache.entries)) { if (!v || v[2] < 0) continue; const [a, b] = k.split("|"), ia = ix.get(a), ib = ix.get(b); if (ia != null && ib != null) { fw.push(ia, ib, v[0]); if (v[6] === "r") fwr.push(ia, ib); } }
@@ -540,6 +543,13 @@ async function main() {
         log("kilometry linii:", net.km.size, "linii,", nP, "wzorów"); }
       log("sieć", d, "kursów", net.trips.length, "przystanków", net.stops.length, "wzorów", net.pats.length);
     }
+  }
+
+  // TODO 276: które linie mają zmieniony rozkład (stan z poprzedniego budowania przywraca akcja do out/zmiany.json)
+  if (fs.existsSync(path.join(TMP, "network"))) {
+    const prevZ = readJson(path.join(OUT, "zmiany.json"), null);
+    const first = Object.keys(fpDays).sort()[0];
+    if (first) { const z = Z.update(prevZ, fpDays, first); writeJson(path.join(TMP, "zmiany.json"), z); log("linie ze zmienionym rozkładem:", z.lines.join(", ") || "brak"); }
   }
 
   // walidacja: są stacje z przystankami i odjazdy

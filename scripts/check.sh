@@ -39,6 +39,10 @@ echo "Testy powiadomień nocnego pociągu (TODO 308)..."
 node --no-warnings scripts/night-push-test.mjs
 
 echo ""
+echo "Testy zmian rozkładu linii (TODO 276)..."
+node scripts/zmiany-test.mjs
+
+echo ""
 echo "Testy GZM (sieć, dojazdy na pociąg, dane na żywo)..."
 node scripts/gzm-test.mjs | tail -1
 

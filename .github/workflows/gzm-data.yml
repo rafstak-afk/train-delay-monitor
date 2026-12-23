@@ -57,6 +57,7 @@ jobs:
           mkdir -p tools/gzm/out
           if git fetch --depth 1 origin gzm-data 2>/dev/null; then
             git show FETCH_HEAD:raport.json > tools/gzm/out/raport.json 2>/dev/null || true
+            git show FETCH_HEAD:zmiany.json > tools/gzm/out/zmiany.json 2>/dev/null || rm -f tools/gzm/out/zmiany.json   # TODO 276
           fi
 
       - name: Budowanie danych

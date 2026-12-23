@@ -793,6 +793,25 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     };
   }
   // ===== 16.12 rozkłady v2: linie pod okienkiem (grupy, długie zwinięte), ⭐ Moje na górze
+  // TODO 276 (profil autora): tylko numery linii ze zmienionym rozkładem (GZM); „OK” chowa tę listę, „nie pokazuj” wyłącza
+  var ZM = null;
+  function zmBox(n) {
+    if (S.area !== "gzm" || localStorage.getItem("showVersionBadge") !== "1") return "";
+    if (!ZM) {
+      ZM = { lines: [], sig: "" };
+      fetch("/api/gzm-data/zmiany.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        if (!j || !j.lines || !j.lines.length) return;
+        ZM = { lines: j.lines, sig: j.lines.map(function (l) { return l + ":" + j.changed[l]; }).join("|") };
+        if ($("out").querySelector(".lg")) $("out").innerHTML = lineGrid(n);
+      }).catch(function () {});
+    }
+    if (!ZM.lines.length) return "";
+    var off = false, ok = ""; try { off = localStorage.getItem("rzZmOff") === "1"; ok = localStorage.getItem("rzZmOk"); } catch (e) {}
+    if (off) return '<button type="button" class="lg-more" data-zm="on">🔔 ' + esc(T("zmOn", null, "Pokazuj zmiany rozkładów")) + "</button>";
+    if (ok === ZM.sig) return "";
+    return '<div class="info" style="margin:8px 0"><b>🔔 ' + esc(T("zmTitle", null, "Zmieniony rozkład linii:")) + "</b> " + ZM.lines.map(esc).join(", ") +
+      '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="lg-more" data-zm="ok">OK</button><button type="button" class="lg-more" data-zm="off">' + esc(T("zmOff", null, "Nie pokazuj więcej")) + "</button></div></div>";
+  }
   function lineGrid(n) {
     var G = [["fav", "⭐ " + T("gFav", null, "Moje")], ["t", T("gTram", null, "Tramwaje")], ["tr", T("gTrolley", null, "Trolejbusy")], ["m", T("gMetro", null, "Metrolinie")], ["b", T("gBus", null, "Autobusy")], ["mld", T("gMld", null, "Małopolskie Linie Dowozowe (MLD)")], ["n", T("gNight", null, "Nocne")]], by = {};
     var typeOf = function (l) { return n.lines[n.byLabel[l][0]][1]; };
@@ -802,6 +821,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     });
     by.fav = favs().filter(function (f) { return f.k === "line" && f.a === S.area && n.byLabel[f.v]; }).map(function (f) { return f.v; });
     var h = '<div style="font-size:13px;color:var(--muted);margin:4px 2px 0">' + esc(T("gHint", null, "Stuknij linię albo wpisz przystanek powyżej.")) + "</div>";
+    h += zmBox(n);
     G.forEach(function (g) {
       var a = by[g[0]]; if (!a || !a.length) return;
       var cap = g[0] === "b" ? 24 : g[0] === "fav" ? 99 : 30, open = S.exp[g[0]], vis = open ? a : a.slice(0, cap);
@@ -810,6 +830,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     });
     setTimeout(function () {
       $("out").onclick = function (e) {
+        var z = e.target.closest("[data-zm]"); if (z) { try { if (z.dataset.zm === "ok") localStorage.setItem("rzZmOk", ZM.sig); else if (z.dataset.zm === "off") localStorage.setItem("rzZmOff", "1"); else { localStorage.removeItem("rzZmOff"); localStorage.removeItem("rzZmOk"); } } catch (er) {} $("out").innerHTML = lineGrid(n); return; }
         var m = e.target.closest("[data-lg]"); if (m) { S.exp[m.dataset.lg] = !S.exp[m.dataset.lg]; $("out").innerHTML = lineGrid(n); return; }
         var c = e.target.closest("[data-lc]"); if (c) { choose({ k: "line", v: c.dataset.lc }); window.scrollTo({ top: 0 }); }
       };
