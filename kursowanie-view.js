@@ -1,6 +1,6 @@
-// TODO 163 krok 3b: ostrzeżenie o zmianie kursowania na karcie pociągu (Moje pociągi). Logika: kursowanie.js.
-// Na razie PODGLĄD na przykładowych danych 40452, tylko profil autora: /moje-pociagi/?podglad163=1
-// Nic nie zapisuje i nie pyta PLK. Po akceptacji wyglądu: prawdziwe dane z serwera, zapis w profilu, tłumaczenia.
+// TODO 163: ostrzeżenie o zmianie kursowania na karcie pociągu (Moje pociągi). Logika: kursowanie.js,
+// dane PKP PLK: /api/train-calendar. Na razie tylko profil autora; podgląd na przykładzie: /moje-pociagi/?podglad163=1
+// Przed wydaniem dla wszystkich: tłumaczenia i powiadomienia (przypomnienie jest tylko w podglądzie).
 (function () {
   "use strict";
   var TC = window.TrainCalendar;
@@ -30,7 +30,7 @@
   // Jedna najbliższa zmiana, jedno przypomnienie naraz (po jego terminie można ustawić następne), kalendarz kursowania.
   function mount(el, o) {
     var q = { from: o.item.station, dep: o.item.planTime }, p = TC.visible(TC.periods(o.file, q), o.today)[0];
-    var known = false, form = false, remind = null, fired = false, cal = false, sel = p ? p.from : o.today, month = sel.slice(0, 7);
+    var known = !!(p && o.isKnown && o.isKnown(TC.sentencePl(p))), form = false, remind = null, fired = false, cal = false, sel = p ? p.from : o.today, month = sel.slice(0, 7);
     function remindHtml() {
       if (form) return '<div class="tcv-row"><label>Kiedy przypomnieć?<br><input type="datetime-local" data-when value="' + (remind || remindDay(p) + "T20:00") + '" min="' + o.today + 'T00:00"></label><button type="button" data-a="save">Zapisz</button></div>';
       return "";
@@ -49,7 +49,7 @@
         (x.run ? '<div class="tcv-run">' + runTxt(x.run) + "</div>" + (x.here && x.run.from !== o.item.station ? "<div>" + esc(o.item.station) + ": odjazd <b>" + h(x.here) + "</b></div>" : "") : "") + '</div><div style="margin-top:6px"><small>⚠ kursuje inaczej · ✕ nie kursuje</small></div></div>';
     }
     function draw(focus) {
-      var btnR = form || remind ? "" : '<button type="button" data-a="form">🔔 Przypomnij ponownie</button>';
+      var btnR = !o.demo || form || remind ? "" : '<button type="button" data-a="form">🔔 Przypomnij ponownie</button>';
       el.className = "tcv";
       el.innerHTML = (p && !known ? '<div class="tcv-warn"><div class="tcv-say">⚠️ ' + esc(TC.sentencePl(p)) + '</div><div class="tcv-run">' + runTxt(p.run) + '</div><div class="tcv-row"><button type="button" data-a="ok">OK, wiem</button>' + btnR + "</div>" + remindHtml() + "</div>" : "") +
         (remind && !form ? '<div class="tcv-bell" role="status">🔔 Przypomnę: ' + dayName(remind.slice(0, 10)) + ", godz. " + h(remind.slice(11, 16)) + '<div class="tcv-row">' + (known ? "" : '<button type="button" data-a="form">Zmień</button>') + '<button type="button" data-a="del">Usuń</button>' + (o.demo ? '<button type="button" data-a="fire">🧪 Pokaż, co potem</button>' : "") + "</div></div>" : "") +
@@ -62,7 +62,7 @@
       var b = ev.target.closest("button"); if (!b) return;
       var a = b.getAttribute("data-a"), d = b.getAttribute("data-d"), focus = '[data-a="' + a + '"]';
       if (d) { sel = d; focus = '[data-d="' + d + '"]'; }
-      else if (a === "ok") { known = true; form = false; focus = '[data-a="cal"]'; }
+      else if (a === "ok") { known = true; form = false; focus = '[data-a="cal"]'; if (o.onOk) o.onOk(TC.sentencePl(p)); }
       else if (a === "form") { form = true; fired = false; focus = "[data-when]"; }
       else if (a === "save") { var v = el.querySelector("[data-when]").value; if (!v) return; remind = v; form = false; focus = '[data-a="del"]'; }
       else if (a === "del") { remind = null; focus = '[data-a="form"]'; }
@@ -91,7 +91,7 @@
       variant(FULL.slice(0, 3).concat([["Chorzów Batory", "06:40", null]]), days("2027-01-18", "2027-02-02", work)),
       variant(mv(15), days(START, "2027-03-13", function (d) { return !work(d); })), variant(mv(16).slice(0, 3).concat([["Chorzów Batory", "06:55", "07:00", 2], ["Katowice", "07:09", null, 1]]), days("2027-03-14", END, function () { return true; }))] };
     var item = { station: "Tarnowskie Góry", trainNum: "40452", planTime: "06:09" };
-    var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
+    style();
     var box = document.createElement("section"); box.className = "tcv-demo"; box.setAttribute("aria-label", "Podgląd ostrzeżenia"); main.parentNode.insertBefore(box, main);
     box.innerHTML = "<b>🧪 Podgląd</b>: tak karta wyglądałaby w poniedziałek 11.01. Dane przykładowe, nic się nie zapisuje.<div style='height:8px'></div>" +
       window.renderCard(item, "demo163", { category: "Os", name: "S8", destination: "Katowice", platform: "2", plannedArrivalTime: "06:07", arrivalTime: "06:07", arrivalDelay: 0 });
@@ -101,6 +101,43 @@
     mount(el, { file: file, item: item, today: "2027-01-11", demo: true });
     box.style.scrollMarginTop = "70px"; box.scrollIntoView();
   }
+  function style() { if (document.getElementById("tcvCss")) return; var st = document.createElement("style"); st.id = "tcvCss"; st.textContent = CSS; document.head.appendChild(st); }
+
+  // ---------- prawdziwe dane PKP PLK na kartach „Moich” (na razie profil autora) ----------
+  var boxes = {};   // „stacja|numer|godzina” → element z kalendarzem (przeżywa przerysowanie listy)
+  function today() { return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Warsaw" }).format(new Date()); }
+  function known() { try { return JSON.parse(localStorage.getItem("tcvOk") || "[]"); } catch (e) { return []; } }
+  function load(item, el) {
+    var id = item.station + "|" + item.trainNum + "|" + item.planTime;
+    fetch("/api/train-calendar?" + new URLSearchParams({ train: String(item.trainNum).replace(/\D/g, ""), station: item.station }))
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.ok) return;
+        mount(el, { file: d.file, item: item, today: today(),
+          isKnown: function (t) { return known().indexOf(id + "|" + t) >= 0; },
+          onOk: function (t) { try { localStorage.setItem("tcvOk", JSON.stringify(known().concat(id + "|" + t).slice(-100))); } catch (e) {} } });
+      })
+      .catch(function () {});
+  }
+  function attach() {
+    (typeof currentTrains === "undefined" ? [] : currentTrains).forEach(function (item, i) {
+      var card = document.getElementById("card-" + i);
+      if (!card || !item.station || !/^\d{1,2}:\d{2}$/.test(item.planTime || "")) return;
+      var key = [item.station, item.trainNum, item.planTime].join("|"), el = boxes[key];
+      if (!el) { el = boxes[key] = document.createElement("div"); load(item, el); }
+      var host = card.querySelector(".mobile-layout") || card;
+      if (el.parentNode !== host) host.appendChild(el);
+    });
+  }
+  function live() {
+    var on = false; try { on = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
+    var main = document.getElementById("list");
+    if (!on || !main || /[?&]podglad163=1/.test(location.search)) return;
+    style();
+    new MutationObserver(attach).observe(main, { childList: true });
+    attach();
+  }
+
   window.TrainCalendarView = { mount: mount };
-  window.addEventListener("load", async function () { if (window.I18n) await window.I18n.ready; demo(); });
+  window.addEventListener("load", async function () { if (window.I18n) await window.I18n.ready; demo(); live(); });
 })();

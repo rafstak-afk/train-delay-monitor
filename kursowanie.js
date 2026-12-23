@@ -70,7 +70,7 @@
         return same && !bus ? { rank: 0 } : { rank: bus ? 1.5 : 1, kind: bus ? "bus" : "time", bus: bus, dep: v.dep, arr: v.arr, was: usual.dep, wasArr: usual.arr, dd: dd, da: da };
       }
       var first = v.st[0][0], end = v.st[v.st.length - 1][0];
-      if (v.i >= 0) return seg.indexOf(end) > 0 ? { rank: 2, kind: "short", at: nm(end), dep: v.dep } : { rank: 3, kind: "skipTo", at: nm(seg[seg.length - 1]), dep: v.dep };
+      if (v.i >= 0) return seg.indexOf(end) > 0 ? { rank: 2, kind: "short", at: nm(end), dep: v.dep, was: usual.dep, dd: delta(hm(usual.dep), hm(v.dep)) } : { rank: 3, kind: "skipTo", at: nm(seg[seg.length - 1]), dep: v.dep };
       return seg.indexOf(first) > 0 ? { rank: 2, kind: "start", at: nm(first), dep: v.st[0][2] } : { rank: 3, kind: "skipFrom", at: nm(seg[0]) };
     }
     function bestOn(d) {
@@ -116,11 +116,12 @@
   }
   function dm(d) { return +d.slice(8) + "." + d.slice(5, 7); }
   function when(p) { return p.open ? "od " + dm(p.from) : p.from === p.to ? dm(p.from) : (p.from.slice(0, 7) === p.to.slice(0, 7) ? +p.from.slice(8) : dm(p.from)) + "–" + dm(p.to); }
+  function moved(p) { return p.dd <= -EARLIER || p.dd >= LATER; }
   function textPl(p) {
     var w = when(p) + ": ";
     if (p.kind === "none") return w + "nie kursuje";
     if (p.kind === "bus") return w + "autobus zastępczy " + p.bus.from + " – " + p.bus.to + (p.dd <= -EARLIER || p.dd >= LATER ? ", odjazd " + p.dep + " zamiast " + p.was : "");
-    if (p.kind === "short") return w + "kończy bieg na stacji " + p.at;
+    if (p.kind === "short") return w + (moved(p) ? "odjazd " + p.dep + " zamiast " + p.was + ", " : "") + "kończy bieg na stacji " + p.at;
     if (p.kind === "start") return w + "zaczyna bieg dopiero na stacji " + p.at + " (" + p.dep + ")";
     if (p.kind === "skipTo" || p.kind === "skipFrom") return w + "nie zatrzymuje się na stacji " + p.at;
     if (p.dd <= -EARLIER || p.dd >= LATER) return w + "odjazd " + p.dep + " zamiast " + p.was + (p.dd < 0 ? " (wcześniej!)" : "");
@@ -134,7 +135,7 @@
     var w = (p.open ? "Od " + dm(p.from) : p.from === p.to ? ON[wday(p.from) - 1] + " " + dm(p.from) : "Od " + dm(p.from) + " do " + dm(p.to) + (work ? " (pn–pt)" : "")) + " ten pociąg ";
     if (p.kind === "none") return w + "nie kursuje.";
     if (p.kind === "bus") return w + (p.dd <= -EARLIER || p.dd >= LATER ? "odjedzie o " + h(p.dep) + ", nie o " + h(p.was) + ". " : "jedzie inaczej. ") + "Uwaga: na odcinku " + p.bus.from + " – " + p.bus.to + " autobus zastępczy.";
-    if (p.kind === "short") return w + "dojedzie tylko do stacji " + p.at + ".";
+    if (p.kind === "short") return w + (moved(p) ? "odjedzie o " + h(p.dep) + ", nie o " + h(p.was) + ", i " : "") + "dojedzie tylko do stacji " + p.at + ".";
     if (p.kind === "start") return w + "pojedzie dopiero od stacji " + p.at + ".";
     if (p.kind === "skipTo" || p.kind === "skipFrom") return w + "nie zatrzyma się na stacji " + p.at + ".";
     if (p.dd <= -EARLIER || p.dd >= LATER) return w + "odjedzie o " + h(p.dep) + ", nie o " + h(p.was) + ".";
