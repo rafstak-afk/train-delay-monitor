@@ -475,6 +475,11 @@ test("185: nocne pociągi — dzień wsiadania na odcinek i dzień kursu wg PLK"
   eq(G.nightBack(rd, { board: { stationName: "Przemyśl" } }), 0, "wsiadamy przed północą");
   eq(G.nightBack(trainB(), conn.legs[1]), 0, "pociąg dzienny");
   eq(G.nightBack(null, conn.legs[0]), 0);
+  // TODO 308: dzień kursu dla „Moich pociągów” zależnie od pory (Tarnów 00:31)
+  eq(G.nightRunDate(rd, "Tarnów", "2026-12-24", 45), "2026-12-23", "tuż po północy: kurs z wczoraj");
+  eq(G.nightRunDate(rd, "Tarnów", "2026-12-24", 21 * 60), "2026-12-24", "wieczorem: pociąg z dzisiejszej nocy");
+  eq(G.nightRunDate(rd, "Tarnów", "2026-12-23", 23 * 60 + 50), "2026-12-23", "przed północą: kurs z dziś");
+  eq(G.nightRunDate(rd, "Przemyśl", "2026-12-24", 45), null, "pociąg dzienny bez zmian");
 });
 
 (async () => {

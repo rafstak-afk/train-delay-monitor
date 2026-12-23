@@ -216,7 +216,29 @@ async function writeTrainState(env, token, today, state) {
 // Zwraca { lookup, done, alert }: `lookup` — świeży wynik smart-lookup do
 // zapisania (null, gdy użyto zapamiętanego), `done` — pociąg minął stację
 // użytkownika / skończył bieg, `alert` — pozycja do powiadomienia albo null.
-async function checkTrain(origin, item, cachedLookup, author, lang, fcPush) {
+// TODO 308: nocny pociąg — bez operatingDate PLK daje kurs z datą dzisiejszą, czyli często nie ten (jak previousDayRun w Moich).
+// Zwraca dane właściwego kursu (bez ruchu, gdy PLK ich nie ma — nigdy z innej nocy) i jego identyfikatory do zapamiętania.
+async function nightRun(origin, item, lookup, data) {
+  const date = GuardCore && GuardCore.nightRunDate ? GuardCore.nightRunDate(data, item.station) : null;
+  if (!date || date === data.operatingDate) return { data, lookup: null };
+  const details = c => {
+    const q = new URLSearchParams({ train: item.trainNum, station: item.station, scheduleId: String(c.scheduleId), orderId: String(c.orderId), operatingDate: date });
+    if (c.trainOrderId) q.set("trainOrderId", String(c.trainOrderId));
+    return fetchJson(origin, "/api/train-details?" + q.toString()).then(d => d && !d.error ? d : null);
+  };
+  const found = (d, c) => ({ data: d, lookup: { scheduleId: c.scheduleId, orderId: c.orderId, trainOrderId: c.trainOrderId || "", date } });
+  const same = await details(lookup);
+  if (same && same.diag && same.diag.opsOk) return found(same, lookup);
+  // numer zlecenia bywa inny w każdym dniu (TODO 306)
+  const j = await fetchJson(origin, "/api/v2/smart-lookup?" + new URLSearchParams({ train: item.trainNum, station: item.station, date, fresh: "1" }));
+  if (j && j.ok && j.orderId && String(j.orderId) !== String(lookup.orderId)) {
+    const other = await details(j);
+    if (other && other.diag && other.diag.opsOk) return found(other, j);
+  }
+  return { data: same, lookup: null };
+}
+
+export async function checkTrain(origin, item, cachedLookup, author, lang, fcPush) {
   let lookup = cachedLookup;
   let freshLookup = null;
   if (!lookup) {
@@ -237,8 +259,14 @@ async function checkTrain(origin, item, cachedLookup, author, lang, fcPush) {
   });
   if (lookup.trainOrderId) params.set("trainOrderId", String(lookup.trainOrderId));
 
-  const data = await fetchJson(origin, `/api/train-details?${params.toString()}`);
+  if (lookup.date) params.set("operatingDate", lookup.date);
+
+  let data = await fetchJson(origin, `/api/train-details?${params.toString()}`);
   if (!data || data.error) return outcome(false, null);
+  const night = await nightRun(origin, item, lookup, data);
+  data = night.data;
+  if (night.lookup) freshLookup = night.lookup;
+  if (!data) return outcome(false, null);
   if (trainPhase(data, item.station) === "done") return outcome(true, null);
   // 24.11 (autor): obieg składu dla pociągu z „Moich pociągów”, który jeszcze nie wyruszył — gdy skład przyjeżdża
   // odwołanym albo za bardzo spóźnionym kursem, alarm wcześniej niż PLK (ta sama logika co w pilnowanych).
@@ -277,6 +305,7 @@ async function checkTrain(origin, item, cachedLookup, author, lang, fcPush) {
   const urlParams = new URLSearchParams({ train: item.trainNum, station: item.station });
   if (data.category) urlParams.set("category", data.category);
   if (data.name) urlParams.set("name", data.name);
+  if (data.operatingDate && data.operatingDate !== warsawNow().date) urlParams.set("date", data.operatingDate);   // TODO 185/308
   if (data.scheduleId) { urlParams.set("scheduleId", data.scheduleId); urlParams.set("scheduledId", data.scheduleId); }
   if (data.orderId) { urlParams.set("orderId", data.orderId); urlParams.set("trainOrderId", data.orderId); }
 

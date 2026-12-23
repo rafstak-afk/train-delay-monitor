@@ -35,6 +35,10 @@ echo "Testy strażnika w tle (push-tick na atrapie KV i API; po 22:00 pomija si�
 node --no-warnings scripts/guard-tick-test.mjs | tail -1
 
 echo ""
+echo "Testy powiadomień nocnego pociągu (TODO 308)..."
+node --no-warnings scripts/night-push-test.mjs
+
+echo ""
 echo "Testy GZM (sieć, dojazdy na pociąg, dane na żywo)..."
 node scripts/gzm-test.mjs | tail -1
 

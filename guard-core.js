@@ -385,6 +385,16 @@
     }
     return n;
   }
+  // TODO 308: dzień kursu nocnego pociągu dla stacji użytkownika „teraz” (Moje pociągi i ich powiadomienia).
+  // null = pociąg nie przekracza północy przed tą stacją (bierzemy kurs jak dotąd). Kurs, który miał tu być do 4 h temu, jest
+  // jeszcze bieżący; później chodzi o następny (wieczorem — pociąg z dzisiejszej nocy, nie ten z rana).
+  function nightRunDate(data, station, today, nowMin) {
+    var back = nightBack(data, { board: { stationName: station } }); if (back <= 0) return null;
+    if (today == null || nowMin == null) { var n = warsawNow(); today = n.date; nowMin = n.min; }
+    var s = data.route[findStop(data.route, station, 0)], t = hm(s.plannedDeparture || s.plannedTime || s.plannedArrival); if (t == null) return null;
+    var diff = nowMin - t;
+    return addDays(today, (diff > 240 ? 1 : diff <= -1200 ? -1 : 0) - back);
+  }
   function findStop(route, name, fromIdx) {
     var n = norm(name);
     for (var i = fromIdx || 0; i < (route || []).length; i++) if (norm(route[i].stationName) === n) return i;
@@ -1400,7 +1410,7 @@
     DEFAULTS: DEFAULTS, RANK: RANK, MAX_ACTIVE: MAX_ACTIVE,
     lastArrMin: lastArrMin, stopDelay: stopDelay, stayStops: stayStops, stayBest: stayBest, buildJournalEntries: buildJournalEntries, kmFor: kmFor, remindMessage: remindMessage,
     altOrigin: altOrigin, altQuery: altQuery, pickAlternatives: pickAlternatives, altText: altText, filterCancelledAlts: filterCancelledAlts, fasterOrigin: fasterOrigin, fasterPick: fasterPick, fasterAgain: fasterAgain, fasterFind: fasterFind, ticketInfo: ticketInfo, ticketText: ticketText, legStops: legStops, honUrl: HON_URL,
-    norm: norm, hm: hm, fmt: fmt, addDays: addDays, legDate: legDate, nightBack: nightBack, connectionId: connectionId, fromItinerary: fromItinerary, fromPlannedTrips: fromPlannedTrips,
+    norm: norm, hm: hm, fmt: fmt, addDays: addDays, legDate: legDate, nightBack: nightBack, nightRunDate: nightRunDate, connectionId: connectionId, fromItinerary: fromItinerary, fromPlannedTrips: fromPlannedTrips,
     timeWindow: timeWindow, isActive: isActive, readLeg: readLeg, plkStart: plkStart, evalTransfer: evalTransfer, evaluate: evaluate, setSoftMargin: setSoftMargin,
     rising: rising, shouldNotify: shouldNotify, message: message, tx: tx, trainLabel: trainLabel,
     isCancelled: isCancelled, partialCancel: partialCancel, likelyCancelled: likelyCancelled,

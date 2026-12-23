@@ -1264,9 +1264,8 @@ async function fetchTrainByNumber(trainNum, station, _isRetry, ctx) {
 }
 
 async function previousDayRun(data, trainNum, station) {
-  const back = window.GuardCore ? GuardCore.nightBack(data, { board: { stationName: station } }) : 0;
-  if (back <= 0) return data;
-  const date = GuardCore.addDays(data.operatingDate, -back);
+  const date = window.GuardCore && GuardCore.nightRunDate ? GuardCore.nightRunDate(data, station) : null;
+  if (!date || date === data.operatingDate) return data;
   const details = async (course) => {
     const q = new URLSearchParams({ train: trainNum, station: station, scheduleId: course.scheduleId, orderId: course.orderId, operatingDate: date });
     if (course.trainOrderId) q.set("trainOrderId", course.trainOrderId);
