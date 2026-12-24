@@ -505,11 +505,11 @@ async function main() {
   writeJson(path.join(TMP, "raport.json"), report);
   fs.copyFileSync(path.join(DIR, "raport.html"), path.join(TMP, "raport.html"));
 
+  const fpDays = {};   // TODO 276: odciski rozkładu linii na dzień (używane też po pętli)
   // cała sieć na każdy dzień
   if (!only || args.network) {
     fs.mkdirSync(path.join(TMP, "network"), { recursive: true });
     let farDone = false, farDoneSw = false, kmDone = false;
-    const fpDays = {};   // TODO 276: odciski rozkładu linii na dzień
     // TODO 71: przejścia między przystankami (≤ 300 m) po drogach z OSM — brakujące pary liczone raz i trzymane w pamięci
     const swF = path.join(DIR, "stop-walk-cache.json"), swCache = readJson(swF, { v: 1, entries: {} });
     if (!args["no-stop-walk"]) {
