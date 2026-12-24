@@ -26,6 +26,13 @@ kv.set("calrem:v1", JSON.stringify([{ token: TOKEN, train: "40452", station: "Ta
 await dueReminders({ ...base, now: { date: "2027-01-15", time: "19:55" } }); t("przed terminem — cisza", sent.length === 1);
 await dueReminders({ ...base, now: { date: "2027-01-15", time: "20:00" } }); t("o terminie — wysłane", sent.length === 2 && /6:24/.test(sent[1].body), JSON.stringify(sent[1]));
 t("i usunięte z listy", kv.get("calrem:v1") === "[]", kv.get("calrem:v1"));
+// dwie zmiany w jednym tygodniu → jedna wiadomość; nieudana wysyłka nie liczy się jako wysłana
+kv.clear(); sent.length = 0;
+const two = { ...file, variants: [v(FULL, days.filter(d => d !== "2027-01-18" && d !== "2027-01-20")), v(LATER, ["2027-01-18", "2027-01-20"])] };
+const run = (status) => weekAhead({ ...base, fetchJson: async () => ({ ok: true, file: two }), send: async (e, s, m, ttl) => { sent.push({ ...m, ttl }); return status; }, token: TOKEN, profile, subs: [{}], now: { date: "2027-01-14", time: "05:00" } });
+await run(500); await run(201); await run(201);
+t("po błędzie ponawia, po sukcesie już nie", sent.length === 2, sent.length);
+t("obie zmiany w jednej wiadomości, czeka 24 h", /18\.01/.test(sent[1].body) && /20\.01/.test(sent[1].body) && sent[1].ttl === 86400, JSON.stringify(sent[1]));
 t("bez błędów", !summary.errors.length, summary.errors.join());
 
 console.log(fail ? fail + " testów NIE przeszło" : ok + "/" + ok + " testów OK");

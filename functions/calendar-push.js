@@ -4,6 +4,8 @@
 import TC from "../kursowanie.js";
 
 const KEY = "calrem:v1", SENT = "calsent:";
+const TTL = 86400;   // 24.12: telefon bez internetu o 5:00 ma dostać wiadomość później (domyślne 10 min ją gubiło)
+const ok = status => status >= 200 && status < 300;
 const TITLE = { pl: "📅 Zmiana kursowania", cs: "📅 Změna jízdy vlaku", de: "📅 Fahrplanänderung", en: "📅 Timetable change", es: "📅 Cambio de horario", uk: "📅 Зміна розкладу" };
 const SAME = { pl: "kursuje jak zwykle.", cs: "jede jako obvykle.", de: "fährt wie gewohnt.", en: "runs as usual.", es: "circula como siempre.", uk: "курсує як зазвичай." };
 
@@ -33,7 +35,7 @@ export async function dueReminders({ env, origin, now, fetchJson, send, summary 
       const subs = (profile && profile.pushSubscriptions) || [], lang = (profile && profile.language) || "pl";
       const ps = subs.length ? await periodsFor(fetchJson, origin, r.train, r.station, r.dep, now.date) : [];
       if (!ps) continue;   // PLK chwilowo bez danych — spróbujemy za 5 min
-      for (const sub of subs) { await send(env, sub, message(lang, r.train, ps[0] ? TC.sentence(ps[0], lang) : r.dep + " " + r.station + ": " + (SAME[lang] || SAME.pl))); summary.pushSent++; }
+      for (const sub of subs) { if (ok(await send(env, sub, message(lang, r.train, ps[0] ? TC.sentence(ps[0], lang) : r.dep + " " + r.station + ": " + (SAME[lang] || SAME.pl)), TTL))) summary.pushSent++; }
       done.add(r);
     } catch (e) { summary.errors.push("kalendarz przypomnienie: " + e.message); }
   }
@@ -48,10 +50,11 @@ export async function weekAhead({ env, origin, token, profile, subs, now, fetchJ
     if (!it || !it.station || !/^\d{1,2}:\d{2}$/.test(it.planTime || "")) continue;
     const ps = await periodsFor(fetchJson, origin, it.trainNum, it.station, it.planTime, now.date);
     for (const x of ps || []) x.id = it.trainNum + "|" + it.station + "|" + x.kind + "|" + x.from + "|" + x.dep;
-    const q = (ps || []).find(x => TC.pushStage(x, now.date) && !sent.includes(x.id));
-    if (!q) continue;
-    for (const sub of subs) { try { await send(env, sub, message(lang, it.trainNum, TC.sentence(q, lang))); summary.pushSent++; } catch (e) { summary.errors.push("kalendarz push: " + e.message); } }
-    fresh.push(q.id);
+    const q = (ps || []).filter(x => TC.pushStage(x, now.date) && !sent.includes(x.id));   // wszystkie zmiany z najbliższego tygodnia w jednej wiadomości
+    if (!q.length) continue;
+    let delivered = false;
+    for (const sub of subs) { try { if (ok(await send(env, sub, message(lang, it.trainNum, q.map(x => TC.sentence(x, lang)).join("\n")), TTL))) { delivered = true; summary.pushSent++; } } catch (e) { summary.errors.push("kalendarz push: " + e.message); } }
+    if (delivered) fresh.push(...q.map(x => x.id));
   }
   if (fresh.length) await env.USER_PROFILES.put(SENT + token, JSON.stringify(sent.concat(fresh).slice(-100)), { expirationTtl: 120 * 86400 });
 }

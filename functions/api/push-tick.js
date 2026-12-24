@@ -460,7 +460,7 @@ function plainText(x, t) {
   return x.cancelled ? `${shortLabel(x)} ${t.cancelled}` : `${shortLabel(x)} +${x.delay} min`;
 }
 
-async function sendPush(env, subscription, payload) {
+async function sendPush(env, subscription, payload, ttl) {   // ttl (s): jak długo czekać na telefon bez internetu
   if (payload && typeof payload === "object") payload = Object.assign({}, payload, { sent: Date.now() });   // TODO 140: czas wysłania — telefon oznaczy spóźnione
   const { endpoint, headers, body } = await buildPushHTTPRequest({
     privateJWK: env.VAPID_PRIVATE_KEY,
@@ -468,7 +468,7 @@ async function sendPush(env, subscription, payload) {
     message: {
       payload,
       adminContact: ADMIN_CONTACT,
-      options: { ttl: 600 }
+      options: { ttl: ttl || 600 }
     }
   });
   const res = await fetch(endpoint, { method: "POST", headers, body });
