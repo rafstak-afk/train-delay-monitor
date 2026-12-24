@@ -1,6 +1,6 @@
 // TODO 163: ostrzeżenie o zmianie kursowania na karcie pociągu (Moje pociągi). Logika: kursowanie.js,
 // dane PKP PLK: /api/train-calendar. Na razie tylko profil autora; podgląd na przykładzie: /moje-pociagi/?podglad163=1
-// Przed wydaniem dla wszystkich: tłumaczenia i powiadomienia (przypomnienie jest tylko w podglądzie).
+// Teksty w 6 językach: niżej (L) i zdania w kursowanie.js.
 (function () {
   "use strict";
   var TC = window.TrainCalendar;
@@ -11,7 +11,7 @@
   function dm(d) { return +d.slice(8) + "." + d.slice(5, 7); }
   function h(t) { return String(t || "").replace(/^0/, ""); }
   var L = {
-    pl: { ok: "OK, wiem", again: "🔔 Przypomnij ponownie", when: "Kiedy przypomnieć?", save: "Zapisz", will: "🔔 Przypomnę: ", at: ", godz. ", change: "Zmień", del: "Usuń", cal: "📅 Kalendarz kursowania", prev: "Poprzedni miesiąc", next: "Następny miesiąc", usual: "✅ kursuje jak zwykle", none: "❌ nie kursuje", nodata: "brak danych", other: "⚠️ kursuje inaczej niż zwykle", runs: "kursuje", legend: "⚠ kursuje inaczej · ✕ nie kursuje", dep: "odjazd", bus: T("bus"), on: "🚆 dalej do: ", push: "Włącz powiadomienia (przycisk „Alarm”), żeby przypomnienie przyszło na telefon.", fail: "Nie udało się zapisać. Spróbuj ponownie.", today: "dziś nie kursuje" },
+    pl: { ok: "OK, wiem", again: "🔔 Przypomnij ponownie", when: "Kiedy przypomnieć?", save: "Zapisz", will: "🔔 Przypomnę: ", at: ", godz. ", change: "Zmień", del: "Usuń", cal: "📅 Kalendarz kursowania", prev: "Poprzedni miesiąc", next: "Następny miesiąc", usual: "✅ kursuje jak zwykle", none: "❌ nie kursuje", nodata: "brak danych", other: "⚠️ kursuje inaczej niż zwykle", runs: "kursuje", legend: "⚠ kursuje inaczej · ✕ nie kursuje", dep: "odjazd", bus: "🚌 autobus zastępczy: ", on: "🚆 dalej do: ", push: "Włącz powiadomienia (przycisk „Alarm”), żeby przypomnienie przyszło na telefon.", fail: "Nie udało się zapisać. Spróbuj ponownie.", today: "dziś nie kursuje" },
     cs: { ok: "OK, rozumím", again: "🔔 Připomenout znovu", when: "Kdy připomenout?", save: "Uložit", will: "🔔 Připomenu: ", at: " v ", change: "Změnit", del: "Smazat", cal: "📅 Kalendář jízd", prev: "Předchozí měsíc", next: "Další měsíc", usual: "✅ jede jako obvykle", none: "❌ nejede", nodata: "žádná data", other: "⚠️ jede jinak než obvykle", runs: "jede", legend: "⚠ jede jinak · ✕ nejede", dep: "odjezd", bus: "🚌 náhradní autobus: ", on: "🚆 dále do: ", push: "Zapněte oznámení (tlačítko „Alarm“), aby připomínka přišla do telefonu.", fail: "Nepodařilo se uložit. Zkuste to znovu.", today: "dnes nejede" },
     de: { ok: "OK, verstanden", again: "🔔 Erneut erinnern", when: "Wann erinnern?", save: "Speichern", will: "🔔 Erinnerung: ", at: ", um ", change: "Ändern", del: "Löschen", cal: "📅 Verkehrstage", prev: "Vorheriger Monat", next: "Nächster Monat", usual: "✅ fährt wie gewohnt", none: "❌ fällt aus", nodata: "keine Daten", other: "⚠️ fährt anders als gewohnt", runs: "fährt", legend: "⚠ fährt anders · ✕ fällt aus", dep: "Abfahrt", bus: "🚌 Ersatzbus: ", on: "🚆 weiter nach: ", push: "Aktivieren Sie Benachrichtigungen (Taste „Alarm“), damit die Erinnerung aufs Handy kommt.", fail: "Speichern fehlgeschlagen. Bitte erneut versuchen.", today: "fällt heute aus" },
     en: { ok: "OK, got it", again: "🔔 Remind me again", when: "When should I remind you?", save: "Save", will: "🔔 Reminder: ", at: ", at ", change: "Change", del: "Delete", cal: "📅 Running days", prev: "Previous month", next: "Next month", usual: "✅ runs as usual", none: "❌ does not run", nodata: "no data", other: "⚠️ runs differently than usual", runs: "runs", legend: "⚠ runs differently · ✕ does not run", dep: "departure", bus: "🚌 replacement bus: ", on: "🚆 on to: ", push: "Turn on notifications (the “Alarm” button) so the reminder reaches your phone.", fail: "Could not save. Please try again.", today: "not running today" },
@@ -25,7 +25,7 @@
   function say(p) { return TC.sentence(p, lang()); }
   function runTxt(r) {
     var b = r && r.bus, e = function (n, t) { return esc(n) + " <b>" + h(t) + "</b>"; };
-    if (b) return (b.from === r.from ? "" : "🚆 " + e(r.from, r.dep) + " → " + e(b.from, b.arr || b.dep) + "<br>") + "🚌 autobus zastępczy: " + e(b.from, b.dep || b.arr) + " → " + e(b.to, b.end) + (b.to === r.to ? "" : "<br>" + T("on") + e(r.to, r.arr));
+    if (b) return (b.from === r.from ? "" : "🚆 " + e(r.from, r.dep) + " → " + e(b.from, b.arr || b.dep) + "<br>") + T("bus") + e(b.from, b.dep || b.arr) + " → " + e(b.to, b.end) + (b.to === r.to ? "" : "<br>" + T("on") + e(r.to, r.arr));
     return r ? esc(r.from) + " <b>" + h(r.dep) + "</b> → " + esc(r.to) + " <b>" + h(r.arr) + "</b>" : "";
   }
 
