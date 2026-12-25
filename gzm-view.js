@@ -3994,7 +3994,7 @@
         // TODO 287 (18.12, notatka 1na5ed): wyszarzone (odjechane) połączenie też się rozwija — bez „Pilnuj / Zapisz”
         try { var gk = detKey(x); if (detOpen[gk]) return '<div class="v2c-open" data-detk="' + esc(gk) + '"><button type="button" class="v2c-hide" data-det="' + esc(gk) + '">▴ ' + esc(T("gzm.v2cHide", null, "zwiń do listy")) + "</button>" + (x.net ? v2NetCard(x.net, null, x) : v2TrainCard(x, null, S)) + "</div>"; } catch (e) {}
         try { return v3Card(x, S, detKey(x), true); } catch (e) { return ""; } }).join("") : "";
-      res.innerHTML = memNote() + gpsWarn(S) + aliasNote(S) + walkTop + (!gzm ? "" : bkWhole(S, geo, base, out)) + goneH + (S.date !== warsawNow().date ? '<div class="gz-live off" style="margin:4px 2px">📅 ' + esc(T("gzm.uSched", { d: S.date }, "{d} — godziny wg rozkładu")) + "</div>" : '<div class="gz-live ' + (rtOk ? "on" : "off nl312") + '" style="margin:4px 2px">' + (rtOk ? "● " + esc(T("gzm.liveOn", null, "na żywo")) : "○ " + esc(T("gzm.liveOff", null, "dane na żywo niedostępne — pokazuję rozkład, opóźnienia nieznane"))) + "</div>") +
+      setResults(res, memNote() + gpsWarn(S) + aliasNote(S) + walkTop + (!gzm ? "" : bkWhole(S, geo, base, out)) + goneH + (S.date !== warsawNow().date ? '<div class="gz-live off" style="margin:4px 2px">📅 ' + esc(T("gzm.uSched", { d: S.date }, "{d} — godziny wg rozkładu")) + "</div>" : '<div class="gz-live ' + (rtOk ? "on" : "off nl312") + '" style="margin:4px 2px">' + (rtOk ? "● " + esc(T("gzm.liveOn", null, "na żywo")) : "○ " + esc(T("gzm.liveOff", null, "dane na żywo niedostępne — pokazuję rozkład, opóźnienia nieznane"))) + "</div>") +
         out.map(function (x, i) {
           v2Cur[i] = x;
           // TODO 76 (profil autora): lista jak w oficjalnych wyszukiwarkach — 3 linijki, szczegóły po stuknięciu
@@ -4007,8 +4007,13 @@
         ('<div style="display:flex;gap:8px;justify-content:space-between;margin:10px 2px">' +
           '<button type="button" class="btn-sm secondary" data-shift="' + (S.by != null ? Math.min.apply(null, out.map(function (x) { return x.final; })) - 1 : base - 60) + '">⏮ ' + esc(T("gzm.v3Earlier", null, "Wcześniejsze")) + "</button>" +
           '<button type="button" class="btn-sm secondary" data-shift="' + (S.by != null ? S.by + 60 : Math.max.apply(null, out.map(function (x) { return x.start; })) + 1) + '">' + esc(T("gzm.v3Later", null, "Późniejsze połączenia")) + " ⏭</button></div>") +
-        '<div class="gz-sub" style="margin:6px 2px">' + esc(T("gzm.mmNote", null, "Jedno wyszukiwanie: dojazd i dalsza podróż w całej sieci GZM (do 1 przesiadki), pociągi z planera PLK.")) + "</div>";
+        '<div class="gz-sub" style="margin:6px 2px">' + esc(T("gzm.mmNote", null, "Jedno wyszukiwanie: dojazd i dalsza podróż w całej sieci GZM (do 1 przesiadki), pociągi z planera PLK.")) + "</div>");
       cState.shown = out;
+    }
+    // 25.12: lista odświeża się co 5 s — przepisujemy ją tylko, gdy coś się zmieniło (inaczej ekran wyników mrugał)
+    function setResults(res, html) {
+      if (res.__html === html && res.firstChild && res.firstChild === res.__first) return;
+      res.innerHTML = html; res.__html = html; res.__first = res.firstChild;
     }
     function searchCOld() {
       var res = root.querySelector("#gzCRes"), fromTxt = root.querySelector("#gzCFrom").value.trim(), toTxt = root.querySelector("#gzCTo").value.trim();
@@ -4350,7 +4355,7 @@
       var guardOk = !!(window.GuardStore && window.GuardCore && GuardStore.enabled && GuardStore.enabled());
       cState.shown = out;   // TODO 136: przed rysowaniem — karty widzą sąsiadów („➡️ Zamiast”)
       setTimeout(function () { try { window.dispatchEvent(new CustomEvent("gzmrendered", { detail: { res: res } })); } catch (e) {} }, 0);   // TODO 230: wspólna lista w planerze
-      res.innerHTML = memNote() + '<div class="gz-live ' + (rtOk ? "on" : "off nl312") + '" style="margin:4px 2px">' + (rtOk ? "● " + esc(T("gzm.liveOn", null, "na żywo")) : "○ " + esc(T("gzm.liveOff", null, "dane na żywo niedostępne — pokazuję rozkład, opóźnienia nieznane"))) + "</div>" +
+      setResults(res, memNote() + '<div class="gz-live ' + (rtOk ? "on" : "off nl312") + '" style="margin:4px 2px">' + (rtOk ? "● " + esc(T("gzm.liveOn", null, "na żywo")) : "○ " + esc(T("gzm.liveOff", null, "dane na żywo niedostępne — pokazuję rozkład, opóźnienia nieznane"))) + "</div>" +
         out.map(function (x, i) {
           if (x.hub) return hubCard(x);
           if (x.net) return netCard(x.net);
@@ -4390,7 +4395,7 @@
             "</div>" +
             '<div class="gz-right"><div class="gz-t">' + C.fmt(x.final) + '</div><div class="gz-in">' + esc(T("gzm.bArrive", null, "na miejscu")) + "</div></div></div>") + list;   // TODO 134: odwołany pociąg — czerwona ramka (zapasowy widok)
         }).join("") +
-        '<div class="gz-sub" style="margin:6px 2px">' + esc(T("gzm.cNote", null, "Pociągi z planera PLK, autobusy i tramwaje z rozkładu GZM z opóźnieniami na żywo. Strażnik pilnuje na razie pociągów; części GZM pilnuj w tej zakładce.")) + "</div>";
+        '<div class="gz-sub" style="margin:6px 2px">' + esc(T("gzm.cNote", null, "Pociągi z planera PLK, autobusy i tramwaje z rozkładu GZM z opóźnieniami na żywo. Strażnik pilnuje na razie pociągów; części GZM pilnuj w tej zakładce.")) + "</div>");
       cState.shown = out;
     }
     // Odcinki GZM z podróży RAPTOR-a → nogi strażnika (mode: "gzm"); walkBefore = dojście przed odcinkiem.
