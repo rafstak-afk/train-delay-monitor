@@ -4,14 +4,17 @@
 // elementach interfejsu danej strony: reszta ekranu jest przyciemniona,
 // wskazany element podświetlony, obok niego dymek z opisem.
 //
-// Pokazuje się automatycznie TYLKO gdy na tym urządzeniu nie ma jeszcze
-// aktywnego profilu (tokenu) — obecność profilu sama w sobie wyłącza
-// automatyczne pokazywanie. Po zakończeniu LUB pominięciu zapamiętujemy
-// to lokalnie (żeby nie wracał co wizytę) oraz, jeśli profil jest
-// aktywny, dopisujemy to też do niego.
+// 25.12 (decyzja autora): samouczek NIE wyskakuje sam — ani nowym osobom, ani
+// jako „Co nowego”. Zamiast tego świeci się przycisk 🎓 w prawym górnym rogu,
+// dopóki ktoś go nie otworzy (nowa osoba bez profilu) albo nie zobaczy nowości.
+// Kliknięcie świecącego 🎓 pokazuje pełny samouczek nowej osobie, a „Co nowego”
+// tym, którzy aplikację już znają; zgaszony 🎓 zawsze otwiera pełny samouczek.
+// Same startują tylko przewodniki wywołane przez użytkownika: zakładanie
+// profilu i „Jak to zrobić?” (?jak=). Zachęta do instalacji to ostatni krok
+// pełnego samouczka tablicy.
 //
-// Przycisk 🎓 w prawym górnym rogu pozwala wywołać samouczek ręcznie w
-// dowolnym momencie (DEMO) — niezależnie od tego, czy już go widziano.
+// Po zakończeniu LUB pominięciu zapamiętujemy to lokalnie oraz, jeśli profil
+// jest aktywny, dopisujemy też do niego.
 (function () {
   "use strict";
 
@@ -37,7 +40,6 @@
       match: function (p) { return p === "/" || p === "/index.html"; },
       steps: [
         { id: "tt27", sel: ".tt27", news: "2026-12-11", highlight: true, newsOnly: true, title: "🗓️ Od niedzieli 13.12 nowy rozkład jazdy", text: "Część pociągów zmienia godziny, numery albo przestaje jeździć. W „Moich pociągach” pokażę, co zmienia się w Twoich pociągach, i podpowiem zastępstwo. Zapisane i pilnowane połączenia ze starego rozkładu oznaczę 🗓️, a Planer szuka już w nowym rozkładzie." },
-        { id: "install", sel: "h1", title: "📲 Zainstaluj na ekranie", text: "📲 Dodaj „Czy zdążę?” do ekranu jak zwykłą aplikację — otworzysz ją jednym dotknięciem, bez paska przeglądarki. Na iPhonie dopiero wtedy działają powiadomienia o opóźnieniach.\n• Android (Chrome): menu ⋮ → „Dodaj do ekranu głównego” albo „Zainstaluj aplikację”.\n• iPhone / iPad (Safari): przycisk Udostępnij □↑ → „Do ekranu początkowego” → Dodaj.\n• Komputer (Chrome / Edge): ikona instalacji ⊕ w pasku adresu albo menu ⋮ → „Zainstaluj Czy zdążę?” (w Edge: Aplikacje → Zainstaluj tę witrynę jako aplikację)." },
         { sel: ".search-box", top: true, title: "Zacznij tutaj", text: "Wpisz nazwę dowolnej stacji, żeby sprawdzić jej odjazdy." },
         { sel: "#v2When, .btn-api", top: true, title: "Żywa tablica", text: "Kliknij „Pokaż z API”, żeby zobaczyć odjazdy z realnymi opóźnieniami, nie tylko planem." },
         { sel: "#v2Stations, #stationButtons", title: "Ulubione stacje", text: "Twoje przypięte stacje. Dodaj własne gwiazdką ☆ przy tablicy poniżej." },
@@ -52,7 +54,8 @@
         { id: "districts", sel: ".search-box", news: "2026-10-27", newsOnly: true, title: "Szukaj też po dzielnicy", text: "Wpisz samo „Załęże”, „Ligota” albo „Płaszów” — podpowiem pełną nazwę stacji (Katowice Załęże, Kraków Płaszów). Stacje z Twoich miast pokażę najpierw." },
         { id: "watchBoard", sel: "#watchStationBtn", news: "2026-10-27", newsOnly: true, title: "Powiadomienie prowadzi do tablicy", text: "Kliknięcie powiadomienia o opóźnieniu na obserwowanej stacji otwiera od razu tablicę tej stacji." },
         { id: "guard", sel: '.cz-nav a[href="/planer/"]', news: "2026-10-29", highlight: true, title: "🛡️ Pilnuj połączenia", text: "Nowość w planerze: przy wyniku kliknij 🛡️ Pilnuj — sprawdzę opóźnienia, ostrzegę powiadomieniem, gdy przesiadka będzie zagrożona, i od razu podam Plan B. Po przyjeździe zapytam, czy zapisać przejazd w dzienniczku." },
-        { sel: '.cz-nav button', title: "Profil i synchronizacja", text: "W menu (☰) → 👤 Profil załóż token — 16 znaków, bez hasła i loginu — żeby zsynchronizować ulubione stacje, pociągi, alarmy i dzienniczek między urządzeniami." }
+        { sel: '.cz-nav button', title: "Profil i synchronizacja", text: "W menu (☰) → 👤 Profil załóż token — 16 znaków, bez hasła i loginu — żeby zsynchronizować ulubione stacje, pociągi, alarmy i dzienniczek między urządzeniami." },
+        { id: "install", sel: "h1", title: "📲 Zainstaluj na ekranie", text: "📲 Dodaj „Czy zdążę?” do ekranu jak zwykłą aplikację — otworzysz ją jednym dotknięciem, bez paska przeglądarki. Na iPhonie dopiero wtedy działają powiadomienia o opóźnieniach.\n• Android (Chrome): menu ⋮ → „Dodaj do ekranu głównego” albo „Zainstaluj aplikację”.\n• iPhone / iPad (Safari): przycisk Udostępnij □↑ → „Do ekranu początkowego” → Dodaj.\n• Komputer (Chrome / Edge): ikona instalacji ⊕ w pasku adresu albo menu ⋮ → „Zainstaluj Czy zdążę?” (w Edge: Aplikacje → Zainstaluj tę witrynę jako aplikację)." }
       ]
     },
     {
@@ -132,7 +135,7 @@
   GUIDED_PROFILE_STEPS.forEach(function (s, i) { s.k = "tutorial.guide.s" + i; });
   STEPS_BY_PAGE.forEach(function (p) { var n = 0; p.steps.forEach(function (s) { s.k = "tutorial." + p.id + "." + (s.id || ("s" + n++)); }); });
 
-  // „Co nowego”: kroki z news === NEWS_ID pokazują się SAME raz na wydanie
+  // „Co nowego”: kroki z news === NEWS_ID zapalają 🎓 raz na wydanie
   // (także osobom z profilem i tym, które samouczek już widziały) —
   // wyróżnione (highlight) na początku, z ⭐. Nowe wydanie: zmień NEWS_ID
   // (najwyżej raz w tygodniu; przy znaczących zmianach — po zgodzie autora).
@@ -183,8 +186,7 @@
   }
 
   // TODO 205 (15.12): krótki samouczek dla nowych — 3 najważniejsze funkcje (kroki „top”, inaczej pierwsze 3),
-  // a na końcu wskazanie przycisku 🎓, pod którym jest pełny samouczek. Najpierw podgląd autora: ?samouczek=krotki.
-  function shortOn() { return true; }   // 15.12: dla nowych użytkowników (decyzja autora)
+  // a na końcu wskazanie przycisku 🎓, pod którym jest pełny samouczek. Od 25.12 nie startuje sam; podgląd: ?samouczek=krotki.
   function shortSteps() {
     const all = getSteps("full"), top = all.filter(function (s) { return s.def.top; });
     const pick = (top.length >= 3 ? top : all).slice(0, 3);
@@ -227,6 +229,7 @@
 .tutorial-demo-btn{position:fixed;top:10px;right:10px;z-index:9997;width:38px;height:38px;border-radius:50%;border:1px solid #34495e;background:#1c2833;color:#fff;font-size:17px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35);transition:transform .15s ease}
 .tutorial-demo-btn:hover{background:#253445;transform:scale(1.08)}
 .tutorial-demo-btn.pulse{animation:tutorialPulse 1.5s ease-in-out 3}
+.tutorial-demo-btn.lit{border-color:#ffcc00!important;box-shadow:0 0 0 2px #ffcc00,0 0 14px 3px rgba(255,204,0,.6)!important}
 @media(prefers-reduced-motion:reduce){.spot-highlight{transition:none}.spot-tooltip{animation:none}.tutorial-demo-btn.pulse{animation:none}}
 `;
     const style = document.createElement("style");
@@ -403,6 +406,7 @@
     active = false;
     if (backTo && backTo.isConnected) backTo.focus({ preventScroll: true });
     backTo = null;
+    setTimeout(lightButton, 0);   // po zapisaniu „widziane” niżej
     if (guided) {
       guided = false;
       try { localStorage.setItem(GUIDE_KEY, "done"); } catch (e) {}
@@ -422,29 +426,32 @@
     }
   }
 
-  function injectDemoButton(pulse) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "tutorial-demo-btn" + (pulse ? " pulse" : "");
-    const label = tr("tutorial.ui.show", "Pokaż samouczek");
-    btn.title = label;
-    btn.setAttribute("aria-label", label);
-    btn.textContent = "🎓";
-    btn.addEventListener("click", function () { startTour("full"); });
-    document.body.appendChild(btn);
-    return btn;
-  }
-
-  function maybeAutoShow() {
-    // "pokazuj go tylko na stronie bez profilu" — sama obecność aktywnego
-    // tokenu wyłącza automatyczne pokazywanie, niezależnie od tego, czy
-    // pole tutorialSeen jest ustawione.
+  // Co czeka na użytkownika pod 🎓: "full" — nowa osoba bez profilu,
+  // "news" — nieobejrzane nowości, "" — nic (przycisk zgaszony).
+  function waiting() {
     let seen = false;
     try { seen = !!localStorage.getItem(SEEN_KEY); } catch (e) {}
-    if (!hasToken() && !seen) { startTour(shortOn() ? "short" : "full"); return true; }
-    // Już znasz aplikację (albo masz profil) — pokażemy tylko „Co nowego”.
-    if (!newsSeen() && getSteps("news").length) { startTour("news"); return true; }
-    return false;
+    if (!hasToken() && !seen) return "full";
+    return !newsSeen() && getSteps("news").length ? "news" : "";
+  }
+  function lightButton() {
+    const btn = document.querySelector(".tutorial-demo-btn");
+    if (!btn) return;
+    const w = waiting(), label = w === "news" ? tr("tutorial.ui.whatsNew", "Co nowego") : tr("tutorial.ui.show", "Pokaż samouczek");
+    btn.classList.toggle("lit", !!w);
+    btn.title = label;
+    btn.setAttribute("aria-label", label);
+  }
+
+  function injectDemoButton() {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "tutorial-demo-btn";
+    btn.textContent = "🎓";
+    btn.addEventListener("click", function () { startTour(waiting() || "full"); });
+    document.body.appendChild(btn);
+    lightButton();
+    return btn;
   }
 
   function startHowTo(topic) {
@@ -478,7 +485,7 @@
     if (guide === "pending" && location.pathname.indexOf("/profil") === 0 && !hasToken()) {
       try { localStorage.setItem(GUIDE_KEY, "running"); } catch (e) {}
       startGuidedProfile();
-      injectDemoButton(false);
+      injectDemoButton();
       return;
     }
     if (guide === "pending") {
@@ -489,17 +496,16 @@
     if (jak && HOWTO[jak]) {
       try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
       setTimeout(function () { startHowTo(jak); }, 400);
-      injectDemoButton(false);
+      injectDemoButton();
       return;
     }
     function proceed() {
       // przycisk 🎓 najpierw — krótki samouczek na końcu go wskazuje
-      const btn = injectDemoButton(false);
+      const btn = injectDemoButton();
       var prev = false;
       try { prev = new URLSearchParams(location.search).get("samouczek") === "krotki"; } catch (e) {}
       if (prev) { startTour("short"); return; }
-      const autoShown = maybeAutoShow();
-      if (!autoShown) btn.classList.add("pulse");
+      if (btn.classList.contains("lit")) btn.classList.add("pulse");
     }
     // Na /train nagłówek pociągu (razem z gwiazdką #mtStarBtn) doczytuje się
     // asynchronicznie, już po DOMContentLoaded — gdyby samouczek wystartował
