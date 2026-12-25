@@ -382,5 +382,73 @@
     });
   }
 
-  return { prepare: prepare, search: search, searchBy: searchBy, reachAll: reachAll, byCode: byCode };
+  // TODO 324 (25.12): dojście pieszo zamiast przesiadki. Z gotowych podróży z przesiadkami robi warianty:
+  // na końcu — wysiadasz wcześniej i idziesz do celu (gdy jesteś wcześniej na miejscu);
+  // na początku — idziesz do dalszego przystanku i wsiadasz od razu w drugi kurs (gdy możesz wyjść później).
+  // o.startAt = { przystanek: od kiedy tam jesteś }, o.dest = { przystanek: dojście z niego do celu },
+  // o.fromPt / o.toPt = { lat, lon, label } (adres, GPS — dojście w linii prostej), o.maxWalk (min),
+  // o.min(a, b) = minuty między przystankami z drogi po OSM albo null (wtedy liczę z linii prostej), o.pace.
+  function walkVariants(net, list, o) {
+    var out = [], seen = {}, pace = o.pace || 1;
+    var rideKey = function (legs) { return legs.filter(function (l) { return l.type === "ride"; }).map(function (l) { return l.trip + "@" + l.from; }).join(">"); };
+    list.forEach(function (x) { seen[rideKey(x.legs)] = 1; });
+    var mins = function (m) { return Math.max(1, Math.ceil(m * 1.4 / 1.2 / 60 * pace)); };
+    var between = function (a, b) {
+      var road = o.min ? o.min(a, b) : null;
+      if (road != null) return { min: road, road: true };
+      return { min: mins(hav(net.lat[a], net.lon[a], net.lat[b], net.lon[b])), road: false };
+    };
+    var toPoint = function (s, p) { return mins(hav(net.lat[s], net.lon[s], p.lat, p.lon)); };
+    var named = function (l) {
+      if (typeof l.from === "number") { l.fromName = net.name[l.from]; l.fromCode = net.j.stops[l.from][3]; }
+      if (typeof l.to === "number") { l.toName = net.name[l.to]; l.toCode = net.j.stops[l.to][3]; }
+      return l;
+    };
+    var add = function (legs, arr, arrTotal) {
+      var rides = legs.filter(function (l) { return l.type === "ride"; }), k = rideKey(legs);
+      var v = { dep: rides[0].dep, arr: arr, arrTotal: arrTotal, transfers: rides.length - 1, legs: legs, walkInstead: true, _k: k };
+      out.push(v);
+    };
+    list.forEach(function (x) {
+      var at = []; x.legs.forEach(function (l, i) { if (l.type === "ride") at.push(i); });
+      if (at.length < 2) return;
+      // koniec: po którymś kursie idę pieszo prosto do celu
+      for (var r = 0; r < at.length - 1; r++) {
+        var ride = x.legs[at[r]], best = null;
+        Object.keys(o.dest || {}).forEach(function (d) {
+          d = +d; if (d === ride.to) return;
+          var w = between(ride.to, d); if (w.min > o.maxWalk) return;
+          var t = ride.arr + w.min + o.dest[d];
+          if (!best || t < best.t) best = { t: t, a: ride.arr + w.min, leg: named({ type: "walk", from: ride.to, to: d, min: w.min, road: w.road }) };
+        });
+        if (o.toPt) {
+          var wp = toPoint(ride.to, o.toPt);
+          if (wp <= o.maxWalk && (!best || ride.arr + wp < best.t)) best = { t: ride.arr + wp, a: ride.arr + wp, leg: { type: "walk", min: wp, fromName: net.name[ride.to], toName: o.toPt.label, toPlace: true } };
+        }
+        if (best && best.t < x.arrTotal) add(x.legs.slice(0, at[r] + 1).concat([best.leg]), best.a, best.t);
+      }
+      // początek: idę pieszo do przystanku drugiego (albo dalszego) kursu — wychodzę później, na miejscu o tej samej godzinie
+      var first = x.legs[at[0]], walk0 = at[0] > 0 ? x.legs[at[0] - 1].min : 0;
+      var leave0 = first.dep - walk0;
+      for (var k = 1; k < at.length; k++) {
+        var next = x.legs[at[k]], bs = null;
+        Object.keys(o.startAt || {}).forEach(function (s) {
+          s = +s; if (s === next.from) return;
+          var w = between(s, next.from); if (w.min > o.maxWalk) return;
+          var leave = next.dep - w.min - CHANGE;
+          if (leave < o.startAt[s]) return;
+          if (!bs || leave > bs.leave) bs = { leave: leave, leg: named({ type: "walk", from: s, to: next.from, min: w.min, road: w.road }) };
+        });
+        if (bs && bs.leave > leave0) add([bs.leg].concat(x.legs.slice(at[k])), x.arr, x.arrTotal);
+      }
+    });
+    // bez wariantów gorszych od innej podróży (wychodzisz nie później, jesteś nie wcześniej, przesiadek nie mniej)
+    var leaveOf = function (v) { var i = 0, w = 0; while (v.legs[i].type === "walk") w += v.legs[i++].min; var s = v.legs[0].type === "walk" ? v.legs[0].from : v.legs[i].from; return v.legs[i].dep - w - Math.max(0, ((o.startAt || {})[s] || 0) - (o.dep || (o.startAt || {})[s] || 0)); };
+    var all = list.concat(out);
+    out = out.filter(function (v) { return !all.some(function (y) { var ly = leaveOf(y), lv = leaveOf(v); return y !== v && ly >= lv && y.arrTotal <= v.arrTotal && y.transfers <= v.transfers && (ly > lv || y.arrTotal < v.arrTotal || y.transfers < v.transfers); }); });
+    out.sort(function (a, b) { return a.arrTotal - b.arrTotal || b.dep - a.dep; });
+    return out.filter(function (v) { if (seen[v._k]) return false; seen[v._k] = 1; delete v._k; return true; }).slice(0, 2);
+  }
+
+  return { walkVariants: walkVariants, prepare: prepare, search: search, searchBy: searchBy, reachAll: reachAll, byCode: byCode };
 });

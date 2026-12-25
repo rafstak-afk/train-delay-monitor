@@ -997,10 +997,10 @@
         mWrap.addEventListener("input", function (ev) { if (ev.target.id === "gzPwSt") pwFillStops(mWrap); });
         mWrap.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && ev.target.id === "gzHideIn") { ev.preventDefault(); var b = mWrap.querySelector("[data-hideadd]"); if (b) b.click(); } });
         mWrap.addEventListener("change", function (ev) {
-          var pc = ev.target.closest("input[data-pace], input[data-nostairs]");
+          var pc = ev.target.closest("input[data-pace], input[data-nostairs], input[data-walkmax]");
           if (pc) {
             var wp = walkPrefs();
-            if (pc.dataset.pace) wp.pace = pc.dataset.pace; else wp.noStairs = pc.checked;
+            if (pc.dataset.pace) wp.pace = pc.dataset.pace; else if (pc.dataset.walkmax) wp.walkMax = +pc.dataset.walkmax; else wp.noStairs = pc.checked;
             if (defWalk(wp)) { try { localStorage.removeItem(WP_LS); } catch (e) {} } else save(WP_LS, wp);
             if (profOn()) ProfileSync.push({ gzmWalkPrefs: defWalk(wp) ? null : wp });   // do profilu tylko inne niż domyślne
             mWrap.innerHTML = modesHtml(); refreshHead();
@@ -1685,7 +1685,42 @@
     function modesOn() { return true; }   // filtry, tempo, bez schodów, przejścia — dla wszystkich od v5.56
     function modes() { var m = { train: true, bus: true, tram: true, trolley: true }; if (!modesOn()) return m; var v = load(MODES_LS, null); if (v && typeof v === "object") Object.keys(m).forEach(function (k) { if (v[k] === false) m[k] = false; }); if (v && typeof v.bike === "boolean") m.bike = v.bike; /* TODO 158 B: tylko jawny wybór */ return m; }
     var WP_LS = "gzmWalkPrefsV1", PACE = { fast: 0.8, normal: 1, slow: 1.3 };
-    function walkPrefs() { var d = { pace: "normal", noStairs: false }; if (!modesOn()) return d; var v = load(WP_LS, null); if (v && typeof v === "object") { if (PACE[v.pace]) d.pace = v.pace; d.noStairs = !!v.noStairs; } return d; }
+    function walkPrefs() { var d = { pace: "normal", noStairs: false, walkMax: WALK_MAX }; if (!modesOn()) return d; var v = load(WP_LS, null); if (v && typeof v === "object") { if (PACE[v.pace]) d.pace = v.pace; d.noStairs = !!v.noStairs; if (WALK_OPTS.indexOf(v.walkMax) >= 0) d.walkMax = v.walkMax; } return d; }
+    // TODO 324 (25.12, najpierw profil autora): dojście pieszo zamiast przesiadki; najdłuższe dojście w Moich preferencjach (0 = wyłączone)
+    var WALK_MAX = 15, WALK_OPTS = [0, 10, 15, 20, 30], ROAD_LS = "gzWalkRoad", roadBusy = false, roadAt = 0;
+    function walkShortOn() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+    // droga po OpenStreetMap między dwoma przystankami (ten sam serwer co mapka dojścia) — wysyłamy tylko położenie przystanków
+    function roadKey(net, a, b) { var f = function (s) { return net.lon[s].toFixed(5) + "," + net.lat[s].toFixed(5); }; return f(a) + ";" + f(b); }
+    function walkInstead(S) {
+      var max = walkPrefs().walkMax;
+      if (!walkShortOn() || !max || !S.netRaw || !S.netRaw.length) return [];
+      var o = S.netO, net = S.net, fP = S.netFP, tP = S.netTP, cache = load(ROAD_LS, {}) || {}, need = {}, startAt = {}, dest = {};
+      if (o.fromStops) o.fromStops.forEach(function (x) { startAt[x.s] = x.t; });
+      else (o.from || []).forEach(function (nm) { (net.byName[nm] || []).forEach(function (s) { startAt[s] = o.dep; }); });
+      if (o.toStops) o.toStops.forEach(function (x) { dest[x.s] = x.walk || 0; });
+      else (o.to || []).forEach(function (nm) { (net.byName[nm] || []).forEach(function (s) { dest[s] = 0; }); });
+      var pt = function (p) { var q = p && placePt(p); return q && isFinite(q.lat) && isFinite(q.lon) ? { lat: q.lat, lon: q.lon, label: p.label } : null; };
+      var list = GzmRaptor.walkVariants(net, S.netRaw, { startAt: startAt, dep: o.dep, dest: dest, toPt: S.toPlace ? pt(tP) : null, maxWalk: max, pace: paceF(),
+        min: function (a, b) { var k = roadKey(net, a, b), m = cache[k]; if (m != null) return Math.max(1, Math.ceil(m * paceF() / 72)); need[k] = 1; return null; } });
+      // drogę dociągam tylko dla pokazanych wariantów, po jednym (najwyżej 1 zapytanie na sekundę)
+      var ask = [];
+      list.forEach(function (v) { v.legs.forEach(function (l) { if (l.type === "walk" && l.road === false && typeof l.from === "number" && need[roadKey(net, l.from, l.to)]) ask.push(roadKey(net, l.from, l.to)); }); });
+      if (ask.length && !roadBusy) {
+        roadBusy = true;
+        setTimeout(function () {
+          roadAt = Date.now();
+          fetch("https://routing.openstreetmap.de/routed-foot/route/v1/driving/" + ask[0] + "?overview=false").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+            roadBusy = false;
+            var m = j && j.code === "Ok" && j.routes && j.routes[0] && j.routes[0].distance;
+            if (!isFinite(m)) return;   // serwer tras nie odpowiada — zostaje szacunek
+            var c = load(ROAD_LS, {}) || {}; if (Object.keys(c).length > 200) c = {}; c[ask[0]] = Math.round(m); save(ROAD_LS, c);
+            if (cState === S) rerender();
+          }).catch(function () { roadBusy = false; });
+        }, Math.max(0, 1100 - (Date.now() - roadAt)));
+      }
+      if (S.by != null) list = list.filter(function (v) { return v.arrTotal <= S.by; });
+      return list.map(function (v) { var jn = withPlaceWalks(v, fP, tP); jn._why = T("gzm.vWalkWhy", null, "Pieszo zamiast przesiadki"); return jn; });
+    }
     function paceF() { return PACE[walkPrefs().pace]; }
     // min = dojście z mapy; ns = bez schodów ([min,max] | liczba | null/-1 = tylko po schodach | -2/undefined = nie wiadomo)
     window.GzmWalkAdj = function (min, ns, part) {
@@ -1778,13 +1813,14 @@
         '<input type="text" id="gzHideIn" maxlength="8" placeholder="' + esc(T("gzm.hidePh", null, "np. M3")) + '" style="width:80px;margin:2px 4px;padding:5px 7px;border-radius:7px;border:1px solid #34495e;background:#16212c;color:#fff">' +
         '<button type="button" class="gz-btn" data-hideadd="1" style="padding:4px 10px">' + esc(T("gzm.hideAdd", null, "Dodaj")) + "</button></div>";
     }
-    function defWalk(p) { return p.pace === "normal" && !p.noStairs; }
+    function defWalk(p) { return p.pace === "normal" && !p.noStairs && p.walkMax === WALK_MAX; }
     function prefsSummary() {
       var m = modes(), p = walkPrefs(), bits = [], L = { train: T("gzm.mTrain", null, "🚆 Pociąg"), bus: T("gzm.mBus", null, "🚌 Autobus"), tram: T("gzm.mTram", null, "🚋 Tramwaj"), trolley: T("gzm.mTrolley", null, "🚎 Trolejbus") };
       var off = ["train", "bus", "tram", "trolley"].filter(function (k) { return !m[k]; });
       if (off.length) bits.push(T("gzm.prefsWithout", null, "bez") + ": " + off.map(function (k) { return L[k]; }).join(", "));
       if (p.pace !== "normal") bits.push(T(p.pace === "fast" ? "gzm.paceFast" : "gzm.paceSlow", null, p.pace === "fast" ? "🏃 szybkie" : "🐢 spokojne"));
       if (p.noStairs) bits.push("♿");
+      if (walkShortOn() && p.walkMax !== WALK_MAX) bits.push("🚶 " + (p.walkMax ? p.walkMax + " min" : T("gzm.walkMaxOff", null, "nie proponuj")));
       var hl = hiddenLines(); if (hl.length) bits.push("🚫 " + hl.join(", "));
       if (noCarr().length) bits.push("🚫 " + noCarr().join(", "));
       return bits;
@@ -1824,6 +1860,9 @@
       return '<span class="gz-modes-l">' + esc(T("gzm.paceLbl", null, "Tempo chodzenia:")) + "</span>" + ["fast", "normal", "slow"].map(function (k) {
         return '<label class="gz-mode"><input type="radio" name="gzPace" data-pace="' + k + '"' + (p.pace === k ? " checked" : "") + "> " + esc(L[k]) + "</label>";
       }).join("") + '<label class="gz-mode"><input type="checkbox" data-nostairs="1"' + (p.noStairs ? " checked" : "") + "> " + esc(T("gzm.noStairs", null, "♿ Unikaj schodów (wózek, wózek dziecięcy)")) + "</label>" +
+        (walkShortOn() ? '<span class="gz-modes-l">' + esc(T("gzm.walkMaxLbl", null, "Dojście pieszo zamiast przesiadki, najwyżej:")) + "</span>" + WALK_OPTS.map(function (n) {
+          return '<label class="gz-mode"><input type="radio" name="gzWalkMax" data-walkmax="' + n + '"' + (p.walkMax === n ? " checked" : "") + "> " + (n ? n + " min" : esc(T("gzm.walkMaxOff", null, "nie proponuj"))) + "</label>";
+        }).join("") : "") +
         (p.noStairs ? '<span class="gz-modes-l">' + esc(T("gzm.noStairsNote", null, "Wybieram drogę bez schodów, gdy mapa ją zna (windy, pochylnie). ⚠️ przy przystanku = z części peronów tylko po schodach.")) + "</span>" : "");
     }
     // TODO 271 (17.12): te same środki transportu ustawia też formularz „Połączenia” w planerze — odśwież pola tutaj
@@ -2408,7 +2447,7 @@
       // mapka i oznaczenie: dla ostatniego odcinka między przystankami (po scaleniu — z części)
       var segs = (l.parts || [l]).filter(function (q) { return typeof q.from === "number" && typeof q.to === "number" && q.from !== q.to; }), sg = segs[segs.length - 1];
       var mb = sg ? mapBtn("data-swmap", sg.from + "|" + sg.to) : ptMapBtn(l.pa, l.pb);
-      var fk = cState && cState.net && cState.net.fk, kinds = segs.map(function (q) { return fk ? fk[q.from + "|" + q.to] : "o"; });
+      var fk = cState && cState.net && cState.net.fk, kinds = segs.map(function (q) { return q.road ? "o" : fk ? fk[q.from + "|" + q.to] : "o"; });
       if (authorOn() && segs.length && !l.measured && !l.fixed) {
         if (kinds.some(function (k) { return !k; })) marks += ' · <span title="' + esc(T("gzm.wEstT", null, "Mapa nie zna tu drogi — czas z odległości w linii prostej")) + '">≈ ' + esc(T("gzm.wEst", null, "szacunek")) + "</span>";
         else if (kinds.some(function (k) { return k === "r"; })) marks += ' · <span title="' + esc(T("gzm.wApxT", null, "Droga wzdłuż jezdni — mapa nie ma tu chodników ani przejść")) + '">≈ ' + esc(T("gzm.wApx", null, "przybliżone")) + "</span>";
@@ -3699,10 +3738,12 @@
           S.netO = o; S.netTP = tP;   // TODO 229: te same ustawienia dla alternatyw od zagrożonej przesiadki
           if (rel27() && S.by == null) o.withSlower = true;   // TODO 109: także wolniejsze bezpośrednie (z oznaczeniem) — dla wszystkich od 27.11 16:00
           if (S.by != null) delete o.maxDep;
-          S.netRes = (S.by != null ? GzmRaptor.searchBy(S.net, o, function (t) { return fP ? { fromStops: fP.stops.map(function (x) { return { s: x.s, t: t + x.walk }; }), dep: t } : { from: S.fN, dep: t }; }, S.by, 0, 60) : GzmRaptor.search(S.net, o)).map(function (jn) { return withPlaceWalks(jn, fP, tP); });
+          S.netRes = (S.by != null ? GzmRaptor.searchBy(S.net, o, function (t) { return fP ? { fromStops: fP.stops.map(function (x) { return { s: x.s, t: t + x.walk }; }), dep: t } : { from: S.fN, dep: t }; }, S.by, 0, 60) : GzmRaptor.search(S.net, o));
+          S.netFP = fP; S.netRaw = S.netRes.map(function (jn) { return Object.assign({}, jn, { legs: jn.legs.slice() }); });   // TODO 324: kopia sprzed doklejenia dojść z adresu
+          S.netRes = S.netRes.map(function (jn) { return withPlaceWalks(jn, fP, tP); });
           if (S.by == null) S.netRes = saferList(S.netRes);   // TODO 229
         }
-        S.netRes.forEach(function (jn) { var xo = { net: jn, final: jn.arr, start: jn.leave != null ? jn.leave : jn.dep }; if (jn._why) xo.why = jn._why; out.push(xo); });
+        S.netRes.concat(walkInstead(S)).forEach(function (jn) { var xo = { net: jn, final: jn.arr, start: jn.leave != null ? jn.leave : jn.dep }; if (jn._why) xo.why = jn._why; out.push(xo); });
       }
       S.parts.forEach(function (p) {
         var aP = polesOf(p.cb.a.st), eP = polesOf(p.cb.e.st), walkA = {};
