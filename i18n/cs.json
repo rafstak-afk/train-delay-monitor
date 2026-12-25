@@ -368,7 +368,7 @@
   },
   "planer": {
     "locField": "Vyplnit podle mé polohy",
-    "uni": {"tab":"Spojení","sub":"naplánuj cestu","pickStop":"Klepni a vyber tuto zastávku — najdu spojení s MHD","plat":"nástupiště {p}","xfer":"přestup: {s}","fAll":"Vše","fTrain":"Jen vlak","fFew":"Nejméně přestupů","kTrain":"Vlak","kMix":"Vlak + MHD","kCity":"MHD"},
+    "uni": {"tab":"Spojení","sub":"naplánuj cestu","pickStop":"Klepni a vyber tuto zastávku — najdu spojení s MHD","plat":"nástupiště {p}","xfer":"přestup: {s}","fAll":"Vše","fTrain":"Jen vlak","fFew":"Nejméně přestupů","kTrain":"Vlak","kMix":"Vlak + MHD","kCity":"MHD","tomorrow":"zítra","gone":"podle jízdního řádu už odjel","far":"🚆 Na {d} zobrazuji jen vlaky — jízdní řád MHD mám zatím do {b}."},
     "deNote": "Vlaky v Německu — podle jízdního řádu (DELFI), bez zpoždění v reálném čase.",
     "crossNote": "Cesty mezi Českem nebo Slovenskem a Německem plánovač zatím nespojuje — vyhledejte je ve dvou částech, např. do Prahy a z Prahy.",
     "zgNote": "Vlaky v Česku a na Slovensku — podle jízdního řádu (CIS JŘ, ŽSR), bez zpoždění v reálném čase.",

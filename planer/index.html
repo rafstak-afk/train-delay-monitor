@@ -71,6 +71,8 @@ input[type=text],input[type=date],input[type=time]{width:100%;padding:14px;borde
 #searchBtn{box-shadow:0 4px 16px rgba(11,87,208,.45);font-size:16px}
 .uni-list{display:flex;flex-direction:column}.uni-list>#gzCRes,.uni-list>#resultsList{display:contents}
 .uni-list .uni-off,.uni-list .uni-dup,.uni-list #resultsList>.empty{display:none!important}
+.uni-list .uni-gone{opacity:.55}
+.uni-far{margin:6px 2px 10px;padding:9px 12px;border-radius:10px;border:1px solid #b45309;font-size:13.5px}
 .uni-chips{order:-20;display:flex;gap:8px;flex-wrap:wrap;margin:6px 2px 10px}.uni-chips button{border:1px solid #34495e;border-radius:999px;padding:7px 13px;background:#223244;color:#d8e2ee;font:700 13px Arial,sans-serif;cursor:pointer}.uni-chips button.on{background:#ffcc00;color:#101820;border-color:#ffcc00}
 .uni-kind{display:inline-block;margin:0 0 6px;border-radius:6px;padding:2px 8px;font-size:11.5px;font-weight:800;background:#0b57d0;color:#fff}.uni-kind[data-k=mix]{background:#b45309}.uni-kind[data-k=city]{background:#34495e}
 .uni-legs{display:flex;flex-direction:column;gap:6px;border-top:1px solid #34495e;margin-top:8px;padding-top:8px}.uni-leg{display:flex;gap:9px;align-items:flex-start;font-size:13px;line-height:1.4;color:#d8e2ee}.uni-leg b{color:#fff}.uni-t{width:42px;flex:none}.uni-x{color:#b8c3cf;font-size:12px}.uni-lab{flex:none;border-radius:6px;padding:2px 7px;background:#0b57d0;color:#fff;font-size:12px;font-weight:800}.uni-lab.ic{background:#8a1c1c}.uni-lab.bus{background:#b45309}.uni-tx small{color:#b8c3cf}
@@ -2221,6 +2223,8 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     $('resultsStatus').textContent=T('planer.searching');
     lastCounts=null;
     $('resultsList').innerHTML='';
+    railDate=$('dateInput').value||uniToday();
+    var farEl=$('uniFarNote');if(farEl)farEl.remove();
     pv2Mode('results');
     scrollToResults();
 
@@ -2390,7 +2394,12 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
   // ===== TODO 230 (14.12): wspólna lista — karty pociągów (#resultsList, obsługa kliknięć na document) trafiają do listy komunikacji
   // (obsługa na korzeniu widoku GZM), obie listy w jednym pojemniku flex z display:contents; kolejność kart przez CSS order.
   var uniM=null,uniF='all',uniHome=null,uniObs=null;
-  function uniMin(t,nd){var m=/(\d{1,2}):(\d{2})/.exec(t||'');if(!m)return 1e5;var v=+m[1]*60+ +m[2];var now=new Date();var n=now.getHours()*60+now.getMinutes();if(nd||v<n-240)v+=1440;return v}
+  // TODO 319 (24.12): kolejność wg prawdziwej daty i godziny (data szukania + godzina), nie „teraz − 4 h”
+  var gzQ=null,railDate='';
+  function uniDay(min){return new Date(min*60000).toLocaleDateString('sv-SE')}
+  function uniToday(){return new Date().toLocaleDateString('sv-SE')}
+  function uniAbs(date,hm,days){var m=/(\d{1,2}):(\d{2})/.exec(hm||'');if(!m)return null;return Date.parse(date+'T'+('0'+m[1]).slice(-2)+':'+m[2]+':00')/60000+(days||0)*1440}
+  window.addEventListener('gzmsearch',function(e){gzQ=e.detail||null});
   function uniLegs(it){
     var L=it.legs||[];if(!L.length)return '';
     return '<div class="uni-legs">'+L.map(function(l,i){
@@ -2404,21 +2413,30 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
   function uniKind(el){
     if(el.classList.contains('entry')){var i=+String(el.id).replace('itin-',''),it=lastItineraries[i];if(!it)return null;
       var nums=[];(it.legs||[]).forEach(function(l){if(l.train&&l.train.number)nums.push(String(l.train.number))});
-      return {k:(it.legs||[]).some(function(l){return l.bus})?'mix':'train',arr:uniMin(it.arrivalTime,it.arrivalNextDay),x:Math.max(0,(it.legs||[]).length-1),nums:nums.sort().join(',')}}
-    var t=el.innerText||'';var m=/(\d{1,2}:\d{2})(?:\s+\d{1,2}:\d{2}\s*[+−-]\d+)?\s*→\s*(\d{1,2}:\d{2})(?:\s+(\d{1,2}:\d{2})\s*[+−-]\d+)?/.exec(t);if(!m)return null;
+      var rd=railDate||$('dateInput').value||uniToday(),rdep=uniAbs(rd,it.departureTime);
+      return {k:(it.legs||[]).some(function(l){return l.bus})?'mix':'train',dep:rdep,arr:uniAbs(rd,it.arrivalTime,it.arrivalNextDay?1:0),x:Math.max(0,(it.legs||[]).length-1),nums:nums.sort().join(',')}}
+    var t=el.innerText||'';var m=/(\d{1,2}:\d{2})(?:\s+(\d{1,2}:\d{2})\s*[+−-]\d+)?\s*→\s*(\d{1,2}:\d{2})(?:\s+(\d{1,2}:\d{2})\s*[+−-]\d+)?/.exec(t);if(!m)return null;
     var tr=/bez przesiad/i.test(t)?0:((/(\d+)\s*przesiad/i.exec(t)||[])[1]|0);
     var rail=/🚆/.test(t),city=/[🚌🚋🚎]/u.test(t);
-    return {k:rail&&city?'mix':rail?'train':'city',arr:uniMin(m[3]||m[2]),x:tr,nums:(t.match(/\b\d{4,6}\b/g)||[]).sort().join(',')};
+    var d=(gzQ&&gzQ.date)||uniToday(),dep=uniAbs(d,m[1]),ref=gzQ&&!gzQ.by?uniAbs(d,gzQ.time):null;
+    if(ref!=null&&dep<ref-60)dep+=1440;   // po północy
+    var live=m[2]?uniAbs(d,m[2]):dep;while(live<dep-720)live+=1440;
+    var arr=uniAbs(d,m[4]||m[3]);while(arr<dep-60)arr+=1440;
+    return {k:rail&&city?'mix':rail?'train':'city',dep:live,arr:arr,x:tr,nums:(t.match(/\b\d{4,6}\b/g)||[]).sort().join(',')};
   }
   var UNI_K={train:['planer.uni.kTrain','Pociąg'],mix:['planer.uni.kMix','Pociąg + komunikacja'],city:['planer.uni.kCity','Komunikacja miejska']};
   function uniApply(){
     if(!uniM||!uniM.w)return;var w=uniM.w,res=uniM.res,rl=$('resultsList');if(!rl||!res)return;
     var cards=[],gzNums={};
-    [].slice.call(res.children).forEach(function(el){var k=el.classList.contains('gz-live')?null:uniKind(el);if(k){cards.push({el:el,k:k});if(k.nums)gzNums[k.nums]=1}else el.style.order=el.classList.contains('gz-live')?-10:100000});
-    [].slice.call(rl.children).forEach(function(el){var k=el.classList.contains('entry')?uniKind(el):null;if(k){if(k.nums&&gzNums[k.nums]){el.classList.add('uni-dup');return}el.classList.remove('uni-dup');cards.push({el:el,k:k})}else el.style.order=100001});
-    cards.sort(function(a,b){return uniF==='few'?(a.k.x-b.k.x||a.k.arr-b.k.arr):(a.k.arr-b.k.arr)});
+    [].slice.call(res.children).forEach(function(el){var k=el.classList.contains('gz-live')?null:uniKind(el);if(k){cards.push({el:el,k:k});if(k.nums)gzNums[uniDay(k.dep)+'|'+k.nums]=1}else el.style.order=el.classList.contains('gz-live')?-10:100000});
+    [].slice.call(rl.children).forEach(function(el){var k=el.classList.contains('entry')?uniKind(el):null;if(k){if(k.nums&&gzNums[uniDay(k.dep)+'|'+k.nums]){el.classList.add('uni-dup');return}el.classList.remove('uni-dup');cards.push({el:el,k:k})}else el.style.order=100001});
+    var now=Math.floor(Date.now()/60000),today=uniToday(),tom=uniDay(now+1440);
+    cards.forEach(function(c){c.gone=c.k.dep<now-2});   // już odjechały — na koniec
+    cards.sort(function(a,b){return (a.gone-b.gone)||(uniF==='few'?a.k.x-b.k.x:0)||(a.k.arr-b.k.arr)});
     cards.forEach(function(c,i){c.el.style.order=i;c.el.classList.toggle('uni-off',uniF==='train'&&c.k.k!=='train');
-      var bd=c.el.querySelector(':scope > .uni-kind'),txt=TT(UNI_K[c.k.k][0],null,UNI_K[c.k.k][1]);
+      c.el.classList.toggle('uni-gone',c.gone);
+      var day=uniDay(c.k.dep),tag=c.gone?TT('planer.uni.gone',null,'wg rozkładu już odjechał'):day===today?'':day===tom?TT('planer.uni.tomorrow',null,'jutro'):day.slice(8,10)+'.'+day.slice(5,7);
+      var bd=c.el.querySelector(':scope > .uni-kind'),txt=TT(UNI_K[c.k.k][0],null,UNI_K[c.k.k][1])+(tag?' · '+tag:'');
       if(!bd){bd=document.createElement('div');bd.className='uni-kind';c.el.insertBefore(bd,c.el.firstChild)}
       if(bd.textContent!==txt){bd.textContent=txt;bd.dataset.k=c.k.k}});
     w.querySelectorAll('.uni-chips button').forEach(function(b){b.classList.toggle('on',b.dataset.f===uniF)});
@@ -2441,12 +2459,31 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
   function uniUnmerge(keep){
     if(uniObs){uniObs.disconnect();uniObs=null}
     var m=uniM;if(!keep)uniM=null;if(!m||!m.w)return;
-    var rl=$('resultsList');if(rl&&uniHome&&uniHome.p){uniHome.p.insertBefore(rl,uniHome.n&&uniHome.n.parentNode===uniHome.p?uniHome.n:null);[].slice.call(rl.children).forEach(function(el){el.style.order='';el.classList.remove('uni-off','uni-dup');var bd=el.querySelector(':scope > .uni-kind');if(bd)bd.remove()})}
-    if(m.res&&m.w.parentNode){m.w.parentNode.insertBefore(m.res,m.w);[].slice.call(m.res.children).forEach(function(el){el.style.order='';el.classList.remove('uni-off');var bd=el.querySelector(':scope > .uni-kind');if(bd)bd.remove()})}
+    var rl=$('resultsList');if(rl&&uniHome&&uniHome.p){uniHome.p.insertBefore(rl,uniHome.n&&uniHome.n.parentNode===uniHome.p?uniHome.n:null);[].slice.call(rl.children).forEach(function(el){el.style.order='';el.classList.remove('uni-off','uni-dup','uni-gone');var bd=el.querySelector(':scope > .uni-kind');if(bd)bd.remove()})}
+    if(m.res&&m.w.parentNode){m.w.parentNode.insertBefore(m.res,m.w);[].slice.call(m.res.children).forEach(function(el){el.style.order='';el.classList.remove('uni-off','uni-gone');var bd=el.querySelector(':scope > .uni-kind');if(bd)bd.remove()})}
     if(m.w.parentNode)m.w.remove();m.w=null;m.res=null;
   }
   window.addEventListener('gzmrendered',function(e){if(uniM&&uniOn())uniMerge(e.detail&&e.detail.res)});
   window.addEventListener('gzmsearch',function(){if(!uniM)return;if(uniM.own){uniM.own=0;return}uniUnmerge()});   // nowe szukanie w formularzu komunikacji — już bez pociągów z planera
+  // TODO 320 (24.12): data dalej niż rozkład komunikacji miejskiej → same pociągi i dopisek dlaczego
+  function farNote(d){
+    var old=$('uniFarNote');if(old)old.remove();
+    var rl=$('resultsList');if(!rl)return;
+    var pl=function(x){return String(x||'').split('-').reverse().join('.')},n=document.createElement('div');n.id='uniFarNote';n.className='uni-far';
+    n.textContent=TT('planer.uni.far',{d:pl(d.date),b:pl(d.last)},'🚆 Na {d} pokazuję same pociągi — rozkład komunikacji miejskiej mam na razie do {b}.').replace('{d}',pl(d.date)).replace('{b}',pl(d.last));
+    rl.parentNode.insertBefore(n,rl);
+  }
+  window.addEventListener('gzmfar',function(e){
+    var d=e.detail||{};if(!d.from)return;
+    var q=uniM&&uniM.q;
+    if(q&&q.date===d.date&&q.from===d.from&&q.to===d.to){uniM=null;farNote(d);return}   // pociągi z planera już są na ekranie
+    uniUnmerge();
+    $('fromInput').value=d.from;$('toInput').value=d.to;selected.from={id:'',name:''};selected.to={id:'',name:''};
+    $('dateInput').value=d.date;$('timeInput').value=d.time;setBy(d.by);
+    showTab('search');uniPass=true;try{search()}finally{uniPass=false}
+    if(typeof pv2Chips==='function')pv2Chips();
+    farNote(d);
+  });
   function pv2Init(){
     var H=document.documentElement;H.classList.add('planer-v2');
     if(uniOn()){H.classList.add('planer-uni');uniPlRow();var h1=document.querySelector('h1');if(h1){h1.removeAttribute('data-i18n');h1.innerHTML='🧭 Czy zdążę? <span class="uni-sub">'+escapeHtml(TT('planer.uni.sub',null,'zaplanuj podróż'))+'</span>'}}

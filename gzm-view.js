@@ -1027,7 +1027,7 @@
           if (f0 && f0.value.trim() && r1 && r1.innerHTML.trim()) searchC();
         });
       }
-      var dIn = dWrap.querySelector("#gzCDate"); dIn.min = rg[0] > today ? rg[0] : today; dIn.max = rg[1] || today; dIn.value = today;
+      var dIn = dWrap.querySelector("#gzCDate"); dIn.min = rg[0] > today ? rg[0] : today; var farD = new Date(today + "T12:00:00"); farD.setDate(farD.getDate() + 60); dIn.max = farD.toLocaleDateString("sv-SE"); dIn.value = today;   // TODO 320: dalsze dni — same pociągi (planer)
       tIn.setAttribute("autocomplete", "off"); tIn.value = C.fmt(warsawNow().min);
       if (chipFormOn()) chipForm(u, dWrap, dIn, tIn);
       lbl("gzCFrom", T("gzm.uFrom", null, "Skąd")); lbl("gzCTo", T("gzm.uTo", null, "Dokąd (puste = odjazdy ze stacji)")); lbl("gzCTime", T("gzm.uWhen", null, "Kiedy"));
@@ -1688,7 +1688,7 @@
     function walkPrefs() { var d = { pace: "normal", noStairs: false, walkMax: WALK_MAX }; if (!modesOn()) return d; var v = load(WP_LS, null); if (v && typeof v === "object") { if (PACE[v.pace]) d.pace = v.pace; d.noStairs = !!v.noStairs; if (WALK_OPTS.indexOf(v.walkMax) >= 0) d.walkMax = v.walkMax; } return d; }
     // TODO 324 (25.12, najpierw profil autora): dojście pieszo zamiast przesiadki; najdłuższe dojście w Moich preferencjach (0 = wyłączone)
     var WALK_MAX = 15, WALK_OPTS = [0, 10, 15, 20, 30], ROAD_LS = "gzWalkRoad", roadBusy = false, roadAt = 0, roadBad = {};
-    function walkShortOn() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+    function walkShortOn() { return true; }   // TODO 324: od 25.12 dla wszystkich
     // droga po OpenStreetMap między dwoma przystankami (ten sam serwer co mapka dojścia) — wysyłamy tylko położenie przystanków
     function roadKey(net, a, b) { var f = function (s) { return net.lon[s].toFixed(5) + "," + net.lat[s].toFixed(5); }; return f(a) + ";" + f(b); }
     // warianty dla jednej listy podróży (surowych, bez dojść z adresu); drogę po OSM dociągam tylko dla pokazanych wariantów
@@ -2171,6 +2171,13 @@
       if (uniOn()) {
         clearAll();
         if (fromTxt) announce(fromTxt, toTxt);
+        // TODO 320: dzień spoza rozkładu komunikacji miejskiej — planer szuka samymi pociągami
+        var dFar = root.querySelector("#gzCDate"), rgF = index.range || [];
+        if (fromTxt && dFar && dFar.value && rgF[1] && dFar.value > rgF[1]) {
+          root.querySelector("#gzCRes").innerHTML = '<div class="gz-warn">' + esc(T("gzm.uDateRange", { a: rgF[0], b: rgF[1] }, "Rozkład GZM mam na dni {a} – {b}.")) + "</div>";
+          window.dispatchEvent(new CustomEvent("gzmfar", { detail: { from: fromTxt, to: toTxt, date: dFar.value, time: C.fmt(tmin), by: arrBy != null, last: rgF[1] } }));
+          return;
+        }
         var fsU = stationByName(fromTxt);
         if (fsU && !toTxt) { var dU = root.querySelector("#gzCDate"); cfg.date = dU && dU.value && dU.value !== warsawNow().date ? dU.value : null; goA(fsU, tmin); return; }
         setMode("C");
@@ -4552,7 +4559,7 @@
           var f = root.querySelector("#gzCFrom"), t = root.querySelector("#gzCTo"), d = root.querySelector("#gzCDate"), tm = root.querySelector("#gzCTime");
           if (!f || !t) return;
           f.value = q.from || ""; t.value = q.to || "";
-          if (d) { var v = q.date && q.date >= (d.min || "") && (!d.max || q.date <= d.max) ? q.date : warsawNow().date; d.value = v; }
+          if (d) { var v = q.date && q.date >= (d.min || "") ? q.date : warsawNow().date; d.value = v; }
           if (tm && q.time) tm.value = q.time;
           var by = root.querySelector("#gzCBy"); if (by) by.value = q.by ? "1" : "";
           searchC();
