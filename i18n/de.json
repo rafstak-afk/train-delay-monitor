@@ -1651,6 +1651,8 @@
     "uGeoLic": "Adressen: Nominatim-Suche, © OpenStreetMap contributors.",
     "uNoAddr": "Adresse „{a}“ nicht gefunden (Suche in Schlesien). Ort ergänzen, z. B. „Opolska 5, Tarnowskie Góry“.",
     "uNeed": "Gib Start und Ziel ein. Nur ein Bahnhof bei „Von“ (leeres „Nach“) zeigt Bus- und Straßenbahnabfahrten in der Nähe.",
+    "uSlow": "Die Suche dauert zu lange. Versuch es noch einmal.",
+    "uRetry": "Erneut versuchen",
     "uTitle": "🚆🚌 Zug + Stadt",
     "uSub": "von Tür zu Tür: Zug, Bus, Straßenbahn, Oberleitungsbus und Fußweg",
     "jMeasured": "gemessen",

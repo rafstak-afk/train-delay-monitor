@@ -297,13 +297,13 @@
   // Dojazd NA godzinę (pociąg): ostatnie podróże, którymi zdążę być na peronie do `by` — nie pierwsze od chwili wyjścia.
   // o.toStops = [{ s, walk }] z dojściem przystanek → peron; o.dep = najwcześniejsze wyjście; mk(t) = opcje startu od godziny t.
   // Okno: najkrótszy czas dojazdu + 20 min przed `by`; gdy w nim brak spokojnego dojazdu (zapas ≥ ok) — szersze, na końcu od o.dep.
-  function searchBy(net, o, mk, by, ok) {
+  function searchBy(net, o, mk, by, ok, minWin) {
     var base = o.dep, run = function (t, one) { return search(net, Object.assign({}, o, mk(t), { arriveBy: by, maxRuns: one ? 1 : 240 })); };
     var f = run(base, true); if (!f.length) return [];
     var fs = mk(base).fromStops || [], ride = Math.min.apply(null, f.map(function (x) {
       var l0 = x.legs[0], st = fs.filter(function (q) { return q.s === l0.from; })[0];
       return x.arrTotal - x.dep + (l0.type === "walk" ? l0.min : 0) + (st ? st.t - base : 0);
-    })), wins = [20, 60, Infinity], res = [];
+    })), wins = minWin ? [minWin, Infinity] : [20, 60, Infinity], res = [];   // minWin: TODO 322 — lista wyników potrzebuje też wcześniejszych kursów, nie tylko tego „na styk”
     for (var i = 0; i < wins.length; i++) {
       var t = Math.max(base, Math.floor(by - ride - wins[i]));
       res = run(t);

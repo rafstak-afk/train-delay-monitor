@@ -1651,6 +1651,8 @@
     "uGeoLic": "Direcciones: buscador Nominatim, © OpenStreetMap contributors.",
     "uNoAddr": "No encontré la dirección «{a}» (busco en Silesia). Añade la ciudad, p. ej. «Opolska 5, Tarnowskie Góry».",
     "uNeed": "Escribe desde dónde y hasta dónde. Solo una estación en «Desde» («Hasta» vacío) muestra las salidas de autobuses y tranvías cercanas.",
+    "uSlow": "La búsqueda está tardando demasiado. Inténtalo de nuevo.",
+    "uRetry": "Reintentar",
     "uTitle": "🚆🚌 Tren + ciudad",
     "uSub": "puerta a puerta: tren, autobús, tranvía, trolebús y a pie",
     "jMeasured": "medido",

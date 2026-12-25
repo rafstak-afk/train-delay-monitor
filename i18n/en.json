@@ -1651,6 +1651,8 @@
     "uGeoLic": "Addresses: Nominatim search, © OpenStreetMap contributors.",
     "uNoAddr": "Address “{a}” not found (I search in Silesia). Add the town, e.g. “Opolska 5, Tarnowskie Góry”.",
     "uNeed": "Enter where from and where to. A station alone in “From” (empty “To”) shows bus and tram departures near it.",
+    "uSlow": "The search is taking too long. Try again.",
+    "uRetry": "Try again",
     "uTitle": "🚆🚌 Train + city",
     "uSub": "door to door: train, bus, tram, trolleybus and walking",
     "jMeasured": "measured",

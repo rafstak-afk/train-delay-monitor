@@ -2127,8 +2127,15 @@
         var sr = res.querySelector(".gz-searching"), ry = sr.getBoundingClientRect();
         if (ry.top < 80 || ry.bottom > window.innerHeight) window.scrollTo({ top: Math.max(0, ry.top + window.pageYOffset - window.innerHeight / 3), behavior: "smooth" });
         scrollToFirst(res);
-        var stopBusy = setInterval(function () { if (!res.querySelector(".gz-searching")) { clearInterval(stopBusy); searchBusy(false); } }, 200);
-        setTimeout(function () { clearInterval(stopBusy); searchBusy(false); }, 20000);
+        // TODO 321: przycisk czeka tak długo, jak trwa szukanie; po 45 s zamiast kręcącego się napisu — komunikat i „Spróbuj ponownie”
+        var stopBusy = setInterval(function () { if (!res.querySelector(".gz-searching")) { clearInterval(stopBusy); clearTimeout(slowT); searchBusy(false); } }, 200);
+        var slowT = setTimeout(function () {
+          if (!sr.isConnected) return;   // to szukanie już się skończyło albo zaczęło się nowe
+          clearInterval(stopBusy); searchBusy(false);
+          res.innerHTML = '<div class="gz-empty">⚠️ ' + esc(T("gzm.uSlow", null, "Szukanie trwa za długo. Spróbuj ponownie.")) +
+            '<div style="margin-top:10px"><button type="button" class="gz-btn" data-retry="1">🔄 ' + esc(T("gzm.uRetry", null, "Spróbuj ponownie")) + "</button></div></div>";
+          res.querySelector("[data-retry]").addEventListener("click", function () { searchCGo(); });
+        }, 45000);
       }
       var fromPlace = null, toPlace = null;
       Promise.all([resolvePlace(fromTxt), resolvePlace(toTxt)]).then(function (pp) { fromPlace = pp[0]; toPlace = pp[1]; return Promise.all([getNet(date), getRt(), authorOn() ? getEgress().catch(function () { return null; }) : null, bkModeC(date) ? BikesNear.ready() : null]); }, function (e) {
@@ -3692,7 +3699,7 @@
           S.netO = o; S.netTP = tP;   // TODO 229: te same ustawienia dla alternatyw od zagrożonej przesiadki
           if (rel27() && S.by == null) o.withSlower = true;   // TODO 109: także wolniejsze bezpośrednie (z oznaczeniem) — dla wszystkich od 27.11 16:00
           if (S.by != null) delete o.maxDep;
-          S.netRes = (S.by != null ? GzmRaptor.searchBy(S.net, o, function (t) { return fP ? { fromStops: fP.stops.map(function (x) { return { s: x.s, t: t + x.walk }; }), dep: t } : { from: S.fN, dep: t }; }, S.by, 0) : GzmRaptor.search(S.net, o)).map(function (jn) { return withPlaceWalks(jn, fP, tP); });
+          S.netRes = (S.by != null ? GzmRaptor.searchBy(S.net, o, function (t) { return fP ? { fromStops: fP.stops.map(function (x) { return { s: x.s, t: t + x.walk }; }), dep: t } : { from: S.fN, dep: t }; }, S.by, 0, 60) : GzmRaptor.search(S.net, o)).map(function (jn) { return withPlaceWalks(jn, fP, tP); });
           if (S.by == null) S.netRes = saferList(S.netRes);   // TODO 229
         }
         S.netRes.forEach(function (jn) { var xo = { net: jn, final: jn.arr, start: jn.leave != null ? jn.leave : jn.dep }; if (jn._why) xo.why = jn._why; out.push(xo); });
@@ -3856,7 +3863,14 @@
           }).sort(function (p, q) { return q.start - p.start; });
           x.alt = al[0] || null;
         });
-        if (bR && bB) {
+        if (S.by != null) {
+          // TODO 323: przy „Przyjazd do” wcześniejszy przyjazd to nie „szybciej” — etykietę dostaje tylko naprawdę najkrótsza podróż
+          var durOf = function (z) { return z.final - z.start; };
+          if (bR && bB && out.indexOf(bR) >= 0) {
+            var minDur = Math.min.apply(null, out.map(durOf)), fastR = out.filter(function (z) { return z.mm && durOf(z) === minDur; })[0];
+            if (fastR) fastR.why = T("gzm.v3WhyRailBest", null, "Pociągiem — najszybciej");
+          }
+        } else if (bR && bB) {
           var diff = bR.final - bB.final;
           if (railFirst) bR.why = diff > 0 ? T("gzm.v3WhyRailTol", { n: diff }, "Pociągiem — {n} min później niż samą komunikacją, ale koleją") : T("gzm.v3WhyRailBest", null, "Pociągiem — najszybciej");
           else bB.why = T("gzm.v3WhyBus", { n: diff }, "Autobusem/tramwajem — o {n} min szybciej niż pociągiem");
