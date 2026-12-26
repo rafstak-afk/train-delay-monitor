@@ -61,7 +61,7 @@
   var geoCache = {};
   function geocode(txt, area) {
     var k = area + "|" + norm(txt); if (geoCache[k] !== undefined) return Promise.resolve(geoCache[k]);
-    var p = new URLSearchParams({ format: "jsonv2", q: txt, addressdetails: "1", countrycodes: "pl", viewbox: area === "krk" ? "18.95,50.6,21.5,49.1" : "18.2,50.75,19.75,49.9", bounded: "1", limit: "1", "accept-language": "pl" });
+    var p = new URLSearchParams({ format: "jsonv2", q: txt, addressdetails: "1", countrycodes: "pl", viewbox: area === "krk" ? "18.95,50.6,21.5,49.02" : "18.2,50.75,19.75,49.9", bounded: "1", limit: "1", "accept-language": "pl" });
     return getJson("https://nominatim.openstreetmap.org/search?" + p).then(function (j) {
       var g = null;
       if (j && j[0]) {

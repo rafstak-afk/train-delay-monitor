@@ -1315,7 +1315,7 @@
       return out.filter(function (x, i) { return out.indexOf(x) === i; }).slice(0, 5);
     }
     function geoOnce(q) {
-      var p = new URLSearchParams({ format: "jsonv2", q: q, addressdetails: "1", countrycodes: "pl", viewbox: CX ? CX.box : mix ? (KD === "mlp/" ? "18.2,50.75,21.5,49.1" : "18.2,50.75,20.6,49.75") : krk ? (KD === "mlp/" ? "18.95,50.6,21.5,49.1" : "19.4,50.4,20.6,49.75") : "18.2,50.75,19.75,49.9", bounded: "1", limit: "1", "accept-language": "pl" });
+      var p = new URLSearchParams({ format: "jsonv2", q: q, addressdetails: "1", countrycodes: "pl", viewbox: CX ? CX.box : mix ? (KD === "mlp/" ? "18.2,50.75,21.5,49.02" : "18.2,50.75,20.6,49.75") : krk ? (KD === "mlp/" ? "18.95,50.6,21.5,49.02" : "19.4,50.4,20.6,49.75") : "18.2,50.75,19.75,49.9", bounded: "1", limit: "1", "accept-language": "pl" });
       return fetch("https://nominatim.openstreetmap.org/search?" + p, { headers: { Accept: "application/json" } }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; });
     }
     // 8.12: znane miejsca w Krakowie, których nie ma wśród przystanków ZTP („Wawel” trafiał na Os. Podwawelskie). „Rynek” i „Kazimierz” tylko w widoku Kraków.
