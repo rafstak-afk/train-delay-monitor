@@ -4,7 +4,7 @@
 // tablica; telefon: linie miejskie, przycisk do planera, przycisk do strony).
 // Limit, żeby nie zjadać darmowej puli zwykłemu asystentowi: ROZM_MSGS wiadomości pasażera na dobę (autor + testerzy razem)
 // i najwyżej ROZM_CALLS wywołań modelu na dobę. (Wersja na płatnym Claude usunięta 14.12 — decyzja autora: bez wydatków.)
-import { isAuthor, isTester, KNOW, CARRIERS, solve, nowWarsaw, api, station } from "./asystent.js";
+import { isAuthor, isTester, KNOW, CARRIERS, excludedIn, solve, nowWarsaw, api, station } from "./asystent.js";
 
 export const MODELS = { gptoss: "@cf/openai/gpt-oss-120b", deepseek: "@cf/deepseek-ai/deepseek-v4.1-flash-1214", llama: "@cf/meta/llama-3.3-70b-instruct-fp8-fast" };
 const MODEL = MODELS.gptoss;   // ✋ po egzaminie 14.12
@@ -99,10 +99,10 @@ const TOOLS = [
 const CLIENT_TOOLS = new Set(["policz_trase", "opoznienia_linii_miejskiej", "pokaz_przycisk"]);
 
 const hmS = s => /^\d{1,2}:\d{2}$/.test(String(s || "")) ? String(s).padStart(5, "0") : null;
-async function runServerTool(request, name, inp, now) {
+async function runServerTool(request, name, inp, now, forced = []) {
   try {
     if (name === "szukaj_polaczenia_kolej") {
-      const p = { from: inp.skad, to: inp.dokad, date: /^\d{4}-\d{2}-\d{2}$/.test(inp.data || "") ? inp.data : null, time: hmS(inp.godzina), arrive: hmS(inp.przyjazd_na), now: !inp.godzina, flexible: !!inp.elastycznie, via: (inp.przez || []).slice(0, 2), meet: false, exclude: Array.isArray(inp.bez_przewoznikow) ? inp.bez_przewoznikow : [] };
+      const p = { from: inp.skad, to: inp.dokad, date: /^\d{4}-\d{2}-\d{2}$/.test(inp.data || "") ? inp.data : null, time: hmS(inp.godzina), arrive: hmS(inp.przyjazd_na), now: !inp.godzina, flexible: !!inp.elastycznie, via: (inp.przez || []).slice(0, 2), meet: false, exclude: [...new Set(forced.concat(Array.isArray(inp.bez_przewoznikow) ? inp.bez_przewoznikow : []))] };
       const r = await solve(request, p, now, "pl", false);
       // 26.12 (TODO 328): „Siemianowice” nie mają stacji — model dopytywał o stację zamiast policzyć autobusy
       if (/^Nie rozpoznałem stacji/.test(r.text || "")) return r.text + " [Dla modelu: to pewnie miejsce bez stacji kolejowej. NIE pytaj pasażera o stację — od razu użyj policz_trase z tymi samymi miejscami, datą i godziną (w razie powrotu osobno dla powrotu).]";
@@ -197,6 +197,18 @@ export function madeUpTimes(text, messages) {
   return [...new Set(times(text))].filter(t => !known.has(t) && !t.endsWith(":00"));
 }
 
+// 26.12 (drugie zgłoszenie): model i tak podał TLK przy „bez Intercity” — o wykluczeniu decyduje kod, nie model.
+// Liczy się ostatnia wiadomość pasażera, w której pada przewoźnik („a może być Intercity?” zdejmuje filtr).
+export function excludedNow(messages) {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const m = messages[i], c = typeof m.content === "string" ? m.content : "";
+    if (m.role === "user" && !/^\[Uwaga systemu/.test(c) && /intercity|inter city|\btlk\b|\bic\b|pol ?regio/i.test(c)) return excludedIn(c);
+  }
+  return [];
+}
+const BANNED = { IC: /\b(TLK|IC|EIC|EIP)\s*\d{3,6}\b/, PR: /\bpol ?regio\b[^.\n]{0,20}\d{4,6}|\(Polregio\)/i };
+export const breaksExclusion = (text, ex) => ex.some(c => BANNED[c] && BANNED[c].test(String(text || "")));
+
 export async function onRequestPost({ request, env }) {
   let b = null; try { b = await request.json(); } catch (e) { return json({ ok: false, error: "Zły format" }, 400); }
   const token = String((b && b.token) || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
@@ -211,7 +223,10 @@ export async function onRequestPost({ request, env }) {
   const model = exam || MODEL;
   const last = messages[messages.length - 1];
   if (!exam && last.role === "user" && !(await rateOk(request, "rozm-m:" + now.date, ROZM_MSGS, 86400))) return json({ ok: false, error: "Dzienny limit rozmówcy (" + ROZM_MSGS + " wiadomości) wyczerpany — jutro znowu. Zwykły asystent działa dalej." }, 429);
-  const sys = { role: "system", content: SYSTEM + `\n\nTeraz: ${now.wd}, ${now.date}, godz. ${now.time} (czas polski).` };
+  const next = new Date(now.date + "T12:00:00Z"); next.setUTCDate(next.getUTCDate() + 1);
+  const ex = excludedNow(messages), dropped = new Set();
+  const sys = { role: "system", content: SYSTEM + `\n\nTeraz: ${now.wd}, ${now.date}, godz. ${now.time} (czas polski). Jutro: ${new Intl.DateTimeFormat("pl-PL", { weekday: "long", timeZone: "UTC" }).format(next)}, ${next.toISOString().slice(0, 10)}.` +
+    (ex.length ? `\nPasażer wykluczył: ${ex.map(c => CARRIERS[c]).join(", ")}. Wywołaj narzędzie od nowa; wcześniejsze odpowiedzi z tym przewoźnikiem były błędne.` : "") };
   let fixed = false;
   for (let round = 0; round < 10; round++) {
     if (!exam && !(await rateOk(request, "rozm-c:" + now.date, ROZM_CALLS, 86400))) return json({ ok: false, error: "Dzienny limit rozmówcy wyczerpany — jutro znowu." }, 429);
@@ -222,6 +237,16 @@ export async function onRequestPost({ request, env }) {
     if (exam) return json({ ok: true, exam: true, model, ms: Date.now() - t0, text: out.text, calls: out.calls });
     // notatka 15.12 r79ip6: model zmyślił „linie 31 i 32 Katowice – Tarnowskie Góry” i „tramwaj T6 do Tarnowskich Gór” —
     // numery linii miejskich, których nie ma w wiadomościach pasażera ani w wynikach narzędzi → jedna poprawka
+    if (!exam && !out.calls.length && breaksExclusion(out.text, ex)) {
+      if (!dropped.size) {
+        const wrong = asstMsg(out), note = { role: "user", content: "[Uwaga systemu, nie od pasażera] Odpowiedź zawiera pociąg wykluczonego przewoźnika (TLK, IC, EIC i EIP to PKP Intercity). Wywołaj szukaj_polaczenia_kolej z bez_przewoznikow=" + JSON.stringify(ex) + " i odpowiedz tylko na podstawie wyniku." };
+        dropped.add(wrong); dropped.add(note); messages = messages.concat([wrong, note]); continue;
+      }
+      // drugi raz to samo → pokazujemy wprost wynik planera, bez modelu
+      const found = messages.filter(m => m.role === "tool" && /Bez przewoźników:/.test(m.content || "")).pop();
+      const text = found ? found.content : "Nie udało mi się ułożyć trasy bez wykluczonego przewoźnika. Otwórz Planer i odznacz go w opcjach zaawansowanych.";
+      return json({ ok: true, messages: messages.filter(m => !dropped.has(m)).concat([{ role: "assistant", content: text }]), text });
+    }
     if (!out.calls.length && !fixed) {
       const bad = madeUpLines(out.text, messages);
       const badT = bad.length ? [] : madeUpTimes(out.text, messages);
@@ -229,9 +254,9 @@ export async function onRequestPost({ request, env }) {
       if (bad.length) { fixed = true; messages = messages.concat([asstMsg(out), { role: "user", content: "[Uwaga systemu, nie od pasażera] W odpowiedzi podałeś numery linii komunikacji miejskiej (" + bad.join(", ") + "), których nie ma w wynikach narzędzi — to może być nieprawda. Odpowiedz jeszcze raz bez nich: do przejazdu autobusem/tramwajem użyj narzędzia policz_trase." }]); continue; }
     }
     messages = messages.concat([asstMsg(out)]);
-    if (!out.calls.length) return json({ ok: true, messages: fixed ? messages.filter(m => !(m.role === "user" && /^\[Uwaga systemu/.test(m.content || ""))) : messages, text: out.text || "…" });
+    if (!out.calls.length) return json({ ok: true, messages: messages.filter(m => !dropped.has(m) && !(m.role === "user" && /^\[Uwaga systemu/.test(m.content || ""))), text: out.text || "…" });
     const results = [];
-    for (const c of out.calls) if (!CLIENT_TOOLS.has(c.name)) results.push({ role: "tool", tool_call_id: c.id, name: c.name, content: await runServerTool(request, c.name, c.args || {}, now) });
+    for (const c of out.calls) if (!CLIENT_TOOLS.has(c.name)) results.push({ role: "tool", tool_call_id: c.id, name: c.name, content: await runServerTool(request, c.name, c.args || {}, now, ex) });
     const pending = out.calls.filter(c => CLIENT_TOOLS.has(c.name)).map(c => ({ id: c.id, name: c.name, input: planerFill(c, messages) }));
     if (pending.length) return json({ ok: true, messages, pending, partial: results });
     messages = messages.concat(results);
