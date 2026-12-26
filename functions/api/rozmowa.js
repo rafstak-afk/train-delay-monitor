@@ -209,6 +209,18 @@ export function excludedNow(messages) {
 const BANNED = { IC: /\b(TLK|IC|EIC|EIP)\s*\d{3,6}\b/, PR: /\bpol ?regio\b[^.\n]{0,20}\d{4,6}|\(Polregio\)/i };
 export const breaksExclusion = (text, ex) => ex.some(c => BANNED[c] && BANNED[c].test(String(text || "")));
 
+// 26.12 (trzecie zgłoszenie): „kliknij poniżej: [🔎 Planer – …]” jako zwykły tekst, bez przycisku — model nie wywołał narzędzia
+const FAKE_BUTTON = /^[^\n[]*\[[^\]\n]*(?:🔎|planer)[^\]\n]*\](?!\()[^\n]*$/gim;
+export function fixFakeButton(text, messages, ex) {
+  const t = String(text || "");
+  if (!t.match(FAKE_BUTTON)) return { text: t };
+  const clean = t.replace(FAKE_BUTTON, "").replace(/^.*klik\w+ (?:poniżej|przycisk).*:\s*$/gim, "").replace(/\n{3,}/g, "\n\n").trim();
+  const a = planerFill({ name: "pokaz_przycisk", args: { adres: "/planer/", etykieta: "🔎 Pokaż w planerze" } }, messages);
+  if (!a.skad || !a.dokad) return { text: clean };
+  if (ex.length) a.bez_przewoznikow = ex;
+  return { text: clean, planer: a };
+}
+
 export async function onRequestPost({ request, env }) {
   let b = null; try { b = await request.json(); } catch (e) { return json({ ok: false, error: "Zły format" }, 400); }
   const token = String((b && b.token) || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
@@ -232,8 +244,9 @@ export async function onRequestPost({ request, env }) {
     if (!exam && !(await rateOk(request, "rozm-c:" + now.date, ROZM_CALLS, 86400))) return json({ ok: false, error: "Dzienny limit rozmówcy wyczerpany — jutro znowu." }, 429);
     let out;
     const t0 = Date.now();
-    try { out = await runModel(env, model, [sys].concat(messages)); }
-    catch (e) { return json({ ok: false, error: "Model chwilowo nie odpowiada (" + String(e && e.message || e).slice(0, 80) + ")." }, 502); }
+    try { out = await runModel(env, model, [sys].concat(messages)).catch(() => runModel(env, model, [sys].concat(messages))); }   // jedno ponowienie
+    // status 200: przy 502 pasażer widział tylko „błąd serwera 502”, bez przyczyny
+    catch (e) { return json({ ok: false, error: "Model chwilowo nie odpowiada (" + String(e && e.message || e).slice(0, 80) + "). Spróbuj ponownie." }); }
     if (exam) return json({ ok: true, exam: true, model, ms: Date.now() - t0, text: out.text, calls: out.calls });
     // notatka 15.12 r79ip6: model zmyślił „linie 31 i 32 Katowice – Tarnowskie Góry” i „tramwaj T6 do Tarnowskich Gór” —
     // numery linii miejskich, których nie ma w wiadomościach pasażera ani w wynikach narzędzi → jedna poprawka
@@ -254,7 +267,10 @@ export async function onRequestPost({ request, env }) {
       if (bad.length) { fixed = true; messages = messages.concat([asstMsg(out), { role: "user", content: "[Uwaga systemu, nie od pasażera] W odpowiedzi podałeś numery linii komunikacji miejskiej (" + bad.join(", ") + "), których nie ma w wynikach narzędzi — to może być nieprawda. Odpowiedz jeszcze raz bez nich: do przejazdu autobusem/tramwajem użyj narzędzia policz_trase." }]); continue; }
     }
     messages = messages.concat([asstMsg(out)]);
-    if (!out.calls.length) return json({ ok: true, messages: messages.filter(m => !dropped.has(m) && !(m.role === "user" && /^\[Uwaga systemu/.test(m.content || ""))), text: out.text || "…" });
+    if (!out.calls.length) {
+      const fix = fixFakeButton(out.text, messages, ex);
+      return json({ ok: true, messages: messages.filter(m => !dropped.has(m) && !(m.role === "user" && /^\[Uwaga systemu/.test(m.content || ""))), text: fix.text || "…", planer: fix.planer });
+    }
     const results = [];
     for (const c of out.calls) if (!CLIENT_TOOLS.has(c.name)) results.push({ role: "tool", tool_call_id: c.id, name: c.name, content: await runServerTool(request, c.name, c.args || {}, now, ex) });
     const pending = out.calls.filter(c => CLIENT_TOOLS.has(c.name)).map(c => ({ id: c.id, name: c.name, input: planerFill(c, messages) }));

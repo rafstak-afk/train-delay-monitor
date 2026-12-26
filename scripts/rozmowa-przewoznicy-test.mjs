@@ -44,4 +44,10 @@ assert.deepEqual(asked, ["IC"]);
 assert.match(o.text, /Os 40460 \(Koleje Śląskie\)/);
 assert.doesNotMatch(o.text, /TLK/);
 
+o = await talk([{ response: "", tool_calls: [{ name: "szukaj_polaczenia_kolej", arguments: { skad: "Kraków Główny", dokad: "Tarnowskie Góry", data: "2026-12-27", godzina: "18:00" } }] },
+  { response: "Jest połączenie.\nJeśli chcesz otworzyć planer, kliknij poniżej:\n\n[🔎 Planer – Kraków Główny → Tarnowskie Góry (bez IC)]" }]);
+assert.equal(o.text, "Jest połączenie.");
+assert.equal(o.planer.skad, "Kraków Główny");
+assert.deepEqual(o.planer.bez_przewoznikow, ["IC"]);
+
 console.log("Dyżurny — przewoźnicy i godziny: OK");

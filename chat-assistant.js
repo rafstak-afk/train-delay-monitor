@@ -1164,6 +1164,7 @@
           j.text = String(j.text || "").replace(/\[([^\]\n]{1,80})\]\(([^)\s]+)\)/g, function (m, t, u) { if (u.charAt(0) === "/" && u.charAt(1) !== "/") rzLinks.push({ t: t, u: u }); return t; });
           if (rzLinks.length) setTimeout(function () { addOptions(rzLinks.slice(0, 3).map(function (x, k) { return { label: x.t.slice(0, 60), primary: !k, onClick: function () { closePanel(); location.href = x.u; } }; })); }, 0);
           addMsg(rzNoTable(j.text).replace(/\*\*|__/g, "").replace(/^#{1,6}\s*/gm, "").replace(/^\s*[-*]\s+/gm, "• "), "bot");   // bez Markdown
+          if (j.planer) rzClientTool({ name: "pokaz_przycisk", input: j.planer });   // 26.12: przycisk zamiast „[🔎 Planer …]” w tekście
         });
     };
     call(hist).catch(function (e) {
