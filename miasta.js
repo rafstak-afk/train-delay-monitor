@@ -2,17 +2,23 @@
 // 22.12: dla wszystkich (decyzja autora) oprócz miast z „au: 1” (profil autora) — Częstochowa czeka na wyjaśnienie licencji. Chrzanów też dla wszystkich od 22.12. Wyłączenie: on() → false.
 (function () {
   "use strict";
-  // r = promień obsługi w km (czat 💬: do którego organizatora należy znalezione miejsce); box = lewo, góra, prawo, dół
+  // 26.12: „kwadrat dostępu do adresów” — tam, gdzie dojeżdża komunikacja: skrajne przystanki sieci + ok. 3 km na dojście.
+  // [zachód, południe, wschód, północ]. Po zmianie zasięgu sieci: node tools/miasta/obszary.mjs. Nowe miasto = nowy wiersz.
+  var OBSZARY = {
+    gzm: [18.35, 49.98, 19.53, 50.61], krk: [19.15, 49.02, 21.30, 50.36],   // krk = Kraków razem z MLD (Małopolska)
+    ryb: [18.35, 49.97, 18.74, 50.23], cze: [18.91, 50.70, 19.34, 50.92], wro: [16.73, 50.95, 17.36, 51.28],
+    opo: [17.71, 50.55, 18.06, 50.80], bie: [18.92, 49.72, 19.17, 49.97], chr: [19.18, 50.02, 19.58, 50.24]
+  };
   var L = {
-    ryb: { n: "Rybnik", w: "w Rybniku", g: "Rybnika", c: [50.095, 18.545], hub: "Rybnik", r: 10, box: "18.2,50.75,19.75,49.9", lic: "Komunikacja Miejska Rybnik Sp. z o.o. (CC BY 4.0), dane przetworzone" },
-    cze: { au: 1, n: "Częstochowa", w: "w Częstochowie", g: "Częstochowy", c: [50.81, 19.12], hub: "Częstochowa", r: 15, box: "18.2,51.0,19.75,49.9", lic: "MPK w Częstochowie / Urząd Miasta Częstochowy, dane przetworzone" },
-    wro: { n: "Wrocław", w: "we Wrocławiu", g: "Wrocławia", c: [51.105, 17.03], hub: "Wrocław Główny", r: 25, box: "16.6,51.35,19.75,49.9", lic: "Urząd Miejski Wrocławia – Otwarte Dane (CC0 1.0), dane przetworzone" },
+    ryb: { n: "Rybnik", w: "w Rybniku", g: "Rybnika", c: [50.095, 18.545], hub: "Rybnik", box: "18.2,50.75,19.75,49.9", lic: "Komunikacja Miejska Rybnik Sp. z o.o. (CC BY 4.0), dane przetworzone" },
+    cze: { au: 1, n: "Częstochowa", w: "w Częstochowie", g: "Częstochowy", c: [50.81, 19.12], hub: "Częstochowa", box: "18.2,51.0,19.75,49.9", lic: "MPK w Częstochowie / Urząd Miasta Częstochowy, dane przetworzone" },
+    wro: { n: "Wrocław", w: "we Wrocławiu", g: "Wrocławia", c: [51.105, 17.03], hub: "Wrocław Główny", box: "16.6,51.35,19.75,49.9", lic: "Urząd Miejski Wrocławia – Otwarte Dane (CC0 1.0), dane przetworzone" },
     // warunki MZK Opole (§ 4 regulaminu): dokładnie to zdanie, data wytworzenia i pozyskania, informacja o przetworzeniu i o odpowiedzialności
-    opo: { n: "Opole", w: "w Opolu", g: "Opola", c: [50.667, 17.925], hub: "Opole Główne", r: 15, box: "17.6,50.95,19.75,49.9", lic: "Źródłem pochodzenia danych jest Miejski Zakład Komunikacyjny sp. z o.o. w Opolu", more: "Dane przetworzone; MZK nie odpowiada za skutki korzystania z nich." },
+    opo: { n: "Opole", w: "w Opolu", g: "Opola", c: [50.667, 17.925], hub: "Opole Główne", box: "17.6,50.95,19.75,49.9", lic: "Źródłem pochodzenia danych jest Miejski Zakład Komunikacyjny sp. z o.o. w Opolu", more: "Dane przetworzone; MZK nie odpowiada za skutki korzystania z nich." },
     // TODO 302: rozkład MZK i opóźnienia na żywo (/api/bb-rt)
-    bie: { n: "Bielsko-Biała", w: "w Bielsku-Białej", g: "Bielska-Białej", c: [49.822, 19.046], hub: "Bielsko-Biała Główna", r: 12, box: "18.2,50.75,19.75,49.65", lic: "Miejski Zarząd Dróg w Bielsku-Białej (CC BY 4.0), dane przetworzone" },
+    bie: { n: "Bielsko-Biała", w: "w Bielsku-Białej", g: "Bielska-Białej", c: [49.822, 19.046], hub: "Bielsko-Biała Główna", box: "18.2,50.75,19.75,49.65", lic: "Miejski Zarząd Dróg w Bielsku-Białej (CC BY 4.0), dane przetworzone" },
     // zgoda ZKKM z 22.12.2026 (e-mail): plik wolno pobierać z ich strony; sam rozkład, bez danych na żywo
-    chr: { n: "Chrzanów", w: "w Chrzanowie", g: "Chrzanowa", c: [50.14, 19.40], hub: "Chrzanów", r: 9, box: "18.2,50.75,19.75,49.9", lic: "Związek Komunalny „Komunikacja Międzygminna” w Chrzanowie, dane przetworzone" }
+    chr: { n: "Chrzanów", w: "w Chrzanowie", g: "Chrzanowa", c: [50.14, 19.40], hub: "Chrzanów", box: "18.2,50.75,19.75,49.9", lic: "Związek Komunalny „Komunikacja Międzygminna” w Chrzanowie, dane przetworzone" }
   };
   function dd(s) { s = String(s || "").slice(0, 10).split("-"); return s.length === 3 ? +s[2] + "." + s[1] + "." + s[0] : "?"; }
   function author() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
@@ -48,6 +54,8 @@
     })).then(function (l) { var o = {}; l.forEach(function (x) { if (x[1]) o[x[0]] = Array.isArray(x[1]) ? x[1] : Object.keys(x[1]); }); if (l.some(function (x) { return !x[1]; })) namesP = null; return o; }));
   }
   window.Miasta = {
+    // kwadraty sieci dostępnych dla użytkownika: GZM, Kraków i miasta ze spisu
+    areas: function () { var o = { gzm: OBSZARY.gzm, krk: OBSZARY.krk }; this.list().forEach(function (k) { o[k] = OBSZARY[k]; }); return o; },
     stopNames: loadNames, stopsIn: stopsIn, choose: choose,
     on: function () { return true; },
     get: function (k) { return this.on() && Object.prototype.hasOwnProperty.call(L, k) && (!L[k].au || author()) ? L[k] : null; },

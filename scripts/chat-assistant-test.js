@@ -751,7 +751,7 @@ test("125 dla wszystkich od 2.12 — także bez profilu autora (Jak pisać na po
 const poiFetch = u => {
   if (u.indexOf("nominatim.openstreetmap.org") >= 0) {
     const q = decodeURIComponent((u.match(/[?&]q=([^&]*)/) || [])[1] || "").replace(/\+/g, " ");
-    if (/castorama/i.test(q) && /tych/i.test(q)) return jsonRes([{ name: "Castorama", address: { road: "Towarowa", house_number: "2", city: "Tychy" } }]);
+    if (/castorama/i.test(q) && /tych/i.test(q)) return jsonRes([{ name: "Castorama", lat: "50.11", lon: "18.99", address: { road: "Towarowa", house_number: "2", city: "Tychy" } }]);
     return jsonRes([]);
   }
   if (u.startsWith("/api/asystent")) return jsonRes({ ok: false, reason: "not_trip" });
@@ -799,6 +799,13 @@ for (const [say, label, city] of [["weźże krafta", "Weźże Krafta — Dajwór
     expect(new RegExp("city=" + city).test(c.env.location.href), "adres planera: " + c.env.location.href);
   });
 }
+
+test("98 miejsce tam, gdzie komunikacja nie dojeżdża (Legnica) → bez przycisku z tym adresem", async () => {
+  const far = u => u.indexOf("nominatim.openstreetmap.org") >= 0 ? jsonRes([{ name: "Rynek", lat: "51.21", lon: "16.16", address: { road: "Rynek", city: "Legnica" } }]) : poiFetch(u);
+  const c = await session({ author: true, fetch: far });
+  await c.say("z Katowic do Xyzzyqw"); await flush(); await flush();
+  expect(!c.options().some(o => /Legnica/.test(o)), "miejsce spoza kwadratów: " + c.options().join(" | "));
+});
 
 // ---------- uruchomienie ----------
 (async () => {

@@ -235,18 +235,19 @@
   // 26.12: miejsca po nazwie u WSZYSTKICH organizatorów — GZM, Kraków z Małopolską i spis miasta.js (nowe miasto wchodzi samo).
   // Kod obszaru: "gzm" | "krk" | kod z miasta.js | null (poza obsługą).
   function cityList() { return window.Miasta ? Miasta.list() : []; }
+  // kwadraty dostępu do adresów (miasta.js): [zachód, południe, wschód, północ]; Nominatim chce „lewo,góra,prawo,dół”
+  function squares() { return window.Miasta ? Miasta.areas() : { gzm: [18.35, 49.98, 19.53, 50.61] }; }
+  function viewbox(q) { return [q[0], q[3], q[2], q[1]].join(","); }
   function searchBox() {
-    var b = [18.2, 50.75, 21.5, 49.1];   // GZM + Kraków i Małopolska
-    cityList().forEach(function (k) { var c = Miasta.get(k).box.split(",").map(Number); b = [Math.min(b[0], c[0]), Math.max(b[1], c[1]), Math.max(b[2], c[2]), Math.min(b[3], c[3])]; });
-    return b.join(",");
+    var A = squares(), l = Object.keys(A).map(function (k) { return A[k]; }), m = function (f, i) { return f.apply(null, l.map(function (q) { return q[i]; })); };
+    return viewbox([m(Math.min, 0), m(Math.min, 1), m(Math.max, 2), m(Math.max, 3)]);
   }
-  function areaBox(k) { return k === "krk" ? "19.5,50.75,21.5,49.1" : k !== "gzm" && window.Miasta && Miasta.get(k) ? Miasta.get(k).box : "18.2,50.75,19.75,49.9"; }
+  function areaBox(k) { return viewbox(squares()[k] || squares().gzm); }
+  // w którym kwadracie leży punkt (null = komunikacja tam nie dojeżdża); przy nakładaniu wygrywa mniejszy (miasto przed regionem)
   function areaAt(lat, lon) {
-    if (!isFinite(lat) || !isFinite(lon)) return "gzm";
-    var hit = cityList().filter(function (k) { var m = Miasta.get(k), dx = (lon - m.c[1]) * 71, dy = (lat - m.c[0]) * 111; return Math.sqrt(dx * dx + dy * dy) <= m.r; })[0];
-    if (hit) return hit;
-    if (lon > 19.5 && lon <= 21.5 && lat >= 49.1 && lat <= 50.75) return "krk";
-    return lon >= 18.2 && lon <= 19.5 && lat >= 49.9 && lat <= 50.75 ? "gzm" : null;
+    var A = squares(), size = function (k) { return (A[k][2] - A[k][0]) * (A[k][3] - A[k][1]); };
+    return Object.keys(A).filter(function (k) { return lon >= A[k][0] && lon <= A[k][2] && lat >= A[k][1] && lat <= A[k][3]; })
+      .sort(function (a, b) { return size(a) - size(b); })[0] || null;
   }
   // obszar strony podróży: z mapy, z przystanku krakowskiego albo z miasta wpisanego w adresie („…, Wrocław”)
   function areaOf(x) {
