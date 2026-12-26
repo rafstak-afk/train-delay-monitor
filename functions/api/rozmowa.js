@@ -155,7 +155,7 @@ function parseOut(r) {
   return { text: String((r && r.response) || "").trim(), calls: ((r && r.tool_calls) || []).map((c, i) => ({ id: c.id || "c" + Date.now() + i, name: c.name, args: parse(c.arguments) })) };
 }
 async function runModel(env, model, messages) {
-  const r = await env.AI.run(model, { messages, tools: AI_TOOLS, max_tokens: 1500, temperature: 0.3 });
+  const r = await env.AI.run(model, { messages, tools: AI_TOOLS, max_tokens: 3500, temperature: 0.3 });
   return parseOut(r);
 }
 // 15.12 (zgłoszenie autora: „po kliknięciu w przycisk w asystencie pokazał się pusty formularz planera”):

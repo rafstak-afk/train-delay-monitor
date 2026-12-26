@@ -1117,6 +1117,17 @@
   function rzTrasa() {
     return (window.GzmRaptor ? Promise.resolve() : rzScript("/gzm-raptor.js")).then(function () { return window.RozmowaTrasa || rzScript("/rozmowa-trasa.js?v=1"); }).then(function () { return window.RozmowaTrasa; });
   }
+  // tabela Markdown (czat jej nie pokazuje) → zwykła lista: „• 17:58 · Os 40682 · S1”
+  function rzNoTable(t) {
+    var out = [], head = false;
+    String(t || "").split("\n").forEach(function (l) {
+      var m = /^\s*\|(.*)\|\s*$/.exec(l);
+      if (!m) { head = false; out.push(l); return; }
+      if (/^[\s|:-]+$/.test(m[1])) { if (head) out.pop(); head = false; return; }   // linia „|---|” — usuwamy też nagłówek nad nią
+      head = true; out.push("• " + m[1].split("|").map(function (c) { return c.trim(); }).filter(Boolean).join(" · "));
+    });
+    return out.join("\n");
+  }
   var rzSaid = "";   // ostatnie słowa pasażera — rodzaj pojazdu bierzemy tylko stąd, nie z domysłu modelu
   function rozmowa(text, fallback) {
     var hist = rzLoad(); if (hist.length > 100) { hist = []; addMsg("(Rozmowa była bardzo długa — zaczynam nową.)", "bot", true); }
@@ -1125,13 +1136,23 @@
     var w = addMsg(T("chat.dzThinking", null, "Dyżurny sprawdza…"), "bot", true); w.classList.add("ca-wait"); rzBusy = true;
     var token = (window.ProfileSync && ProfileSync.getToken && ProfileSync.getToken()) || "";
     var done = function () { w.remove(); rzBusy = false; };
+    // TODO 328 (26.12): jeden nieudany strzał nie przełącza po cichu na starego asystenta — mówimy, co się stało, i dajemy „ponów”
+    var failed = function (why, code) {
+      done();
+      try { fetch("/api/err-log", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ where: "rozmowa", code: code }), keepalive: true }).catch(function () {}); } catch (e) {}
+      addMsg("💬 Dyżurny nie odpowiedział (" + why + "). Spróbuj ponownie.", "bot", true);
+      addOptions([{ label: "🔁 Spróbuj ponownie", primary: true, onClick: function () { if (!rzBusy) rozmowa(text, fallback); } }]);
+    };
     var call = function (msgs) {
       return fetch("/api/rozmowa", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: token, messages: msgs }) })
-        .then(function (r) { return r.json().catch(function () { return null; }); })
-        .then(function (j) {
-          // tylko odpowiedź serwera rozmówcy (znacznik rz) — cokolwiek innego (brak serwera, test, sieć) → dotychczasowy asystent
-          if (!j || !j.rz || (!j.ok && (j.reason === "no_key" || j.reason === "not_beta"))) { rzNoKey = true; done(); fallback(); return; }   // brak serwera rozmówcy / klucza — stary asystent
-          if (!j || !j.ok) { done(); addMsg("💬 " + ((j && j.error) || "Coś poszło nie tak — spróbuj ponownie."), "bot"); return; }
+        .then(function (r) { return r.json().catch(function () { return null; }).then(function (j) { return { status: r.status, j: j }; }); })
+        .then(function (res) {
+          var j = res.j;
+          // stary asystent tylko, gdy rozmówcy naprawdę nie ma: brak serwera (404/405), klucza albo uprawnień
+          // poprawna odpowiedź bez znacznika rz (2xx) = to nie serwer rozmówcy
+          if (res.status === 404 || res.status === 405 || (j && !j.rz && !(res.status >= 300)) || (j && j.rz && !j.ok && (j.reason === "no_key" || j.reason === "not_beta"))) { rzNoKey = true; done(); fallback(); return; }
+          if (!j || !j.rz) { failed("błąd serwera " + res.status, String(res.status)); return; }
+          if (!j.ok) { done(); addMsg("💬 " + ((j && j.error) || "Coś poszło nie tak — spróbuj ponownie."), "bot"); return; }
           if (j.pending && j.pending.length) {
             return Promise.all(j.pending.map(function (u) { return rzClientTool(u).then(function (res) { return { role: "tool", tool_call_id: u.id, name: u.name, content: String(res) }; }); }))
               .then(function (rs) { return call(j.messages.concat(j.partial || [], rs)); });
@@ -1141,10 +1162,13 @@
           var rzLinks = [];
           j.text = String(j.text || "").replace(/\[([^\]\n]{1,80})\]\(([^)\s]+)\)/g, function (m, t, u) { if (u.charAt(0) === "/" && u.charAt(1) !== "/") rzLinks.push({ t: t, u: u }); return t; });
           if (rzLinks.length) setTimeout(function () { addOptions(rzLinks.slice(0, 3).map(function (x, k) { return { label: x.t.slice(0, 60), primary: !k, onClick: function () { closePanel(); location.href = x.u; } }; })); }, 0);
-          addMsg(String(j.text || "").replace(/\*\*|__/g, "").replace(/^#{1,6}\s*/gm, "").replace(/^\s*[-*]\s+/gm, "• "), "bot");   // bez Markdown
+          addMsg(rzNoTable(j.text).replace(/\*\*|__/g, "").replace(/^#{1,6}\s*/gm, "").replace(/^\s*[-*]\s+/gm, "• "), "bot");   // bez Markdown
         });
     };
-    call(hist).catch(function () { rzNoKey = true; done(); fallback(); });
+    call(hist).catch(function (e) {
+      var net = e && e.name === "TypeError" && /fetch|network|load failed/i.test(e.message || "");
+      failed(net ? "brak połączenia" : "błąd w aplikacji: " + String((e && e.message) || e).slice(0, 80), net ? "net" : "js");
+    });
   }
   function onUser(text) {
     // Stare przyciski wyboru (z poprzednich pytań) przestają obowiązywać.
