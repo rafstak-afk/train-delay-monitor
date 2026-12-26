@@ -1671,7 +1671,16 @@
     if (!st.pending && navAnswer(text, f)) return;   // TODO 228
     if (!st.pending && !/ (ulubion\w*|gwiazdk\w*|pilnow\w*|pilnuj\w*|adres\w*) /.test(" " + f + " ") && faq(text, f)) return;
     if (!st.pending && howto(f)) return;
-    if (RETURN_RE.test(" " + f + " ")) return returnTrip(text);
+    // 26.12: „wyjazd z … do … i powrót na 19:30” to nowa podróż, nie sam powrót
+    if (RETURN_RE.test(" " + f + " ")) {
+      if (!/ (z|ze) .+ do /.test(" " + f + " ")) return returnTrip(text);
+      // godzina powrotu nie może trafić do podróży tam — odcinamy ją i mówimy, jak zapytać o powrót
+      var back = /[,;.]?\s*(?:(?:i|a|oraz)\s+)?(?:powr[oó]t\w*|z powrotem|wracam\w*|wr[oó]ci[cć]|wr[oó]c[eę]|wr[oó]cimy|droga powrotna)[\s\S]*$/i.exec(text);
+      if (back && / (z|ze) .+ do /.test(" " + fold(text.slice(0, back.index)) + " ")) {
+        addMsg("Najpierw droga tam. O powrót zapytaj po wyszukaniu: „" + back[0].replace(/^[,;.\s]*(?:(?:i|a|oraz)\s+)?/i, "") + "”.", "bot");
+        text = text.slice(0, back.index); f = fold(text);
+      }
+    }
     // odpowiedź pisana na pytanie z przyciskami („tak”, „nie, to mój cel”…)
     if (st.pending && st.pending.kind === "choice") {
       var cw = fold(text);

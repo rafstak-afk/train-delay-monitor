@@ -807,6 +807,14 @@ test("98 miejsce tam, gdzie komunikacja nie dojeżdża (Legnica) → bez przycis
   expect(!c.options().some(o => /Legnica/.test(o)), "miejsce spoza kwadratów: " + c.options().join(" | "));
 });
 
+test("zdanie „z … do … i powrót na …” to podróż tam, nie sam powrót", async () => {
+  const c = await session({ author: true });
+  const out = await c.say("Jutro wyjazd z Tarnowskich Gór po 15:00 do Katowic i powrót na 19:30");
+  expect(out && !/Najpierw napisz, skąd|Podróż powrotna:/.test(out), "uznane za sam powrót: " + out);
+  expect(!/19:30, na|najpóźniej o 19:30|📅[^\n]*19:30/.test(out) && /15:00/.test(out), "godzina powrotu w drodze tam: " + out);
+  console.log("      " + out.slice(0, 250));
+});
+
 // ---------- uruchomienie ----------
 (async () => {
   let fail = 0;
