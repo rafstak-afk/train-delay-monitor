@@ -246,7 +246,11 @@ export async function onRequestPost({ request, env }) {
     const t0 = Date.now();
     try { out = await runModel(env, model, [sys].concat(messages)).catch(() => runModel(env, model, [sys].concat(messages))); }   // jedno ponowienie
     // status 200: przy 502 pasażer widział tylko „błąd serwera 502”, bez przyczyny
-    catch (e) { return json({ ok: false, error: "Model chwilowo nie odpowiada (" + String(e && e.message || e).slice(0, 80) + "). Spróbuj ponownie." }); }
+    catch (e) {
+      // 26.12: wyczerpana darmowa pula Workers AI (błąd 4006) → telefon przełącza się na zwykłego asystenta, który nie potrzebuje modelu
+      if (/\b4006\b|neurons/i.test(String(e && e.message || e))) return json({ ok: false, reason: "no_quota" });
+      return json({ ok: false, error: "Model chwilowo nie odpowiada (" + String(e && e.message || e).slice(0, 80) + "). Spróbuj ponownie." });
+    }
     if (exam) return json({ ok: true, exam: true, model, ms: Date.now() - t0, text: out.text, calls: out.calls });
     // notatka 15.12 r79ip6: model zmyślił „linie 31 i 32 Katowice – Tarnowskie Góry” i „tramwaj T6 do Tarnowskich Gór” —
     // numery linii miejskich, których nie ma w wiadomościach pasażera ani w wynikach narzędzi → jedna poprawka

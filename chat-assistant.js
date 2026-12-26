@@ -1152,6 +1152,7 @@
           // stary asystent tylko, gdy rozmówcy naprawdę nie ma: brak serwera (404/405), klucza albo uprawnień
           // poprawna odpowiedź bez znacznika rz (2xx) = to nie serwer rozmówcy
           if (res.status === 404 || res.status === 405 || (j && !j.rz && !(res.status >= 300)) || (j && j.rz && !j.ok && (j.reason === "no_key" || j.reason === "not_beta"))) { rzNoKey = true; done(); fallback(); return; }
+          if (j && j.rz && j.reason === "no_quota") { rzNoKey = true; done(); addMsg("💬 Darmowa pula AI na dziś jest wyczerpana — dalej odpowiada zwykły asystent.", "bot"); fallback(); return; }
           if (!j || !j.rz) { failed("błąd serwera " + res.status, String(res.status)); return; }
           if (!j.ok) { done(); addMsg("💬 " + ((j && j.error) || "Coś poszło nie tak — spróbuj ponownie."), "bot"); return; }
           if (j.pending && j.pending.length) {

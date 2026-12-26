@@ -92,6 +92,7 @@ function makeEnv(opts) {
 const flush = async () => { for (let i = 0; i < 6; i++) await new Promise(r => setImmediate(r)); };
 
 // ---------- jedna rozmowa ----------
+
 async function session(opts) {
   const env = makeEnv(opts);
   const CA = env.window.ChatAssistant;
@@ -148,6 +149,25 @@ function expectSaid(c, frag) { expect(c.last.includes(frag), "odpowiedź bez „
 // ---------- scenariusze ----------
 const T = [];
 const test = (title, fn) => T.push({ title, fn });
+
+test("Dyżurny bez darmowej puli AI → zwykły asystent, z „bez Intercity”", async () => {
+  const asked = [];
+  const reply = j => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(j) });
+  const c = await session({ author: true, fetch: u => {
+    if (u === "/api/rozmowa") { asked.push(u); return reply({ rz: true, ok: false, reason: "no_quota" }); }
+    if (u === "/api/asystent") return reply({ ok: false, reason: "no_ai" });
+    return null;
+  } });
+  await c.say("Wyjazd jutro po 18 Z  Krakowa głównego bez Intercity do Tarnowskie Góry");
+  for (let i = 0; i < 5; i++) await flush();
+  const st = c.state(), log = c.log.textContent;
+  expect(log.includes("Darmowa pula AI na dziś jest wyczerpana"), "brak komunikatu o przełączeniu");
+  expectStation(st, "from", "Kraków Główny"); expectStation(st, "to", "Tarnowskie Góry");
+  expect(st.date === TOMORROW && st.time === "18:00", "termin " + st.date + " " + st.time);
+  expect(st.exclude.length === 1 && st.exclude[0].code === "IC", "brak wykluczenia Intercity");
+  await c.say("z Katowic do Gliwic");
+  expect(asked.length === 1, "po wyczerpaniu puli nie pytamy już Dyżurnego");
+});
 
 test("pełne zdanie bez „z”: Częstochowa do Tarnowskich Gór dziś po 18 bezpośrednio", async () => {
   const c = await session();
