@@ -126,10 +126,20 @@ export async function station(request, name) {
 const planner = (request, q) => api(request, "/api/planner?" + new URLSearchParams(Object.assign({ transferMinutes: "3", maxResults: "6" }, q)).toString() + (Date.now() >= Date.parse('2026-12-07T17:00:00+01:00') ? "&live=0" : ""));
 const itsOf = j => (j && Array.isArray(j.itineraries) ? j.itineraries : []);
 const legTxt = l => { const t = l.train || {}; return ((t.category || "") + " " + (t.number || "") + (t.name ? " " + t.name : "")).trim(); };
-const itTxt = it => (it.legs || []).map(l => legTxt(l) + " " + l.board.stationName + " " + l.board.time + " → " + l.alight.stationName + " " + l.alight.time).join("  ›  ");
+const carrierTxt = l => { const c = String((l.train && l.train.carrier) || ""); return c ? " (" + (CARRIERS[c] || c) + ")" : ""; };
+const itTxt = it => (it.legs || []).map(l => legTxt(l) + carrierTxt(l) + " " + l.board.stationName + " " + l.board.time + " → " + l.alight.stationName + " " + l.alight.time).join("  ›  ");
 const durMin = it => { let d = hm(it.arrivalTime) - hm(it.departureTime); return d < 0 ? d + 1440 : d; };
 
 // ---------- 3. rozumowanie ----------
+// 26.12 (zgłoszenie autora: „bez Intercity” → TLK z dopiskiem „nie jest Intercity”): przewoźnik w wynikach i filtr przewoźników
+export const CARRIERS = { IC: "PKP Intercity", PR: "Polregio", KS: "Koleje Śląskie", "KMŁ": "Koleje Małopolskie", KM: "Koleje Mazowieckie", KD: "Koleje Dolnośląskie", KW: "Koleje Wielkopolskie", "ŁKA": "Łódzka Kolej Aglomeracyjna", AR: "Arriva RP", SKMT: "SKM Trójmiasto", LEO: "Leo Express" };
+export function excludedIn(text) {
+  const t = norm(text), out = [], no = "(?:bez|oprocz|poza|omijajac|without)\\s+(?:(?:poc\\w*|przewoznik\\w*)\\s+)?";
+  if (new RegExp("\\b" + no + "(?:pkp\\s+)?(?:intercity|inter\\s+city|ic|tlk)\\b").test(t)) out.push("IC");
+  if (new RegExp("\\b" + no + "(?:polregio|pol\\s+regio)").test(t)) out.push("PR");
+  return out;
+}
+const weekday = (iso, lang) => new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "pl-PL", { weekday: "long", timeZone: "UTC" }).format(new Date(iso + "T12:00:00Z"));
 // TODO 125 (b): teksty odpowiedzi po polsku / angielsku
 const TX = {
   pl: { noSt: (a, b) => `Nie rozpoznałem stacji ${a}${a && b ? " ani " : ""}${b}. Napisz pełne nazwy, np. „z Zawiercia do Tarnowskich Gór”.`, none: (A, B, t, d) => `Nie znalazłem połączenia ${A} → ${B} od ${t} (${d}). Spróbuj innej godziny.`,
@@ -152,10 +162,13 @@ export async function solve(request, p, now, lang, author) {
   const date = p.date && /^\d{4}-\d{2}-\d{2}$/.test(p.date) ? p.date : now.date;
   const time = p.time && /^\d{1,2}:\d{2}$/.test(p.time) ? p.time.padStart(5, "0") : now.time;
   const out = [], notes = [];
+  const ex = (p.exclude || []).filter(c => CARRIERS[c]);
+  const plan = q => planner(request, ex.length ? Object.assign({ excludeCarriers: ex.join(",") }, q) : q);
+  const exNote = ex.length ? (lang === "en" ? "Excluded carriers: " : "Bez przewoźników: ") + ex.map(c => CARRIERS[c]).join(", ") + "." : "";
   // TODO 184: „na 12:00” — planer sam szuka ostatnich połączeń, które zdążą (dla wszystkich od 12.12.2026, v10.22)
-  let by = !!(p.arrive && hm(p.arrive) != null), base = by ? await planner(request, { from: A.name, to: B.name, date, time: date === now.date ? now.time : "00:00", arrive: p.arrive }) : null;
+  let by = !!(p.arrive && hm(p.arrive) != null), base = by ? await plan({ from: A.name, to: B.name, date, time: date === now.date ? now.time : "00:00", arrive: p.arrive }) : null;
   if (by && !itsOf(base).length) by = false;
-  if (!by) base = await planner(request, { from: A.name, to: B.name, date, time });
+  if (!by) base = await plan({ from: A.name, to: B.name, date, time });
   // TODO 134 (27.11): odwołane pociągi — sprawdzamy kursy pierwszych 6 połączeń (raz każdy) i pomijamy połączenia z odwołanym pociągiem
   const cand = itsOf(base).slice(0, 6), seenO = new Map();
   for (const it of cand) for (const l of (it.legs || [])) if (l.orderId && !seenO.has(l.orderId)) seenO.set(l.orderId, l);
@@ -167,11 +180,12 @@ export async function solve(request, p, now, lang, author) {
   const isCx = it => (it.legs || []).some(l => cxO.has(l.orderId));
   const cxNote = cxO.size ? X.cxl([...new Set(cxO.values())].join(", ")) : "";
   // 12.12 (notatka txn5um): trasa wraca do czatu, żeby „a teraz powrót” wiedział, skąd i dokąd
-  const q = { from: { id: A.id, name: A.name }, to: { id: B.id, name: B.name }, date, time: time || null, arrive: p.arrive || null };   // 16.12: + godzina → przyciski planera w czacie
+  const q = { from: { id: A.id, name: A.name }, to: { id: B.id, name: B.name }, date, time: time || null, arrive: p.arrive || null };
+  if (ex.length) q.exclude = ex;   // 16.12: + godzina → przyciski planera w czacie
   if (itsOf(base).length && itsOf(base).every(isCx)) return { ok: true, q, text: X.cxlAll(A.name, B.name, [...new Set(cxO.values())].join(", ")) };
   if (base && Array.isArray(base.itineraries)) base.itineraries = base.itineraries.filter(x => !isCx(x));
   const its = itsOf(base).sort((a, b) => hm(a.arrivalTime) - hm(b.arrivalTime) || hm(b.departureTime) - hm(a.departureTime));
-  if (!its.length) return { ok: true, q, text: X.none(A.name, B.name, time, date) };
+  if (!its.length) return { ok: true, q, text: X.none(A.name, B.name, time, date) + (exNote ? " " + exNote : "") };
   let best = its[0];
   let arrPick = null;
   // 24.11: „muszę być na 8:00” — najpierw ostatnie połączenie, które zdąży (najdłużej w domu), potem najszybsze
@@ -189,7 +203,7 @@ export async function solve(request, p, now, lang, author) {
   // objazdy przez wskazane stacje
   for (const v of (p.via || []).slice(0, 2)) {
     const V = await station(request, v); if (!V) continue;
-    const vi = itsOf(await planner(request, { from: A.name, to: B.name, via: V.name, date, time, maxResults: "3" })).sort((a, b) => hm(a.arrivalTime) - hm(b.arrivalTime));
+    const vi = itsOf(await plan({ from: A.name, to: B.name, via: V.name, date, time, maxResults: "3" })).sort((a, b) => hm(a.arrivalTime) - hm(b.arrivalTime));
     if (!vi.length) { notes.push(X.viaNo(V.name)); continue; }
     const d = hm(vi[0].arrivalTime) - hm(best.arrivalTime);
     out.push(X.via(V.name, vi[0].departureTime, vi[0].arrivalTime, d) + `\n   ${itTxt(vi[0])}`);
@@ -211,9 +225,9 @@ export async function solve(request, p, now, lang, author) {
     for (const d of deps) { const x = String(d.via || "").split(",").map(s => s.trim()).filter(Boolean)[0]; if (x && !seen.has(x)) { seen.add(x); cands.push({ x, dep: d }); } if (cands.length >= 3) break; }
     const loops = [];
     for (const c of cands) {
-      const there = itsOf(await planner(request, { from: A.name, to: c.x, date, time: c.dep.plannedTime || c.dep.time, maxResults: "1", maxTransfers: "0" }))[0];
+      const there = itsOf(await plan({ from: A.name, to: c.x, date, time: c.dep.plannedTime || c.dep.time, maxResults: "1", maxTransfers: "0" }))[0];
       if (!there) continue;
-      const back = itsOf(await planner(request, { from: c.x, to: A.name, date, time: fmt(hm(there.arrivalTime) + 2), maxResults: "3", maxTransfers: "0" })).filter(b => hm(b.arrivalTime) <= hm(best.departureTime) - 3).pop();
+      const back = itsOf(await plan({ from: c.x, to: A.name, date, time: fmt(hm(there.arrivalTime) + 2), maxResults: "3", maxTransfers: "0" })).filter(b => hm(b.arrivalTime) <= hm(best.departureTime) - 3).pop();
       if (!back) continue;
       const slack = hm(best.departureTime) - hm(back.arrivalTime);
       loops.push(`   ${there.departureTime} ${legTxt(there.legs[0])} → ${c.x} ${there.arrivalTime}, powrót ${back.departureTime} ${legTxt(back.legs[0])} → ${A.name} ${back.arrivalTime} (zapas ${slack} min do ${best.departureTime}${slack < 6 ? " ⚠️ krótki — przy opóźnieniu stracisz pociąg" : ""})`);
@@ -223,7 +237,7 @@ export async function solve(request, p, now, lang, author) {
   }
   if (wait > 0 && date === now.date && time === now.time && !(p.flexible && wait >= 20)) notes.push(X.wait(wait));
   if (cxNote) notes.unshift(cxNote);
-  return { ok: true, q, text: `${A.name} → ${B.name}, ${date === now.date ? X.today : date} ${X.from} ${time}\n\n` + out.join("\n\n") + (notes.length ? "\n\n" + notes.join("\n") : "") + "\n\n" + X.src };
+  return { ok: true, q, text: `${A.name} → ${B.name}, ${date === now.date ? X.today : date + " (" + weekday(date, lang) + ")"} ${X.from} ${time}${exNote ? "\n" + exNote : ""}\n\n` + out.join("\n\n") + (notes.length ? "\n\n" + notes.join("\n") : "") + "\n\n" + X.src };
 }
 
 // ---------- 4. TODO 231 (a): rozmowa — autor i testerzy ----------
@@ -289,6 +303,7 @@ export async function onRequestPost({ request, env }) {
     if (t) return json({ ok: true, chat: true, text: t, ai: true });
   }
   if (!p || !p.trip || !p.from || !p.to) return json({ ok: false, reason: "not_trip", parsed: p, ai: !!env.AI });
+  p.exclude = excludedIn(text);
   const r = await solve(request, p, now, b.lang === "en" ? "en" : "pl", author);   // TODO 125 (b): angielski — dla wszystkich od 2.12
   return json(Object.assign({ parsed: p, ai: !!env.AI }, r));
 }

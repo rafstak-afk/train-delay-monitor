@@ -1085,6 +1085,7 @@
         if (/^\d{4}-\d{2}-\d{2}$/.test(i.data || "")) pq.set("date", i.data);
         var hh = /^\d{1,2}:\d{2}$/.test(i.przyjazd_na || "") ? i.przyjazd_na : /^\d{1,2}:\d{2}$/.test(i.godzina || "") ? i.godzina : null;
         if (hh) { pq.set("time", hh.length === 4 ? "0" + hh : hh); if (hh === i.przyjazd_na) pq.set("by", "1"); }
+        if (Array.isArray(i.bez_przewoznikow) && i.bez_przewoznikow.length) pq.set("exclude", i.bez_przewoznikow.join(","));
         pq.set("auto", "1");
         href = "/planer/?" + pq.toString();
       }
@@ -1207,6 +1208,7 @@
             if (hh && hh.length === 4) hh = "0" + hh;
             var pq = new URLSearchParams(); pq.set("from", j.q.from.name); if (j.q.from.id) pq.set("fromId", j.q.from.id); pq.set("to", j.q.to.name); if (j.q.to.id) pq.set("toId", j.q.to.id);
             var gq = new URLSearchParams(); gq.set("gzFrom", j.q.from.name); gq.set("gzTo", j.q.to.name);
+            if (j.q.exclude && j.q.exclude.length) pq.set("exclude", j.q.exclude.join(","));
             [pq, gq].forEach(function (u) { if (j.q.date) u.set("date", j.q.date); if (hh) { u.set("time", hh); if (by) u.set("by", "1"); } });
             pq.set("auto", "1");
             addOptions([

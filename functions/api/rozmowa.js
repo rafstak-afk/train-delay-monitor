@@ -4,7 +4,7 @@
 // tablica; telefon: linie miejskie, przycisk do planera, przycisk do strony).
 // Limit, żeby nie zjadać darmowej puli zwykłemu asystentowi: ROZM_MSGS wiadomości pasażera na dobę (autor + testerzy razem)
 // i najwyżej ROZM_CALLS wywołań modelu na dobę. (Wersja na płatnym Claude usunięta 14.12 — decyzja autora: bez wydatków.)
-import { isAuthor, isTester, KNOW, solve, nowWarsaw, api, station } from "./asystent.js";
+import { isAuthor, isTester, KNOW, CARRIERS, solve, nowWarsaw, api, station } from "./asystent.js";
 
 export const MODELS = { gptoss: "@cf/openai/gpt-oss-120b", deepseek: "@cf/deepseek-ai/deepseek-v4.1-flash-1214", llama: "@cf/meta/llama-3.3-70b-instruct-fp8-fast" };
 const MODEL = MODELS.gptoss;   // ✋ po egzaminie 14.12
@@ -31,6 +31,8 @@ Jak prowadzić rozmowę:
 - Pasażer może pisać chaotycznie, z literówkami, skrótami myślowymi, dyktować głosem (błędy rozpoznawania mowy). Najpierw zrozum intencję. Jeśli czegoś naprawdę nie wiesz (skąd, dokąd, kiedy, która stacja z kilku podobnych, który pociąg), DOPYTAJ jednym konkretnym pytaniem, najlepiej z propozycją („Chodzi o Gliwice czy Gliwice Łabędy?”). Nie dopytuj o rzeczy, które da się rozsądnie założyć (brak daty = dziś, brak godziny = teraz) — wtedy powiedz, co założyłeś.
 - Pamiętasz wcześniejszą część rozmowy („a powrót?”, „a o 16?”, „a tramwajem?”).
 - Godziny odjazdów, opóźnienia, perony, połączenia i stan pociągów podajesz WYŁĄCZNIE z wyników narzędzi. Nigdy nie zgaduj ani nie wymyślaj godzin czy numerów. Gdy narzędzie nie zwróci danych — powiedz to uczciwie.
+- Przewoźnicy: TLK, IC, EIC i EIP to PKP Intercity (TLK też — bilet innego przewoźnika tam nie obowiązuje). Przewoźnika podajesz tylko z wyniku narzędzia (nazwa w nawiasie przy pociągu). Gdy pasażer pisze „bez Intercity”, „bez Polregio” albo ma bilet tylko jednego przewoźnika, wpisz wykluczonych w bez_przewoznikow i zachowaj to przy kolejnych pytaniach w tej rozmowie.
+- Połączenie przepisujesz z jednego wyniku narzędzia w całości: nie zmieniasz godzin przesiadek, nie dokładasz ani nie sklejasz odcinków.
 - Komunikacja miejska (autobus, tramwaj, trolejbus): NIE znasz numerów linii, przystanków, tras ani częstotliwości — nie podawaj ich z pamięci. Przejazd autobusem/tramwajem albo pociąg + komunikacja zawsze przez narzędzie policz_trase. Numer linii możesz napisać tylko, gdy padł w wiadomości pasażera albo w wyniku narzędzia.
 - Linków w tekście nie piszesz (żadnego [tekst](adres)) — do stron aplikacji służy narzędzie pokaz_przycisk.
 - Wyniki narzędzi streszczaj po ludzku: najważniejsze najpierw (np. „Najszybciej: 7:12 z peronu… będziesz 7:58”), potem 1–2 alternatywy. Ostrzegaj o krótkich przesiadkach i odwołaniach.
@@ -61,11 +63,12 @@ Koleje za granicą (Czechy, Słowacja, Niemcy): mamy tylko rozkład, bez opóźn
 
 const TOOLS = [
   { name: "szukaj_polaczenia_kolej", description: "Szuka połączeń kolejowych w Polsce (planer PKP PLK, z opóźnieniami i odwołaniami). Zwraca gotowy tekst z najszybszym połączeniem i alternatywami.",
-    input_schema: { type: "object", additionalProperties: false, required: ["skad", "dokad", "data", "godzina", "przyjazd_na", "przez", "elastycznie"], properties: {
+    input_schema: { type: "object", additionalProperties: false, required: ["skad", "dokad", "data", "godzina", "przyjazd_na", "przez", "elastycznie", "bez_przewoznikow"], properties: {
       skad: { type: "string", description: "Stacja początkowa, mianownik, z polskimi znakami" }, dokad: { type: "string", description: "Stacja docelowa, mianownik" },
       data: { type: ["string", "null"], description: "RRRR-MM-DD albo null = dziś" }, godzina: { type: ["string", "null"], description: "GG:MM odjazdu albo null = teraz" },
       przyjazd_na: { type: ["string", "null"], description: "GG:MM, na którą trzeba być na miejscu, albo null" },
-      przez: { type: "array", items: { type: "string" }, description: "Stacje pośrednie, najwyżej 2" }, elastycznie: { type: "boolean", description: "Pasażer ma czas, objazdy dozwolone" } } } },
+      przez: { type: "array", items: { type: "string" }, description: "Stacje pośrednie, najwyżej 2" }, elastycznie: { type: "boolean", description: "Pasażer ma czas, objazdy dozwolone" },
+      bez_przewoznikow: { type: "array", items: { type: "string", enum: Object.keys(CARRIERS) }, description: "Przewoźnicy do pominięcia, np. [\"IC\"] gdy „bez Intercity”; brak = []" } } } },
   { name: "policz_trase", description: "Liczy w telefonie pasażera połączenie autobusem/tramwajem/trolejbusem (Śląsk GZM albo Kraków i Małopolska): do 3 opcji z godzinami, przesiadkami, zapasem i dojściami. Bez pociągów. Rozkład tylko na kilka najbliższych dni.",
     input_schema: { type: "object", additionalProperties: false, required: ["skad", "dokad", "obszar", "data", "odjazd", "przyjazd_na"], properties: {
       skad: { type: "string", description: "Przystanek (z miejscowością), adres albo obiekt — start" }, dokad: { type: "string", description: "Cel, tak samo" }, obszar: { type: "string", enum: ["gzm", "krk"] },
@@ -99,7 +102,7 @@ const hmS = s => /^\d{1,2}:\d{2}$/.test(String(s || "")) ? String(s).padStart(5,
 async function runServerTool(request, name, inp, now) {
   try {
     if (name === "szukaj_polaczenia_kolej") {
-      const p = { from: inp.skad, to: inp.dokad, date: /^\d{4}-\d{2}-\d{2}$/.test(inp.data || "") ? inp.data : null, time: hmS(inp.godzina), arrive: hmS(inp.przyjazd_na), now: !inp.godzina, flexible: !!inp.elastycznie, via: (inp.przez || []).slice(0, 2), meet: false };
+      const p = { from: inp.skad, to: inp.dokad, date: /^\d{4}-\d{2}-\d{2}$/.test(inp.data || "") ? inp.data : null, time: hmS(inp.godzina), arrive: hmS(inp.przyjazd_na), now: !inp.godzina, flexible: !!inp.elastycznie, via: (inp.przez || []).slice(0, 2), meet: false, exclude: Array.isArray(inp.bez_przewoznikow) ? inp.bez_przewoznikow : [] };
       const r = await solve(request, p, now, "pl", false);
       // 26.12 (TODO 328): „Siemianowice” nie mają stacji — model dopytywał o stację zamiast policzyć autobusy
       if (/^Nie rozpoznałem stacji/.test(r.text || "")) return r.text + " [Dla modelu: to pewnie miejsce bez stacji kolejowej. NIE pytaj pasażera o stację — od razu użyj policz_trase z tymi samymi miejscami, datą i godziną (w razie powrotu osobno dla powrotu).]";
@@ -170,7 +173,7 @@ function planerFill(c, messages) {
     const tc = (messages[k].tool_calls || []).filter(t => t.function && t.function.name === "szukaj_polaczenia_kolej").pop();
     if (!tc) continue;
     let p = {}; try { p = JSON.parse(tc.function.arguments || "{}"); } catch (e) {}
-    if (p.skad && p.dokad) return Object.assign(a, { skad: p.skad, dokad: p.dokad, data: a.data || p.data || null, godzina: a.godzina || p.godzina || null, przyjazd_na: a.przyjazd_na || p.przyjazd_na || null });
+    if (p.skad && p.dokad) return Object.assign(a, { skad: p.skad, dokad: p.dokad, data: a.data || p.data || null, godzina: a.godzina || p.godzina || null, przyjazd_na: a.przyjazd_na || p.przyjazd_na || null, bez_przewoznikow: p.bez_przewoznikow || [] });
   }
   return a;
 }
@@ -184,6 +187,14 @@ function madeUpLines(text, messages) {
   if (!out.length) return [];
   const known = messages.filter(x => x.role === "user" || x.role === "tool").map(x => typeof x.content === "string" ? x.content : JSON.stringify(x.content || "")).join(" ").toUpperCase();
   return out.filter(x => !new RegExp("(^|[^0-9A-Z])" + x + "([^0-9A-Z]|$)").test(known));
+}
+
+// 26.12: model dopasował przesiadkę „12:49 → 12:49”, której nie było w wyniku — godziny spoza wiadomości i narzędzi → jedna poprawka
+export function madeUpTimes(text, messages) {
+  const times = s => (String(s || "").match(/\b([01]?\d|2[0-3]):[0-5]\d\b/g) || []).map(t => t.padStart(5, "0"));
+  if (!messages.some(m => m.role === "tool")) return [];
+  const known = new Set(times(messages.filter(m => m.role === "user" || m.role === "tool").map(m => typeof m.content === "string" ? m.content : JSON.stringify(m.content || "")).join(" ")));
+  return [...new Set(times(text))].filter(t => !known.has(t) && !t.endsWith(":00"));
 }
 
 export async function onRequestPost({ request, env }) {
@@ -213,6 +224,8 @@ export async function onRequestPost({ request, env }) {
     // numery linii miejskich, których nie ma w wiadomościach pasażera ani w wynikach narzędzi → jedna poprawka
     if (!out.calls.length && !fixed) {
       const bad = madeUpLines(out.text, messages);
+      const badT = bad.length ? [] : madeUpTimes(out.text, messages);
+      if (badT.length) { fixed = true; messages = messages.concat([asstMsg(out), { role: "user", content: "[Uwaga systemu, nie od pasażera] W odpowiedzi są godziny, których nie ma w wynikach narzędzi (" + badT.join(", ") + "). Odpowiedz jeszcze raz, przepisując godziny dokładnie z jednego wyniku." }]); continue; }
       if (bad.length) { fixed = true; messages = messages.concat([asstMsg(out), { role: "user", content: "[Uwaga systemu, nie od pasażera] W odpowiedzi podałeś numery linii komunikacji miejskiej (" + bad.join(", ") + "), których nie ma w wynikach narzędzi — to może być nieprawda. Odpowiedz jeszcze raz bez nich: do przejazdu autobusem/tramwajem użyj narzędzia policz_trase." }]); continue; }
     }
     messages = messages.concat([asstMsg(out)]);

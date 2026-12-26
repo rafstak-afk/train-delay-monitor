@@ -6,7 +6,7 @@
 // wybór najszybszego połączenia, „muszę być na 8:00”, odwołane pociągi, objazdy „przez”,
 // odmianę nazw stacji, angielski, awaryjny parser (gdy model nie odpowie) i dzienne limity.
 // Jak dobrze sam MODEL rozumie prośby — to osobny egzamin: scripts/asystent-egzamin.mjs.
-import { understand, solve, onRequestPost } from "../functions/api/asystent.js";
+import { understand, solve, onRequestPost, excludedIn } from "../functions/api/asystent.js";
 
 let ok = 0, fail = 0;
 const failed = [];
