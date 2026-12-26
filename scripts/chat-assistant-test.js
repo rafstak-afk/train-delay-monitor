@@ -85,6 +85,8 @@ function makeEnv(opts) {
   if (opts.fetch) { const base = ctx.fetch; ctx.fetch = (u, o) => opts.fetch(String(u), o) || base(u, o); }
   if (opts.lang) I18n.getLang = () => opts.lang;
   vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "miasta.js"), "utf8"), ctx);
+  ctx.Miasta = window.Miasta;
   vm.runInContext(SRC, ctx);
   return ctx;
 }
@@ -774,18 +776,29 @@ test("98 nic na mapie → dotychczasowe pytanie (stacja / adres)", async () => {
   expect(/Nie znalazłem stacji, przystanku ani miejsca/.test(all) || /Nie znalazłem stacji/.test(all), "brak dotychczasowego pytania: " + all.slice(-200));
 });
 
-test("98 lokal w Krakowie (poza Śląskiem) → zapytanie obejmuje Małopolskę, miejsce jako przycisk", async () => {
-  const krkFetch = u => {
-    if (u.indexOf("nominatim.openstreetmap.org") >= 0) {
-      const east = +new URL(u).searchParams.get("viewbox").split(",")[2];
-      return jsonRes(east >= 20 ? [{ name: "Weźże Krafta", lat: "50.05", lon: "19.95", address: { road: "Testowa", house_number: "1", city: "Kraków" } }] : []);
-    }
-    return poiFetch(u);
-  };
-  const c = await session({ author: true, fetch: krkFetch });
-  await c.say("z Katowic do weźże krafta"); await flush(); await flush();
-  expect(c.options().some(o => /Weźże Krafta — Testowa 1, Kraków/.test(o)), "brak przycisku miejsca: " + c.options().join(" | "));
-});
+// 26.12: miejsca po nazwie u wszystkich organizatorów (spis miasta.js)
+const PLACES = {
+  krafta: { name: "Weźże Krafta", lat: "50.0510", lon: "19.9498", address: { road: "Dajwór", city: "Kraków" } },
+  hala: { name: "Hala Stulecia", lat: "51.1069", lon: "17.0773", address: { road: "Wystawowa", house_number: "1", city: "Wrocław" } }
+};
+const areaFetch = u => {
+  if (u.indexOf("nominatim.openstreetmap.org") >= 0) {
+    const p = new URL(u).searchParams, [l, t, r, b] = p.get("viewbox").split(",").map(Number);
+    const x = PLACES[/krafta/i.test(p.get("q")) ? "krafta" : /hala/i.test(p.get("q")) ? "hala" : ""];
+    return jsonRes(x && +x.lon >= l && +x.lon <= r && +x.lat <= t && +x.lat >= b ? [x] : []);
+  }
+  return poiFetch(u);
+};
+for (const [say, label, city] of [["weźże krafta", "Weźże Krafta — Dajwór, Kraków", "krk"], ["Hala Stulecia", "Hala Stulecia — Wystawowa 1, Wrocław", "wro"]]) {
+  test("98 „" + say + "” → miejsce spoza Śląska jako przycisk, planer dostaje city=" + city, async () => {
+    const c = await session({ author: true, fetch: areaFetch });
+    await c.say("z Katowic do " + say); await flush(); await flush();
+    expect(c.options().some(o => o.indexOf(label) >= 0), "brak przycisku miejsca: " + c.options().join(" | "));
+    await c.click(label);
+    await c.click("Szukaj");
+    expect(new RegExp("city=" + city).test(c.env.location.href), "adres planera: " + c.env.location.href);
+  });
+}
 
 // ---------- uruchomienie ----------
 (async () => {

@@ -79,7 +79,9 @@
   function by184() { /* 10.12.2026: dla wszystkich (decyzja autora „wypychamy wszystko”) */ return true; }
   // widok miasta dla wyszukiwania: przystanek krakowski/MLD z obu stron albo ze stacją → Kraków; z przystankiem GZM, adresem, domem → oba miasta
   function cityOf184(a, b) {
-    var k = function (x) { return !!(x && x.gzm && !x.addr && !x.place && krkNames[x.name]); };
+    var cx = cityList().filter(function (c) { return areaOf(a) === c || areaOf(b) === c; })[0];
+    if (cx) return cx;   // miejsce u innego organizatora → planer ładuje widok „GZM + miasto”
+    var k = function (x) { return areaOf(x) === "krk"; };
     if (!k(a) && !k(b)) return null;
     var o = k(a) ? b : a; return k(o) || !o.gzm ? "krk" : "mix";
   }
@@ -179,7 +181,7 @@
     return { street: street, num: num, town: town };
   }
   // ===== TODO 98 (27.11, profil autora): miejsca po NAZWIE — „Castorama Tychy”, „Galeria Katowicka”, „szpital w Bytomiu”.
-  // Wyszukiwarka OpenStreetMap (Nominatim, ta sama co dla adresów; Śląsk i Małopolska, śląskie wyniki pierwsze), najwyżej kilka zapytań na rozmowę.
+  // Wyszukiwarka OpenStreetMap (Nominatim, ta sama co dla adresów; obszar wszystkich organizatorów), najwyżej kilka zapytań na rozmowę.
   // Znalezione miejsce staje się adresem (ulica + numer + miasto), więc dalej liczy się jak każdy adres.
   var poiCache = {}, lastUserText = "";
   // miasto podane przy nazwie miejsca: „Castoramy w Tychach” albo — gdy zdanie ucięło — „w Tychach” zaraz po nazwie w całej wypowiedzi
@@ -230,23 +232,65 @@
     if (nom !== poi) out.push(nom);
     return out.filter(function (x, i) { return x && out.indexOf(x) === i; }).slice(0, 3);
   }
-  function poiSearch(phrase) {
-    var key = fold(phrase); if (poiCache[key]) return Promise.resolve(poiCache[key]);
+  // 26.12: miejsca po nazwie u WSZYSTKICH organizatorów — GZM, Kraków z Małopolską i spis miasta.js (nowe miasto wchodzi samo).
+  // Kod obszaru: "gzm" | "krk" | kod z miasta.js | null (poza obsługą).
+  function cityList() { return window.Miasta ? Miasta.list() : []; }
+  function searchBox() {
+    var b = [18.2, 50.75, 21.5, 49.1];   // GZM + Kraków i Małopolska
+    cityList().forEach(function (k) { var c = Miasta.get(k).box.split(",").map(Number); b = [Math.min(b[0], c[0]), Math.max(b[1], c[1]), Math.max(b[2], c[2]), Math.min(b[3], c[3])]; });
+    return b.join(",");
+  }
+  function areaBox(k) { return k === "krk" ? "19.5,50.75,21.5,49.1" : k !== "gzm" && window.Miasta && Miasta.get(k) ? Miasta.get(k).box : "18.2,50.75,19.75,49.9"; }
+  function areaAt(lat, lon) {
+    if (!isFinite(lat) || !isFinite(lon)) return "gzm";
+    var hit = cityList().filter(function (k) { var m = Miasta.get(k), dx = (lon - m.c[1]) * 71, dy = (lat - m.c[0]) * 111; return Math.sqrt(dx * dx + dy * dy) <= m.r; })[0];
+    if (hit) return hit;
+    if (lon > 19.5 && lon <= 21.5 && lat >= 49.1 && lat <= 50.75) return "krk";
+    return lon >= 18.2 && lon <= 19.5 && lat >= 49.9 && lat <= 50.75 ? "gzm" : null;
+  }
+  // obszar strony podróży: z mapy, z przystanku krakowskiego albo z miasta wpisanego w adresie („…, Wrocław”)
+  function areaOf(x) {
+    if (!x || !x.gzm) return null;
+    if (x.area) return x.area;
+    if (!x.addr && !x.place && krkNames[x.name]) return "krk";
+    if (!x.addr) return null;
+    var town = fold(x.name.split(",").pop()).trim();
+    return /^krakow$/.test(town) ? "krk" : cityList().filter(function (k) { return fold(Miasta.get(k).n) === town; })[0] || null;
+  }
+  // kolejność wyników: miasto z wypowiedzi, obszar drugiej strony podróży, GZM, Kraków, reszta
+  function areaPref(kind) {
+    var said = " " + fold(lastUserText) + " ", pref = [];
+    cityList().forEach(function (k) { var n = fold(Miasta.get(k).n); if (said.indexOf(" " + n.slice(0, Math.min(5, n.length - 1))) >= 0) pref.push(k); });   // „w Opolu” → „opol”
+    if (/ krakow/.test(said)) pref.push("krk");
+    var other = areaOf(st[kind === "from" ? "to" : "from"]);
+    if (other) pref.push(other);
+    return pref.concat(["gzm", "krk"]);
+  }
+  function byArea(list, kind) {
+    var pref = areaPref(kind), rank = function (x) { var i = pref.indexOf(x.area); return i < 0 ? pref.length : i; };
+    return list.slice().sort(function (a, b) { return rank(a) - rank(b); });
+  }
+  function poiSearch(phrase, near) {
+    var key = near + "|" + fold(phrase); if (poiCache[key]) return Promise.resolve(poiCache[key]);
     var vars = poiVariants(phrase), i = 0;
-    var one = function (q) {
-      var p = new URLSearchParams({ format: "jsonv2", q: q, addressdetails: "1", countrycodes: "pl", viewbox: "18.2,50.75,21.5,49.1", bounded: "1", limit: "10", "accept-language": "pl" });
+    var one = function (q, box) {
+      var p = new URLSearchParams({ format: "jsonv2", q: q, addressdetails: "1", countrycodes: "pl", viewbox: box || searchBox(), bounded: "1", limit: "40", "accept-language": "pl" });
       return fetch("https://nominatim.openstreetmap.org/search?" + p.toString(), { headers: { Accept: "application/json" } }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; });
     };
     var step = function () {
       if (i >= vars.length) return Promise.resolve([]);
-      return one(vars[i++]).then(function (list) {
-        // 26.12: „Weźże Krafta” (Kraków) wypadało poza śląski prostokąt — obszar obejmuje Małopolskę, a śląskie miejsca idą na początek
-        var far = function (x) { return +x.lon > 19.75 || +x.lat < 49.9 ? 1 : 0; };
-        list = (Array.isArray(list) ? list : []).slice().sort(function (a, b) { return far(a) - far(b); }).map(function (x) {
+      var q = vars[i++];
+      return one(q).then(function (all) {
+        // pełny limit („Castorama” bez miasta) — część sklepów z okolicy mogła wypaść, więc jeszcze raz sam najbliższy obszar (≤1 zapytanie/s)
+        if (!Array.isArray(all) || all.length < 40) return all;
+        return new Promise(function (r) { setTimeout(r, 1100); }).then(function () { return one(q, areaBox(near)); }).then(function (n) { return (Array.isArray(n) ? n : []).concat(all); });
+      }).then(function (list) {
+        list = (Array.isArray(list) ? list : []).map(function (x) {
           var a = x.address || {}, town = a.city || a.town || a.village || a.municipality || "", road = a.road || a.pedestrian || a.square || "";
-          if (!town || !road) return null;
+          var area = areaAt(+x.lat, +x.lon);
+          if (!town || !road || !area) return null;
           var poiName = x.name || (x.display_name || "").split(",")[0] || "";
-          return { poi: poiName, addr: road + (a.house_number ? " " + a.house_number : "") + ", " + town, hasNum: !!a.house_number };
+          return { poi: poiName, addr: road + (a.house_number ? " " + a.house_number : "") + ", " + town, hasNum: !!a.house_number, area: area };
         }).filter(Boolean);
         var seen = {}; list = list.filter(function (x) { var k = fold(x.addr); if (seen[k]) return false; seen[k] = 1; return true; });
         return list.length ? list : step();
@@ -258,14 +302,14 @@
   // Szuka miejsca; gdy są wyniki — przyciski „📍 Castorama — Towarowa 2, Tychy”; gdy nie — fallback() (dotychczasowe zachowanie).
   function poiOffer(kind, phrase, fallback) {
     var w = addMsg("🔎 Szukam „" + phrase + "” na mapie…", "bot", true); w.classList.add("ca-wait");
-    poiSearch(phrase).then(function (list) {
+    poiSearch(phrase, areaPref(kind)[0]).then(function (list) {
       w.remove();
       if (!list.length) return fallback();
       st.pending = { kind: kind };
       addMsg(list.length === 1 ? "📍 Znalazłem na mapie — o to miejsce chodzi" + (kind === "from" ? " (skąd)" : " (dokąd)") + "?" : "📍 Znalazłem na mapie kilka miejsc — które" + (kind === "from" ? " (skąd)" : " (dokąd)") + "?", "bot");
-      var o = list.slice(0, 5).map(function (x) { return { label: "📍 " + (x.poi && fold(x.addr).indexOf(fold(x.poi)) < 0 ? x.poi + " — " : "") + x.addr, primary: list.length === 1, onClick: function () {
+      var o = byArea(list, kind).slice(0, 5).map(function (x) { return { label: "📍 " + (x.poi && fold(x.addr).indexOf(fold(x.poi)) < 0 ? x.poi + " — " : "") + x.addr, primary: list.length === 1, onClick: function () {
         addMsg((x.poi ? x.poi + " — " : "") + x.addr, "user");
-        st[kind] = { gzm: true, addr: true, name: x.addr, poi: x.poi || null }; st.pending = null;
+        st[kind] = { gzm: true, addr: true, name: x.addr, poi: x.poi || null, area: x.area }; st.pending = null;
         addMsg("📍 Cel ustalony: " + (x.poi ? x.poi + ", " : "") + x.addr + " — liczę dojazd do tego adresu.", "bot");
         next();
       } }; });
