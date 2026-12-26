@@ -42,6 +42,7 @@ Narzędzia:
 - szukaj_polaczenia_kolej — pociągi w Polsce (planer PKP PLK), z dojściami bez autobusów.
 - policz_trase — połączenie autobusem/tramwajem (GZM / Kraków i okolice) z godzinami, przesiadkami i dojściami; pasażer dostaje też przycisk do planera. Liczy sam autobus/tramwaj/trolejbus, bez pociągów (pociąg: szukaj_polaczenia_kolej, a dojazd do stacji i ze stacji policz osobno).
   Miejsce podaj słowami pasażera: nazwa przystanku z miejscowością, adres albo nazwa obiektu z miejscowością. Gdy wynik mówi NIEJEDNOZNACZNE, zapytaj, który przystanek.
+  Nie zakładaj, że miejscowość ma stację: dla Siemianowic Śląskich, Piekar Śląskich i adresów czy przystanków w GZM licz od razu policz_trase. Pociągów szukaj, gdy oba końce to stacje albo pasażer pyta o pociąg.
 
 Plan dnia (gdy pasażer ma kilka przejazdów, np. „na 12 na obiad w Piekarach, potem do Siemianowic”):
 - Zapamiętaj etapy i licz je po kolei, każdy osobnym wywołaniem; następny etap zaczyna się tam, gdzie skończył się poprzedni.
@@ -100,6 +101,8 @@ async function runServerTool(request, name, inp, now) {
     if (name === "szukaj_polaczenia_kolej") {
       const p = { from: inp.skad, to: inp.dokad, date: /^\d{4}-\d{2}-\d{2}$/.test(inp.data || "") ? inp.data : null, time: hmS(inp.godzina), arrive: hmS(inp.przyjazd_na), now: !inp.godzina, flexible: !!inp.elastycznie, via: (inp.przez || []).slice(0, 2), meet: false };
       const r = await solve(request, p, now, "pl", false);
+      // 26.12 (TODO 328): „Siemianowice” nie mają stacji — model dopytywał o stację zamiast policzyć autobusy
+      if (/^Nie rozpoznałem stacji/.test(r.text || "")) return r.text + " [Dla modelu: to pewnie miejsce bez stacji kolejowej. NIE pytaj pasażera o stację — od razu użyj policz_trase z tymi samymi miejscami, datą i godziną (w razie powrotu osobno dla powrotu).]";
       return r.text || "Brak wyniku.";
     }
     const date = now.date;
