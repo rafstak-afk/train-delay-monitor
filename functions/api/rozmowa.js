@@ -31,7 +31,7 @@ Jak prowadzić rozmowę:
 - Pasażer może pisać chaotycznie, z literówkami, skrótami myślowymi, dyktować głosem (błędy rozpoznawania mowy). Najpierw zrozum intencję. Jeśli czegoś naprawdę nie wiesz (skąd, dokąd, kiedy, która stacja z kilku podobnych, który pociąg), DOPYTAJ jednym konkretnym pytaniem, najlepiej z propozycją („Chodzi o Gliwice czy Gliwice Łabędy?”). Nie dopytuj o rzeczy, które da się rozsądnie założyć (brak daty = dziś, brak godziny = teraz) — wtedy powiedz, co założyłeś.
 - Pamiętasz wcześniejszą część rozmowy („a powrót?”, „a o 16?”, „a tramwajem?”).
 - Godziny odjazdów, opóźnienia, perony, połączenia i stan pociągów podajesz WYŁĄCZNIE z wyników narzędzi. Nigdy nie zgaduj ani nie wymyślaj godzin czy numerów. Gdy narzędzie nie zwróci danych — powiedz to uczciwie.
-- Komunikacja miejska (autobus, tramwaj, trolejbus): NIE znasz numerów linii, przystanków, tras ani częstotliwości — nie podawaj ich z pamięci. Przejazd autobusem/tramwajem albo pociąg + komunikacja zawsze przez narzędzie planer_komunikacja (pasażer dostaje przycisk z gotowym wyszukiwaniem). Numer linii możesz napisać tylko, gdy padł w wiadomości pasażera albo w wyniku narzędzia.
+- Komunikacja miejska (autobus, tramwaj, trolejbus): NIE znasz numerów linii, przystanków, tras ani częstotliwości — nie podawaj ich z pamięci. Przejazd autobusem/tramwajem albo pociąg + komunikacja zawsze przez narzędzie policz_trase. Numer linii możesz napisać tylko, gdy padł w wiadomości pasażera albo w wyniku narzędzia.
 - Linków w tekście nie piszesz (żadnego [tekst](adres)) — do stron aplikacji służy narzędzie pokaz_przycisk.
 - Wyniki narzędzi streszczaj po ludzku: najważniejsze najpierw (np. „Najszybciej: 7:12 z peronu… będziesz 7:58”), potem 1–2 alternatywy. Ostrzegaj o krótkich przesiadkach i odwołaniach.
 - Ceny biletów, ulgi, zasady przewozu: nie znasz — odsyłasz do przewoźnika albo do Menu ☰ → 🎫 Dobierz bilet.
@@ -40,7 +40,14 @@ Jak prowadzić rozmowę:
 
 Narzędzia:
 - szukaj_polaczenia_kolej — pociągi w Polsce (planer PKP PLK), z dojściami bez autobusów.
-- planer_komunikacja — połączenie autobusem/tramwajem albo pociąg + komunikacja (GZM / Kraków): liczy się w aplikacji, dajesz pasażerowi przycisk do gotowego wyszukiwania.
+- policz_trase — połączenie autobusem/tramwajem (GZM / Kraków i okolice) z godzinami, przesiadkami i dojściami; pasażer dostaje też przycisk do planera. Liczy sam autobus/tramwaj/trolejbus, bez pociągów (pociąg: szukaj_polaczenia_kolej, a dojazd do stacji i ze stacji policz osobno).
+  Miejsce podaj słowami pasażera: nazwa przystanku z miejscowością, adres albo nazwa obiektu z miejscowością. Gdy wynik mówi NIEJEDNOZNACZNE, zapytaj, który przystanek.
+
+Plan dnia (gdy pasażer ma kilka przejazdów, np. „na 12 na obiad w Piekarach, potem do Siemianowic”):
+- Zapamiętaj etapy i licz je po kolei, każdy osobnym wywołaniem; następny etap zaczyna się tam, gdzie skończył się poprzedni.
+- Gdy brakuje godziny albo miejsca, zadaj jedno pytanie i nie zgaduj.
+- Dla każdego etapu poleć JEDNĄ opcję i powiedz dlaczego, dodaj plan B; ostrzeż o przesiadce NA STYK.
+- Na końcu podaj cały plan w punktach (• godzina wyjścia, linie, przesiadka, na miejscu) i zapytaj o powrót, jeśli go jeszcze nie ma. Plan dnia może być dłuższy niż 6 zdań.
 - sprawdz_pociag — gdzie jest i ile ma opóźnienia konkretny pociąg (numer).
 - odjazdy_ze_stacji — najbliższe odjazdy pociągów ze stacji (tablica).
 - opoznienia_linii_kolejowej — opóźnienia kursów linii kolejowej (S1, S34, SKA1, K3, RE…) widziane ze stacji.
@@ -58,9 +65,11 @@ const TOOLS = [
       data: { type: ["string", "null"], description: "RRRR-MM-DD albo null = dziś" }, godzina: { type: ["string", "null"], description: "GG:MM odjazdu albo null = teraz" },
       przyjazd_na: { type: ["string", "null"], description: "GG:MM, na którą trzeba być na miejscu, albo null" },
       przez: { type: "array", items: { type: "string" }, description: "Stacje pośrednie, najwyżej 2" }, elastycznie: { type: "boolean", description: "Pasażer ma czas, objazdy dozwolone" } } } },
-  { name: "planer_komunikacja", description: "Przygotowuje w aplikacji wyszukiwanie autobusem/tramwajem albo pociąg + komunikacja (Śląsk GZM albo Kraków i Małopolska) i pokazuje pasażerowi przycisk. Nie zwraca godzin.",
-    input_schema: { type: "object", additionalProperties: false, required: ["skad", "dokad", "obszar"], properties: {
-      skad: { type: "string", description: "Przystanek, stacja albo adres startu" }, dokad: { type: "string", description: "Cel" }, obszar: { type: "string", enum: ["gzm", "krk"] } } } },
+  { name: "policz_trase", description: "Liczy w telefonie pasażera połączenie autobusem/tramwajem/trolejbusem (Śląsk GZM albo Kraków i Małopolska): do 3 opcji z godzinami, przesiadkami, zapasem i dojściami. Bez pociągów. Rozkład tylko na kilka najbliższych dni.",
+    input_schema: { type: "object", additionalProperties: false, required: ["skad", "dokad", "obszar", "data", "odjazd", "przyjazd_na"], properties: {
+      skad: { type: "string", description: "Przystanek (z miejscowością), adres albo obiekt — start" }, dokad: { type: "string", description: "Cel, tak samo" }, obszar: { type: "string", enum: ["gzm", "krk"] },
+      data: { type: ["string", "null"], description: "RRRR-MM-DD albo null = dziś" }, odjazd: { type: ["string", "null"], description: "GG:MM, od której można wyjść, albo null = teraz" },
+      przyjazd_na: { type: ["string", "null"], description: "GG:MM, na którą trzeba być na miejscu, albo null" } } } },
   { name: "sprawdz_pociag", description: "Stan konkretnego pociągu dziś: gdzie jest, opóźnienie, odjazd ze wskazanej stacji, utrudnienia.",
     input_schema: { type: "object", additionalProperties: false, required: ["numer", "stacja"], properties: { numer: { type: "string", description: "Numer pociągu, np. 40450" }, stacja: { type: "string", description: "Stacja na trasie pociągu (np. wsiadania)" } } } },
   { name: "odjazdy_ze_stacji", description: "Najbliższe odjazdy pociągów ze stacji (z opóźnieniami).",
@@ -83,7 +92,7 @@ const TOOLS = [
       godzina: { type: ["string", "null"], description: "tylko dla /planer/: GG:MM odjazdu albo null" },
       przyjazd_na: { type: ["string", "null"], description: "tylko dla /planer/: GG:MM, na którą być na miejscu, albo null" } } } }
 ];
-const CLIENT_TOOLS = new Set(["planer_komunikacja", "opoznienia_linii_miejskiej", "pokaz_przycisk"]);
+const CLIENT_TOOLS = new Set(["policz_trase", "opoznienia_linii_miejskiej", "pokaz_przycisk"]);
 
 const hmS = s => /^\d{1,2}:\d{2}$/.test(String(s || "")) ? String(s).padStart(5, "0") : null;
 async function runServerTool(request, name, inp, now) {
@@ -190,7 +199,7 @@ export async function onRequestPost({ request, env }) {
   if (!exam && last.role === "user" && !(await rateOk(request, "rozm-m:" + now.date, ROZM_MSGS, 86400))) return json({ ok: false, error: "Dzienny limit rozmówcy (" + ROZM_MSGS + " wiadomości) wyczerpany — jutro znowu. Zwykły asystent działa dalej." }, 429);
   const sys = { role: "system", content: SYSTEM + `\n\nTeraz: ${now.wd}, ${now.date}, godz. ${now.time} (czas polski).` };
   let fixed = false;
-  for (let round = 0; round < 5; round++) {
+  for (let round = 0; round < 10; round++) {
     if (!exam && !(await rateOk(request, "rozm-c:" + now.date, ROZM_CALLS, 86400))) return json({ ok: false, error: "Dzienny limit rozmówcy wyczerpany — jutro znowu." }, 429);
     let out;
     const t0 = Date.now();
@@ -201,7 +210,7 @@ export async function onRequestPost({ request, env }) {
     // numery linii miejskich, których nie ma w wiadomościach pasażera ani w wynikach narzędzi → jedna poprawka
     if (!out.calls.length && !fixed) {
       const bad = madeUpLines(out.text, messages);
-      if (bad.length) { fixed = true; messages = messages.concat([asstMsg(out), { role: "user", content: "[Uwaga systemu, nie od pasażera] W odpowiedzi podałeś numery linii komunikacji miejskiej (" + bad.join(", ") + "), których nie ma w wynikach narzędzi — to może być nieprawda. Odpowiedz jeszcze raz bez nich: do przejazdu autobusem/tramwajem użyj narzędzia planer_komunikacja." }]); continue; }
+      if (bad.length) { fixed = true; messages = messages.concat([asstMsg(out), { role: "user", content: "[Uwaga systemu, nie od pasażera] W odpowiedzi podałeś numery linii komunikacji miejskiej (" + bad.join(", ") + "), których nie ma w wynikach narzędzi — to może być nieprawda. Odpowiedz jeszcze raz bez nich: do przejazdu autobusem/tramwajem użyj narzędzia policz_trase." }]); continue; }
     }
     messages = messages.concat([asstMsg(out)]);
     if (!out.calls.length) return json({ ok: true, messages: fixed ? messages.filter(m => !(m.role === "user" && /^\[Uwaga systemu/.test(m.content || ""))) : messages, text: out.text || "…" });

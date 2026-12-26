@@ -1091,10 +1091,13 @@
       addOptions([{ label: String(i.etykieta || "Otwórz").slice(0, 60), primary: true, onClick: function () { closePanel(); location.href = href; } }]);
       return Promise.resolve("Przycisk pokazany.");
     }
-    if (u.name === "planer_komunikacja") {
+    if (u.name === "policz_trase" || u.name === "planer_komunikacja") {   // TODO 325: trasa liczona w telefonie, z godzinami
       var url = "/planer/?" + new URLSearchParams({ gzFrom: String(i.skad || ""), gzTo: String(i.dokad || ""), city: i.obszar === "krk" ? "krk" : "gzm" }).toString() + "#gzm";
       addOptions([{ label: "🧭 Pokaż połączenia: " + String(i.skad || "").slice(0, 25) + " → " + String(i.dokad || "").slice(0, 25), primary: true, onClick: function () { closePanel(); location.href = url; } }]);
-      return Promise.resolve("Przycisk do wyszukiwania pokazany. Godzin z tego wyszukiwania nie znasz — pasażer zobaczy je po stuknięciu.");
+      return rzTrasa().then(function (R) {
+        var w = {}; try { w = JSON.parse(localStorage.getItem("gzmWalkPrefsV1") || "{}") || {}; } catch (e) {}
+        return R.policz({ skad: i.skad, dokad: i.dokad, obszar: i.obszar, data: i.data, odjazd: i.odjazd, przyjazd: i.przyjazd_na, maxWalk: w.walkMax, pace: { fast: 0.8, slow: 1.3 }[w.pace] || 1 });
+      }).then(function (r) { return r.text; }).catch(function () { return "Nie udało się policzyć trasy — pasażer ma przycisk do planera. Godzin nie znasz."; });
     }
     if (u.name === "opoznienia_linii_miejskiej") {
       var q = { line: String(i.linia || "").toUpperCase().replace(/\s/g, ""), tram: i.rodzaj === "tramwaj", bus: i.rodzaj === "autobus", trolley: i.rodzaj === "trolejbus" };
@@ -1105,6 +1108,14 @@
       return cityLineText(q, i.kierunek || null, i.obszar === "krk" ? "krk" : "gzm").then(function (t) { return t && t.ask ? "NIEJEDNOZNACZNE — nie zgaduj: linia " + q.line + " " + t.where + " to " + t.ask.map(function (a) { return a.kind + " " + a.label; }).join(" albo ") + ". Zapytaj pasażera, o którą chodzi, i dopiero wtedy sprawdź." : t; }).catch(function () { return "Nie udało się pobrać danych na żywo."; });
     }
     return Promise.resolve("Nieznane narzędzie.");
+  }
+  var rzScripts = {};
+  function rzScript(src) {
+    if (!rzScripts[src]) rzScripts[src] = new Promise(function (ok, no) { var s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = function () { delete rzScripts[src]; s.remove(); no(); }; document.head.appendChild(s); });
+    return rzScripts[src];
+  }
+  function rzTrasa() {
+    return (window.GzmRaptor ? Promise.resolve() : rzScript("/gzm-raptor.js")).then(function () { return window.RozmowaTrasa || rzScript("/rozmowa-trasa.js?v=1"); }).then(function () { return window.RozmowaTrasa; });
   }
   var rzSaid = "";   // ostatnie słowa pasażera — rodzaj pojazdu bierzemy tylko stąd, nie z domysłu modelu
   function rozmowa(text, fallback) {
