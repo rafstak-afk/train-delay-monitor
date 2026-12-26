@@ -1395,6 +1395,34 @@ function trainHealth(train,opts,data){
   if(kind==='ops'&&opsRetryN<10)opsRetryTimer=setTimeout(function(){if(document.visibilityState!=='hidden')again()},ops429&&opsRetryN===0?15000:60000);
   if(!kind)opsRetryN=0;
 }
+// TODO 317 (profil autora): nocny pociąg otwarty z dzisiejszą datą to kurs z NASTĘPNEJ nocy (PLK 404, wszystko „przed”).
+// Gdy kurs z wczoraj powinien jeszcze jechać (do 3 h po planowym końcu trasy) i ma dane o ruchu — pokazujemy jego.
+async function nightPrevRun(train,opts,q,data){
+  try{if(localStorage.getItem('showVersionBadge')!=='1')return null}catch(e){return null}
+  const dg=data.diag||{},route=data.route||[];
+  if(dg.opsOk!==false||String(dg.opsError||'').indexOf('404')<0||q.get('operatingDate')!==todayIso()||route.length<2)return null;
+  let nights=0,last=null;
+  route.forEach(function(s){[s.plannedArrival,s.plannedDeparture||s.plannedTime].forEach(function(x){const m=toMin(x);if(m==null)return;if(last!=null&&m<last-60)nights++;last=m})});
+  if(nights!==1||nowMin()>last+180)return null;
+  const prev=new Date(Date.parse(todayIso()+'T12:00:00Z')-86400000).toISOString().slice(0,10);
+  const get=async function(c){
+    const p=new URLSearchParams(q);p.set('scheduleId',c.schedule);p.set('orderId',c.order);p.set('operatingDate',prev);
+    const r=await fetch('/api/train-details?'+p.toString(),{cache:'no-store',signal:AbortSignal.timeout(20000)});
+    const d=r.ok?await r.json():null;
+    return d&&!d.error&&d.diag&&d.diag.opsOk?{d:d,c:c}:null;
+  };
+  let hit=await get({schedule:opts.schedule,order:opts.order});
+  if(!hit){
+    // numer zlecenia bywa inny w każdym dniu (TODO 306)
+    const st=opts.station||route[0].stationName;
+    const r=await fetch('/api/v2/smart-lookup?'+new URLSearchParams({train:train,station:st,date:prev}),{cache:'no-store',signal:AbortSignal.timeout(20000)});
+    const j=r.ok?await r.json():null;
+    if(j&&j.ok&&j.orderId&&String(j.orderId)!==String(opts.order))hit=await get({schedule:j.scheduleId||opts.schedule,order:j.orderId});
+  }
+  if(!hit)return null;
+  opts.schedule=hit.c.schedule;opts.order=hit.c.order;opts.date=prev;   // kolejne odświeżenia prosto do tego kursu
+  return hit.d;
+}
 async function fetchAndRenderTrain(train,opts){
   const q=new URLSearchParams();
   q.set('scheduleId',opts.schedule);
@@ -1438,6 +1466,7 @@ async function fetchAndRenderTrain(train,opts){
       }
 
       if(r.ok && data && !data.error){
+        try{data=await nightPrevRun(train,opts,q,data)||data}catch(e){}
         renderTrain(train,data);
         try{trainHealth(train,opts,data)}catch(e){}
         try{if(window.Survey)Survey.action()}catch(e){}
@@ -1563,7 +1592,24 @@ function renderTrain(train,data){
   });
 
   if(fr.a>=0&&fr.a<stations.length-1&&foldOpen.a)html+=foldBtn('a',stations.length-1-fr.a);
-  html+='</div></div>';document.getElementById('content').innerHTML=html;try{window.NazwyPociagow&&NazwyPociagow.scan(document.getElementById('content'))}catch(e){}updateMarkButtons();waitCause(data,stations);recoveryNote(data,stations);addGzmButtons();renderJournalBar();apply176();setTimeout(()=>{let el=document.getElementById('station-'+focusIdx);if(el&&el.classList.contains('folded'))el=document.getElementById('station-'+fr.b);if(el)el.scrollIntoView({behavior:'smooth',block:'center'})},150);
+  html+='</div></div>';document.getElementById('content').innerHTML=html;try{window.NazwyPociagow&&NazwyPociagow.scan(document.getElementById('content'))}catch(e){}updateMarkButtons();waitCause(data,stations);recoveryNote(data,stations);ksCause(train,data);addGzmButtons();renderJournalBar();apply176();setTimeout(()=>{let el=document.getElementById('station-'+focusIdx);if(el&&el.classList.contains('folded'))el=document.getElementById('station-'+fr.b);if(el)el.scrollIntoView({behavior:'smooth',block:'center'})},150);
+}
+// TODO 272 (profil autora): pod przyczyną PLK — przyczyna z komunikatu Kolei Śląskich (tylko gdy KŚ ją podają).
+const ksMemo={};
+function ksCause(train,data){
+  try{if(localStorage.getItem('showVersionBadge')!=='1')return}catch(e){return}
+  const no=(String(train||'').match(/[0-9]{4,6}/)||[])[0];
+  if(!no||data.isFinished||data.operatingDate!==todayIso())return;
+  const hit=ksMemo[no];
+  if(!hit||Date.now()-hit.at>300000)ksMemo[no]={at:Date.now(),p:fetch('/api/ks-cause?train='+no).then(function(r){return r.ok?r.json():null}).catch(function(){return null})};
+  ksMemo[no].p.then(function(j){
+    const box=document.getElementById('content');
+    if(!j||!j.cause||currentTrainData!==data||box.querySelector('.ks-cause'))return;
+    const el=document.createElement('div');el.className='panel disruption-note ks-cause';
+    el.innerHTML='<div class="disruption-title">Koleje Śląskie</div><div>z powodu '+esc(j.cause)+'</div><a href="'+esc(j.url)+'" target="_blank" rel="noopener">komunikat KŚ ↗</a>';
+    const plk=box.querySelector('.disruption-note');
+    if(plk)plk.after(el);else box.prepend(el);
+  });
 }
 // "Moje pociągi" trzyma prostą listę {station,trainNum,planTime} pod tym
 // samym kluczem co moje-pociagi/index.html. Stacją jest ta, z której ktoś

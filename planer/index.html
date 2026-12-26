@@ -2422,7 +2422,9 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     if(ref!=null&&dep<ref-60)dep+=1440;   // po północy
     var live=m[2]?uniAbs(d,m[2]):dep;while(live<dep-720)live+=1440;
     var arr=uniAbs(d,m[4]||m[3]);while(arr<dep-60)arr+=1440;
-    return {k:rail&&city?'mix':rail?'train':'city',dep:live,arr:arr,x:tr,nums:(t.match(/\b\d{4,6}\b/g)||[]).sort().join(',')};
+    // TODO 327: rozwinięta karta pokazuje datę (2026-12-28) i metry — to nie numery pociągów, inaczej ten sam pociąg wychodził dwa razy
+    var nt=t.replace(/\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\.\d{1,2}\.\d{4}\b|\b\d{4,6}(?=\s?(?:m|km)\b)/g,' ');
+    return {k:rail&&city?'mix':rail?'train':'city',dep:live,arr:arr,x:tr,nums:(nt.match(/\b\d{4,6}\b/g)||[]).filter(function(n,i,a){return a.indexOf(n)===i}).sort().join(',')};
   }
   var UNI_K={train:['planer.uni.kTrain','Pociąg'],mix:['planer.uni.kMix','Pociąg + komunikacja'],city:['planer.uni.kCity','Komunikacja miejska']};
   function uniApply(){

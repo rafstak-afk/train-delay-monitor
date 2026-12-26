@@ -528,7 +528,29 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
     var la=lt(a.legs[a.legs.length-1],false),ld=lt(b.legs[0],true),w=pl,live=false;
     if(la||ld){w=(ld?ld.ex:m(b.departureTime))-(la?la.ex:m(a.arrivalTime));live=w!==pl}
     var same=sameTrain(a,b),sv=stopFor(stn),cls=w<0?"l":w<3&&!same?"l":w>45?"w":"";
-    return '<div class="ps '+cls+'">⏸ <b>'+w+" min</b> "+(same?"— zostajesz w tym samym pociągu ("+esc(stn)+")":"w "+esc(stn))+(live?" (planowo "+pl+")":"")+(w<0?" — ucieknie!":w<3&&!same?" — na styk!":w>45?" — długie czekanie"+(b._u?" (dane niepełne — sprawdź w planerze)":""):"")+(sv&&w>=sv?' <span class="o">· postój '+sv+" min</span>":"")+"</div>";
+    return '<div class="ps '+cls+'">⏸ <b>'+w+" min</b> "+(same?"— zostajesz w tym samym pociągu ("+esc(stn)+")":"w "+esc(stn))+(live?" (planowo "+pl+")":"")+(w<0?" — ucieknie!":w<3&&!same?" — na styk!":w>45?" — długie czekanie"+(b._u?" (dane niepełne — sprawdź w planerze)":""):"")+(sv&&w>=sv?' <span class="o">· postój '+sv+" min</span>":"")+miniHtml(L,i,stn,w)+"</div>";
+  }
+  // TODO 264: mini pętla przy czekaniu od 60 min (raporty/264-mini-petle.md) — pociągi sprawdzamy dopiero po stuknięciu
+  var MINI={"Czechowice-Dziedzice":["Tychy Żwaków","Bielsko-Biała Mikuszowice"],"Zawiercie":["Łazy","Myszków Mrzygłód"]};
+  function miniHtml(L,i,stn,w){
+    if(!L.id||w<60||!MINI[stn])return "";
+    var x=(R.mini||{})[L.id+"|"+i];
+    if(!x)return '<div><button type="button" class="chip" data-mini="'+esc(L.id)+'" data-i="'+i+'">🔄 Co zdążę w tym czasie?</button></div>';
+    if(x.w)return '<div><span class="spin">sprawdzam pętle…</span></div>';
+    if(!x.list.length)return "<div>🔄 "+(x.err?"nie udało się sprawdzić pętli":"teraz żadna pętla się nie mieści")+"</div>";
+    return x.list.map(function(p){return "<div>🔄 <b>"+esc(p.to)+"</b>: "+esc(p.a.departureTime)+" → "+esc(p.a.arrivalTime)+", powrót "+esc(p.b.departureTime)+" → "+esc(p.b.arrivalTime)+" · zapas "+p.z+" min</div>"}).join("");
+  }
+  function miniSearch(id,i){
+    var L=R.loops.filter(function(x){return x.id===id})[0];if(!L)return;
+    var a=L.segs[i],b=L.segs[i+1],stn=L.st[i+1],from=m(a.arrivalTime)+3,until=m(b.departureTime)-3,key=id+"|"+i,run=R,date=R.date,err=false;
+    R.mini=R.mini||{};R.mini[key]={w:1};rerender();
+    function first(f,t,tm){return planner(f,t,date,hm(tm),0,3).then(function(j){if(!j||j.error||j.plkError||j.partial)err=true;return (j.itineraries||[]).filter(okCar).filter(function(y){return !y.arrivalNextDay&&m(y.departureTime)>=tm})[0]})}
+    Promise.all(MINI[stn].map(function(to){
+      return first(stn,to,from).then(function(o){
+        if(!o||m(o.arrivalTime)+3>until)return null;
+        return first(to,stn,m(o.arrivalTime)+3).then(function(r){return r&&m(r.arrivalTime)<=until?{to:to,a:o,b:r,z:m(b.departureTime)-m(r.arrivalTime)}:null});
+      }).catch(function(){err=true;return null});
+    })).then(function(l){run.mini[key]={list:l.filter(Boolean),err:err};if(run===R)rerender()});
   }
   function loopCard(L){
     var n=L.segs.length,end=L.end,back=S.back?m(S.back):null,late=back!=null&&end>back,open=R.open[L.id];
@@ -582,7 +604,8 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
   }
   $("res").addEventListener("click",function(e){
     var b=e.target.closest("button");if(!b)return;var d=b.dataset;
-    if(d.tog){R.open[d.tog]=!R.open[d.tog];rerender()}
+    if(d.mini){miniSearch(d.mini,+d.i)}
+    else if(d.tog){R.open[d.tog]=!R.open[d.tog];rerender()}
     else if(d.sh){if(R.loop)loopSearch(+d.sh);else search(+d.sh)}
     else if(d.edit)$("form").scrollIntoView({behavior:"smooth"});
     else if(d.stop!=null){S.stop=+d.stop;save();renderForm();rerender()}
