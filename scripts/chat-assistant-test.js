@@ -774,6 +774,19 @@ test("98 nic na mapie → dotychczasowe pytanie (stacja / adres)", async () => {
   expect(/Nie znalazłem stacji, przystanku ani miejsca/.test(all) || /Nie znalazłem stacji/.test(all), "brak dotychczasowego pytania: " + all.slice(-200));
 });
 
+test("98 lokal w Krakowie (poza Śląskiem) → zapytanie obejmuje Małopolskę, miejsce jako przycisk", async () => {
+  const krkFetch = u => {
+    if (u.indexOf("nominatim.openstreetmap.org") >= 0) {
+      const east = +new URL(u).searchParams.get("viewbox").split(",")[2];
+      return jsonRes(east >= 20 ? [{ name: "Weźże Krafta", lat: "50.05", lon: "19.95", address: { road: "Testowa", house_number: "1", city: "Kraków" } }] : []);
+    }
+    return poiFetch(u);
+  };
+  const c = await session({ author: true, fetch: krkFetch });
+  await c.say("z Katowic do weźże krafta"); await flush(); await flush();
+  expect(c.options().some(o => /Weźże Krafta — Testowa 1, Kraków/.test(o)), "brak przycisku miejsca: " + c.options().join(" | "));
+});
+
 // ---------- uruchomienie ----------
 (async () => {
   let fail = 0;

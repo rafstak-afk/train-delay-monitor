@@ -179,7 +179,7 @@
     return { street: street, num: num, town: town };
   }
   // ===== TODO 98 (27.11, profil autora): miejsca po NAZWIE — „Castorama Tychy”, „Galeria Katowicka”, „szpital w Bytomiu”.
-  // Wyszukiwarka OpenStreetMap (Nominatim, ta sama co dla adresów; obszar śląski), najwyżej kilka zapytań na rozmowę.
+  // Wyszukiwarka OpenStreetMap (Nominatim, ta sama co dla adresów; Śląsk i Małopolska, śląskie wyniki pierwsze), najwyżej kilka zapytań na rozmowę.
   // Znalezione miejsce staje się adresem (ulica + numer + miasto), więc dalej liczy się jak każdy adres.
   var poiCache = {}, lastUserText = "";
   // miasto podane przy nazwie miejsca: „Castoramy w Tychach” albo — gdy zdanie ucięło — „w Tychach” zaraz po nazwie w całej wypowiedzi
@@ -234,13 +234,15 @@
     var key = fold(phrase); if (poiCache[key]) return Promise.resolve(poiCache[key]);
     var vars = poiVariants(phrase), i = 0;
     var one = function (q) {
-      var p = new URLSearchParams({ format: "jsonv2", q: q, addressdetails: "1", countrycodes: "pl", viewbox: "18.2,50.75,19.75,49.9", bounded: "1", limit: "5", "accept-language": "pl" });
+      var p = new URLSearchParams({ format: "jsonv2", q: q, addressdetails: "1", countrycodes: "pl", viewbox: "18.2,50.75,21.5,49.1", bounded: "1", limit: "10", "accept-language": "pl" });
       return fetch("https://nominatim.openstreetmap.org/search?" + p.toString(), { headers: { Accept: "application/json" } }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; });
     };
     var step = function () {
       if (i >= vars.length) return Promise.resolve([]);
       return one(vars[i++]).then(function (list) {
-        list = (Array.isArray(list) ? list : []).map(function (x) {
+        // 26.12: „Weźże Krafta” (Kraków) wypadało poza śląski prostokąt — obszar obejmuje Małopolskę, a śląskie miejsca idą na początek
+        var far = function (x) { return +x.lon > 19.75 || +x.lat < 49.9 ? 1 : 0; };
+        list = (Array.isArray(list) ? list : []).slice().sort(function (a, b) { return far(a) - far(b); }).map(function (x) {
           var a = x.address || {}, town = a.city || a.town || a.village || a.municipality || "", road = a.road || a.pedestrian || a.square || "";
           if (!town || !road) return null;
           var poiName = x.name || (x.display_name || "").split(",")[0] || "";
