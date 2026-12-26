@@ -1111,7 +1111,7 @@
   // ---------- logika rozmowy ----------
   // ===== TODO 233 (14.12.2026, decyzja autora): 💬 rozmówca — darmowy model Workers AI prowadzi rozmowę i dopytuje, liczą nasze narzędzia
   // (/api/rozmowa). Tylko autor i testerzy. Bez klucza API na serwerze (reason no_key) — dotychczasowy asystent.
-  var RZ_KEY = "rzHistV2", rzNoKey = false, rzBusy = false;
+  var RZ_KEY = "rzHistV2", rzNoKey = false, rzBusy = false, rzLimitTold = false;
   function rzOn() { return betaChat() && !rzNoKey; }
   function rzLoad() { try { return JSON.parse(localStorage.getItem(RZ_KEY) || "[]") || []; } catch (e) { return []; } }
   function rzSave(h) { try { localStorage.setItem(RZ_KEY, JSON.stringify(h)); } catch (e) { try { localStorage.removeItem(RZ_KEY); } catch (e2) {} } }
@@ -1200,6 +1200,8 @@
           // poprawna odpowiedź bez znacznika rz (2xx) = to nie serwer rozmówcy
           if (res.status === 404 || res.status === 405 || (j && !j.rz && !(res.status >= 300)) || (j && j.rz && !j.ok && (j.reason === "no_key" || j.reason === "not_beta"))) { rzNoKey = true; done(); fallback(); return; }
           if (j && j.rz && j.reason === "no_quota") { rzNoKey = true; done(); addMsg("💬 Darmowa pula AI na dziś jest wyczerpana — dalej odpowiada zwykły asystent.", "bot"); fallback(); return; }
+          // po limicie dziennym odpowiada zwykły asystent; bez rzNoKey — po północy rozmówca wraca bez przeładowania strony
+          if (j && j.rz && j.reason === "limit") { done(); if (!rzLimitTold) { rzLimitTold = true; addMsg("💬 " + j.error + " Dalej odpowiada zwykły asystent.", "bot"); } fallback(); return; }
           if (!j || !j.rz) { failed("błąd serwera " + res.status, String(res.status)); return; }
           if (!j.ok) { done(); addMsg("💬 " + ((j && j.error) || "Coś poszło nie tak — spróbuj ponownie."), "bot"); return; }
           if (j.pending && j.pending.length) {

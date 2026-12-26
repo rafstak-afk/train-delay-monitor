@@ -234,14 +234,14 @@ export async function onRequestPost({ request, env }) {
   const exam = author && b.exam && MODELS[b.exam] ? MODELS[b.exam] : null;
   const model = exam || MODEL;
   const last = messages[messages.length - 1];
-  if (!exam && last.role === "user" && !(await rateOk(request, "rozm-m:" + now.date, ROZM_MSGS, 86400))) return json({ ok: false, error: "Dzienny limit rozmówcy (" + ROZM_MSGS + " wiadomości) wyczerpany — jutro znowu. Zwykły asystent działa dalej." }, 429);
+  if (!exam && last.role === "user" && !(await rateOk(request, "rozm-m:" + now.date, ROZM_MSGS, 86400))) return json({ ok: false, reason: "limit", error: "Dzienny limit rozmówcy (" + ROZM_MSGS + " wiadomości) wyczerpany." }, 429);
   const next = new Date(now.date + "T12:00:00Z"); next.setUTCDate(next.getUTCDate() + 1);
   const ex = excludedNow(messages), dropped = new Set();
   const sys = { role: "system", content: SYSTEM + `\n\nTeraz: ${now.wd}, ${now.date}, godz. ${now.time} (czas polski). Jutro: ${new Intl.DateTimeFormat("pl-PL", { weekday: "long", timeZone: "UTC" }).format(next)}, ${next.toISOString().slice(0, 10)}.` +
     (ex.length ? `\nPasażer wykluczył: ${ex.map(c => CARRIERS[c]).join(", ")}. Wywołaj narzędzie od nowa; wcześniejsze odpowiedzi z tym przewoźnikiem były błędne.` : "") };
   let fixed = false;
   for (let round = 0; round < 10; round++) {
-    if (!exam && !(await rateOk(request, "rozm-c:" + now.date, ROZM_CALLS, 86400))) return json({ ok: false, error: "Dzienny limit rozmówcy wyczerpany — jutro znowu." }, 429);
+    if (!exam && !(await rateOk(request, "rozm-c:" + now.date, ROZM_CALLS, 86400))) return json({ ok: false, reason: "limit", error: "Dzienny limit rozmówcy wyczerpany." }, 429);
     let out;
     const t0 = Date.now();
     try { out = await runModel(env, model, [sys].concat(messages)).catch(() => runModel(env, model, [sys].concat(messages))); }   // jedno ponowienie
