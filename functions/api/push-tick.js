@@ -1327,8 +1327,9 @@ export async function onRequestPost(context) {
           catch (e) { summary.errors.push(`${token} push (nowy rozkład): ${e.message}`); }
         }
       }
-      // TODO 163: o 5:00 — tydzień przed zmianą kursowania (na razie profil autora)
-      if (subs.length && trains.length && nowMinutes >= 300 && nowMinutes < 305 && profile.showVersion === true && await isAuthor(env, token)) {
+      // TODO 163: między 5:00 a 6:00 — tydzień przed zmianą kursowania; profile rozłożone na 12 przebiegów, żeby nie zalać PLK
+      const calSlot = 300 + 5 * ([...token].reduce((a, c) => a + c.charCodeAt(0), 0) % 12);
+      if (subs.length && trains.length && nowMinutes >= calSlot && nowMinutes < calSlot + 5) {
         try { await weekAhead({ env, origin, token, profile, subs, now, fetchJson, send: sendPush, summary }); }
         catch (e) { summary.errors.push(token + " kalendarz: " + e.message); }
       }

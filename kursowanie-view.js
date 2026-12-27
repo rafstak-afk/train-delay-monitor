@@ -120,7 +120,7 @@
   }
   function style() { if (document.getElementById("tcvCss")) return; var st = document.createElement("style"); st.id = "tcvCss"; st.textContent = CSS; document.head.appendChild(st); }
 
-  // ---------- prawdziwe dane PKP PLK na kartach „Moich” (na razie profil autora) ----------
+  // ---------- prawdziwe dane PKP PLK na kartach „Moich” (dla wszystkich od 27.12) ----------
   var boxes = {}, files = {}, reminders = null;
   function keyOf(item) { return [item.station, item.trainNum, item.planTime].join("|"); }
   function num(item) { return String(item.trainNum).replace(/\D/g, ""); }
@@ -168,9 +168,8 @@
     });
   }
   function live() {
-    var on = false; try { on = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
     var main = document.getElementById("list");
-    if (!on || !main || /[?&]podglad163=1/.test(location.search)) return;
+    if (!main || /[?&]podglad163=1/.test(location.search)) return;
     style();
     new MutationObserver(attach).observe(main, { childList: true });
     attach();

@@ -823,10 +823,10 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     };
   }
   // ===== 16.12 rozkłady v2: linie pod okienkiem (grupy, długie zwinięte), ⭐ Moje na górze
-  // TODO 276 (profil autora): tylko numery linii ze zmienionym rozkładem (GZM); „OK” chowa tę listę, „nie pokazuj” wyłącza
+  // TODO 276: tylko numery linii ze zmienionym rozkładem (GZM); „OK” chowa tę listę, „nie pokazuj” wyłącza
   var ZM = null;
   function zmBox(n) {
-    if (S.area !== "gzm" || localStorage.getItem("showVersionBadge") !== "1") return "";
+    if (S.area !== "gzm") return "";
     if (!ZM) {
       ZM = { lines: [], sig: "" };
       fetch("/api/gzm-data/zmiany.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {

@@ -4,11 +4,11 @@
 // PLK /schedules z filtrem stacji podaje dni kursowania, ale tylko tę jedną stację — trasę każdego zamówienia
 // dobieramy z /schedules/route. Pamięć podręczna: rozkład stacji 12 h, trasa 24 h.
 // Dzień, w którym pociąg omija Twoją stację: dobieramy zamówienia ze stacji początkowej i końcowej.
-//   POST { token, action: "get" | "set" | "del", train, station, dep, when } — przypomnienie użytkownika (profil autora)
+//   POST { token, action: "get" | "set" | "del", train, station, dep, when } — przypomnienie użytkownika (każdy zapisany profil)
 import TC from "../../kursowanie.js";
 import { holidays } from "../../tools/kalendarz/core.mjs";
 import STATIONS from "../../data/stations-pl.json";
-import { isAuthor, readReminders, writeReminders } from "../calendar-push.js";
+import { readReminders, writeReminders } from "../calendar-push.js";
 
 const PLK = "https://pdp-api.plk-sa.pl/api/v1";
 const DAYS = 60, MAX_ORDERS = 12;
@@ -85,7 +85,7 @@ export async function onRequestGet({ request, env }) {
 export async function onRequestPost({ request, env }) {
   let b; try { b = await request.json(); } catch (e) { return json({ ok: false, error: "nie JSON" }, 400); }
   const token = String(b.token || "");
-  if (!env.USER_PROFILES || !/^[A-Z0-9]{16}$/.test(token) || !(await isAuthor(env, token))) return json({ ok: false, error: "brak dostępu" }, 403);
+  if (!env.USER_PROFILES || !/^[A-Z0-9]{16}$/.test(token) || !(await env.USER_PROFILES.get(token))) return json({ ok: false, error: "brak dostępu" }, 403);
   let list = await readReminders(env);
   if (b.action === "set" || b.action === "del") {
     const r = { token, train: String(b.train || "").replace(/\D/g, "").slice(0, 6), station: String(b.station || "").slice(0, 60), dep: String(b.dep || "").slice(0, 5) };

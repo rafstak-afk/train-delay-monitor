@@ -1,6 +1,6 @@
-// TODO 163: powiadomienia o zmianie kursowania (profil autora). Wywoływane z push-tick co 5 min:
+// TODO 163: powiadomienia o zmianie kursowania (dla wszystkich od 27.12). Wywoływane z push-tick co 5 min:
 //   • przypomnienia ustawione przez pasażera na wybraną godzinę (KV calrem:v1),
-//   • jedno automatyczne tydzień wcześniej o 5:00 (albo gdy korektę PLK widać później) — wysłane: KV calsent:<token>.
+//   • jedno automatyczne tydzień wcześniej między 5:00 a 6:00 (albo gdy korektę PLK widać później) — wysłane: KV calsent:<token>.
 import TC from "../kursowanie.js";
 
 const KEY = "calrem:v1", SENT = "calsent:";
