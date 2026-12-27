@@ -1672,8 +1672,16 @@
     if (!st.pending && !/ (ulubion\w*|gwiazdk\w*|pilnow\w*|pilnuj\w*|adres\w*) /.test(" " + f + " ") && faq(text, f)) return;
     if (!st.pending && howto(f)) return;
     // 26.12: „wyjazd z … do … i powrót na 19:30” to nowa podróż, nie sam powrót
-    if (RETURN_RE.test(" " + f + " ")) {
-      if (!/ (z|ze) .+ do /.test(" " + f + " ")) return returnTrip(text);
+    // 27.12: „o 12 ruszam z TG … Bytomiu, o 16 chcę być z powrotem” (po innym wyszukiwaniu) to też nowa podróż —
+    // sam powrót tylko wtedy, gdy wiadomość nie wymienia miejsca spoza ostatniej trasy
+    if (RETURN_RE.test(" " + f + " ") && !/ (z|ze) .+ do /.test(" " + f + " ")) {
+      var rw = /(powr[oó]t|z powrotem|wracam|wr[oó]ci[cć]|wr[oó]c[eę]|wr[oó]cimy|droga powrotna)/i.exec(text);
+      var cut = rw ? Math.max.apply(null, [",", ";", ". ", " i ", " a "].map(function (x) { return text.lastIndexOf(x, rw.index); })) : -1;
+      var rp = cut > 0 ? parse(text.slice(0, cut)) : null;   // przed powrotem jest własny początek drogi („ruszam z …”)
+      if (!rp || !(rp.from || rp.to) || !/ (z|ze) /.test(" " + fold(text.slice(0, cut)) + " ")) return returnTrip(text);
+      addMsg("Najpierw droga tam. O powrót zapytaj po wyszukaniu: „" + text.slice(cut).replace(/^[,;.\s]*(?:(?:i|a)\s+)?/i, "").replace(/\.$/, "") + "”.", "bot");
+      st.from = st.to = null; text = text.slice(0, cut); f = fold(text);
+    } else if (RETURN_RE.test(" " + f + " ")) {
       // godzina powrotu nie może trafić do podróży tam — odcinamy ją i mówimy, jak zapytać o powrót
       var back = /[,;.]?\s*(?:(?:i|a|oraz)\s+)?(?:powr[oó]t\w*|z powrotem|wracam\w*|wr[oó]ci[cć]|wr[oó]c[eę]|wr[oó]cimy|droga powrotna)[\s\S]*$/i.exec(text);
       if (back && / (z|ze) .+ do /.test(" " + fold(text.slice(0, back.index)) + " ")) {

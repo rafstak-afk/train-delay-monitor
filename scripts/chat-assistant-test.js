@@ -815,6 +815,17 @@ test("zdanie „z … do … i powrót na …” to podróż tam, nie sam powró
   console.log("      " + out.slice(0, 250));
 });
 
+test("„z … na spacer … w Bytomiu, o 16 z powrotem” po innej trasie → nowa podróż, nie powrót starej", async () => {
+  const c = await session({ author: true });
+  await c.say("z Krakowa Głównego do Tarnowskich Gór dziś po 18:00");
+  const out = await c.say("Dziś o 12:00 ruszam z Tarnowskich Gór na spacer po Rynku w Bytomiu, o 16:00 chcę być z powrotem w Tarnowskich Górach.");
+  console.log("      " + out.slice(0, 300));
+  expect(!/Podróż powrotna:|Kraków/.test(out), "wzięta stara trasa: " + out);
+  expect(/Dokąd jedziesz/.test(out), "brak pytania o cel: " + out);
+  const o2 = await c.say("Bytom");
+  expect(/Tarnowskie Góry → Bytom/.test(o2) && /12:00/.test(o2), "brak drogi tam: " + o2);
+});
+
 // ---------- uruchomienie ----------
 (async () => {
   let fail = 0;
