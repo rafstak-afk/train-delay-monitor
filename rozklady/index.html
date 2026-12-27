@@ -538,11 +538,11 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     var gIn = gLeg && S.open >= 0 && p[1].some(function (s, i) { return i < p[1].length - 1 && n.stops[s][0] === S.open; });   // rozwinięty przystanek → przycisk przy nim, inaczej nad listą
     if (gLeg && !gIn) h += guardHtml(gLeg);
     var lvD = lv && lv.ok && lv.t && lv.t[1] !== "X" ? Math.round((lv.t[1] || 0) / 60) : 0, lvCur = lv && lv.ok && lv.t ? lv.t[0] : null;
-    var ax = false; try { ax = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}   // TODO 318 (profil autora)
-    h += '<div class="list' + (ax ? " ax318" : "") + '">';
+    // TODO 318: oś przystanków jak w planerze
+    h += '<div class="list ax318">';
     p[1].forEach(function (s, k) {
       var tm = t0 + p[2][2 * k + 1], open = S.open === n.stops[s][0], nm = nameOf(n, s);
-      h += '<button type="button" class="st' + (tm + lvD < now ? " past" : "") + (open ? " open" : "") + '" data-k="' + n.stops[s][0] + '" aria-expanded="' + open + '"><span class="t">' + (lvD ? '<s style="opacity:.6;font-size:12px">' + hm(tm) + '</s> <span style="color:' + (lvD >= 3 ? '#fbbf24' : '#34d399') + '">' + hm(tm + lvD) + '</span>' : hm(tm)) + "</span><span>" + esc(nm) + postHtml(n, s) + (ax && (!k || k === p[1].length - 1) ? "<small>" + esc(k ? T("lineEnd", null, "koniec trasy") : T("lineStart", null, "początek trasy")) + "</small>" : "") + "</span></button>";
+      h += '<button type="button" class="st' + (tm + lvD < now ? " past" : "") + (open ? " open" : "") + '" data-k="' + n.stops[s][0] + '" aria-expanded="' + open + '"><span class="t">' + (lvD ? '<s style="opacity:.6;font-size:12px">' + hm(tm) + '</s> <span style="color:' + (lvD >= 3 ? '#fbbf24' : '#34d399') + '">' + hm(tm + lvD) + '</span>' : hm(tm)) + "</span><span>" + esc(nm) + postHtml(n, s) + (!k || k === p[1].length - 1 ? "<small>" + esc(k ? T("lineEnd", null, "koniec trasy") : T("lineStart", null, "początek trasy")) + "</small>" : "") + "</span></button>";
       if (open) {
         var deps = k < p[1].length - 1 ? depsAt(n, d, n.stops[s][0]) : [], nx = -1;
         for (var j = 0; j < deps.length; j++) if (deps[j] >= now) { nx = j; break; }

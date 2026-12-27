@@ -380,10 +380,9 @@
       if (!net._tripIx) { net._tripIx = {}; net.j.trips.forEach(function (t, i) { net._tripIx[t[2]] = i; }); }
       var i = net._tripIx[tid]; return i == null ? -1 : i;
     }
-    // TODO 318 (profil autora): rozwinięty odjazd z przystanku — ta sama oś co w planerze i Pilnowanych, do końca linii
-    function ax318On() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+    // TODO 318: rozwinięty odjazd z przystanku — ta sama oś co w planerze i Pilnowanych, do końca linii
     function tripHtml(tid, date, boardName, alightName, inner) {
-      if (!inner && !alightName && ax318On()) { var v318 = v3RideBox(tid, date, boardName, null); if (v318 != null) return '<div class="gz">' + v318 + "</div>"; }
+      if (!inner && !alightName) { var v318 = v3RideBox(tid, date, boardName, null); if (v318 != null) return '<div class="gz">' + v318 + "</div>"; }
       var p = netP[date], net = null;
       if (!p) { getNet(date).then(function () { rerender(); }).catch(function () {}); return '<div class="gz-trip">' + esc(T("gzm.tLoading", null, "Wczytuję bieg kursu…")) + "</div>"; }
       p.then(function (n) { net = n; });
