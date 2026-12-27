@@ -14,6 +14,7 @@ import { fileURLToPath } from "url";
 import * as G from "./gtfs.mjs";
 import { addFar } from "./far.mjs";
 import { simplify } from "./stop-walk.mjs";
+import StopMatch from "../../stop-match.js";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const args = Object.fromEntries(process.argv.slice(2).map(a => { const m = /^--([^=]+)(?:=(.*))?$/.exec(a); return m ? [m[1], m[2] == null ? true : m[2]] : [a, true]; }));
@@ -210,9 +211,11 @@ async function withMld() {
     zip = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "mld-")), "mld.zip"); fs.writeFileSync(zip, Buffer.from(await r.arrayBuffer()));
   }
   const days = [G.addDays(dates[0], -1), ...dates], F = await readFeed("L", zip, days), first = new Map();
-  for (const n of nets) for (const s of n.stops) if (!first.has(n.names[s[0]])) first.set(n.names[s[0]], s);
+  const byKey = new Map();   // TODO 330: MLD pisze „R.Reagana”, ZTP „R. Reagana” — ten sam przystanek
+  for (const n of nets) for (const s of n.stops) { const x = n.names[s[0]]; if (!first.has(x)) first.set(x, s); if (!byKey.has(StopMatch.key(x))) byKey.set(StopMatch.key(x), x); }
   for (const s of F.stops.values()) {   // ta sama nazwa w innym miejscu (> 1 km) → dopisek, żeby nie skleić dwóch przystanków
     s._k = "L" + (s.stop_code || s.stop_id); const lat = +s.stop_lat, lon = +s.stop_lon; let name = s.stop_name.trim();
+    const z = byKey.get(StopMatch.key(name)); if (z && z !== name) { const q = first.get(z); if (hav(q[1], q[2], lat, lon) <= 1000) name = z; }
     const o = first.get(name); if (o && hav(o[1], o[2], lat, lon) > 1000) name += " (MLD)";
     const p = poles.get(s._k); if (p && hav(p.lat, p.lon, lat, lon) > 120) s._k = "L" + s.stop_id;
     poles.set(s._k, { name, lat, lon });

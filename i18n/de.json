@@ -2175,6 +2175,7 @@
     "note": "Fahrpläne aus den Daten der Verkehrsbetriebe (GZM — ZTM, Krakau — ZTP, MLD-Busse). Planzeiten ohne Verspätungen. Der Standort für „Per GPS“ wird nur nach dem Tippen abgefragt und nirgendwohin gesendet.",
     "loading": "Fahrplan wird geladen…",
     "noLine": "Im Gebiet {a} gibt es keine Linie „{l}“.",
+    "noHit": "Im Gebiet {a} wurde weder eine Haltestelle noch eine Linie „{s}“ gefunden.",
     "tryOther": "Prüfen in: {a}",
     "again": "Erneut versuchen",
     "showErr": "Dieser Fahrplan konnte nicht angezeigt werden.",

@@ -2175,6 +2175,7 @@
     "note": "Horarios de los datos de los operadores (GZM — ZTM, Cracovia — ZTP, autobuses MLD). Horas programadas, sin retrasos. La ubicación de «Por GPS» solo se consulta al tocar y no se envía a ningún sitio.",
     "loading": "Cargando el horario…",
     "noLine": "No hay línea «{l}» en la zona {a}.",
+    "noHit": "No se encontró ninguna parada ni línea «{s}» en la zona {a}.",
     "tryOther": "Buscar en: {a}",
     "again": "Reintentar",
     "showErr": "No se pudo mostrar este horario.",

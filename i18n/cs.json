@@ -2175,6 +2175,7 @@
     "note": "Jízdní řády z dat dopravců (GZM — ZTM, Krakov — ZTP, autobusy MLD). Časy podle jízdního řádu, bez zpoždění. Polohu pro „Podle GPS“ zjišťujeme jen po klepnutí a nikam ji neposíláme.",
     "loading": "Načítám jízdní řád…",
     "noLine": "V oblasti {a} není linka „{l}“.",
+    "noHit": "V oblasti {a} nebyla nalezena zastávka ani linka „{s}“.",
     "tryOther": "Zkusit v: {a}",
     "again": "Zkusit znovu",
     "showErr": "Tento jízdní řád se nepodařilo zobrazit.",

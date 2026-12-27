@@ -1077,15 +1077,14 @@
       });
     }
     function ddMatch(q) {
-      var f0 = normName(q), words = f0.split(/\s+/).filter(Boolean), out = [];
+      var f0 = normName(q), words = StopMatch.words(q), out = [];
       if (!words.length) return out;
       Object.keys(PL_TOK).forEach(function (k) {
         var lab = normName(PL_TOK[k]).replace(/^[^a-z0-9]+/, "");
         if (lab.indexOf(f0) === 0 && (k === "gps" || load(PLACES, {})[k])) out.push({ n: PL_TOK[k], k: "pl", r: -1 });
       });
       (ddNames || []).forEach(function (x) {
-        var ws = x.f.split(/[\s\-–.,()]+/), ok = words.every(function (w) { return ws.some(function (z) { return z.indexOf(w) === 0; }); });
-        if (!ok) return;
+        if (!StopMatch.match(x.n, q)) return;
         var r = (x.f.indexOf(f0) === 0 ? 0 : 2) + (x.k === "st" ? 0 : 1);
         out.push({ n: x.n, k: x.k, r: r, net: x.net, mld: x.mld });
       });

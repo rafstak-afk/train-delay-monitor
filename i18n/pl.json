@@ -2175,6 +2175,7 @@
     "note": "Rozkład z danych przewoźników (GZM — ZTM, Kraków — ZTP, autobusy MLD). Godziny według rozkładu, bez opóźnień. Położenie z „Według GPS” sprawdzamy tylko po stuknięciu i nie wysyłamy go nigdzie.",
     "loading": "Wczytuję rozkład…",
     "noLine": "Nie ma linii „{l}” w obszarze {a}.",
+    "noHit": "Nie znaleziono przystanku ani linii „{s}” w obszarze {a}.",
     "tryOther": "Sprawdź w: {a}",
     "again": "Spróbuj ponownie",
     "showErr": "Nie udało się pokazać tego rozkładu.",

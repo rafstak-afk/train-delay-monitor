@@ -2175,6 +2175,7 @@
     "note": "Timetables from the operators' data (GZM — ZTM, Kraków — ZTP, MLD buses). Scheduled times, without delays. The “By GPS” location is checked only when you tap it and is never sent anywhere.",
     "loading": "Loading the timetable…",
     "noLine": "There is no line “{l}” in the {a} area.",
+    "noHit": "No stop or line “{s}” found in the {a} area.",
     "tryOther": "Check in: {a}",
     "again": "Try again",
     "showErr": "Could not show this timetable.",

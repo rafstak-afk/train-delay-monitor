@@ -161,6 +161,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
 <script src="/burger-menu.js"></script>
 <script src="/chat-assistant.js"></script>
 <script src="/miasta.js"></script>
+<script src="/stop-match.js"></script>
 <script src="/profile-sync.js"></script>
 <script>
 (function () {
@@ -224,6 +225,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     return nets[key];
   }
   function prep(n) {
+    StopMatch.merge(n);   // TODO 330: „R. Reagana” i „R.Reagana” to jeden przystanek
     var byLabel = {}, patsOf = {}, tripsOf = {};
     n.lines.forEach(function (l, i) { (byLabel[l[0]] = byLabel[l[0]] || []).push(i); });
     n.pats.forEach(function (p, i) { (patsOf[p[0]] = patsOf[p[0]] || []).push(i); });
@@ -303,7 +305,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
         var li = n.byLabel[l][0]; out.push({ k: "line", v: l, t: l + " → " + n.lines[li][2], type: n.lines[li][1] });
       });
       // każde wpisane słowo = początek któregoś słowa nazwy („chorzów ry” → Chorzów Rynek, nie Chorzów Batory)
-      var words = qn.split(/\s+/); st = stopNames(n).filter(function (nm) { var ws = nrm(nm).split(/[\s\-\/.,()]+/); return words.every(function (w) { return ws.some(function (x) { return x.indexOf(w) === 0; }); }); });
+      st = stopNames(n).filter(function (nm) { return StopMatch.match(nm, q); });
       st.sort(function (a, b) { var x = nrm(a).indexOf(qn) === 0 ? 0 : 1, y = nrm(b).indexOf(qn) === 0 ? 0 : 1; return x - y || a.length - b.length; });
     }
     // kolejność grup: linie, stacje kolejowe, przystanki
@@ -314,8 +316,8 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     if (st) st.slice(0, 7).forEach(function (nm) { out.push({ k: "stop", v: nm, t: nm }); });
     if (RZ2 && S.area !== "gps" && qn.length >= 2) {
       otherAreas().forEach(function (oa) { if (OSYNC[oa]) {
-        var ws2 = qn.split(/\s+/), mine = {}; (st || []).forEach(function (nm) { mine[nm] = 1; });
-        var os = OSYNC[oa].filter(function (nm) { if (mine[nm]) return false; var ws = nrm(nm).split(/[\s\-\/.,()]+/); return ws2.every(function (w) { return ws.some(function (x) { return x.indexOf(w) === 0; }); }); });
+        var mine = {}; (st || []).forEach(function (nm) { mine[StopMatch.key(nm)] = 1; });
+        var os = OSYNC[oa].filter(function (nm) { return !mine[StopMatch.key(nm)] && StopMatch.match(nm, q); });
         os.sort(function (a, b) { var x = nrm(a).indexOf(qn) === 0 ? 0 : 1, y = nrm(b).indexOf(qn) === 0 ? 0 : 1; return x - y || a.length - b.length; });
         os.slice(0, (st && st.length) ? 3 : 7).forEach(function (nm) { out.push({ k: "ostop", v: nm, t: nm, a: oa }); });
       } else otherNames(oa).then(function () { if (!$("dd").hidden || document.activeElement === $("q")) drawDd(); }); });
@@ -392,6 +394,11 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     $("out").innerHTML = '<div class="info err">' + esc(m) + (R270 ? ' <button type="button" class="btn" id="again" style="margin-top:8px">' + esc(T("again", null, "Spróbuj ponownie")) + "</button>" : "") + "</div>";
     if (R270) $("again").onclick = function () { show(); };
   }
+  function canonNames(n) {
+    var a = S.stop && StopMatch.find(n, S.stop), b = S.to && StopMatch.find(n, S.to);
+    if (a && a !== S.stop) { if (S.mode === "stop") $("q").value = a; S.stop = a; }
+    if (b && b !== S.to) { S.to = b; $("q2").value = b; }
+  }
   var showNo = 0;
   function show() {
     var no = ++showNo;
@@ -402,13 +409,17 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     load(area, S.day).then(function (n) {
       if (R270 && no !== showNo) return;   // w międzyczasie wybrano co innego
       fillList(n);
+      canonNames(n);
       if (S.mode === "near" && S.jade) { renderJade(n); return; }
       if (S.mode === "near" && S.pos) { renderNear(n); return; }
       if (S.mode === "stop") { renderStop(n); return; }
       if (!S.label) { $("out").innerHTML = RZ2 ? lineGrid(n) : ""; return; }
       var label = findLabel(n, S.label);
+      // TODO 330: tekst, który nie jest linią, może być przystankiem (np. „Pokaż” zanim rozkład się wczytał)
+      var asStop = !label && StopMatch.find(n, S.label);
+      if (asStop) { S.mode = "stop"; S.stop = asStop; $("q").value = asStop; canonNames(n); renderStop(n); return; }
       if (!label) {
-        $("out").innerHTML = '<div class="info">' + esc(T("noLine", { l: S.label, a: aName(area) }, "Nie ma linii „{l}” w obszarze {a}.")) + ' <a href="#" id="tryOther">' + esc(T("tryOther", { a: aName(other) }, "Sprawdź w: {a}")) + "</a></div>";
+        $("out").innerHTML = '<div class="info">' + esc(T("noHit", { s: S.label, a: aName(area) }, "Nie znaleziono przystanku ani linii „{s}” w obszarze {a}.")) + ' <a href="#" id="tryOther">' + esc(T("tryOther", { a: aName(other) }, "Sprawdź w: {a}")) + "</a></div>";
         $("tryOther").onclick = function (e) { e.preventDefault(); S.gps = false; pickArea(other); };
         return;
       }
@@ -683,7 +694,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   // ===== TODO 234 (autor i testerzy): ☆ ulubione przystanki i linie → Moje › Komunikacja miejska
   var FKEY = "mojeKomunikacja", MOJE = /[?&]moje=1/.test(location.search) && !!(window.MojeTabs && MojeTabs.on());
   function favs() { try { var a = JSON.parse(localStorage.getItem(FKEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
-  function favIdx(k, v, a) { return favs().findIndex(function (f) { return f.k === k && f.v === v && f.a === a; }); }
+  function favIdx(k, v, a) { return favs().findIndex(function (f) { return f.k === k && f.a === a && (f.v === v || (k === "stop" && StopMatch.key(f.v) === StopMatch.key(v))); }); }
   // TODO 290 (19.12): Moje przystanki i linie w profilu (wspólne dla urządzeń z tym samym tokenem). Zapis do profilu tylko przy
   // zmianie (☆/★) — jeden zapis KV na stuknięcie; serwer nie zapisuje, gdy lista się nie zmieniła.
   function favSave(list, noSync) {
@@ -726,7 +737,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     var on = i < 0; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.textContent = b.classList.contains("ic") ? (on ? "★" : "☆") : on ? T("favOn", null, "★ W Moje") : T("favAdd", null, "☆ Dodaj do Moje");
   }, true);
   function stopDeps(n, name) {
-    var ni = n.names.indexOf(name), deps = []; if (ni < 0) return null;
+    var ni = n.names.indexOf(StopMatch.find(n, name)), deps = []; if (ni < 0) return null;
     n.pats.forEach(function (p, pi) {
       var st = p[1];
       for (var k = 0; k < st.length - 1; k++) if (n.stops[st[k]][0] === ni) {
@@ -922,7 +933,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   function ls(k) { try { var v = JSON.parse(localStorage.getItem(k) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
   function jDeps(n, name) {
     var c = n._jd || (n._jd = {}); if (c[name]) return c[name];
-    var ni = n.names.indexOf(name), out = [];
+    var ni = n.names.indexOf(StopMatch.find(n, name)), out = [];
     if (ni >= 0) n.pats.forEach(function (p, pi) {
       for (var k = 0; k < p[1].length - 1; k++) if (n.stops[p[1][k]][0] === ni) {
         var ln = n.lines[p[0]];

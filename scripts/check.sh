@@ -68,6 +68,10 @@ echo "Testy danych na żywo Bielsko-Biała (TODO 302)..."
 node --no-warnings scripts/bb-rt-test.mjs
 
 echo ""
+echo "Testy nazw przystanków (TODO 330)..."
+node scripts/stop-match-test.js
+
+echo ""
 echo "Testy kalendarza kursowania (TODO 163)..."
 node scripts/kalendarz-test.mjs | tail -1
 node scripts/calendar-push-test.mjs | tail -1
