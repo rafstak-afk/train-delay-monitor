@@ -1899,7 +1899,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
   });
   function gzsToggle(en){
     var on=en.classList.toggle('pv2-open'),b=en.querySelector('.gzs-det');
-    if(b)b.setAttribute('aria-expanded',on?'true':'false');
+    if(b){b.textContent=T(on?'planer.det.close':'planer.det.open');b.setAttribute('aria-expanded',on?'true':'false')}
   }
   function gzmSavedHtml(e){
     var g=e.gzm||{},q=e.query||{},past=isPastDate(q.date),k=escapeHtml(e._key);
