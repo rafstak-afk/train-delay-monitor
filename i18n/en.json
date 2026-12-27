@@ -1,6 +1,6 @@
 {
   "common": {
-    "moje": {"label":"Mine","title":"My trips","trains":"Trains","conns":"Connections","city":"City transport"},
+    "moje": {"sub329":"guarded and saved journeys, your trains and stops","trips":"Journeys","stops":"Stops","tabSearch":"Find a connection","tabLines":"Line timetables","tripsH":"Journeys","guardedH":"Guarded","savedH":"Saved","emptyTitle":"You have no guarded or saved journeys yet.","emptyFind":"Find a connection and tap next to a result:","emptyGuard":"🛡️ Guard — I will notify you if a transfer is at risk","emptySave":"💾 Save — it stays here for later","today":"today","direct":"direct","tight":"tight: {n} min","spare":"{n} min to spare","pushShort":"Background notifications:","pushLink":"create a profile","pushTail":"(a few seconds)","favNone":"Favourite: not chosen","label":"Mine","title":"My trips","trains":"Trains","conns":"Connections","city":"City transport"},
     "pushLost": {
       "title": "Your browser turned off notifications from Czy zdążę?",
       "body": "Delay alarms and guarded connections won't reach this phone until you turn them back on.",
@@ -10,6 +10,7 @@
       "ok": "Notifications are on again on this phone."
     },
     "burger": {
+      "journal329": "📓 Journal",
       "news": "✨ What's new",
       "install": "📲 How to install",
       "tgzm": "🚋 Tram/bus delays",

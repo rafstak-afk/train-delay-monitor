@@ -236,6 +236,11 @@
     load(card, c);
   }
   function renderEmpty(card) {
+    if (window.N329 && N329()) {   // TODO 329 (profil autora)
+      var none = window.I18n && I18n.t("common.moje.favNone"); if (!none || none === "common.moje.favNone") none = "Ulubione: nie wybrane";
+      card.innerHTML = '<div class="tp-hd"><span>⭐ ' + esc(none) + '</span><button type="button" data-tp="edit">✏️ ' + esc(T("choose", "wybierz")) + "</button></div>";
+      return;
+    }
     card.innerHTML = '<div class="tp-hd"><span>⭐ ' + esc(T("title", "Twoje połączenie")) + '</span><button type="button" data-tp="edit">✏️ ' + esc(T("choose", "wybierz")) + "</button></div>" +
       '<div class="tp-note">' + esc(T("empty", "Wybierz swoje ulubione połączenie — pokażę tu najbliższe odjazdy z opóźnieniami na żywo.")) + "</div>";
   }

@@ -307,6 +307,16 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
 </style>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png"><meta name="application-name" content="Czy zdążę?"><meta name="apple-mobile-web-app-title" content="Czy zdążę?"><meta name="theme-color" content="#111827">
 <script src="/pwa-install.js" defer></script>
+<style>/* TODO 329 (profil autora, html.n329) */
+html.n329.moje-mine .pview[data-view="guard"] > .mine-h{display:none}
+html.n329.moje-mine .pv2-ghdr span{font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+html.n329.moje-mine .pview[data-view="saved"] > .mine-h{font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+#n329Empty{display:none}
+html.n329.n329-none.moje-mine #n329Empty{display:block;background:#1c2833;border:1px solid #34495e;border-radius:14px;padding:12px;line-height:1.6;font-size:14.5px;margin-bottom:8px}
+#n329Empty a{color:#5ac8ff}
+html.n329.moje-mine .gv-list > .empty{padding:4px 8px;margin:0;min-height:0}
+html.n329.n329-none.moje-mine .gv-list > .empty,html.n329.n329-nosaved.moje-mine .pview[data-view="saved"]{display:none}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -564,6 +574,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
   var myGuardN=0;
   function updateMine(){
     var savedN=getSavedResults().length;
+    if(n329On()){setTimeout(mine329,0);try{window.dispatchEvent(new Event('cz-nav-refresh'))}catch(e){}}
     if($('pv2NG')){$('pv2NG').textContent=myGuardN?'('+myGuardN+')':'';$('pv2NS').textContent=savedN?'('+savedN+')':''}
     if(splitTabs){$('savedCount').textContent=savedN||'';$('guardCount').textContent=myGuardN||'';return}
     $('savedCount').textContent=(myGuardN+savedN)||'';
@@ -591,7 +602,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     document.querySelectorAll('.pview').forEach(function(v){v.hidden=!(v.dataset.view===name||(name==='mine'&&(v.dataset.view==='guard'||v.dataset.view==='saved')))});
     var h=TAB_HASH[name];
     try{history.replaceState(null,'',location.pathname+location.search+(h?'#'+h:''))}catch(e){}
-    pv2Seg(name);
+    pv2Seg(name);mine329();
     try{window.dispatchEvent(new Event('cz-nav-refresh'))}catch(e){}   // TODO 149: podświetlenie „Pilnowane”/„Planer” w dolnym pasku
   }
   window.showPlannerTab=showTab;
@@ -607,9 +618,28 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
         var v=document.querySelector('.pview[data-view="'+x[0]+'"]');if(!v||v.querySelector(':scope > .mine-h'))return;
         var d=document.createElement('h2');d.className='mine-h';d.textContent=TT(x[1],null,x[2]).replace(/^[^\p{L}]+/u,'');v.insertBefore(d,v.firstChild)});
     }else{
-      var n=$('mojeTabs');if(n)n.remove();var m=$('mojeH1');if(m)m.remove();if(window.TwojePolaczenie)TwojePolaczenie.unmount();   // TODO 202
+      var ms=$('mojeSub');if(ms)ms.remove();var n=$('mojeTabs');if(n)n.remove();var m=$('mojeH1');if(m)m.remove();if(window.TwojePolaczenie)TwojePolaczenie.unmount();   // TODO 202
     }
   }
+  // TODO 329 (profil autora): „Moje › Podróże” — nagłówki z licznikami, puste sekcje za jedną podpowiedzią
+  function n329On(){return !!(window.N329&&N329())}
+  function mine329(){
+    if(!n329On()||!guardOn)return;
+    var H=document.documentElement,g=myGuardN,s=getSavedResults().length,none=!g&&!s;
+    H.classList.toggle('n329-none',none);H.classList.toggle('n329-nosaved',!s);
+    var head=document.querySelector('.pv2-ghdr span');
+    if(head)head.textContent='🛡️ '+(none?TT('common.moje.tripsH',null,'Podróże'):TT('common.moje.guardedH',null,'Pilnowane')+' · '+g);
+    var sh=document.querySelector('.pview[data-view="saved"] > .mine-h');
+    if(sh)sh.textContent='📌 '+TT('common.moje.savedH',null,'Zapisane')+' · '+s;
+    var box=$('n329Empty');
+    if(!box){var after=$('guardViewSplit');if(!after)return;box=document.createElement('div');box.id='n329Empty';after.querySelector('.gv-push').before(box)}
+    var h='<b>'+escapeHtml(TT('common.moje.emptyTitle',null,'Nie masz jeszcze pilnowanych ani zapisanych podróży.'))+'</b><br>'+
+      escapeHtml(TT('common.moje.emptyFind',null,'Znajdź połączenie i stuknij przy wyniku:'))+' <a href="/planer/">🧭 '+escapeHtml(TT('common.bottomNav.planner',null,'Planer'))+'</a>'+
+      '<br>• '+escapeHtml(TT('common.moje.emptyGuard',null,'🛡️ Pilnuj — powiadomię, gdy przesiadka będzie zagrożona'))+
+      '<br>• '+escapeHtml(TT('common.moje.emptySave',null,'💾 Zapisz — zostanie tutaj na później'));
+    if(box.innerHTML!==h)box.innerHTML=h;
+  }
+  window.addEventListener('langchange',function(){setTimeout(mine329,0)});
   // Przyklejony pasek: kompaktowy (same ikony), z miejscem na przyciski języka i profilu w rogu.
   function updateStuck(){var n=$("planTabs");n.classList.toggle("stuck",n.getBoundingClientRect().top<=1&&window.scrollY>0)}
   window.addEventListener("scroll",updateStuck,{passive:true});
@@ -2512,10 +2542,10 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     var wrap=document.querySelector('.wrap'),tabs=$('planTabs'),panel=document.querySelector('.pview[data-view="search"] .panel');
     // przełącznik Pociąg / Pociąg + miasto (Pilnowane — dolny pasek, Zapisane i Ostatnie — „wszystkie ›”)
     var seg=document.createElement('div');seg.className='pv2-seg';seg.id='pv2Seg';
-    seg.innerHTML=(uniOn()?'<button type="button" data-tab="search">🧭 <span data-i18n="planer.uni.tab">'+escapeHtml(TT('planer.uni.tab',null,'Połączenia'))+'</span></button>':'<button type="button" data-tab="search">🚆 <span data-i18n="planer.tabTrain">'+escapeHtml(T('planer.tabTrain'))+'</span></button>')+
+    seg.innerHTML=(uniOn()?'<button type="button" data-tab="search">🧭 <span data-i18n="'+(n329On()?'common.moje.tabSearch':'planer.uni.tab')+'">'+escapeHtml(n329On()?TT('common.moje.tabSearch',null,'Szukaj połączenia'):TT('planer.uni.tab',null,'Połączenia'))+'</span></button>':'<button type="button" data-tab="search">🚆 <span data-i18n="planer.tabTrain">'+escapeHtml(T('planer.tabTrain'))+'</span></button>')+
       (gzmView&&!uniOn()?'<button type="button" data-tab="gzm">🚆🚌 <span data-i18n="planer.pv2.tabTrainCity">'+escapeHtml(T('planer.pv2.tabTrainCity'))+'</span></button>':'')+
       // TODO 225 (profil autora): „Linia” — rozkład linii komunikacji miejskiej (/linie/)
-      (gzmView?'<button type="button" data-href="/rozklady/">🕒 <span data-i18n="common.burger.linesShort">'+escapeHtml(TT('common.burger.linesShort',null,'Rozkłady'))+'</span></button>':'')+
+      (gzmView?'<button type="button" data-href="/rozklady/">🕒 <span data-i18n="'+(n329On()?'common.moje.tabLines':'common.burger.linesShort')+'">'+escapeHtml(n329On()?TT('common.moje.tabLines',null,'Rozkłady linii'):TT('common.burger.linesShort',null,'Rozkłady'))+'</span></button>':'')+
       // TODO 264 (profil autora): Przejażdżka
       ((typeof pAuthor==="function"&&pAuthor())?'<button type="button" data-href="/przejazdzka/">🚂 Przejażdżka</button>':'');
     tabs.after(seg);

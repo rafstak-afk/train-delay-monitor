@@ -1,6 +1,6 @@
 {
   "common": {
-    "moje": {"label":"Moje","title":"Moje","trains":"Pociągi","conns":"Połączenia","city":"Komunikacja miejska"},
+    "moje": {"sub329":"pilnowane i zapisane podróże, Twoje pociągi i przystanki","trips":"Podróże","stops":"Przystanki","tabSearch":"Szukaj połączenia","tabLines":"Rozkłady linii","tripsH":"Podróże","guardedH":"Pilnowane","savedH":"Zapisane","emptyTitle":"Nie masz jeszcze pilnowanych ani zapisanych podróży.","emptyFind":"Znajdź połączenie i stuknij przy wyniku:","emptyGuard":"🛡️ Pilnuj — powiadomię, gdy przesiadka będzie zagrożona","emptySave":"💾 Zapisz — zostanie tutaj na później","today":"dziś","direct":"bez przesiadek","tight":"na styk: {n} min","spare":"{n} min zapasu","pushShort":"Powiadomienia w tle:","pushLink":"załóż profil","pushTail":"(kilkanaście sekund)","favNone":"Ulubione: nie wybrane","label":"Moje","title":"Moje","trains":"Pociągi","conns":"Połączenia","city":"Komunikacja miejska"},
     "pushLost": {
       "title": "Przeglądarka wyłączyła powiadomienia z Czy zdążę?",
       "body": "Alarmy o opóźnieniach i pilnowane przesiadki nie przyjdą na ten telefon, dopóki ich nie włączysz.",
@@ -10,6 +10,7 @@
       "ok": "Powiadomienia znów włączone na tym telefonie."
     },
     "burger": {
+      "journal329": "📓 Dzienniczek",
       "news": "✨ Nowości",
       "install": "📲 Jak zainstalować",
       "tgzm": "🚋 TGZM",

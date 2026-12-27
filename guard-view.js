@@ -923,6 +923,35 @@
       var bus = c.legs.filter(function (l) { return l.bus; }).map(function (l) { return '<div style="color:#fbbf24;font-weight:700">' + esc(G.busText ? G.busText(l.bus, curLang()) : '') + '</div>'; }).join('');
       return '<div class="gv-sum2">' + h + bus + '</div>';
     }
+    // TODO 329 (profil autora): zwinięta karta = kropka stanu, godziny i jedna linijka opisu; stuknięcie rozwija jak dotąd
+    function n329() { return !!(window.N329 && N329()); }
+    function card329(c, r, s) {
+      if (!document.getElementById('g329-css')) {
+        var st = document.createElement('style'); st.id = 'g329-css';
+        st.textContent = '.gv .g329{display:flex;gap:10px;align-items:flex-start;width:100%;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:0}.gv .g329 .t{flex:1;min-width:0}.gv .g329 .r{display:block;font-weight:800;font-size:15.5px;line-height:1.35}.gv .g329 .d{display:block;color:var(--muted);font-size:13px;margin-top:3px;line-height:1.4}';
+        document.head.appendChild(st);
+      }
+      var l0 = r.legs && r.legs[0], ln = r.legs && r.legs[r.legs.length - 1], ok0 = l0 && !l0.noData, okn = ln && !ln.noData;
+      var last = c.legs[c.legs.length - 1], slack = null, at = '';
+      for (var i = 0; i < c.legs.length - 1; i++) {
+        var t = r.transfers && r.transfers[i];
+        var n = t && t.slack != null ? t.slack : G.hm(c.legs[i + 1].board.time) - G.hm(c.legs[i].alight.time);
+        if (slack == null || n < slack) { slack = n; at = t && t.station || c.legs[i].alight.stationName; }
+      }
+      var calm = s === 'ok' || s === 'waiting', tight = slack != null && slack < 5;
+      var dot = s === 'cancelled' ? '⚫' : s === 'broken' || s === 'missed' ? '🔴' : s === 'risk' || (calm && tight) ? '🟡' : calm ? '🟢' : s === 'done' ? '✅' : '⚪';
+      var day = c.date, today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Warsaw' });
+      var next = new Date(Date.parse(today + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
+      if (c.date === today) day = T('common.moje.today', null, 'dziś');
+      else if (c.date === next) day = T('planer.uni.tomorrow', null, 'jutro');
+      else try { day = new Date(c.date + 'T12:00:00').toLocaleDateString(curLang(), { weekday: 'short', day: 'numeric', month: 'numeric' }); } catch (e) {}
+      var state = !calm ? esc(chipText(c, r, s)) : slack == null ? esc(T('common.moje.direct', null, 'bez przesiadek')) :
+        '<b style="color:' + (tight ? 'var(--yellow)' : 'var(--green)') + '">' + esc((tight ? T('common.moje.tight', null, 'na styk: {n} min') : T('common.moje.spare', null, '{n} min zapasu')).replace('{n}', slack)) + '</b>';
+      return '<button type="button" class="g329" data-fold2="' + esc(c.id) + '" aria-expanded="false"><span aria-hidden="true">' + dot + '</span><span class="t">' +
+        '<span class="r">' + esc(c.from) + ' ' + timeHtml(ok0 && l0.plannedDep || c.legs[0].board.time, ok0 ? l0.delayDep : 0) + ' → ' + esc(c.to) + ' ' + timeHtml(okn && ln.plannedArr || last.alight.time, okn ? ln.delayArr : 0) + '</span>' +
+        '<span class="d">' + esc(day) + ' · ' + esc(c.legs.map(function (l) { return G.trainLabel(l.train); }).join(' → ')) + (at ? ', ' + esc(T('planer.uni.xfer', { s: at }, 'przesiadka: {s}').replace('{s}', at)) : '') + ' · ' + state +
+        (remOn() && remCfg(c).on ? ' · ⏰' : '') + '</span></span><span aria-hidden="true">▾</span></button>';
+    }
     function foot2(c, folded2) {
       var rem = remOn() && remCfg(c).on, tm = lastAt ? new Date(lastAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
       return '<div class="gv-row2"><button type="button" class="btn-sm secondary" data-fold2="' + esc(c.id) + '">' + esc(T(folded2 ? 'planer.det.open' : 'planer.det.close', null, folded2 ? '▾ szczegóły' : '▴ zwiń')) + '</button>' +
@@ -972,6 +1001,7 @@
       var s = r.status;
       // TODO 135: odwołane połączenie — czerwona ramka, wyszarzone odcinki (alternatywy pod spodem zostają wyraźne)
       if (s === 'cancelled' && !document.getElementById('gcx-css')) { var gs = document.createElement('style'); gs.id = 'gcx-css'; gs.textContent = '.card.gcx{border:2px solid #ff4d4d!important;border-left-width:6px!important;background-color:rgba(255,77,77,.07)!important}.card.gcx .gv-ja,.card.gcx .leg,.card.gcx .xfer{opacity:.55}'; document.head.appendChild(gs); }
+      if (v2() && n329() && (lastFold2[c.id] = isFolded2(c, s))) return '<div class="card s-' + s + (s === 'cancelled' ? ' gcx' : '') + (c.id === focusId ? ' hl' : '') + '" id="g-' + esc(c.id) + '">' + card329(c, r, s) + noteSum(c) + '</div>';
       var html = '<div class="card s-' + s + (s === 'cancelled' ? ' gcx' : '') + (c.id === focusId ? ' hl' : '') + '" id="g-' + esc(c.id) + '">' +
         '<div class="c-head' + (authorOnG() ? ' gv-fold' : '') + '" data-fold="' + esc(c.id) + '"><div><div class="c-route">' + esc(c.from) + ' → ' + esc(c.to) + (c.source === 'plan' ? '<span class="badge">' + esc(T('guard.fromPlan', null, 'z dzienniczka')) + '</span>' : '') + '</div>' +
         '<div class="c-date">' + esc(c.date) + ' · ' + (function () {
@@ -1206,6 +1236,7 @@
           'unsupported': T('guard.push.unsupported', null, 'Ta przeglądarka nie obsługuje powiadomień push. Na iPhonie dodaj aplikację do ekranu głównego.'),
           'off': T('guard.push.off', null, 'Włącz powiadomienia na tym urządzeniu, żeby dostawać ostrzeżenia także przy zamkniętej aplikacji.')
         }[st] || '';
+        if (st === 'no-profile' && window.N329 && N329()) msg = '🔔 ' + esc(T('common.moje.pushShort', null, 'Powiadomienia w tle:')) + ' <a href="/profil/">' + esc(T('common.moje.pushLink', null, 'załóż profil')) + '</a> ' + esc(T('common.moje.pushTail', null, '(kilkanaście sekund)'));
         box.innerHTML = '<div class="notice">' + msg + (st === 'off' ? ' <button type="button" class="btn-sm gv-push-on">🔔 ' + esc(T('guard.push.enable', null, 'Włącz powiadomienia')) + '</button>' : '') + '</div>';
         var on = q('.gv-push-on'); if (on) on.addEventListener('click', function () { on.disabled = true; S.enablePush().then(renderPush); });
       });

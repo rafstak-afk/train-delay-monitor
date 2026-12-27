@@ -1,6 +1,6 @@
 {
   "common": {
-    "moje": {"label":"Mis","title":"Mis viajes","trains":"Trenes","conns":"Conexiones","city":"Transporte urbano"},
+    "moje": {"sub329":"viajes vigilados y guardados, tus trenes y paradas","trips":"Viajes","stops":"Paradas","tabSearch":"Buscar conexión","tabLines":"Horarios de líneas","tripsH":"Viajes","guardedH":"Vigilados","savedH":"Guardados","emptyTitle":"Aún no tienes viajes vigilados ni guardados.","emptyFind":"Busca una conexión y toca junto al resultado:","emptyGuard":"🛡️ Vigilar — te aviso si un transbordo peligra","emptySave":"💾 Guardar — se queda aquí para más tarde","today":"hoy","direct":"directo","tight":"muy justo: {n} min","spare":"{n} min de margen","pushShort":"Avisos en segundo plano:","pushLink":"crea un perfil","pushTail":"(unos segundos)","favNone":"Favorito: sin elegir","label":"Mis","title":"Mis viajes","trains":"Trenes","conns":"Conexiones","city":"Transporte urbano"},
     "pushLost": {
       "title": "El navegador desactivó las notificaciones de Czy zdążę?",
       "body": "Las alarmas de retraso y los transbordos vigilados no llegarán a este teléfono hasta que las vuelvas a activar.",
@@ -10,6 +10,7 @@
       "ok": "Notificaciones activadas de nuevo en este teléfono."
     },
     "burger": {
+      "journal329": "📓 Diario",
       "news": "✨ Novedades",
       "install": "📲 Cómo instalar",
       "tgzm": "🚋 Retrasos de tranvías/autobuses",

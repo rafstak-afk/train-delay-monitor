@@ -55,15 +55,24 @@
         if (!document.getElementById("mojeTabsCss")) { var s = document.createElement("style"); s.id = "mojeTabsCss"; s.textContent = MOJE_CSS; document.head.appendChild(s); }
         n = document.createElement("nav"); n.id = "mojeTabs"; n.className = "moje-tabs"; n.setAttribute("aria-label", mt("label", "Moje"));
       }
-      n.innerHTML = [["trains", "/moje-pociagi/", "Pociągi"], ["conns", "/planer/#polaczenia", "Połączenia"], ["city", "/rozklady/?moje=1", "Komunikacja miejska"]].map(function (x) {
-        return '<a href="' + x[1] + '"' + (x[0] === cur ? ' aria-current="page"' : "") + ">" + mt(x[0], x[2]) + "</a>";
+      var tabs = [["trains", "/moje-pociagi/", "Pociągi"], ["conns", "/planer/#polaczenia", "Połączenia"], ["city", "/rozklady/?moje=1", "Komunikacja miejska"]];
+      if (n329()) tabs = [["trips", "/planer/#polaczenia", "Podróże", "🛡️ ", "conns"], ["trains", "/moje-pociagi/", "Pociągi", "🚆 "], ["stops", "/rozklady/?moje=1", "Przystanki", "🚏 ", "city"]];
+      n.innerHTML = tabs.map(function (x) {
+        return '<a href="' + x[1] + '"' + ((x[4] || x[0]) === cur ? ' aria-current="page"' : "") + ">" + (x[3] || "") + mt(x[0], x[2]) + "</a>";
       }).join("");
       before.parentNode.insertBefore(n, before);
+      if (n329()) {
+        n.style.gridTemplateColumns = "1fr 1fr 1fr";
+        var sub = document.getElementById("mojeSub");
+        if (!sub) { sub = document.createElement("div"); sub.id = "mojeSub"; sub.style.cssText = "text-align:center;color:#9fb3c8;font:13px/1.4 Arial,sans-serif;margin:4px 0 0"; }
+        sub.textContent = mt("sub329", "pilnowane i zapisane podróże, Twoje pociągi i przystanki");
+        n.parentNode.insertBefore(sub, n);
+      }
       hdr250();
       tp202(n);
       return n;
     },
-    title: function () { return mt("title", "Moje"); }
+    title: function () { return (n329() ? "🛡️ " : "") + mt("title", "Moje"); }
   };
   // 20.12 TODO 202 (203 krok 2; 22.12 dla wszystkich): „⭐ Twoje połączenie” pod zakładkami Moje (twoje-polaczenie.js)
   var tpLoad = null;
@@ -88,9 +97,24 @@
     window.addEventListener("resize", place);
   }
   function moje203() { return true; } // 16.12 TODO 266: wydane wszystkim
+  // TODO 329 wariant A (27.12, profil autora): Tablica · Planer · 🛡️ Moje (z licznikiem) · Menu
+  function n329() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  window.N329 = n329;
+  if (n329()) document.documentElement.classList.add("n329");
+  function guardN() {
+    try {
+      if (window.GuardStore && window.GuardCore) return GuardStore.all().length;
+      var today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" });
+      return (JSON.parse(localStorage.getItem("guardedConnectionsV1")) || []).filter(function (c) { return c && c.date >= today; }).length;
+    } catch (e) { return 0; }
+  }
   function navItems() {
     if (!t149On()) return NAV;
     var guardHash = function () { var h = location.hash || ""; return h === "#pilnowane" || (mojeOn() && h === "#polaczenia"); };
+    var cityMine = function (p) { return p.indexOf("/rozklady") === 0 && /[?&](moje|jade)=1/.test(location.search); };
+    if (n329()) return [NAV[0],
+      { href: "/planer/", ic: "🧭", key: "common.bottomNav.planner", fallback: "Planer", m: function (p) { return (p.indexOf("/planer") === 0 && !guardHash()) || (p.indexOf("/rozklady") === 0 && !cityMine(p)) || p.indexOf("/przejazdzka") === 0; } },
+      { href: "/planer/#polaczenia", ik: "-", ic: "🛡️", key: "common.bottomNav.myTrains", fallback: "Moje", badge: guardN(), m: function (p) { return p.indexOf("/moje-pociagi") === 0 || cityMine(p) || (p.indexOf("/planer") === 0 && guardHash()); } }];
     if (mojeOn()) return [NAV[0],
       // 16.12 (najpierw profil autora): „Moje” otwiera domyślnie zakładkę Połączenia
       { href: moje203() ? "/planer/#polaczenia" : "/moje-pociagi/", ik: "/moje-pociagi/", ic: "🚆", key: "common.bottomNav.myTrains", fallback: "Moje", m: function (p) { return p.indexOf("/moje-pociagi") === 0 || (p.indexOf("/rozklady") === 0 && /[?&](moje|jade)=1/.test(location.search)) || (moje203() && p.indexOf("/planer") === 0 && guardHash()); } },
@@ -105,6 +129,7 @@
     ".cz-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:9998;display:flex;gap:5px;background:rgba(22,36,51,.97);border:1px solid #34495e;border-radius:14px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.45);width:min(440px,calc(100vw - 16px));box-sizing:border-box;font-family:system-ui,Arial,sans-serif}" +
     ".cz-nav a,.cz-nav button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:46px;border:0;border-radius:10px;background:transparent;color:#dbeafe;text-decoration:none;font:800 11px/1.1 system-ui,Arial,sans-serif;cursor:pointer;padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
     ".cz-nav .i{font-size:18px;line-height:1}.cz-nav .t{max-width:100%;overflow:hidden;text-overflow:ellipsis}" +
+    ".cz-nav a{position:relative}.cz-nav .nb{position:absolute;top:22px;left:calc(50% + 17px);min-width:15px;box-sizing:border-box;border-radius:8px;background:#e53935;color:#fff;font:800 10px/15px system-ui,Arial,sans-serif;text-align:center;padding:0 4px}" +
     ".cz-nav a:active,.cz-nav button:active{background:#223244}.cz-nav a[aria-current=page]{background:#ffd400;color:#111827}";
   // TODO 188 (9.12, profil autora): ikony liniowe zamiast emoji (kolory menu oryginalne)
   var v188 = true;   /* 10.12.2026: dla wszystkich (decyzja autora „wypychamy wszystko”) */ 
@@ -115,7 +140,7 @@
   function icon(k, emoji) { return v188 && LINE[k] ? '<svg viewBox="0 0 24 24" width="21" height="21" style="display:block" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + LINE[k] + "</svg>" : emoji; }
   function navHtml() {
     var p = location.pathname;
-    return navItems().map(function (n) { var cur = n.m(p); return '<a href="' + n.href + '"' + (cur ? ' aria-current="page"' : "") + '><span class="i" aria-hidden="true">' + icon(n.ik || n.href, n.ic) + '</span><span class="t" data-i18n="' + n.key + '">' + n.fallback + "</span></a>"; }).join("") +
+    return navItems().map(function (n) { var cur = n.m(p); return '<a href="' + n.href + '"' + (cur ? ' aria-current="page"' : "") + '><span class="i" aria-hidden="true">' + icon(n.ik || n.href, n.ic) + '</span><span class="t" data-i18n="' + n.key + '">' + n.fallback + "</span>" + (n.badge ? '<b class="nb">' + n.badge + "</b>" : "") + "</a>"; }).join("") +
       '<button type="button"' + (newsUnseen() ? ' class="news-new"' : "") + ' onclick="toggleBurgerMenu()"><span class="i" aria-hidden="true">' + icon("menu", "☰") + '</span><span class="t" data-i18n="common.bottomNav.menuShort">Menu</span></button>';
   }
 
@@ -183,6 +208,7 @@
     if (l.not149 && t149On()) return "";
     if (l.requiresTester) { try { if (!(localStorage.getItem("showVersionBadge")==="1"||localStorage.getItem("earlyTester")==="1")) return ""; } catch (e) { return ""; } }
     if (l.requiresBeta) { try { if (localStorage.getItem("showVersionBadge") !== "1") return ""; } catch (e) { return ""; } }
+    if (l.key === "common.bottomNav.journal" && n329()) l = { href: l.href, key: "common.burger.journal329", fallback: "📓 Dzienniczek" };
     if (l.action === "usage") {   // TODO 107: wyłącznik anonimowych liczników (usage.js)
       var isOff = false; try { isOff = localStorage.getItem("usageOff") === "1"; } catch (e) {}
       return '<a href="#" id="usageToggle" data-i18n="' + (isOff ? l.keyOff : l.key) + '" onclick="event.preventDefault();toggleUsageStats()">' + (isOff ? l.fallbackOff : l.fallback) + "</a>";
@@ -269,7 +295,7 @@
       document.body.appendChild(nav); document.documentElement.classList.add("cz-nav-on");
       if (window.I18n && I18n.ready && I18n.applyDom) I18n.ready.then(function () { try { I18n.applyDom(nav); I18n.applyDom(wrap); } catch (e) {} });
       // TODO 149: w planerze przełączanie zakładek zmienia #pilnowane — podświetlenie w pasku idzie za nim
-      if (t149On()) { var navRe = function () { nav.innerHTML = navHtml(); try { if (window.I18n && I18n.applyDom) I18n.applyDom(nav); } catch (e) {} }; window.addEventListener("hashchange", navRe); window.addEventListener("cz-nav-refresh", navRe); }
+      if (t149On()) { var navRe = function () { nav.innerHTML = navHtml(); try { if (window.I18n && I18n.applyDom) I18n.applyDom(nav); } catch (e) {} }; window.addEventListener("hashchange", navRe); window.addEventListener("cz-nav-refresh", navRe); if (n329()) window.addEventListener("storage", navRe); }
     }
   }
 

@@ -1,6 +1,6 @@
 {
   "common": {
-    "moje": {"label":"Moje","title":"Moje","trains":"Vlaky","conns":"Spojení","city":"MHD"},
+    "moje": {"sub329":"hlídané a uložené cesty, tvé vlaky a zastávky","trips":"Cesty","stops":"Zastávky","tabSearch":"Najít spojení","tabLines":"Jízdní řády linek","tripsH":"Cesty","guardedH":"Hlídané","savedH":"Uložené","emptyTitle":"Zatím nemáš žádné hlídané ani uložené cesty.","emptyFind":"Najdi spojení a klepni u výsledku:","emptyGuard":"🛡️ Hlídat — upozorním tě, když bude přestup ohrožen","emptySave":"💾 Uložit — zůstane tu na později","today":"dnes","direct":"bez přestupů","tight":"na těsno: {n} min","spare":"rezerva {n} min","pushShort":"Upozornění na pozadí:","pushLink":"založ profil","pushTail":"(několik sekund)","favNone":"Oblíbené: nevybráno","label":"Moje","title":"Moje","trains":"Vlaky","conns":"Spojení","city":"MHD"},
     "pushLost": {
       "title": "Prohlížeč vypnul oznámení z Czy zdążę?",
       "body": "Upozornění na zpoždění a hlídané přestupy na tento telefon nepřijdou, dokud je znovu nezapneš.",
@@ -10,6 +10,7 @@
       "ok": "Oznámení jsou na tomto telefonu znovu zapnutá."
     },
     "burger": {
+      "journal329": "📓 Deník",
       "news": "✨ Novinky",
       "install": "📲 Jak nainstalovat",
       "tgzm": "🚋 Zpoždění tramvají/autobusů",

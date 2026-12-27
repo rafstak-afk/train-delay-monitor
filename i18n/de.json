@@ -1,6 +1,6 @@
 {
   "common": {
-    "moje": {"label":"Meine","title":"Meine","trains":"Züge","conns":"Verbindungen","city":"Nahverkehr"},
+    "moje": {"sub329":"bewachte und gespeicherte Reisen, deine Züge und Haltestellen","trips":"Reisen","stops":"Haltestellen","tabSearch":"Verbindung suchen","tabLines":"Linienfahrpläne","tripsH":"Reisen","guardedH":"Bewacht","savedH":"Gespeichert","emptyTitle":"Du hast noch keine bewachten oder gespeicherten Reisen.","emptyFind":"Suche eine Verbindung und tippe beim Ergebnis:","emptyGuard":"🛡️ Bewachen — ich melde mich, wenn ein Umstieg gefährdet ist","emptySave":"💾 Speichern — bleibt für später hier","today":"heute","direct":"ohne Umstieg","tight":"knapp: {n} Min.","spare":"{n} Min. Puffer","pushShort":"Benachrichtigungen im Hintergrund:","pushLink":"Profil anlegen","pushTail":"(wenige Sekunden)","favNone":"Favorit: nicht gewählt","label":"Meine","title":"Meine","trains":"Züge","conns":"Verbindungen","city":"Nahverkehr"},
     "pushLost": {
       "title": "Der Browser hat die Benachrichtigungen von Czy zdążę? abgeschaltet",
       "body": "Verspätungsalarme und überwachte Anschlüsse kommen auf diesem Handy nicht an, bis du sie wieder einschaltest.",
@@ -10,6 +10,7 @@
       "ok": "Benachrichtigungen auf diesem Handy wieder an."
     },
     "burger": {
+      "journal329": "📓 Tagebuch",
       "news": "✨ Neuigkeiten",
       "install": "📲 So installierst du",
       "tgzm": "🚋 Straßenbahn-/Busverspätungen",
