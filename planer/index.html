@@ -2304,6 +2304,10 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
               setTimeout(function(){attempt(n+1)},RETRY_DELAYS[n]);
               return;
             }
+            // TODO 331 (27.12, „Dwie wieże” → Kraków Główny): to nie stacja ani znany przystanek — może miejsce albo adres.
+            // Wyszukiwarka z komunikacją miejską umie takie znaleźć, więc zanim powiemy „nie znaleziono stacji”, oddajemy jej szukanie.
+            var miss=res.data.code==='station_not_found'&&(res.data.params||{}).name;
+            if(uniOn()&&gzmView&&!viaFiltered.length&&(miss===from||miss===to)){btn.disabled=false;$('resultsStatus').className='status';$('resultsStatus').textContent='';showTab('gzm');gzmView.rerun({from:from,to:to,date:$('dateInput').value||null,time:$('timeInput').value||null,by:byArr()});return}
             btn.disabled=false;
             $('resultsStatus').className='status err';
             // Błąd z kodem z serwera — tłumaczony; bez kodu: tekst serwera albo ogólny.
