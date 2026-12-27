@@ -1153,6 +1153,8 @@
     "statusLabel": "Status",
     "lastConfirmed": "Ostatnia potwierdzona stacja",
     "disruptionTitle": "⚠️ Przyczyna opóźnienia / odwołania",
+    "ksFrom": "z powodu {c}",
+    "ksLink": "komunikat KŚ",
     "waitCause": "ℹ️ Prawdopodobnie czekał na stacji {s} na opóźniony {f} (przyjazd {t}, +{d} min) — postój dłuższy o {w} min. Nasza ocena z tablicy przyjazdów, nie informacja PLK.",
     "legendSummary": "ⓘ Jak czytać statusy stacji",
     "legendText": "„Zaliczona” tylko przy potwierdzeniu API. Gdy czas już minął, a API nie potwierdza stacji, pokazujemy „BRAK INFO Z API”. „Minięta”: pociąg jest już na dalszej stacji, ale PLK nie potwierdził tej.",

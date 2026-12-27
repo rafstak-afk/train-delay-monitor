@@ -1395,10 +1395,9 @@ function trainHealth(train,opts,data){
   if(kind==='ops'&&opsRetryN<10)opsRetryTimer=setTimeout(function(){if(document.visibilityState!=='hidden')again()},ops429&&opsRetryN===0?15000:60000);
   if(!kind)opsRetryN=0;
 }
-// TODO 317 (profil autora): nocny pociąg otwarty z dzisiejszą datą to kurs z NASTĘPNEJ nocy (PLK 404, wszystko „przed”).
+// TODO 317: nocny pociąg otwarty z dzisiejszą datą to kurs z NASTĘPNEJ nocy (PLK 404, wszystko „przed”).
 // Gdy kurs z wczoraj powinien jeszcze jechać (do 3 h po planowym końcu trasy) i ma dane o ruchu — pokazujemy jego.
 async function nightPrevRun(train,opts,q,data){
-  try{if(localStorage.getItem('showVersionBadge')!=='1')return null}catch(e){return null}
   const dg=data.diag||{},route=data.route||[];
   if(dg.opsOk!==false||String(dg.opsError||'').indexOf('404')<0||q.get('operatingDate')!==todayIso()||route.length<2)return null;
   let nights=0,last=null;
@@ -1594,10 +1593,9 @@ function renderTrain(train,data){
   if(fr.a>=0&&fr.a<stations.length-1&&foldOpen.a)html+=foldBtn('a',stations.length-1-fr.a);
   html+='</div></div>';document.getElementById('content').innerHTML=html;try{window.NazwyPociagow&&NazwyPociagow.scan(document.getElementById('content'))}catch(e){}updateMarkButtons();waitCause(data,stations);recoveryNote(data,stations);ksCause(train,data);addGzmButtons();renderJournalBar();apply176();setTimeout(()=>{let el=document.getElementById('station-'+focusIdx);if(el&&el.classList.contains('folded'))el=document.getElementById('station-'+fr.b);if(el)el.scrollIntoView({behavior:'smooth',block:'center'})},150);
 }
-// TODO 272 (profil autora): pod przyczyną PLK — przyczyna z komunikatu Kolei Śląskich (tylko gdy KŚ ją podają).
+// TODO 272: pod przyczyną PLK — przyczyna z komunikatu Kolei Śląskich (tylko gdy KŚ ją podają).
 const ksMemo={};
 function ksCause(train,data){
-  try{if(localStorage.getItem('showVersionBadge')!=='1')return}catch(e){return}
   const no=(String(train||'').match(/[0-9]{4,6}/)||[])[0];
   if(!no||data.isFinished||data.operatingDate!==todayIso())return;
   const hit=ksMemo[no];
@@ -1606,7 +1604,7 @@ function ksCause(train,data){
     const box=document.getElementById('content');
     if(!j||!j.cause||currentTrainData!==data||box.querySelector('.ks-cause'))return;
     const el=document.createElement('div');el.className='panel disruption-note ks-cause';
-    el.innerHTML='<div class="disruption-title">Koleje Śląskie</div><div>z powodu '+esc(j.cause)+'</div><a href="'+esc(j.url)+'" target="_blank" rel="noopener">komunikat KŚ ↗</a>';
+    el.innerHTML='<div class="disruption-title">Koleje Śląskie</div><div>'+esc(T('train.ksFrom',{c:j.cause},'z powodu {c}'))+'</div><a href="'+esc(j.url)+'" target="_blank" rel="noopener">'+esc(T('train.ksLink',null,'komunikat KŚ'))+' ↗</a>';
     const plk=box.querySelector('.disruption-note');
     if(plk)plk.after(el);else box.prepend(el);
   });
