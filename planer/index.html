@@ -290,8 +290,13 @@ html.saved-uni #savedList .entry>.pv2-more .itin-det-btn{min-height:32px;padding
 html.saved-uni #savedList .entry>.itin-actions{display:flex!important;flex:0 0 auto;order:7;margin:8px 0 0;gap:5px;flex-wrap:nowrap}
 html.saved-uni #savedList .entry>.itin-actions .btn-sm{min-height:32px;padding:4px 10px;font-size:12.5px}
 html.saved-uni #savedList .entry>.itin-actions .btn-sm.secondary:not(.itin-remove):not(.gzs-remove){display:none}
-html.saved-uni #savedList .entry.pv2-open>.itin-actions .btn-sm.secondary{display:inline-flex}
+html.saved-uni #savedList .entry.pv2-open>.itin-actions .btn-sm.secondary:not(.itin-remove):not(.gzs-remove){display:inline-flex}
+html.saved-uni #savedList .entry.pv2-open>.itin-actions{flex:0 0 100%;flex-wrap:wrap}
 html.saved-uni #savedList .entry>.itin-det77,html.saved-uni #savedList .entry>.saved-at{order:10}
+/* zapisane „Pociąg + komunikacja”: brak itin-det-btn — rozwijane klasą pv2-open (odcinki + akcje) */
+html.saved-uni #savedList .entry.gzs-card{cursor:pointer}
+html.saved-uni #savedList .entry.gzs-card.pv2-open>.itin-legs{display:block!important}
+html.saved-uni #savedList .entry.gzs-card>.itin-actions .btn-sm.secondary.gzs-det:not(.itin-remove):not(.gzs-remove){display:inline-flex}
 html.planer-v2 #savedList .pv2-more .itin-det-btn{background:transparent;color:#8fb8f5;font-size:13.5px;padding:6px 14px;min-height:36px}
 html.planer-v2 #savedList .sv .mark-btns{display:none}
 html.planer-v2 #savedList .sv .rrow:has(.mark-btns a){cursor:pointer}
@@ -1526,6 +1531,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     var en=e.target.closest('#resultsList .entry, #savedList .entry');if(!en)return;
     if(e.target.closest('a,button,input,select,textarea,label,summary,details,.itin-det77,[role="button"]'))return;
     if(window.getSelection&&String(window.getSelection())!=='')return;
+    if(en.classList.contains('gzs-card')){gzsToggle(en);return}
     var b=en.querySelector('.pv2-more .itin-det-btn')||en.querySelector('.itin-det-btn:not([data-det77-route])');if(b)b.click();
   });
 
@@ -1856,6 +1862,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     var el=$('savedList');
     if(!list.length){el.innerHTML=(myGuardN&&!splitTabs)?'':'<div class="empty">'+escapeHtml(T(guardOn?'planer.myEmpty':'planer.savedEmpty'))+'</div>';return}
     var pv2Keep=PV2?[].map.call(el.querySelectorAll('.entry.pv2-open[data-det77-entry]'),function(x){return x.getAttribute('data-det77-entry')}):[];
+    var gzsKeep=[].map.call(el.querySelectorAll('.entry.gzs-card.pv2-open'),function(x){return x.getAttribute('data-gzs-entry')});
     var one=function(e){
       if(e.gzm)return gzmSavedHtml(e);   // 30.11: zapisane z „Pociąg + GZM”
       return (savedOldTimetable(e)?'<div class="itin-old-tt" style="margin:10px 0 -4px;padding:8px 10px;border:1px solid #f59e0b;border-radius:10px;color:#fbbf24;font-size:13px">🗓️ '+escapeHtml(T('planer.oldTt'))+' <button type="button" class="btn-sm secondary itin-fresh" data-saved-key="'+escapeHtml(e._key)+'">'+escapeHtml(T('planer.oldTtSearch'))+'</button></div>':'')+
@@ -1876,6 +1883,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
         [].forEach.call(el.querySelectorAll('.saved-date.past'),function(d){d.textContent=d.textContent.replace(/\s*·.*$/,'')});
       }
       pv2Keep.forEach(function(k){det77Toggle(k,document.createElement('button'),true)});
+      [].forEach.call(el.querySelectorAll('.entry.gzs-card'),function(x){if(gzsKeep.indexOf(x.getAttribute('data-gzs-entry'))>=0)gzsToggle(x)});
     }else el.innerHTML=list.slice().reverse().map(one).join('');
     var today=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Warsaw'});
     list.slice().reverse().filter(function(e){return !e.gzm&&e.snapshot&&e.query&&e.query.date>=today}).slice(0,5).forEach(function(e){cxlCheck([e.snapshot],e.query.date,renderSavedPanel)});
@@ -1889,6 +1897,10 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     if(idx>=0)list[idx]=entry;else list.push(entry);
     saveSavedResultsList(list);renderSavedPanel();bumpCount('savedCount');
   });
+  function gzsToggle(en){
+    var on=en.classList.toggle('pv2-open'),b=en.querySelector('.gzs-det');
+    if(b)b.setAttribute('aria-expanded',on?'true':'false');
+  }
   function gzmSavedHtml(e){
     var g=e.gzm||{},q=e.query||{},past=isPastDate(q.date),k=escapeHtml(e._key);
     var tot=g.total>0?(Math.floor(g.total/60)?Math.floor(g.total/60)+' h ':'')+(g.total%60)+' min':'';
@@ -1907,13 +1919,14 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
         '<button type="button" class="btn-sm secondary gzs-remove" data-gzs="'+k+'">'+escapeHtml(T('planer.removeBtn'))+'</button>';
     }else{
       acts='<button type="button" class="btn-sm secondary gzs-remove" data-gzs="'+k+'">'+escapeHtml(T('planer.removeBtn'))+'</button>'+
+        (document.documentElement.classList.contains('saved-uni')?'<button type="button" class="btn-sm secondary gzs-det" data-gzs="'+k+'" aria-expanded="false">'+escapeHtml(T('planer.det.open'))+'</button>':'')+
         (e.rail?'<button type="button" class="btn-sm secondary gzs-plan" data-gzs="'+k+'">'+escapeHtml(T('planer.addPlan'))+'</button>':'')+
         (e.conn&&window.GuardStore&&GuardStore.enabled()?'<button type="button" class="btn-sm secondary gzs-guard" data-gzs="'+k+'">'+escapeHtml(T('planer.guard'))+'</button>':'')+
         '<button type="button" class="btn-sm secondary gzs-fresh" data-gzs="'+k+'">🔄 '+escapeHtml((function(){var v=T('gzm.gzsShow');return v==='gzm.gzsShow'?'Pokaż na żywo':v})())+'</button>';
     }
     if(document.documentElement.classList.contains('saved-uni')){   // TODO 201: ta sama karta co pociągi — plakietka, kafelki linii, trasa, stopka
       var lns=(g.steps||[]).filter(function(st){return st.k!=='walk'}).map(function(st){return '<span class="pv2-ln">'+escapeHtml(((st.icon||'')+' '+(st.line||'')).trim())+'</span>'}).join('<span class="pv2-ar">→</span>');
-      return '<div class="entry'+(past?' pv2-past':'')+'">'+
+      return '<div class="entry gzs-card'+(past?' pv2-past':'')+'" data-gzs-entry="'+k+'">'+
         '<div class="itin-head"><span class="itin-time">'+escapeHtml(g.leave||'')+'</span><span class="itin-arrow">→</span><span class="itin-time">'+escapeHtml(g.arr||'')+'</span><span class="itin-dur">'+escapeHtml(tot)+'</span><span class="itin-badge via">🚆🚌 GZM</span></div>'+
         (lns?'<div class="pv2-legs">'+lns+'</div>':'')+
         '<div class="pv2-legs"><span class="pv2-rt">'+escapeHtml((q.from||'')+(q.to?' → '+q.to:''))+'</span></div>'+
@@ -1931,6 +1944,7 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
     var b=e.target.closest('[data-gzs]');if(!b)return;
     e.stopPropagation();
     var en=gzmSavedFind(b.getAttribute('data-gzs'));if(!en)return;
+    if(b.classList.contains('gzs-det')){gzsToggle(b.closest('.entry'));return}
     if(b.classList.contains('gzs-remove')){removeSavedResult(en._key);return}
     if(b.classList.contains('gzs-fresh')){if(!gzmView)return;var q=en.query||{},past=isPastDate(q.date),w=past?freshWhen(q.time):{date:q.date,time:q.time};showTab('gzm');gzmView.rerun({city:q.city,from:q.from,to:q.to,date:w.date,time:w.time});return}
     if(b.classList.contains('gzs-plan')){if(en.rail){b.textContent=planAddedLabel(addItineraryToJournalPlan(en.rail,{from:en.query.from,to:en.query.to,date:en.query.date}));b.disabled=true}return}
