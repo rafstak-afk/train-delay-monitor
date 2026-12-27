@@ -1873,6 +1873,8 @@
     "v3tRide": "jazda {n} min",
     "v3tOn": "▶ wsiadasz",
     "v3tOff": "⏹ wysiadasz",
+    "v3tArr": "prz.",
+    "v3tDep": "odj.",
     "v3pHereT": "pociąg tu był {t}",
     "v3pHereG": "pojazd teraz tutaj",
     "v3pNextT": "następna",

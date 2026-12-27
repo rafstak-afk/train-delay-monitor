@@ -1873,6 +1873,8 @@
     "v3tRide": "ride {n} min",
     "v3tOn": "▶ you board",
     "v3tOff": "⏹ you get off",
+    "v3tArr": "arr.",
+    "v3tDep": "dep.",
     "v3pHereT": "train was here {t}",
     "v3pHereG": "vehicle is here now",
     "v3pNextT": "next",
