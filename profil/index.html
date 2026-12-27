@@ -144,6 +144,42 @@ a.back{display:inline-block;margin-bottom:10px;color:var(--muted);text-decoratio
 </div>
 
 <script src="/i18n.js"></script>
+<script>
+// TODO 114 (profil autora): P1 podpis pod tytułem, P3 „Jak to działa” pod ⓘ, D13 „Większy tekst” (tylko na tym urządzeniu)
+(function () {
+  function init() {
+    if (!(window.N114 && N114())) return;
+    var w = function (k, d) { var v = window.I18n ? I18n.t("common.n114." + k) : ""; return v && v !== "common.n114." + k ? v : d; };
+    var h1 = document.querySelector(".wrap > h1"); if (!h1) return;
+    h1.classList.add("h114t");
+    var sub = document.createElement("div"); sub.className = "h114s"; h1.after(sub);
+    var how = document.querySelector('[data-i18n="profil.howTitle"]'), det = null, sum = null;
+    if (how) {
+      var panel = how.parentNode; det = document.createElement("details"); sum = document.createElement("summary");
+      sum.style.cssText = "cursor:pointer;font-weight:700;min-height:24px";
+      det.appendChild(sum); while (panel.firstChild) det.appendChild(panel.firstChild); panel.appendChild(det); how.style.display = "none";
+    }
+    var big = document.createElement("div"); big.className = "panel";
+    big.innerHTML = '<label style="display:flex;align-items:center;gap:12px;min-height:32px;font-weight:700;cursor:pointer"><input type="checkbox" id="bigText" style="width:22px;height:22px;flex:0 0 auto"><span></span></label><div class="hint"></div>';
+    document.getElementById("status").before(big);
+    var box = big.querySelector("input");
+    try { box.checked = localStorage.getItem("bigText") === "1"; } catch (e) {}
+    box.addEventListener("change", function () {
+      try { if (box.checked) localStorage.setItem("bigText", "1"); else localStorage.removeItem("bigText"); } catch (e) {}
+      document.documentElement.classList.toggle("bigtext", box.checked);
+    });
+    function words() {
+      sub.textContent = w("pSub", "Twoje dane na każdym urządzeniu");
+      if (sum) sum.textContent = "ⓘ " + w("pHow", "Jak to działa");
+      big.querySelector("label span").textContent = "🔠 " + w("big", "Większy tekst");
+      big.querySelector(".hint").textContent = w("bigHint", "Powiększa wszystkie ekrany na tym urządzeniu.");
+    }
+    words(); if (window.I18n && I18n.ready) Promise.resolve(I18n.ready).then(words, function () {});
+    window.addEventListener("langchange", function () { setTimeout(words, 0); });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
+</script>
 <script src="/dostepnosc.js"></script>
 <script src="/burger-menu.js"></script>
 <script src="/profile-sync.js"></script>

@@ -248,6 +248,33 @@ function planEntryHtml(e){
 }
 // 🛡️ przy wpisach planu, które pilnuje strażnik przesiadek (BETA, ?wersja=1).
 let planGuard={};
+// TODO 114 D2 (profil autora): pusto = jedna ramka z instrukcją; plan i przyciski XLSX/Odblokuj dopiero, gdy są wpisy
+function d114(){
+  if(!(window.N114&&N114()))return;
+  const has=id=>{const e=document.getElementById(id);return !!e&&!!e.firstElementChild&&!e.firstElementChild.classList.contains('empty')};
+  const entries=has('entryList'),plan=has('planList'),p=document.getElementById('planPanel'),a=document.getElementById('entriesActions');
+  if(p)p.style.display=plan||entries?'':'none';
+  if(a)a.style.display=entries?'':'none';
+  const box=document.querySelector('#entryList > .empty');
+  if(box&&!plan){
+    const w=(k,d)=>{const v=window.I18n?I18n.t('common.n114.'+k):'';return v&&v!=='common.n114.'+k?v:d};
+    box.style.textAlign='left';
+    box.innerHTML='<b>'+escapeHtml(w('dEmpty','Nie masz jeszcze wpisów.'))+'</b><br>'+escapeHtml(w('dHow','Przejazd dodasz jednym stuknięciem:'))+'<br>• '+escapeHtml(w('dGuard','w 🛡️ Pilnowanych — pytanie o przejazd po podróży'))+'<br>• '+escapeHtml(w('dTrain','w biegu pociągu — „📓 Zapisz przejazd”'))+'<br>• '+escapeHtml(w('dPlanner','w planerze — „📓 do dzienniczka”'))+'<br><br>'+escapeHtml(w('dLater','Plan podróży i eksport XLSX pojawią się tu, gdy będą wpisy.'));
+  }
+}
+(function(){
+  if(!(window.N114&&N114()))return;
+  const go=()=>{
+    const h=document.querySelector('.wrap > h1'),s=document.querySelector('.wrap > .subtitle');
+    if(h)h.classList.add('h114t');
+    if(s){s.removeAttribute('data-i18n');s.className='h114s';const v=window.I18n?I18n.t('common.n114.dSub'):'';s.textContent=v&&v!=='common.n114.dSub'?v:'Twoje przejazdy, plan i ulubione trasy'}
+    ['planList','entryList'].forEach(id=>{const e=document.getElementById(id);if(e&&!e.dataset.w114){e.dataset.w114=1;new MutationObserver(d114).observe(e,{childList:true})}});
+    d114();
+  };
+  const run=()=>{go();if(window.I18n&&I18n.ready)Promise.resolve(I18n.ready).then(go,()=>{})};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
+  window.addEventListener('langchange',()=>setTimeout(go,0));
+})();
 function renderPlan(){
   try{planGuard=window.GuardStore?GuardStore.planGuardMap():{}}catch(e){planGuard={}}
   const list=[...getPlannedTrips()].sort((a,b)=>(a.date+String(a.plannedDeparture||'')).localeCompare(b.date+String(b.plannedDeparture||'')));

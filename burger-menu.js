@@ -101,6 +101,22 @@
   function n329() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
   window.N329 = n329;
   if (n329()) document.documentElement.classList.add("n329");
+  // TODO 114 (27.12, profil autora): wspólne style ekranów + „Większy tekst” (D13, przełącznik w Profilu)
+  function n114() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  window.N114 = n114;
+  if (n114()) {
+    document.documentElement.classList.add("n114");
+    try { if (localStorage.getItem("bigText") === "1") document.documentElement.classList.add("bigtext"); } catch (e) {}
+    var s114 = document.createElement("style"); s114.id = "n114css";
+    s114.textContent = "html.n114 a.back,html.n114 .top-links{display:none!important}" +
+      "@media(max-width:700px){html.n114 .site-foot{display:none!important}}" +
+      "html.n114 .h114{text-align:center;margin:30px 0 14px}html.n114 .h114 h1,html.n114 h1.h114t{font-size:20px!important;line-height:1.3;margin:30px 0 4px!important;padding:0!important;text-align:center}html.n114 .h114 h1{margin:0 0 4px!important}" +
+      "html.n114 .h114s{color:#9fb3c8;font-size:13.5px;line-height:1.4;text-align:center;margin:0 0 14px}" +
+      "html.n114 .btn,html.n114 .btn-sm{border-radius:10px}" +
+      "html.n114 .btn.secondary,html.n114 .btn-sm.secondary{background:transparent!important;border:1px solid #4a6078!important;color:#fff}" +
+      "html.bigtext body>*:not(.cz-nav):not(.burger-wrap):not(script):not(style){zoom:1.15}";
+    document.head.appendChild(s114);
+  }
   function guardN() {
     try {
       if (window.GuardStore && window.GuardCore) return GuardStore.all().length;

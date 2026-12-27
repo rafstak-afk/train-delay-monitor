@@ -497,6 +497,7 @@ function renderTime(s,state){
   // Stacja zaliczona: fakt. Niezaliczona: prognoza PLK (jeśli jest).
   const arr=conf?timeRow(s.actualArrival||'',s.plannedArrival,s.arrivalDelay,state):timeRow(s.forecastArrival||'',s.plannedArrival,s.forecastArrivalDelay,state);
   const dep=conf?timeRow(s.actualDeparture||'',s.plannedDeparture,s.departureDelay,state):timeRow(s.forecastDeparture||'',s.plannedDeparture,s.forecastDepartureDelay,state);
+  if(sameTimes(s))return '<div class="time-rows"><div class="trow">'+dep+'</div></div>';
   if(arr||dep){
     return '<div class="time-rows">'+(arr?'<div class="trow">'+arr+'</div>':'')+(dep?'<div class="trow">'+dep+'</div>':'')+'</div>';
   }
@@ -511,8 +512,19 @@ function delayCell(d){
   if(!(n>0))return '<div class="trow"><div class="time" style="visibility:hidden">0</div></div>';
   return '<div class="trow"><div class="plan-small plan-strike" style="visibility:hidden">00:00</div><div class="time delay-'+delayClass(n)+'">+'+n+'</div></div>';
 }
+// TODO 114 (profil autora)
+function n114(){return !!(window.N114&&N114())}
+// B4: przyjazd i odjazd o tej samej godzinie (i z tym samym opóźnieniem) → jedna godzina
+function sameTimes(s){
+  if(!n114())return false;
+  const c=s.status==='confirmed';
+  const a=c?timeRow(s.actualArrival||'',s.plannedArrival,s.arrivalDelay,'ok'):timeRow(s.forecastArrival||'',s.plannedArrival,s.forecastArrivalDelay,'ok');
+  const d=c?timeRow(s.actualDeparture||'',s.plannedDeparture,s.departureDelay,'ok'):timeRow(s.forecastDeparture||'',s.plannedDeparture,s.forecastDepartureDelay,'ok');
+  return !!a&&a===d;
+}
 function renderDelayCol(s){
   const conf=s.status==='confirmed';
+  if(sameTimes(s))return '<div class="time-rows">'+delayCell(conf?s.departureDelay:s.forecastDepartureDelay)+'</div>';
   const ad=conf?s.arrivalDelay:s.forecastArrivalDelay;
   const dd=conf?s.departureDelay:s.forecastDepartureDelay;
   if(s.plannedArrival||s.plannedDeparture){
@@ -990,7 +1002,7 @@ function draw176(){drawBox176();bar294()}
 function drawBox176(){
   const el=document.getElementById('save176'),st=currentStations;if(!el||!st||st.length<2)return;
   if(one180()&&box180(el))return;
-  if(!s176.open){el.innerHTML='<button type="button" class="btn" onclick="open176()">'+esc(T('train.saveTrip'))+'</button><div class="hint" style="margin-top:6px">'+esc(T('train.tapStation'))+'</div>';return}
+  if(!s176.open){el.innerHTML=n114()?'<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" class="btn secondary" onclick="open176()" style="flex:0 0 auto">'+esc(T('train.saveTrip'))+'</button><div class="hint" style="flex:1 1 150px">'+esc(T('train.tapStation'))+'</div></div>':'<button type="button" class="btn" onclick="open176()">'+esc(T('train.saveTrip'))+'</button><div class="hint" style="margin-top:6px">'+esc(T('train.tapStation'))+'</div>';return}
   const opt=function(sel,from,to){let h='';for(let i=from;i<=to;i++)h+='<option value="'+i+'"'+(i===sel?' selected':'')+'>'+esc(st[i].stationName)+' '+esc(shortTime((i===to&&to===st.length-1?st[i].plannedArrival:st[i].plannedDeparture)||st[i].plannedTime||''))+'</option>';return h};
   el.innerHTML='<div class="panel"><label for="b176">'+esc(T('train.boardHere'))+'</label><select id="b176" onchange="pick176()">'+opt(s176.b,0,st.length-2)+'</select><label for="a176">'+esc(T('train.alightHere'))+'</label><select id="a176" onchange="pick176()">'+opt(s176.a,s176.b+1,st.length-1)+'</select><div style="margin-top:10px;display:flex;gap:8px"><button type="button" class="btn" onclick="save176()">'+esc(T(canSaveJourney(st,s176.a)?'train.saveToJournal':'train.addToPlan'))+'</button><button type="button" class="link-btn" onclick="if(one180())cancel180();else{s176.open=false;draw176()}">'+esc(T('train.cancel'))+'</button></div></div>';
 }
@@ -1540,7 +1552,22 @@ function renderTrain(train,data){
   const mtTrainNum=String(data.trainNumber||train||'').trim();
   const mtFilled=isInMyTrains(mtStation,mtTrainNum);
   mtCtx={station:mtStation,trainNum:mtTrainNum};
-  let html='<div class="panel"><div class="card"><div class="label">'+esc(T('train.trainLabel'))+'</div><div class="big"><span role="heading" aria-level="1">'+esc(title||T('train.trainN',{train:train}))+'</span>'+((data.name||qs('name'))?'<span data-tn="'+esc(data.name||qs('name'))+'" hidden></span>':'')+' <button type="button" id="mtStarBtn" class="mt-star'+(mtFilled?' star-filled':'')+'" title="'+esc(mtFilled?T('index.myTrains.removeTitle'):T('index.myTrains.addTitle'))+'" onclick="addToMyTrains(this)">'+(mtFilled?'★':'☆')+'</button></div><div class="hint'+(isCancelledTrain?' hint-cancelled':'')+'">'+esc(T('train.statusLabel'))+': '+esc(st[0])+(st[1]?' <span class="station-meta">('+esc(st[1])+')</span>':'')+'</div><div class="last-station"><div class="label">'+esc(T('train.lastConfirmed'))+'</div><div class="last-line"><span class="big">'+esc(lastStationText)+'</span><span class="hint">'+esc(lastTimeText)+'</span></div></div></div>';
+  // B1/B2: nagłówek „pociąg → cel”, stan zwykłymi słowami, szczegóły PLK pod ⓘ
+  let head114='';
+  if(n114()&&stations.length){
+    const f=stations[0],z=stations[stations.length-1],dep=shortTime(f.plannedDeparture||f.plannedTime||''),arr=shortTime(z.plannedArrival||z.plannedTime||'');
+    const lt=data.lastConfirmedTime||'',ls=data.lastConfirmedStation||'',w=(k,d,p)=>{let v=window.I18n?I18n.t('common.n114.'+k,p):'';if(!v||v==='common.n114.'+k){v=d;for(const n in (p||{}))v=v.replace('{'+n+'}',p[n])}return v};
+    const startT=absT[0];
+    let line;
+    if(isCancelledTrain)line='⛔ '+st[0]+(st[1]?' — '+st[1]:'');
+    else if(ls&&data.isFinished)line='🏁 '+w('done','Dojechał: {s} {t}',{s:ls,t:lt});
+    else if(ls)line='🟢 '+w('going','Jedzie · ostatnio: {s} {t}',{s:ls,t:lt});
+    else if(startT!=null&&startT>nm)line='⏳ '+w('notYet','Jeszcze nie wyruszył · start {t}',{t:dep});
+    else line='⚪ '+w('noConf','Brak potwierdzenia z PLK');
+    head114='<div class="h114"><h1><span>🚆 '+esc(title||T('train.trainN',{train:train}))+' → '+esc(z.stationName)+'</span>'+((data.name||qs('name'))?'<span data-tn="'+esc(data.name||qs('name'))+'" hidden></span>':'')+' <button type="button" id="mtStarBtn" class="mt-star'+(mtFilled?' star-filled':'')+'" title="'+esc(mtFilled?T('index.myTrains.removeTitle'):T('index.myTrains.addTitle'))+'" onclick="addToMyTrains(this)">'+(mtFilled?'★':'☆')+'</button></h1><div class="h114s">'+esc(f.stationName+' '+dep+' → '+arr)+'</div></div>'+
+      '<div class="panel"><div class="card"><div class="'+(isCancelledTrain?'hint hint-cancelled':'big')+'" style="font-size:16px">'+esc(line)+'</div><details class="legend"><summary>ⓘ '+esc(w('plk','szczegóły z PLK'))+'</summary><div class="hint">'+esc(T('train.statusLabel'))+': '+esc(st[0])+(st[1]?' ('+esc(st[1])+')':'')+'<br>'+esc(T('train.lastConfirmed'))+': '+esc(lastStationText)+(lastTimeText?' · '+esc(lastTimeText):'')+'</div></details></div>';
+  }
+  let html=head114||'<div class="panel"><div class="card"><div class="label">'+esc(T('train.trainLabel'))+'</div><div class="big"><span role="heading" aria-level="1">'+esc(title||T('train.trainN',{train:train}))+'</span>'+((data.name||qs('name'))?'<span data-tn="'+esc(data.name||qs('name'))+'" hidden></span>':'')+' <button type="button" id="mtStarBtn" class="mt-star'+(mtFilled?' star-filled':'')+'" title="'+esc(mtFilled?T('index.myTrains.removeTitle'):T('index.myTrains.addTitle'))+'" onclick="addToMyTrains(this)">'+(mtFilled?'★':'☆')+'</button></div><div class="hint'+(isCancelledTrain?' hint-cancelled':'')+'">'+esc(T('train.statusLabel'))+': '+esc(st[0])+(st[1]?' <span class="station-meta">('+esc(st[1])+')</span>':'')+'</div><div class="last-station"><div class="label">'+esc(T('train.lastConfirmed'))+'</div><div class="last-line"><span class="big">'+esc(lastStationText)+'</span><span class="hint">'+esc(lastTimeText)+'</span></div></div></div>';
   if(Array.isArray(data.disruptions)&&data.disruptions.length){
     html+='<div class="panel disruption-note"><div class="disruption-title">'+esc(T('train.disruptionTitle'))+'</div>'+data.disruptions.map(function(d){
       const stTxt=(d.stations&&d.stations.length)?d.stations.join(', '):'';
@@ -1553,7 +1580,8 @@ function renderTrain(train,data){
   // 19.12 (Ex 43016 Praha → Kraków): część trasy poza siecią PLK — mówimy, od której stacji będą dane
   {const ab=stations.filter(x=>x.noOps).length,pf=stations.find(x=>!x.noOps);
   if(ab&&pf&&!stations.some(x=>x.status==='confirmed'))html+='<div class="panel" id="abroadNote" style="color:#cfe0f5">🌍 '+esc(T('train.abroadNote',{s:pf.stationName,t:pf.plannedArrival||pf.plannedTime||''},'Część trasy jest za granicą — PLK nie podaje tam pozycji ani opóźnień, więc nie wiadomo, czy pociąg jest punktualny. Pokazane godziny to tylko plan. Pierwsze dane PLK: {s} (plan {t}).').replace('{s}',pf.stationName).replace('{t}',pf.plannedArrival||pf.plannedTime||''))+'</div>'}
-  html+='<details class="legend"><summary>'+esc(T('train.legendSummary'))+'</summary><div class="hint">'+esc(T('train.legendText'))+'</div></details><div id="journalBar" class="journal-bar"></div><div id="journalSaveError" class="journal-note warn" style="display:none"></div><div class="route-table"><div class="rrow-head"><div>'+esc(T('train.colTime'))+'</div><div>'+esc(T('train.colDelay'))+'</div><div>'+esc(T('train.colStation'))+'</div><div>'+esc(T('train.colPlatform'))+'</div></div>';
+  const t114=(k,d)=>{const v=window.I18n?I18n.t('common.n114.'+k):'';return v&&v!=='common.n114.'+k?v:d};
+  html+='<details class="legend"><summary>'+esc(n114()?t114('how','ⓘ Jak czytać'):T('train.legendSummary'))+'</summary><div class="hint">'+esc(n114()?t114('legend','✓ — PLK potwierdził przejazd przez stację. „Bez potwierdzenia PLK” — godzina minęła, a PLK nic nie podał. „Minięta” — pociąg jest już dalej, ale PLK tej stacji nie potwierdził.'):T('train.legendText'))+'</div></details><div id="journalBar" class="journal-bar"></div><div id="journalSaveError" class="journal-note warn" style="display:none"></div><div class="route-table"><div class="rrow-head"><div>'+esc(T('train.colTime'))+'</div><div>'+esc(n114()?'+min':T('train.colDelay'))+'</div><div>'+esc(T('train.colStation'))+'</div><div>'+esc(T('train.colPlatform'))+'</div></div>';
 
   // TODO 74: tylko odcinek od wsiadania do wysiadki; reszta trasy pod „▸ wcześniejsze / dalsze stacje” (zaznaczenia 🚏/🏁 albo stacja z linku)
   const fr=foldRange(stations),here=passedIdx>=0&&stations[passedIdx]?stations[passedIdx].stationName:'';
@@ -1585,7 +1613,7 @@ function renderTrain(train,data){
     html+='<div id="station-'+i+'" class="rrow '+state+(folded?' folded':'')+'">'
       +'<div class="time-cell">'+renderTime(s,state==='future'||state==='next'?'future':state)+'</div>'
       +'<div class="delay-cell">'+renderDelayCol(s)+'</div>'
-      +'<div class="station-cell"><span class="badge '+badge+'">'+esc(txt)+'</span><div class="station-name">'+esc(s.stationName)+'</div><div class="mark-btns">'+(i<stations.length-1?'<button type="button" class="mark-btn board" data-idx="'+i+'" aria-label="'+esc(T('train.boardHere')+': '+s.stationName)+'" title="'+esc(T('train.boardHere'))+'" onclick="markBoard('+i+')">🚏<span class="l294">'+esc(T('train.boardHere'))+'</span></button>':'')+(i>0?'<button type="button" class="mark-btn alight" data-idx="'+i+'" aria-label="'+esc(T('train.alightHere')+': '+s.stationName)+'" title="'+esc(T('train.alightHere'))+'" onclick="markAlight('+i+')">🏁<span class="l294">'+esc(T('train.alightHere'))+'</span></button>':'')+'</div></div>'
+      +'<div class="station-cell">'+(!n114()?'<span class="badge '+badge+'">'+esc(txt)+'</span>':s.status==='confirmed'&&i!==passedIdx?'<span class="badge '+badge+'"><span aria-hidden="true">✓</span><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">'+esc(txt)+'</span></span>':badge==='future'?'':'<span class="badge '+badge+'">'+esc(txt===T('train.bNoInfo')?t114('noPlk','bez potwierdzenia PLK'):txt)+'</span>')+'<div class="station-name">'+esc(s.stationName)+'</div><div class="mark-btns">'+(i<stations.length-1?'<button type="button" class="mark-btn board" data-idx="'+i+'" aria-label="'+esc(T('train.boardHere')+': '+s.stationName)+'" title="'+esc(T('train.boardHere'))+'" onclick="markBoard('+i+')">🚏<span class="l294">'+esc(T('train.boardHere'))+'</span></button>':'')+(i>0?'<button type="button" class="mark-btn alight" data-idx="'+i+'" aria-label="'+esc(T('train.alightHere')+': '+s.stationName)+'" title="'+esc(T('train.alightHere'))+'" onclick="markAlight('+i+')">🏁<span class="l294">'+esc(T('train.alightHere'))+'</span></button>':'')+'</div></div>'
       +'<div class="platform-cell"><div class="plat-num">'+(hasPlatform?esc(s.platform):'—')+'</div>'+(hasTrack?'<div class="plat-track">'+esc(T('train.track',{track:s.track}))+'</div>':'')+'</div>'
     +'</div>';
   });
