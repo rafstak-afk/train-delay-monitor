@@ -3019,7 +3019,7 @@
       s.textContent = ".v3t-st{position:sticky;top:58px;z-index:4;background:#0f1a27;border:1px solid #2b3b4f;border-radius:12px;padding:8px 12px;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.35)}" +
         ".v3t-st .v3t-cd{font-size:16px;font-weight:800;color:#fff}.v3t-st .v3t-cd small{display:inline;font-size:12.5px;font-weight:400;color:#9fb0c2}.v3t-st .v3t-cd.now{color:#ffd400}.v3t-st .v3t-tt{text-align:right;font-size:14px;color:#cfe0f5;white-space:nowrap}.v3t-st .v3t-tt b{font-size:16px;color:#fff}" +
         ".v3t-b{border-radius:12px;padding:6px 10px;margin:6px 0}.v3t-walk,.v3t-x{background:#18212c}.v3t-ride{background:#22344a}.v3t-x.bad{background:rgba(255,77,77,.12);border:1px solid rgba(255,77,77,.45)}.v3t-x.tight{border:1px solid rgba(250,204,21,.35)}" +
-        ".v3t-r{display:grid;grid-template-columns:68px 16px minmax(0,1fr);gap:6px;align-items:start;padding:2px 0;line-height:1.3}.v3t-r .t{font-weight:800;font-size:15px;white-space:nowrap}.v3t-r .t .v3-pl{display:block;font-size:11px;font-weight:400;color:#94a3b8;line-height:1.1}.v3t-r .t .v3-pl+.v3-rt{display:block}.v3t-r .t .v3-pl .v3-rd{font-size:11px}.v3t-r .t.sm{font-weight:400;font-size:13px;color:#cbd5e1}" +
+        ".v3t-r{display:grid;grid-template-columns:68px 16px minmax(0,1fr);gap:6px;align-items:start;padding:2px 0;line-height:1.3}.v3t-r .t{font-weight:800;font-size:15px;white-space:nowrap}.v3t-r .t .v3-pl{display:block;font-size:11px;font-weight:400;color:#94a3b8;line-height:1.1}.v3t-r .t .v3-pl+.v3-rt{display:block}.v3t-r .t .v3-pl .v3-rd{font-size:11px}.v3t-r .t.sm{font-weight:400;font-size:13px;color:#cbd5e1}.v3-io{display:flex;align-items:baseline;gap:3px}.v3-io i{font-style:normal;font-weight:400;font-size:10px;color:#94a3b8;min-width:20px}" +
         ".v3t-r .d{position:relative;align-self:stretch;min-height:20px}.v3t-r .d::before{content:'';position:absolute;left:6px;top:0;bottom:0;border-left:3px solid #60a5fa}.v3t-r .d::after{content:'';position:absolute;left:2px;top:5px;width:11px;height:11px;border-radius:50%;background:#0f1a27;border:2px solid #60a5fa}" +
         ".v3t-r .d.sm::after{left:4px;top:7px;width:7px;height:7px;border-width:0;background:#93c5fd}.v3t-r .d.first::before{top:8px}.v3t-r .d.last::before{bottom:auto;height:8px}" +
         ".v3t-ride.bus .d::before,.v3t-ride.bus .d::after{border-color:#4ade80}.v3t-ride.bus .d.sm::after{background:#86efac}.v3t-ride.tram .d::before,.v3t-ride.tram .d::after{border-color:#c084fc}.v3t-ride.tram .d.sm::after{background:#d8b4fe}" +
@@ -3028,7 +3028,7 @@
         ".v3t-r.past{opacity:.5}.v3t-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;font-weight:800;font-size:15.5px;margin:2px 0 4px}.v3t-h .dir{font-weight:400;color:#9fb0c2;font-size:13.5px}.v3t-h .rt{font-weight:400;color:#9fb0c2;font-size:12.5px}" +
         ".v3t-xl{font-weight:800;font-size:14.5px}.v3t-xl.ok{color:#4ade80}.v3t-xl.tight{color:#facc15}.v3t-xl.bad{color:#ff6b6b}.v3t-xs{font-size:12.5px;color:#9fb0c2;margin-top:2px}.v3t-load{font-size:12.5px;color:#9fb0c2;padding:2px 0 2px 90px}" +
         ".v3t-fold>summary{cursor:pointer;color:#9fb0c2;font-size:12.5px;list-style:none;padding:3px 0 3px 90px}.v3t-fold>summary::-webkit-details-marker{display:none}.v3t-ar::before{content:'▸'}.v3t-fold[open]>summary .v3t-ar::before{content:'▾'}.v3t-r.v3t-out{opacity:.6}.v3t-r.here{background:rgba(255,204,0,.14);border-radius:8px;opacity:1}.v3t-r.next{background:rgba(34,211,238,.10);border-radius:8px}.v3t-pos{font-size:13px;color:#e2e8f0;margin:-2px 0 5px}.v3t-pos.old{color:#94a3b8}.v3t-pos.bad{color:#ff6b6b;font-weight:800}.v3t-pos a{color:#8fb8f5}" +
-        ".v3 details>summary,.v2c-open details>summary{min-height:24px}.v3t-r .mark-btns{display:flex;gap:4px;margin-top:3px}.v3t-r .mark-btn{min-height:24px;box-sizing:border-box;align-items:center;border:1.5px solid #8fa6bf;background:rgba(255,255,255,.08);border-radius:7px;padding:2px 6px;font-size:13.5px;line-height:1.2;text-decoration:none;color:inherit;display:inline-flex}.v3t-r .mark-btn.gzm{background:#7a1f2b;border-color:#a33}";
+        ".v3 details>summary,.v2c-open details>summary{min-height:24px}.v3t-r .mark-btns{display:flex;gap:4px;margin-top:3px}.v3t-r .mark-btn{min-height:24px;box-sizing:border-box;align-items:center;border:1.5px solid #8fa6bf;background:rgba(255,255,255,.08);border-radius:7px;padding:2px 6px;font-size:13.5px;line-height:1.2;text-decoration:none;color:inherit;display:inline-flex}.v3t-r .mark-btn.gzm{background:#7a1f2b;border-color:#a33}.v3t-r .mark-btn.on{background:#0b57d0;border-color:#ffd400}";
       document.head.appendChild(s);
     }
     // przystanki kursu GZM (cały kurs) + ib/ia wsiadania i wysiadki + opóźnienie na żywo (null = brak) — albo null (wczytywanie)
@@ -3084,7 +3084,9 @@
         var arrOnly = j === ia || !x.plannedDeparture, pt = String((arrOnly ? x.plannedArrival : x.plannedDeparture) || x.plannedTime || x.plannedArrival || "").slice(0, 5);
         var dl = x.status === "confirmed" ? num(arrOnly ? x.arrivalDelay : x.departureDelay) : num(arrOnly ? x.forecastArrivalDelay : x.forecastDepartureDelay);
         var pl = x.platform && x.platform !== "-" ? x.platform : "", tk = x.track && x.track !== "-" ? x.track : "";
-        return { t: C.hm(pt), n: x.stationName, dl: dl, past: x.status === "confirmed", plat: platBus(pl) ? platBus(pl) : pl ? (tk ? T("gzm.c99PlatTr", { p: pl, t: tk }, "peron {p}, tor {t}").replace("{p}", pl).replace("{t}", tk) : T("gzm.c99Plat", { p: pl }, "peron {p}").replace("{p}", pl)) : "" };
+        var both = !!(x.plannedArrival && x.plannedDeparture);
+        return { t: C.hm(pt), ta: both ? C.hm(String(x.plannedArrival).slice(0, 5)) : null, td: both ? C.hm(String(x.plannedDeparture).slice(0, 5)) : null,
+          da: num(x.status === "confirmed" ? x.arrivalDelay : x.forecastArrivalDelay), dd: num(x.status === "confirmed" ? x.departureDelay : x.forecastDepartureDelay), n: x.stationName, dl: dl, past: x.status === "confirmed", plat: platBus(pl) ? platBus(pl) : pl ? (tk ? T("gzm.c99PlatTr", { p: pl, t: tk }, "peron {p}, tor {t}").replace("{p}", pl).replace("{t}", tk) : T("gzm.c99Plat", { p: pl }, "peron {p}").replace("{p}", pl)) : "" };
       });
       return { rows: rows, ib: ib, ia: ia, route: route, tpos: tpos, ms: c.ms || 0 };
     }
@@ -3139,7 +3141,7 @@
       return L("❔ " + esc(T("gzm.v3pGzNoData", null, "brak danych na żywo — nie wiadomo, czy jest opóźniony")), "old nl312");
     }
     function v3tRow(t, sup, name, sub, cls, dcls) {
-      return '<div class="v3t-r' + (cls ? " " + cls : "") + '"><div class="t' + (dcls && dcls.indexOf("sm") >= 0 ? " sm" : "") + '">' + (t != null ? (sup && typeof sup === "object" ? v3Time(t, sup.d, true) : C.fmt(t) + (sup || "")) : "") + '</div><div class="d' + (dcls ? " " + dcls : "") + '"></div><div class="n' + (dcls && dcls.indexOf("sm") >= 0 ? " sm" : "") + '">' + name + (sub ? "<small>" + sub + "</small>" : "") + "</div></div>";
+      return '<div class="v3t-r' + (cls ? " " + cls : "") + '"><div class="t' + (dcls && dcls.indexOf("sm") >= 0 ? " sm" : "") + '">' + (typeof t === "string" ? t : t != null ? (sup && typeof sup === "object" ? v3Time(t, sup.d, true) : C.fmt(t) + (sup || "")) : "") + '</div><div class="d' + (dcls ? " " + dcls : "") + '"></div><div class="n' + (dcls && dcls.indexOf("sm") >= 0 ? " sm" : "") + '">' + name + (sub ? "<small>" + sub + "</small>" : "") + "</div></div>";
     }
     // ===== TODO 286 (19.12, notatka bgjr8x): trasa kursu autobusu/tramwaju w Pilnowanych jak w planerze („Połączenia”) —
     // oś czasu: „▶ wsiadasz” / „⏹ wysiadasz”, przystanki pośrednie zwinięte, gdzie jest pojazd, opóźnienie przy godzinie.
@@ -3320,7 +3322,8 @@
           var hereIdx = q.train ? (data.tpos ? data.tpos.lastIdx : -1) : (data.pos && data.pos.live ? data.pos.here : -1);
           var finalPos = q.train ? !!(data.tpos && data.tpos.final) : hereIdx >= data.rows.length - 1;
           var hereAt = q.train && hereIdx >= 0 ? v3tAt(data.route[hereIdx].actualDeparture || data.route[hereIdx].actualArrival || data.route[hereIdx].actualTime) : "";
-          var ib = data.ib, ia = data.ia, mk = q.train ? function (j) { return window.StopsView && StopsView.marks ? StopsView.marks(data.route, j, ib, ia, { leg: q.leg, date: date, onReady: rerender }) : ""; } : function () { return ""; };
+          var ib = data.ib, ia = data.ia, mk = q.train ? function (j) { var h = window.StopsView && StopsView.marks ? StopsView.marks(data.route, j, ib, ia, { leg: q.leg, date: date, onReady: rerender }) : "";
+            return h && window.PlanerDz ? '<span data-dzk="' + esc(PlanerDz.reg(q.leg, date, data.route, ib, ia)) + '" data-i="' + j + '">' + h + "</span>" : h; } : function () { return ""; };
           var one = function (r, j, seg) {
             var end = j === ib || j === ia;
             var d = !inLive ? null : q.train ? r.dl : data.dl;
@@ -3332,7 +3335,12 @@
             var tag = isHere ? '<span style="color:#ffd400;font-weight:800">' + esc(q.train ? T("gzm.v3pHereT", { t: hereAt }, "pociąg tu był {t}").replace("{t}", hereAt) : T("gzm.v3pHereG", null, "pojazd teraz tutaj")) + "</span> " :
               isNext ? '<span style="color:#67e8f9;font-weight:700">' + esc(q.train ? T("gzm.v3pNextT", null, "następna") : T("gzm.v3pNextG", null, "następny")) + "</span> " : "";
             var sub = tag + (q.train ? esc(r.plat || "") : "") + mk(j);
-            return v3tRow(r.t, { d: d }, pre + lab + esc(r.n) + (end ? bk158(q.train ? r.n : String(r.n).split(" · ")[0], q.train, net158) : ""), sub, (r.past && !isHere ? "past" : "") + (isHere ? " here" : isNext ? " next" : "") + (seg ? "" : " v3t-out"), (end ? "" : "sm") + (j === ib ? " first" : "") + (j === ia ? " last" : ""));
+            var tm = r.t;
+            if (q.train && r.ta != null && r.td != null) {
+              var io = function (lbl, t, dv) { return '<div class="v3-io"><i>' + esc(lbl) + "</i><span>" + v3Time(t, inLive ? dv : null, true) + "</span></div>"; };
+              tm = io(T("gzm.v3tArr", null, "prz."), r.ta, r.da) + io(T("gzm.v3tDep", null, "odj."), r.td, r.dd);
+            }
+            return v3tRow(tm, { d: d }, pre + lab + esc(r.n) + (end ? bk158(q.train ? r.n : String(r.n).split(" · ")[0], q.train, net158) : ""), sub, (r.past && !isHere ? "past" : "") + (isHere ? " here" : isNext ? " next" : "") + (seg ? "" : " v3t-out"), (end ? "" : "sm") + (j === ib ? " first" : "") + (j === ia ? " last" : ""));
           };
           var fk = (q.train ? "tr|" + (q.leg && q.leg.orderId) : "gz|" + q.trip);
           var fold = function (a, b, side) {

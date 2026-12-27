@@ -1871,6 +1871,8 @@
     "v3tRide": "jízda {n} min",
     "v3tOn": "▶ nastupuješ",
     "v3tOff": "⏹ vystupuješ",
+    "v3tArr": "příj.",
+    "v3tDep": "odj.",
     "v3pHereT": "vlak tu byl {t}",
     "v3pHereG": "vozidlo je teď tady",
     "v3pNextT": "další",

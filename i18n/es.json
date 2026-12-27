@@ -1871,6 +1871,8 @@
     "v3tRide": "trayecto {n} min",
     "v3tOn": "▶ subes",
     "v3tOff": "⏹ bajas",
+    "v3tArr": "lleg.",
+    "v3tDep": "sal.",
     "v3pHereT": "el tren pasó {t}",
     "v3pHereG": "el vehículo está aquí",
     "v3pNextT": "siguiente",

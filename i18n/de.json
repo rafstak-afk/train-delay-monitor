@@ -1871,6 +1871,8 @@
     "v3tRide": "Fahrt {n} Min.",
     "v3tOn": "▶ du steigst ein",
     "v3tOff": "⏹ du steigst aus",
+    "v3tArr": "an",
+    "v3tDep": "ab",
     "v3pHereT": "Zug war hier {t}",
     "v3pHereG": "Fahrzeug ist jetzt hier",
     "v3pNextT": "nächster Halt",

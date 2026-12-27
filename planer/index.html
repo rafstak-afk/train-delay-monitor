@@ -2615,6 +2615,20 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
   // „Dodaj do planu” na stronie pociągu: wpis planu dzienniczka (addItineraryToJournalPlan) + zaznaczenie kursu.
   var DZ={},DZSEL={};
   function pv2DzReg(leg,date,route,bi,ai){var id=[date,leg.scheduleId||'',leg.orderId||'',(leg.train&&leg.train.number)||''].join('|');DZ[id]={leg:leg,date:date,route:route,bi:bi,ai:ai};return id}
+  // „Pociąg + komunikacja”: 🚏 / 🏁 na osi czasu zaznaczają od razu, bez przechodzenia do „Biegu pociągu”
+  window.PlanerDz={reg:pv2DzReg};
+  function pv2DzPick(id,k,i){
+    var z=DZ[id],cur=dzRange(id);if(!z||!cur||!z.route[i])return;
+    var last=z.route.length-1,nb=cur.b,na=cur.a;
+    if(k==='b'){if(i>=last)return;nb=i;if(na<=i)na=i<z.ai?z.ai:last}else{if(i<=0)return;na=i;if(nb>=i)nb=i>z.bi?z.bi:0}
+    DZSEL[id]={b:nb,a:na};pv2DzPaint();pv2DzToast(id,false);
+  }
+  document.addEventListener('click',function(e){
+    var a=e.target.closest('[data-dzk] a.mark-btn:not(.gzm)');if(!a)return;
+    var w=a.closest('[data-dzk]');if(!DZ[w.getAttribute('data-dzk')])return;   // brak wpisu → zwykły link
+    e.preventDefault();e.stopPropagation();
+    pv2DzPick(w.getAttribute('data-dzk'),a.textContent.trim()==='🏁'?'a':'b',+w.getAttribute('data-i'));
+  },true);
   function dzHm(t){var m=/(\d{1,2}):(\d{2})/.exec(String(t||''));return m?(m[1].length<2?'0':'')+m[1]+':'+m[2]:''}
   function dzRange(id){var z=DZ[id];return z?(DZSEL[id]||{b:z.bi,a:z.ai}):null}
   function dzLeg(id){
@@ -2652,6 +2666,10 @@ html.planer-v2 #savedList .sv .rrow:has(.mark-btns a) .station-name::after{conte
         if(!t&&want){var sc=x.querySelector('.station-cell');if(sc)sc.insertAdjacentHTML('beforeend','<span class="dzk-tag '+want+'" data-k="'+want+'">'+escapeHtml(want==='b'?TT('planer.pv2.dzMe',null,'🚏 wsiadam'):TT('planer.pv2.dzOff',null,'🏁 wysiadam'))+'</span>')}
       });
       if(sel){[r.b,r.a].forEach(function(i){var d=rows[i]&&rows[i].closest('details');if(d&&!d.open)d.open=true})}
+    });
+    document.querySelectorAll('[data-dzk]').forEach(function(w){
+      var id=w.getAttribute('data-dzk'),r=DZSEL[id],i=+w.getAttribute('data-i');
+      [].forEach.call(w.querySelectorAll('a.mark-btn:not(.gzm)'),function(a){var on=!!r&&i===(a.textContent.trim()==='🏁'?r.a:r.b);a.classList.toggle('on',on);a.setAttribute('aria-pressed',on?'true':'false')});
     });
     document.querySelectorAll('.pv2-dz[data-dzb]').forEach(function(b){var on=dzIn(b.getAttribute('data-dzb'));if(b.classList.contains('on')!==on){b.classList.toggle('on',on);b.textContent=on?TT('planer.pv2.dzIn',null,'✓ w dzienniczku'):TT('planer.pv2.dzAdd',null,'📓 do dzienniczka')}});
   }
