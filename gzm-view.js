@@ -380,7 +380,10 @@
       if (!net._tripIx) { net._tripIx = {}; net.j.trips.forEach(function (t, i) { net._tripIx[t[2]] = i; }); }
       var i = net._tripIx[tid]; return i == null ? -1 : i;
     }
+    // TODO 318 (profil autora): rozwinięty odjazd z przystanku — ta sama oś co w planerze i Pilnowanych, do końca linii
+    function ax318On() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
     function tripHtml(tid, date, boardName, alightName, inner) {
+      if (!inner && !alightName && ax318On()) { var v318 = v3RideBox(tid, date, boardName, null); if (v318 != null) return '<div class="gz">' + v318 + "</div>"; }
       var p = netP[date], net = null;
       if (!p) { getNet(date).then(function () { rerender(); }).catch(function () {}); return '<div class="gz-trip">' + esc(T("gzm.tLoading", null, "Wczytuję bieg kursu…")) + "</div>"; }
       p.then(function (n) { net = n; });
@@ -3152,6 +3155,7 @@
       var tr = net.j.trips[ti], pat = net.j.pats[tr[0]], seq = pat[1], off = pat[2], ln = net.j.lines[pat[0]] || [], ib0 = -1;
       seq.forEach(function (sx, i) { if (ib0 < 0 && net.name[sx] === board) ib0 = i; });
       if (ib0 < 0) return null;
+      var endView = !alight; if (endView) alight = net.name[seq[seq.length - 1]];   // TODO 318: bez celu — do końca linii
       var kind = ln[1] === 0 ? "tram" : ln[1] === 11 ? "trolley" : "bus", icon = { tram: "🚋", trolley: "🚎", bus: "🚌" }[kind];
       var q = { k: "ride", trip: tid, from: board, to: alight, depPlan: tr[1] + off[2 * ib0 + 1], icon: icon, line: ln[0] || "", head: ln[2] || "", train: false };
       var data = v3GzStops(q, date);
@@ -3165,7 +3169,7 @@
       var one = function (r, j, seg) {
         var end = j === ib || j === ia, d = inLive ? data.dl : null;
         if (!end && !d) d = null;
-        var lab = end ? '<span style="font-size:11.5px;font-weight:800;color:' + (j === ib ? "#93c5fd" : "#fca5a5") + '">' + esc(j === ib ? T("gzm.v3tOn", null, "▶ wsiadasz") : T("gzm.v3tOff", null, "⏹ wysiadasz")) + "</span> " : "";
+        var lab = end ? '<span style="font-size:11.5px;font-weight:800;color:' + (j === ib ? "#93c5fd" : "#fca5a5") + '">' + esc(j === ib ? (endView ? T("gzm.v3tHere", null, "▶ tu stoisz") : T("gzm.v3tOn", null, "▶ wsiadasz")) : (endView ? T("gzm.v3tEnd", null, "🏁 koniec trasy") : T("gzm.v3tOff", null, "⏹ wysiadasz"))) + "</span> " : "";
         var isHere = j === hereIdx, isNext = hereIdx >= 0 && j === hereIdx + 1 && !finalPos;
         var pre = isHere ? icon + " " : isNext && !end ? "▷ " : r.past ? '<span style="color:#86efac">✓</span> ' : "";
         var tag = isHere ? '<span style="color:#ffd400;font-weight:800">' + esc(T("gzm.v3pHereG", null, "pojazd teraz tutaj")) + "</span> " : isNext ? '<span style="color:#67e8f9;font-weight:700">' + esc(T("gzm.v3pNextG", null, "następny")) + "</span> " : "";
