@@ -248,7 +248,7 @@ export async function onRequestPost({ request, env }) {
     // status 200: przy 502 pasażer widział tylko „błąd serwera 502”, bez przyczyny
     catch (e) {
       // 26.12: wyczerpana darmowa pula Workers AI (błąd 4006) → telefon przełącza się na zwykłego asystenta, który nie potrzebuje modelu
-      if (/\b4006\b|neurons/i.test(String(e && e.message || e))) return json({ ok: false, reason: "no_quota" });
+      if (/\b4006\b|neurons/i.test(String(e && e.message || e))) return json({ ok: false, reason: "no_quota", detail: author ? String(e && e.message || e).slice(0, 300) : undefined });
       return json({ ok: false, error: "Model chwilowo nie odpowiada (" + String(e && e.message || e).slice(0, 80) + "). Spróbuj ponownie." });
     }
     if (exam) return json({ ok: true, exam: true, model, ms: Date.now() - t0, text: out.text, calls: out.calls });
