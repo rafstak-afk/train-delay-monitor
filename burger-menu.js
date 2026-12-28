@@ -163,7 +163,7 @@
   var LINKS = [
     { href: "/profil/", key: "common.bottomNav.profile", fallback: "👤 Profil", navOnly: true },
     { href: "/dziennik/", key: "common.bottomNav.journal", fallback: "📓 Dziennik", only149: true },
-    { href: "https://www.kolejeslaskie.pl/utrudnienia/status/wszystkie/", external: true, key: "common.bottomNav.ks", fallback: "🚧 KŚ", navOnly: true },
+    { href: "https://www.kolejeslaskie.pl/utrudnienia/status/wszystkie/", external: true, key: "common.bottomNav.ks", fallback: "🚧 KŚ", navOnly: true, notAuthor: true },
     { href: "/komunikaty/", key: "common.burger.carrierNotices", fallback: "🚧 Utrudnienia u przewoźników", requiresBeta: true },   // TODO 336 — na razie profil autora
     { href: "/opoznienia/tgzm.html", key: "common.burger.tgzm", fallback: "🚋 TGZM" },
     { href: "https://l.plk-sa.pl/#qr-generator", external: true, key: "common.burger.qr", fallback: "▣ Generator QR PLK" },
@@ -221,6 +221,7 @@
   function linkHtml(l) {
     // Funkcje w becie — tylko w profilu autora (?wersja=1).
     if (l.navOnly && !navOn()) return "";
+    if (l.notAuthor) { try { if (localStorage.getItem("showVersionBadge") === "1") return ""; } catch (e) {} }
     if (l.only149 && !t149On()) return "";
     if (l.not149 && t149On()) return "";
     if (l.requiresTester) { try { if (!(localStorage.getItem("showVersionBadge")==="1"||localStorage.getItem("earlyTester")==="1")) return ""; } catch (e) { return ""; } }

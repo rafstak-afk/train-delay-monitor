@@ -309,6 +309,7 @@ button.mt-star{background:transparent;border:0;color:#8fa6bf;cursor:pointer;padd
 </div>
 <script src="/i18n.js"></script>
 <script src="/dostepnosc.js"></script>
+<script src="/przewoznicy.js"></script>
 <script src="/nazwy-pociagow.js?v=3" defer></script>
 <script src="/burger-menu.js"></script>
 <script src="/profile-sync.js"></script>
@@ -1574,6 +1575,7 @@ function renderTrain(train,data){
       return '<div class="disruption-row">'+esc(window.I18n?I18n.translateDisruption(d.message,d.code||null):d.message)+(stTxt?' <span class="disruption-station">('+esc(stTxt)+')</span>':'')+'</div>';
     }).join('')+'</div>';
   }
+  html+=carrierLink(data);
   // TODO 171: odcinek autobusu zastępczego z rozkładu PLK (pole bus: 1 = przyjazd, 2 = odjazd autobusem)
   {let a=-1,b=-1;for(let k=0;k<stations.length-1;k++)if((stations[k].bus&2)||(stations[k+1].bus&1)){if(a<0)a=k;b=k+1}
   if(a>=0)html+='<div class="panel" id="busNote" style="border-color:#b7791f;color:#fbbf24;font-weight:800">'+esc(T('train.busSec',{a:stations[a].stationName,b:stations[b].stationName}))+'</div>'}
@@ -1623,6 +1625,12 @@ function renderTrain(train,data){
 }
 // TODO 272: pod przyczyną PLK — przyczyna z komunikatu Kolei Śląskich (tylko gdy KŚ ją podają).
 const ksMemo={};
+// TODO 336: odnośnik do komunikatów przewoźnika (profil autora); adresy w /przewoznicy.js, niczego nie pobieramy
+function carrierLink(data){
+  try{if(localStorage.getItem('showVersionBadge')!=='1')return ''}catch(e){return ''}
+  const c=window.PRZEWOZNICY&&PRZEWOZNICY[data.carrier];if(!c)return '';
+  return '<div class="panel carrier-link"><a href="'+esc(c[1])+'" target="_blank" rel="noopener" style="color:#ffcc00;font-weight:700">🚧 Komunikaty: '+esc(c[0])+' ↗</a></div>';
+}
 function ksCause(train,data){
   const no=(String(train||'').match(/[0-9]{4,6}/)||[])[0];
   if(!no||data.isFinished||data.operatingDate!==todayIso())return;

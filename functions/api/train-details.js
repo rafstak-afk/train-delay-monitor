@@ -550,6 +550,7 @@ export async function onRequestGet(context) {
       name: route.name || "",
       trainName: route.name || "",
       trainNumber: route.nationalNumber || trainNum,
+      carrier: route.carrierCode || "",
       delay: currentDelay,
       totalDelay: currentDelay,
       // diagnostyka: czy przyszła część „ruch pociągu” z PLK, ile stacji potwierdził, kiedy PLK wygenerował dane
