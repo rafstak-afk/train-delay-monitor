@@ -71,6 +71,12 @@ a{color:#8ab4f8}
 .veh.s{border-width:2px;font-size:10.5px}
 .fabs button.on{background:var(--yel);border-color:var(--yel)}
 .hint{position:absolute;left:50%;transform:translateX(-50%);top:60px;z-index:800;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12.5px;white-space:nowrap;pointer-events:none}
+/* etap 4: kolej */
+.rail{display:flex;align-items:center;justify-content:center;background:#101820;border:2px solid var(--yel);border-radius:7px;font-size:13px;box-shadow:0 1px 5px #0009}
+.rail.sel{border-width:4px;box-shadow:0 0 0 3px #101820}
+.trn{display:flex;align-items:center;justify-content:center;border-radius:9px;border:3px dashed var(--yel);background:#101820;color:#fff;font:900 11px Arial,sans-serif;box-shadow:0 1px 6px #000a;padding:0 3px;white-space:nowrap}
+.sb.r{background:#101820;border:1px solid var(--yel);white-space:nowrap}
+.dep.tr{grid-template-columns:auto minmax(0,1fr) auto;width:100%;background:none;border-width:0 0 1px;text-align:left;cursor:pointer}
 .me{border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px #1a73e855}
 </style>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png"><meta name="application-name" content="Czy zdążę?">
@@ -82,12 +88,13 @@ a{color:#8ab4f8}
   <div id="map"></div>
   <div class="top">
     <a href="/rozklady/" aria-label="Wróć do Rozkładów">←</a>
-    <input id="q" type="search" autocomplete="off" placeholder="Szukaj przystanku (GZM)" aria-label="Szukaj przystanku">
+    <input id="q" type="search" autocomplete="off" placeholder="Szukaj przystanku lub stacji" aria-label="Szukaj przystanku lub stacji">
     <div class="dd" id="dd" hidden></div>
   </div>
   <div class="hint" id="hint" hidden></div>
   <div class="fabs">
     <button type="button" id="bus" aria-label="Pojazdy na mapie" title="Pojazdy na mapie">🚌</button>
+    <button type="button" id="rail" aria-label="Stacje kolejowe na mapie" title="Stacje kolejowe na mapie">🚆</button>
     <button type="button" id="loc" aria-label="Moje położenie" title="Moje położenie">◎</button>
     <button type="button" id="center" aria-label="Wyśrodkuj" title="Wyśrodkuj">⌖</button>
   </div>
@@ -231,7 +238,7 @@ a{color:#8ab4f8}
     var f = favStops();
     $("body").innerHTML = (f.length ? '<div class="head"><div class="h"><b>★ Moje przystanki</b></div></div>' + f.map(function (x, i) { return '<button type="button" class="fav" data-fav="' + i + '">' + esc(x.v) + "</button>"; }).join("")
       : '<div class="info">Stuknij przystanek na mapie albo wyszukaj go wyżej. Gwiazdką ☆ dodasz go do ulubionych.</div>') +
-      '<div class="note">Na razie tylko GZM. Godziny z rozkładu ZTM, opóźnienia na żywo z danych przewoźnika.</div>';
+      '<div class="note">Przystanki: na razie tylko GZM. 🚆 to stacje kolejowe (odjazdy z PLK). Godziny z rozkładu ZTM, opóźnienia na żywo z danych przewoźnika.</div>';
   }
 
   function inMin(d) { return d <= 0 ? "teraz" : d < 60 ? "za " + d + " min" : null; }
@@ -283,7 +290,7 @@ a{color:#8ab4f8}
   function openTrip(d) {
     listY = $("body").scrollTop;
     trip = { d: d, live: null, view: [map.getCenter(), map.getZoom()] };   // po powrocie ten sam widok mapy
-    map.removeLayer(cluster); map.addLayer(layer); drawVehicles();
+    map.removeLayer(cluster); map.addLayer(layer); drawVehicles(); drawStations();
     var mine = trip, st = tripStops(), straight = st.map(function (x) { return x.ll; });
     trip.bounds = L.latLngBounds(straight);
     drawRoute(straight, false);
@@ -302,7 +309,7 @@ a{color:#8ab4f8}
   }
   function closeTrip() {
     trip = null; layer.clearLayers(); vehMark = null;
-    map.removeLayer(layer); map.addLayer(cluster); loadVehicles();
+    trnMark = null; map.removeLayer(layer); map.addLayer(cluster); loadVehicles(); drawStations();
   }
   // kierunek jazdy z przebiegu trasy: odcinek najbliżej pojazdu (0° = północ)
   function bearing(line, lat, lon) {
@@ -318,7 +325,7 @@ a{color:#8ab4f8}
   function renderTrip() {
     var d = trip.d, p = net.pats[d.pi], st = tripStops(), now = RC.warsaw(0).min;
     var tid = net.tidOf[d.pi + "|" + d.t0], tEnd = d.t0 + p[2][2 * (st.length - 1)];
-    var lv = tid && (d.k < 0 || (now >= d.t0 - 30 && now <= tEnd + 30)) ? RC.liveOf(tid, A, function () { if (trip) renderTrip(); }) : null;
+    var lv = tid && (d.k < 0 || (now >= d.t0 - 30 && now <= tEnd + 30)) ? RC.liveOf(tid, A, function () { if (trip && !trip.rail) renderTrip(); }) : null;
     var t = lv && lv.ok && lv.t, dl = t && t[1] !== "X" ? Math.round((t[1] || 0) / 60) : 0, pos = t && t[2] != null ? [t[2], t[3]] : null;
 
     var info;
@@ -341,7 +348,7 @@ a{color:#8ab4f8}
     var h = '<div class="head kurs"><button type="button" class="ic" id="back" aria-label="Wróć do odjazdów">←</button><div class="h"><b><span class="sb b' + d.ty + '">' + esc(d.l) + "</span> → " + esc(d.h) + "</b><small>z " + esc(st[0].name) + " o " + RC.hm(d.t0) + "</small></div></div>";
     h += '<div class="info">' + info + "</div>";
     // etykiety (makieta B): wóz z danych na żywo, typ i numer kursu z rozkładu
-    if (tid && now >= d.t0 - 30 && now <= tEnd + 30) loadFeed(function () { if (trip) renderTrip(); });
+    if (tid && now >= d.t0 - 30 && now <= tEnd + 30) loadFeed(function () { if (trip && !trip.rail) renderTrip(); });
     var tags = [], cls = trip.cls, num = pos && feed && feed.ok && feed.veh[tid];
     if (num) tags.push("wóz <b>#" + num + "</b>");
     if (cls) {
@@ -364,8 +371,9 @@ a{color:#8ab4f8}
   }
 
   function render() {
-    if (trip) { renderTrip(); return; }
+    if (trip) { if (trip.rail) renderTrain(); else renderTrip(); return; }
     if (!sel) { home(); return; }
+    if (sel.rail) { renderRail(); return; }
     var now = RC.warsaw(0).min, all = RC.stopDeps(net, sel.name) || [], lines = {};
     var pole = sel.post;
     if (pole) all = all.filter(function (d) { return RC.postOf(net, d.s) === pole; });
@@ -410,6 +418,7 @@ a{color:#8ab4f8}
   function pick(name, pole, fly) {
     if (trip) closeTrip();
     var was = sel && sel.pole;
+    if (sel && sel.rail) { sel = null; drawStations(); }
     var all = poles.filter(function (p) { return p.name === name; });
     if (!all.length) return;
     var many = all.some(function (p) { return p.post !== all[0].post; });
@@ -432,6 +441,15 @@ a{color:#8ab4f8}
     var a = e.target.closest("a.dep[data-i]");
     if (a && rowDeps[+a.dataset.i]) { e.preventDefault(); openTrip(rowDeps[+a.dataset.i]); return; }
     var b = e.target.closest("button"); if (!b) return;
+    if (trip && trip.rail) {
+      if (b.id === "back") history.back();
+      else if (b.id === "again2" && !trip.loading) loadTrain();
+      else if (b.id === "veh" && trip.pos) { setSize(1); map.setView(trip.pos, 14, { animate: false }); map.panBy([0, Math.round(sizes()[1] / 2) - 30], { animate: false }); }
+      else if (b.dataset.k != null) { var x = trip.tl[+b.dataset.k]; if (x.ll) { setSize(1); map.setView(x.ll, 14, { animate: false }); map.panBy([0, Math.round(sizes()[1] / 2) - 30], { animate: false }); } }
+      return;
+    }
+    if (b.dataset.t != null) { openTrain(sel.data.departures[+b.dataset.t]); return; }
+    if (b.id === "again2") { loadBoard(); return; }
     if (trip) {
       if (b.id === "back") history.back();
       else if (b.id === "veh" && trip.pos) { setSize(1); map.setView(trip.pos, 16, { animate: false }); map.panBy([0, Math.round(sizes()[1] / 2) - 30], { animate: false }); }
@@ -440,11 +458,165 @@ a{color:#8ab4f8}
     }
     if (b.dataset.fav != null) { var f = favStops()[+b.dataset.fav]; if (f) pick(StopMatch.find(net, f.v) || f.v, null, true); return; }
     if (b.id === "fav") { var on = RC.favToggle("stop", sel.name, A); if (window.Usage) Usage.hit("act.mojeFav." + (on ? "on" : "off")); render(); return; }
-    if (b.id === "close") { var was = sel.pole; sel = null; if (was) paint(was); try { history.replaceState(null, "", location.pathname); } catch (x) {} home(); return; }
+    if (b.id === "close") { var was = sel.pole; sel = null; if (was) paint(was); drawStations(); try { history.replaceState(null, "", location.pathname); } catch (x) {} home(); return; }
     if (b.id === "more") { limit += 20; render(); return; }
     if (b.dataset.lf != null) { lf = b.dataset.lf; limit = 20; render(); return; }
     if (b.dataset.post != null) { sel.post = b.dataset.post; var p = poles.filter(function (x) { return x.name === sel.name && x.post === sel.post; })[0], old = sel.pole; sel.pole = sel.post ? p || null : null; if (old) paint(old); if (sel.pole) paint(sel.pole); limit = 20; render(); }
   });
+
+  // --- etap 4: kolej. PLK ma limit zapytań, więc pytamy TYLKO po stuknięciu (stacja, potem jeden pociąg), bez odświeżania w tle.
+  // Położenie pociągu liczymy w telefonie z godzin i opóźnienia (PLK nie podaje GPS) — stąd „szacowane”.
+  var RKEY = "mapaStacje", RZOOM = 10, railLayer = L.layerGroup().addTo(map), stations = null, stByName = {}, railMarks = {}, trnMark = null;
+  var railOn = true; try { railOn = localStorage.getItem(RKEY) !== "0"; } catch (e) {}
+  var nk = function (n) { return String(n || "").toLowerCase().replace(/\s+/g, " ").trim(); };
+  function loadStations(done) {
+    fetch("/data/stations-geo.json").then(function (r) { return r.json(); }).then(function (j) {
+      stations = (j.stations || []).map(function (x) { return { id: x[0], name: x[1], ll: [x[2], x[3]] }; });
+      stations.forEach(function (x) { stByName[nk(x.name)] = x; });
+      drawStations(); if (done) done();
+    }).catch(function () {});
+  }
+  function drawStations() {
+    if (!stations || !railOn || trip || map.getZoom() < RZOOM) { railLayer.clearLayers(); railMarks = {}; return; }
+    var box = map.getBounds().pad(0.2), seen = {};
+    stations.forEach(function (x) {
+      if (!box.contains(x.ll)) return;
+      var on = !!(sel && sel.rail && sel.name === x.name), m = railMarks[x.id];
+      seen[x.id] = 1;
+      if (m && m.on === on) return;
+      if (m) railLayer.removeLayer(m.marker);
+      var mk = L.marker(x.ll, { icon: L.divIcon({ html: "🚆", className: "rail" + (on ? " sel" : ""), iconSize: on ? [32, 32] : [24, 24] }), title: "Stacja " + x.name, zIndexOffset: on ? 900 : 300, keyboard: false });
+      mk.on("click", function () { pickStation(x, false); });
+      railMarks[x.id] = { marker: mk, on: on }; railLayer.addLayer(mk);
+    });
+    Object.keys(railMarks).forEach(function (k) { if (!seen[k]) { railLayer.removeLayer(railMarks[k].marker); delete railMarks[k]; } });
+  }
+  function pickStation(x, fly) {
+    if (trip) closeTrip();
+    var was = sel && sel.pole;
+    sel = { rail: true, name: x.name, ll: x.ll, pole: null, data: null, err: false, at: 0 };
+    if (was) paint(was);
+    $("dd").hidden = true; $("q").blur();
+    if (size === 0 || fly) setSize(1);
+    if (fly) map.setView(x.ll, 14, { animate: false });
+    var pt = map.latLngToContainerPoint(x.ll), free = $("app").clientHeight - sizes()[Math.min(size, 1)];
+    if (pt.y > free - 30 || pt.y < 60) map.panBy([0, pt.y - Math.round(free / 2) - 20]);
+    try { history.replaceState(null, "", "?stacja=" + encodeURIComponent(x.name)); } catch (e) {}
+    drawStations(); $("body").scrollTop = 0; loadBoard();
+  }
+  function loadBoard() {
+    var mine = sel; mine.data = null; mine.err = false; renderRail();
+    fetch("/api/departures?" + new URLSearchParams({ station: mine.name, limit: "12" }), { cache: "no-store" })
+      .then(function (r) { return r.json(); }).then(function (j) { if (!j.departures) throw 1; mine.data = j; mine.at = Date.now(); }, function () { mine.err = true; })
+      .catch(function () { mine.err = true; }).then(function () { if (sel === mine && !trip) renderRail(); });
+  }
+  var trainLabel = function (d) { return ((d.category || "") + " " + (d.train || "")).trim() || "pociąg"; };
+  function renderRail() {
+    var h = '<div class="head"><div class="h"><b>🚆 ' + esc(sel.name) + '</b><small>stacja kolejowa</small></div><button type="button" class="ic" id="close" aria-label="Zamknij">✕</button></div>';
+    var list = sel.data && sel.data.departures;
+    if (sel.err) h += '<div class="info">Nie udało się pobrać odjazdów z PLK.</div>';
+    else if (!list) h += '<div class="info">📡 pobieram odjazdy z PLK…</div>';
+    else if (!list.length) h += '<div class="info">Nie ma już dziś odjazdów z tej stacji.</div>';
+    else h += list.map(function (d, i) {
+      var late = d.delay > 0, x = /cancel|odwo/i.test(d.status || "");
+      return '<button type="button" class="dep tr" data-t="' + i + '"><span class="sb r">' + esc(trainLabel(d)) + '</span><span class="w">→ ' + esc(d.destination || "?") + "<small>" + esc([d.name, d.platform ? "peron " + d.platform : "", d.track ? "tor " + d.track : ""].filter(Boolean).join(" · ")) + '</small></span><span class="t"><b>' + esc(d.plannedTime) + '</b><small class="' + (late ? "late" : "ok") + '">' + (late ? "+" + d.delay + " min · " + esc(d.time) : d.departureSource === "plan" ? "z rozkładu" : "planowo") + "</small></span></button>";
+    }).join("");
+    if (sel.at) h += '<div class="note">Stan z ' + new Date(sel.at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" }) + ". Lista nie odświeża się sama (limit zapytań PLK).</div>";
+    h += '<div class="btns">' + (sel.at || sel.err ? '<button type="button" class="btn sec" id="again2">↻ Odśwież</button>' : "") + '<a class="btn" href="/?station=' + encodeURIComponent(sel.name) + '">Tablica ›</a></div>';
+    var y = $("body").scrollTop; $("body").innerHTML = h; $("body").scrollTop = y;
+  }
+
+  // godziny pociągu w minutach narastająco (przez północ), z opóźnieniem
+  function timeline(route, dl) {
+    var prev = null, add = 0;
+    var mins = function (hhmm) { var m = /^(\d\d):(\d\d)/.exec(hhmm || ""); if (!m) return null; var v = +m[1] * 60 + +m[2] + add; if (prev != null && v < prev - 720) { add += 1440; v += 1440; } prev = v; return v; };
+    var cur = +dl || 0;   // bez prognozy dla stacji przenosimy ostatnie znane opóźnienie
+    return route.map(function (s) {
+      var pa = mins(s.plannedArrival), pd = mins(s.plannedDeparture);
+      var conf = s.status === "confirmed";
+      var da = conf ? (s.arrivalDelay != null ? s.arrivalDelay : s.delay || 0) : s.forecastArrivalDelay != null ? s.forecastArrivalDelay : cur;
+      var dd = conf ? (s.departureDelay != null ? s.departureDelay : s.delay || 0) : s.forecastDepartureDelay != null ? s.forecastDepartureDelay : cur;
+      if (conf) cur = s.delay || 0;
+      var st = stByName[nk(s.stationName)];
+      return { name: s.stationName, pa: pa, pd: pd, a: pa == null ? null : pa + (da || 0), d: pd == null ? null : pd + (dd || 0), conf: conf, ll: st ? st.ll : null, platform: s.platform };
+    });
+  }
+  // gdzie pociąg powinien być o „now”: na stacji albo proporcjonalnie między dwiema (tylko stacje ze współrzędnymi)
+  function estimate(tl, now) {
+    var pts = tl.filter(function (x) { return x.ll && (x.a != null || x.d != null); });
+    if (pts.length < 2) return null;
+    var first = pts[0], last = pts[pts.length - 1];
+    if (now < (first.d != null ? first.d : first.a)) return { state: "before" };
+    if (now >= (last.a != null ? last.a : last.d)) return { state: "after" };
+    for (var i = 0; i < pts.length - 1; i++) {
+      var x = pts[i], y = pts[i + 1], dep = x.d != null ? x.d : x.a, arr = y.a != null ? y.a : y.d;
+      if (x.a != null && now >= x.a && now < dep) return { state: "at", ll: x.ll, text: "stoi na stacji " + x.name };
+      if (now >= dep && now < arr) { var k = (now - dep) / Math.max(1, arr - dep); return { state: "between", ll: [x.ll[0] + (y.ll[0] - x.ll[0]) * k, x.ll[1] + (y.ll[1] - x.ll[1]) * k], text: "między " + x.name + " a " + y.name }; }
+      if (now >= arr && y.d != null && now < y.d) return { state: "at", ll: y.ll, text: "stoi na stacji " + y.name };
+    }
+    return null;
+  }
+  function openTrain(row) {
+    listY = $("body").scrollTop;
+    trip = { rail: true, row: row, station: sel.name, data: null, err: false, view: [map.getCenter(), map.getZoom()] };
+    map.removeLayer(cluster); map.addLayer(layer); layer.clearLayers(); trnMark = null; drawVehicles(); drawStations();
+    setSize(1); $("body").scrollTop = 0;
+    try { history.pushState({ kurs: 1 }, ""); } catch (e) {}
+    loadTrain();
+    if (window.Usage) Usage.hit("act.mapaPociag");
+  }
+  function loadTrain() {
+    var mine = trip, r = mine.row; mine.err = false; mine.loading = true; renderTrain();
+    fetch("/api/train-details?" + new URLSearchParams({ scheduleId: r.scheduleId, orderId: r.orderId, trainOrderId: r.trainOrderId || "", operatingDate: r.operatingDate || (sel.data && sel.data.date) || RC.warsaw(0).date, train: r.train, station: mine.station }), { cache: "no-store" })
+      .then(function (x) { return x.json(); }).then(function (j) { if (!j.route || !j.route.length) throw 1; mine.data = j; mine.at = Date.now(); })
+      .catch(function () { mine.err = true; })
+      .then(function () {
+        mine.loading = false; if (trip !== mine) return;
+        if (mine.data) {
+          var line = timeline(mine.data.route, mine.row.delay).filter(function (x) { return x.ll; }).map(function (x) { return x.ll; });
+          layer.clearLayers(); trnMark = null;
+          if (line.length > 1) {
+            L.polyline(line, { color: "#101820", weight: 7, interactive: false }).addTo(layer);
+            L.polyline(line, { color: "#ffd400", weight: 3, dashArray: "8 8", interactive: false }).addTo(layer);
+            timeline(mine.data.route, mine.row.delay).forEach(function (x) { if (x.ll) L.circleMarker(x.ll, { radius: x.name === mine.station ? 8 : 4, color: "#101820", weight: 2, fillColor: x.name === mine.station ? "#ffd400" : "#fff", fillOpacity: 1 }).bindTooltip(esc(x.name), { direction: "top" }).addTo(layer); });
+            trip.bounds = L.latLngBounds(line); fitTrip();
+          }
+        }
+        renderTrain();
+      });
+  }
+  function renderTrain() {
+    var r = trip.row, label = trainLabel(r);
+    var h = '<div class="head kurs"><button type="button" class="ic" id="back" aria-label="Wróć do odjazdów">←</button><div class="h"><b><span class="sb r">' + esc(label) + "</span> → " + esc(r.destination || "?") + "</b><small>" + esc(r.name || "z " + trip.station + " o " + r.plannedTime) + "</small></div></div>";
+    if (!trip.data) {
+      h += '<div class="info">' + (trip.err ? "Nie udało się pobrać trasy z PLK." : "📡 pobieram trasę z PLK…") + "</div>";
+      if (trip.err) h += '<div class="btns"><button type="button" class="btn sec" id="again2">↻ Spróbuj ponownie</button></div>';
+      $("body").innerHTML = h; return;
+    }
+    var dl = +trip.data.delay || +trip.data.currentDelay || +r.delay || 0, tl = timeline(trip.data.route, r.delay);
+    var now = RC.warsaw(0).min, start = tl[0].d != null ? tl[0].d : tl[0].a;
+    if (start != null && now < start - 720) now += 1440;
+    var est = estimate(tl, now);
+    var info = !est ? "Nie umiem oszacować położenia — brak współrzędnych stacji." : est.state === "before" ? "🕒 Pociąg jeszcze nie wyjechał." : est.state === "after" ? "🏁 Pociąg skończył bieg." : "≈ Szacowane położenie: " + esc(est.text) + ".";
+    h += '<div class="info">' + (dl > 0 ? '<b class="late">opóźnienie +' + dl + " min</b>" : '<b class="ok">bez opóźnienia w danych PLK</b>') + "<br>" + info + "<br><small>Dane PLK z " + new Date(trip.at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" }) + "; położenie liczone z godzin, nie z GPS.</small></div>";
+    if (est && est.ll) {
+      var icon = L.divIcon({ html: "≈ " + esc(r.category || "🚆"), className: "trn", iconSize: [46, 26] });
+      if (trnMark) trnMark.setLatLng(est.ll); else trnMark = L.marker(est.ll, { icon: icon, zIndexOffset: 2000, title: "Szacowane położenie pociągu" }).addTo(layer);
+    } else if (trnMark) { layer.removeLayer(trnMark); trnMark = null; }
+    trip.pos = est && est.ll ? est.ll : null;
+    h += '<div class="btns" style="margin:0 0 4px">' + (trip.pos ? '<button type="button" class="btn" id="veh">Pokaż pociąg</button>' : "") + '<button type="button" class="btn sec" id="again2">' + (trip.loading ? "⏳" : "↻ Odśwież") + "</button></div>";
+    var hm = function (p, v) { return v == null ? RC.hm(p) : v !== p ? "<s>" + RC.hm(p) + '</s><span class="' + (v > p ? "late" : "early") + '">' + RC.hm(v) + "</span>" : RC.hm(p); };
+    h += '<div class="ax" style="--c:#c9a800">' + tl.map(function (x, k) {
+      var p = x.pd != null ? x.pd : x.pa, v = x.pd != null ? x.d : x.a, mine = nk(x.name) === nk(trip.station);
+      return '<button type="button" data-k="' + k + '" class="' + (v != null && v < now ? "past" : "") + (mine ? " mine" : "") + '"><span class="t">' + (p == null ? "--:--" : hm(p, v)) + '</span><span class="d"></span><span class="n">' + esc(x.name) + (mine ? "<small>Wybrana stacja</small>" : "") + "</span></button>";
+    }).join("") + "</div>";
+    trip.tl = tl;
+    var y = $("body").scrollTop; $("body").innerHTML = h; $("body").scrollTop = y;
+  }
+  $("rail").onclick = function () { railOn = !railOn; try { localStorage.setItem(RKEY, railOn ? "1" : "0"); } catch (e) {} railBtn(); drawStations(); };
+  function railBtn() { $("rail").classList.toggle("on", railOn); $("rail").setAttribute("aria-pressed", railOn); }
+  railBtn();
+  map.on("moveend", drawStations);
 
   // --- etap 3: pojazdy na żywo (tylko widoczna część mapy, od przybliżenia 13) ---
   var VKEY = "mapaPojazdy", VZOOM = 13, vehLayer = L.layerGroup().addTo(map), vehs = {}, feed = null, feedBusy = false, byTid = null;
@@ -506,11 +678,15 @@ a{color:#8ab4f8}
   $("q").addEventListener("input", function () {
     var q = $("q").value.trim(), dd = $("dd");
     if (q.length < 2) { dd.hidden = true; return; }
-    var hit = names.filter(function (n) { return StopMatch.match(n, q); }).sort(function (a, b) { return a.length - b.length || a.localeCompare(b, "pl"); }).slice(0, 12);
-    dd.innerHTML = hit.length ? hit.map(function (n) { return '<button type="button" data-n="' + esc(n) + '">' + esc(n) + "</button>"; }).join("") : '<button type="button" disabled>Nie ma takiego przystanku w GZM</button>';
+    var order = function (a, b) { return a.length - b.length || a.localeCompare(b, "pl"); };
+    var hit = names.filter(function (n) { return StopMatch.match(n, q); }).sort(order).slice(0, 10);
+    var st = (stations || []).filter(function (x) { return StopMatch.match(x.name, q); }).sort(function (a, b) { return order(a.name, b.name); }).slice(0, 5);
+    var rows = st.map(function (x) { return '<button type="button" data-st="' + esc(x.name) + '">🚆 ' + esc(x.name) + "</button>"; });
+    rows = rows.concat(hit.map(function (n) { return '<button type="button" data-n="' + esc(n) + '">' + esc(n) + "</button>"; }));
+    dd.innerHTML = rows.length ? rows.join("") : '<button type="button" disabled>Nie ma takiego przystanku ani stacji</button>';
     dd.hidden = false;
   });
-  $("dd").addEventListener("click", function (e) { var b = e.target.closest("[data-n]"); if (b) { $("q").value = b.dataset.n; pick(b.dataset.n, null, true); } });
+  $("dd").addEventListener("click", function (e) { var t = e.target.closest("[data-st]"); if (t) { $("q").value = t.dataset.st; pickStation(stByName[nk(t.dataset.st)], true); return; } var b = e.target.closest("[data-n]"); if (b) { $("q").value = b.dataset.n; pick(b.dataset.n, null, true); } });
   map.on("click", function () { $("dd").hidden = true; $("q").blur(); });
 
   // --- przyciski ---
@@ -526,6 +702,7 @@ a{color:#8ab4f8}
   // wybrany przystanek, a bez wyboru — cała sieć GZM
   $("center").onclick = function () {
     if (trip) fitTrip();
+    else if (sel && sel.rail) map.setView(sel.ll, 15);
     else if (sel) { var p = sel.pole || poles.filter(function (x) { return x.name === sel.name; })[0]; map.setView([p.lat, p.lon], 17); }
     else map.setView(RC.AREA[A].c, 12);
   };
@@ -533,7 +710,7 @@ a{color:#8ab4f8}
   // odświeżanie tylko przy otwartym panelu i widocznej karcie
   // w widoku kursu częściej (pojazd na mapie)
   var tick = 0;
-  setInterval(function () { if (!document.hidden && size > 0 && (trip || (sel && ++tick % 2 === 0))) render(); }, 15000);
+  setInterval(function () { if (!document.hidden && size > 0 && (trip ? !(trip.rail && !trip.data) : sel && !sel.rail && ++tick % 2 === 0)) render(); }, 15000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden && (sel || trip) && size > 0) render(); });
   window.addEventListener("resize", navPad);
 
@@ -545,7 +722,9 @@ a{color:#8ab4f8}
       var want = new URLSearchParams(location.search).get("przystanek"), found = want && StopMatch.find(n, want);
       if (found) pick(found, null, true); else home();
       loadVehicles();
-      RC.favPull(function () { if (!sel) home(); else render(); });
+      var wantSt = new URLSearchParams(location.search).get("stacja");
+      loadStations(function () { var x = wantSt && stByName[nk(wantSt)]; if (x) pickStation(x, true); });
+      RC.favPull(function () { if (!sel) home(); else if (!sel.rail) render(); });
     }, function () {
       $("body").innerHTML = '<div class="info">Nie udało się wczytać przystanków. Sprawdź połączenie.</div><div class="btns"><button type="button" class="btn" id="again">Spróbuj ponownie</button></div>';
       $("again").onclick = start;
