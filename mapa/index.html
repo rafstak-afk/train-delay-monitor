@@ -55,6 +55,8 @@ a{color:#8ab4f8}
 .cl{border-radius:50%;background:#14304d;color:var(--yel);border:2px solid #fff;display:flex;align-items:center;justify-content:center;font:900 13px Arial,sans-serif;box-shadow:0 1px 6px #0008}
 /* etap 2: widok kursu */
 .head.kurs{position:sticky;top:0;z-index:2;background:var(--panel);padding-bottom:6px;margin-bottom:0}
+.tags{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0;font-size:13px;white-space:nowrap}
+.tags span{border:1px solid var(--line);border-radius:999px;padding:5px 7px;background:var(--card)}
 .ax{margin-top:4px}
 .ax button{display:grid;grid-template-columns:54px 18px minmax(0,1fr);gap:8px;align-items:stretch;width:100%;background:none;border:0;color:#fff;padding:0;text-align:left;font-size:15px;cursor:pointer;min-height:40px}
 .ax .t{text-align:right;align-self:center;font-weight:800;white-space:nowrap}.ax .t s{display:block;opacity:.6;font-size:12px;font-weight:400}
@@ -290,6 +292,8 @@ a{color:#8ab4f8}
     try { history.pushState({ kurs: 1 }, ""); } catch (e) {}
     getShape(d.l).then(function (j) {
       if (trip !== mine || !j || !j.s) return;
+      var info = j.k && j.k[net.tidOf[d.pi + "|" + d.t0]];
+      if (info) { trip.nr = info[0]; trip.cls = j.c && j.c[info[1]]; renderTrip(); }
       var enc = j.s[shapeHash(st.map(function (x) { return x.code; }).join(","))];
       if (!enc) return;
       trip.exact = true; drawRoute(decodeLine(enc), true); trip.bounds = L.latLngBounds(trip.line); renderTrip();
@@ -334,8 +338,19 @@ a{color:#8ab4f8}
       if (vehMark) vehMark.setLatLng(pos).setIcon(icon); else vehMark = L.marker(pos, { icon: icon, zIndexOffset: 2000, title: "Pojazd linii " + d.l }).addTo(layer);
     } else if (vehMark) { layer.removeLayer(vehMark); vehMark = null; }
 
-    var h = '<div class="head kurs"><button type="button" class="ic" id="back" aria-label="Wróć do odjazdów">←</button><div class="h"><b><span class="sb b' + d.ty + '">' + esc(d.l) + "</span> → " + esc(d.h) + "</b><small>kurs z " + esc(st[0].name) + " o " + RC.hm(d.t0) + "</small></div></div>";
+    var h = '<div class="head kurs"><button type="button" class="ic" id="back" aria-label="Wróć do odjazdów">←</button><div class="h"><b><span class="sb b' + d.ty + '">' + esc(d.l) + "</span> → " + esc(d.h) + "</b><small>z " + esc(st[0].name) + " o " + RC.hm(d.t0) + "</small></div></div>";
     h += '<div class="info">' + info + "</div>";
+    // etykiety (makieta B): wóz z danych na żywo, typ i numer kursu z rozkładu
+    if (tid && now >= d.t0 - 30 && now <= tEnd + 30) loadFeed(function () { if (trip) renderTrip(); });
+    var tags = [], cls = trip.cls, num = pos && feed && feed.ok && feed.veh[tid];
+    if (num) tags.push("wóz <b>#" + num + "</b>");
+    if (cls) {
+      tags.push(cls[0] ? "niskopodłogowy" : "wysokopodłogowy");
+      var len = /ok\.\s*(\d+)/.exec(cls[1]);
+      if (len) tags.push("ok. " + len[1] + " m"); else if (d.ty === 0 && cls[2]) tags.push(esc(cls[2]));
+    }
+    if (trip.nr) tags.push("kurs <b>" + esc(trip.nr) + "</b>");
+    if (tags.length) h += '<div class="tags">' + tags.map(function (x) { return "<span>" + x + "</span>"; }).join("") + "</div>";
     h += '<div class="btns" style="margin:0 0 4px">' + (pos ? '<button type="button" class="btn" id="veh">Pokaż pojazd</button>' : "") + '<a class="btn sec" href="' + esc(rozklad(d)) + '">Rozkład ›</a></div>';
     h += '<div class="ax" style="--c:' + COLOR(d.ty) + '">' + st.map(function (x, k) {
       var tm = d.t0 + p[2][2 * k + 1], past = tm + dl < now;
@@ -465,15 +480,19 @@ a{color:#8ab4f8}
     });
     Object.keys(vehs).forEach(function (k) { if (!seen[k]) { vehLayer.removeLayer(vehs[k].marker); delete vehs[k]; } });
   }
-  // pobieramy tylko, gdy pojazdy są widoczne; serwer trzyma odpowiedź 20 s
+  // dane z serwera (trzyma odpowiedź 20 s): pozycje i numery pojazdów — dla warstwy pojazdów i widoku kursu
+  function loadFeed(done) {
+    if (feedBusy || (feed && Date.now() - feed.at < 19000)) return;
+    feedBusy = true;
+    fetch("/api/gzm-rt?veh=1", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+      feed = { at: Date.now(), ok: !!(j && j.ok && j.age != null && j.age < 180), trips: (j && j.trips) || {}, veh: (j && j.veh) || {} };
+    }, function () { feed = { at: Date.now(), ok: false, trips: {}, veh: {} }; }).then(function () { feedBusy = false; done(); });
+  }
+  // pobieramy tylko, gdy pojazdy są widoczne
   function loadVehicles() {
     if (!net || !vehOn || trip || document.hidden || map.getZoom() < VZOOM) { drawVehicles(); return; }
-    if (feed && Date.now() - feed.at < 19000) { drawVehicles(); return; }
     drawVehicles();
-    if (feedBusy) return; feedBusy = true;
-    fetch("/api/gzm-rt", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
-      feed = { at: Date.now(), ok: !!(j && j.ok && j.age != null && j.age < 180), trips: (j && j.trips) || {} };
-    }, function () { feed = { at: Date.now(), ok: false, trips: {} }; }).then(function () { feedBusy = false; drawVehicles(); });
+    loadFeed(drawVehicles);
   }
   function busBtn() { $("bus").classList.toggle("on", vehOn); $("bus").setAttribute("aria-pressed", vehOn); }
   $("bus").onclick = function () { vehOn = !vehOn; try { localStorage.setItem(VKEY, vehOn ? "1" : "0"); } catch (e) {} busBtn(); loadVehicles(); };

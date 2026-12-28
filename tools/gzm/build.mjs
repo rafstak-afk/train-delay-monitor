@@ -303,8 +303,10 @@ function encodeLine(pts) {
   return out;
 }
 // want: zip → (shape_id → [[plik linii, skrót], …]); files: plik linii → { skrót: łamana }
+// W tych samych plikach: k: { trip_id: [numer kursu, klasa pojazdu] }, c: { klasa: [niska podłoga 0/1, opis, model] } — widok kursu na mapie.
 async function writeShapes(want, dir) {
   const files = new Map();
+  for (const f of want.info.keys()) files.set(f, {});
   for (const [zip, ids] of want) {
     const pts = new Map();
     await G.streamTable(zip, "shapes.txt", r => {
@@ -318,7 +320,11 @@ async function writeShapes(want, dir) {
   }
   if (!files.size) return 0;
   fs.mkdirSync(dir, { recursive: true });
-  for (const [f, s] of files) fs.writeFileSync(path.join(dir, f + ".json"), JSON.stringify({ v: 1, s }));
+  for (const [f, s] of files) {
+    const k = want.info.get(f) || {}, c = {};
+    for (const x of Object.values(k)) if (x[1] && want.classes[x[1]]) c[x[1]] = want.classes[x[1]];
+    fs.writeFileSync(path.join(dir, f + ".json"), JSON.stringify({ v: 1, s, k, c }));
+  }
   return files.size;
 }
 
@@ -339,6 +345,11 @@ async function buildNetwork(date, zipsFor, shapeWant) {
     const routes = new Map(G.readTable(z.zip, "routes.txt").map(r => [r.route_id, { short: r.route_short_name, type: +r.route_type }]));
     const trips = new Map(G.readTable(z.zip, "trips.txt").filter(t => on.has(t.service_id)).map(t => [t.trip_id, t]));
     const stops = new Map(loadStops(z.zip).map(x => [x.id, x]));
+    const ext = new Map();   // TODO 196: klasa pojazdu kursu (trips_ext) i opisy klas (vehicles_ext)
+    if (shapeWant) {
+      for (const r of G.readTable(z.zip, "trips_ext.txt")) ext.set(r.trip_id, r.vehicle_class_id);
+      for (const r of G.readTable(z.zip, "vehicles_ext.txt")) shapeWant.classes[r.vehicle_class_id] = [+r.low_floor || 0, r.vehicle_long_name || "", String(r.vehicle_short_name || "").trim()];
+    }
     const st = new Map();
     await G.streamTable(z.zip, "stop_times.txt", r => {
       if (!trips.has(r.trip_id)) return;
@@ -366,6 +377,10 @@ async function buildNetwork(date, zipsFor, shapeWant) {
       const pk = lineIdx.get(lk) + "|" + seq.join(",") + "|" + offs.join(",") + "|" + flags;
       if (!patIdx.has(pk)) { patIdx.set(pk, out.pats.length); out.pats.push([lineIdx.get(lk), seq, offs, flags]); }
       out.trips.push([patIdx.get(pk), t0, tid]);
+      if (shapeWant) {
+        const f = shapeFile(rt.short);
+        (shapeWant.info.get(f) || shapeWant.info.set(f, {}).get(f))[tid] = [tr.trip_short_name || "", ext.get(tid) || ""];
+      }
       if (shapeWant && tr.shape_id) {   // TODO 196: który przebieg z shapes.txt ma ten ciąg przystanków
         const ids = shapeWant.get(z.zip) || shapeWant.set(z.zip, new Map()).get(z.zip);
         const f = shapeFile(rt.short), h = shapeHash(seq.map(i => out.stops[i][3]).join(","));
@@ -554,7 +569,7 @@ async function main() {
       catch (e) { log("przejścia między przystankami — błąd:", e.message || e); }
       fs.writeFileSync(swF, JSON.stringify(swCache));
     }
-    const shapeWant = new Map();
+    const shapeWant = Object.assign(new Map(), { info: new Map(), classes: {} });
     for (const d of dates) {
       if (!zipsFor(d)) continue;
       const net = await buildNetwork(d, zipsFor, shapeWant);

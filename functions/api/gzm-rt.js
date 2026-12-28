@@ -65,17 +65,19 @@ export async function onRequestGet(context) {
   // Odpowiedź gotowa (JSON) w pamięci podręcznej krawędzi — 20 s.
   const withFc = url.searchParams.get("fc") === "1";
   const cache = caches.default;
-  const key = new Request(url.origin + "/api/gzm-rt?v=1" + (withFc ? "&fc=1" : ""));
+  const withVeh = url.searchParams.get("veh") === "1";   // TODO 196: numery pojazdów — tylko dla mapy
+  const key = new Request(url.origin + "/api/gzm-rt?v=1" + (withFc ? "&fc=1" : "") + (withVeh ? "&veh=1" : ""));
   const hit = await cache.match(key);
   if (hit) return hit;
   try {
     // TODO 194: jedno dekodowanie feedu na 20 s w instancji — wspólne dla ?fc=1 i bez; gotowy JSON też raz
-    const text = await shared("gzm-body|" + (withFc ? 1 : 0), 10, async () => {
+    const text = await shared("gzm-body|" + (withFc ? 1 : 0) + (withVeh ? 1 : 0), 10, async () => {
       const base = await shared("gzm-base", 10, decodeBase);
       const body = Object.assign({}, base, { age: base.ts ? Math.round(Date.now() / 1000 - base.ts) : null });
       if (withFc) {
         try { Object.assign(body, await forecast(base.trips)); } catch (e) { body.fc = {}; body.fcError = String(e && e.message || e); }
       }
+      if (!withVeh) delete body.veh;
       return JSON.stringify(body);
     });
     const out = new Response(text, { status: 200, headers: Object.assign({ "Cache-Control": "public, max-age=" + CACHE_S }, HEADERS) });
@@ -90,7 +92,7 @@ async function decodeBase() {
     const r = await fetchFeed();
     if (r.status !== 200) throw new Error("feed HTTP " + r.status);
     const feed = GzmRtCore.decodeFeed(r.buf);
-    const trips = {}, alerts = [];
+    const trips = {}, alerts = [], veh = {};
     for (const e of feed.entities) {
       // TODO 93: komunikaty ZTM (GTFS-RT Alert) — linie/kursy, nagłówek, opis, okres
       if (e.alert && alerts.length < 60) {
@@ -107,11 +109,14 @@ async function decodeBase() {
       }
       if (e.vehicle && e.vehicle.trip && e.vehicle.trip.tripId) {
         const v = e.vehicle;
+        // numer taborowy z identyfikatora, np. „104_104003105_trip_…” → 3105 (przed numerem powtórzony kod operatora)
+        const id = /^(\d+)_(\d+)_trip_/.exec(v.vehicle && v.vehicle.id || "");
+        if (id && id[2].startsWith(id[1]) && +id[2].slice(id[1].length)) veh[v.trip.tripId] = +id[2].slice(id[1].length);
         const t = trips[v.trip.tripId] || (trips[v.trip.tripId] = [null, null, null, null, null]);
         t[2] = v.lat != null ? Math.round(v.lat * 1e5) / 1e5 : null;
         t[3] = v.lon != null ? Math.round(v.lon * 1e5) / 1e5 : null;
         t[4] = v.timestamp || null;
       }
     }
-    return { ok: true, ts: feed.timestamp, trips, alerts };
+    return { ok: true, ts: feed.timestamp, trips, alerts, veh };
 }
