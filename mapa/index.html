@@ -23,10 +23,10 @@ a{color:#8ab4f8}
 .fabs{position:absolute;right:8px;z-index:900;display:flex;flex-direction:column;gap:8px;top:64px}
 .fabs button{width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:#fff;font-size:20px;cursor:pointer}
 .sheet{position:absolute;left:0;right:0;bottom:0;max-width:620px;margin:0 auto;z-index:1001;background:var(--panel);border:1px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0;display:flex;flex-direction:column;height:var(--h,88px);padding-bottom:var(--nav);box-shadow:0 -6px 20px #0007}
-.sheet.anim{transition:height .2s}
-.grip{flex:none;border:0;background:none;width:100%;padding:9px 0 7px;cursor:grab;touch-action:none}
+.sheet.anim{transition:height .28s cubic-bezier(.22,.8,.3,1)}
+.grip{flex:none;border:0;background:none;width:100%;padding:13px 0 11px;cursor:grab;touch-action:none}
 .grip i{display:block;width:44px;height:5px;border-radius:3px;background:#5a7088;margin:0 auto}
-.body{flex:1;min-height:0;overflow:auto;padding:0 10px 10px}
+.body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 10px 10px}
 .head{display:flex;gap:10px;align-items:flex-start;margin-bottom:6px}
 .head .h{flex:1;min-width:0}.head b{font-size:17px;line-height:1.25}.head small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
 .ic{flex:none;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:#fff;font-size:19px;cursor:pointer}
@@ -171,17 +171,56 @@ a{color:#8ab4f8}
     size = Math.max(0, Math.min(2, i)); var h = sizes()[size];
     sheet.classList.add("anim"); sheet.style.setProperty("--h", h + "px"); attr.style.marginBottom = Math.min(h, sizes()[1]) + "px";
   }
+  // przeciąganie panelu (uwaga autora 28.12): palcem za uchwyt, nagłówek ALBO listę (w dół, gdy lista jest na samej górze;
+  // w górę, póki panel nie jest rozwinięty do końca). Krótkie machnięcie wystarcza — liczy się prędkość, nie tylko odległość.
   (function drag() {
-    var y0 = null, h0 = 0, moved = false, g = $("grip");
-    g.addEventListener("pointerdown", function (e) { y0 = e.clientY; h0 = sheet.offsetHeight; moved = false; sheet.classList.remove("anim"); g.setPointerCapture(e.pointerId); });
-    g.addEventListener("pointermove", function (e) { if (y0 == null) return; var d = y0 - e.clientY; if (Math.abs(d) > 6) moved = true; var s = sizes(); sheet.style.setProperty("--h", Math.max(s[0], Math.min(s[2], h0 + d)) + "px"); });
-    function end() {
-      if (y0 == null) return; y0 = null;
-      if (!moved) return;
-      var h = sheet.offsetHeight, s = sizes(), best = 0; s.forEach(function (v, i) { if (Math.abs(v - h) < Math.abs(s[best] - h)) best = i; }); setSize(best);
+    var g = $("grip"), body = $("body"), st = null, dragged = false, raf = 0;
+    function begin(x, y, onHandle) { st = { x: x, y: y, h0: sheet.offsetHeight, h: sheet.offsetHeight, handle: onHandle, mode: null, tr: [] }; dragged = false; }
+    function move(x, y, ev) {
+      if (!st || st.mode === "no") return;
+      var dx = x - st.x, dy = y - st.y;
+      var can = st.handle || (body.scrollTop <= 0 && (dy > 0 || size < 2));
+      if (!st.mode) {
+        // już pierwszy ruch trzeba zatrzymać, inaczej przeglądarka zacznie przewijać i nie odda gestu
+        if (can && Math.abs(dy) >= Math.abs(dx) && ev.cancelable) ev.preventDefault();
+        if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return;
+        st.mode = can && Math.abs(dy) > Math.abs(dx) ? "drag" : "no";
+        if (st.mode === "no") return;
+        sheet.classList.remove("anim"); dragged = true;
+      }
+      if (ev.cancelable) ev.preventDefault();
+      var s = sizes(); st.h = Math.max(s[0], Math.min(s[2], st.h0 - dy));
+      st.tr.push([performance.now(), st.h]); if (st.tr.length > 8) st.tr.shift();
+      if (!raf) raf = requestAnimationFrame(function () { raf = 0; if (st) sheet.style.setProperty("--h", st.h + "px"); });
     }
-    g.addEventListener("pointerup", end); g.addEventListener("pointercancel", end);
-    g.addEventListener("click", function () { if (!moved) setSize(size === 0 ? 1 : size === 1 ? 2 : 0); moved = false; });
+    function end() {
+      var d = st; st = null;
+      if (!d || d.mode !== "drag") return;
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      sheet.style.setProperty("--h", d.h + "px"); void sheet.offsetHeight;
+      var s = sizes(), now = performance.now(), tr = d.tr.filter(function (p) { return now - p[0] < 120; });
+      var v = tr.length > 1 ? (tr[tr.length - 1][1] - tr[0][1]) / Math.max(1, tr[tr.length - 1][0] - tr[0][0]) : 0;   // px/ms, + w górę
+      var dir = Math.abs(v) > 0.3 ? (v > 0 ? 1 : -1) : Math.abs(d.h - d.h0) > 45 ? (d.h > d.h0 ? 1 : -1) : 0;
+      var to = size;
+      if (dir) {
+        // następny próg w kierunku ruchu (przy dalekim przeciągnięciu — ten, do którego już bliżej)
+        var best = 0; s.forEach(function (val, i) { if (Math.abs(val - d.h) < Math.abs(s[best] - d.h)) best = i; });
+        if (dir > 0) { to = 2; for (var i = 0; i < 3; i++) if (s[i] > d.h - 1) { to = i; break; } to = Math.max(to, best); }
+        else { to = 0; for (var j = 2; j >= 0; j--) if (s[j] < d.h + 1) { to = j; break; } to = Math.min(to, best); }
+      }
+      setSize(to);
+    }
+    sheet.addEventListener("touchstart", function (e) {
+      if (e.touches.length !== 1) { st = null; return; }
+      begin(e.touches[0].clientX, e.touches[0].clientY, !!e.target.closest(".grip, .head"));
+    }, { passive: true });
+    sheet.addEventListener("touchmove", function (e) { move(e.touches[0].clientX, e.touches[0].clientY, e); }, { passive: false });
+    sheet.addEventListener("touchend", end); sheet.addEventListener("touchcancel", end);
+    // mysz: tylko za uchwyt
+    g.addEventListener("pointerdown", function (e) { if (e.pointerType !== "mouse") return; begin(e.clientX, e.clientY, true); g.setPointerCapture(e.pointerId); });
+    g.addEventListener("pointermove", function (e) { if (e.pointerType === "mouse") move(e.clientX, e.clientY, e); });
+    g.addEventListener("pointerup", function (e) { if (e.pointerType === "mouse") end(); });
+    g.addEventListener("click", function () { if (!dragged) setSize(size === 0 ? 1 : size === 1 ? 2 : 0); dragged = false; });
   })();
 
   // ulubione przystanki GZM (te same co w Rozkładach)
