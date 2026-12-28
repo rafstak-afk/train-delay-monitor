@@ -65,6 +65,10 @@ a{color:#8ab4f8}
 .ax .past{opacity:.45}.ax .mine .n{font-weight:800}.ax .mine .d:after{background:var(--yel);width:16px;height:16px;left:1px;margin-top:-8px}
 .veh{display:flex;align-items:center;justify-content:center;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 6px #000a;color:#fff;font:900 12px Arial,sans-serif;position:relative}
 .veh u{position:absolute;inset:-12px;text-decoration:none;pointer-events:none}.veh u:before{content:"";position:absolute;left:50%;top:0;margin-left:-6px;border:6px solid transparent;border-top:0;border-bottom:9px solid #101820}
+/* etap 3: wszystkie pojazdy w widocznej części mapy */
+.veh.s{border-width:2px;font-size:10.5px}
+.fabs button.on{background:var(--yel);border-color:var(--yel)}
+.hint{position:absolute;left:50%;transform:translateX(-50%);top:60px;z-index:800;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12.5px;white-space:nowrap;pointer-events:none}
 .me{border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px #1a73e855}
 </style>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png"><meta name="application-name" content="Czy zdążę?">
@@ -79,7 +83,9 @@ a{color:#8ab4f8}
     <input id="q" type="search" autocomplete="off" placeholder="Szukaj przystanku (GZM)" aria-label="Szukaj przystanku">
     <div class="dd" id="dd" hidden></div>
   </div>
+  <div class="hint" id="hint" hidden></div>
   <div class="fabs">
+    <button type="button" id="bus" aria-label="Pojazdy na mapie" title="Pojazdy na mapie">🚌</button>
     <button type="button" id="loc" aria-label="Moje położenie" title="Moje położenie">◎</button>
     <button type="button" id="center" aria-label="Wyśrodkuj" title="Wyśrodkuj">⌖</button>
   </div>
@@ -199,7 +205,7 @@ a{color:#8ab4f8}
     return "<b>🟢 " + (inMin(d.e - now) || RC.hm(d.e)) + '</b><small class="' + cls + '">' + plan + " · " + dl + "</small>";
   }
 
-  function rozklad(d) { return "/rozklady/?linia=" + encodeURIComponent(d.l) + "&obszar=" + A + "&kier=" + encodeURIComponent(d.h) + "&t=" + d.t0 + "&przyst=" + encodeURIComponent(sel.name); }
+  function rozklad(d) { return "/rozklady/?linia=" + encodeURIComponent(d.l) + "&obszar=" + A + "&kier=" + encodeURIComponent(d.h) + "&t=" + d.t0 + (sel ? "&przyst=" + encodeURIComponent(sel.name) : ""); }
 
   // --- etap 2: widok kursu (przystanki, przebieg, pojazd) ---
   var rowDeps = [], trip = null, layer = L.layerGroup(), vehMark = null, listY = 0, shapes = {};
@@ -235,8 +241,8 @@ a{color:#8ab4f8}
   }
   function openTrip(d) {
     listY = $("body").scrollTop;
-    trip = { d: d, live: null };
-    map.removeLayer(cluster); map.addLayer(layer);
+    trip = { d: d, live: null, view: [map.getCenter(), map.getZoom()] };   // po powrocie ten sam widok mapy
+    map.removeLayer(cluster); map.addLayer(layer); drawVehicles();
     var mine = trip, st = tripStops(), straight = st.map(function (x) { return x.ll; });
     trip.bounds = L.latLngBounds(straight);
     drawRoute(straight, false);
@@ -253,7 +259,7 @@ a{color:#8ab4f8}
   }
   function closeTrip() {
     trip = null; layer.clearLayers(); vehMark = null;
-    map.removeLayer(layer); map.addLayer(cluster);
+    map.removeLayer(layer); map.addLayer(cluster); loadVehicles();
   }
   // kierunek jazdy z przebiegu trasy: odcinek najbliżej pojazdu (0° = północ)
   function bearing(line, lat, lon) {
@@ -269,7 +275,7 @@ a{color:#8ab4f8}
   function renderTrip() {
     var d = trip.d, p = net.pats[d.pi], st = tripStops(), now = RC.warsaw(0).min;
     var tid = net.tidOf[d.pi + "|" + d.t0], tEnd = d.t0 + p[2][2 * (st.length - 1)];
-    var lv = tid && now >= d.t0 - 30 && now <= tEnd + 30 ? RC.liveOf(tid, A, function () { if (trip) renderTrip(); }) : null;
+    var lv = tid && (d.k < 0 || (now >= d.t0 - 30 && now <= tEnd + 30)) ? RC.liveOf(tid, A, function () { if (trip) renderTrip(); }) : null;
     var t = lv && lv.ok && lv.t, dl = t && t[1] !== "X" ? Math.round((t[1] || 0) / 60) : 0, pos = t && t[2] != null ? [t[2], t[3]] : null;
 
     var info;
@@ -366,7 +372,7 @@ a{color:#8ab4f8}
     try { history.replaceState(null, "", "?przystanek=" + encodeURIComponent(name)); } catch (e) {}
   }
 
-  window.addEventListener("popstate", function () { if (!trip) return; closeTrip(); render(); $("body").scrollTop = listY; });
+  window.addEventListener("popstate", function () { if (!trip) return; var v = trip.view; closeTrip(); map.setView(v[0], v[1], { animate: false }); render(); $("body").scrollTop = listY; });
 
   $("body").addEventListener("click", function (e) {
     var a = e.target.closest("a.dep[data-i]");
@@ -385,6 +391,57 @@ a{color:#8ab4f8}
     if (b.dataset.lf != null) { lf = b.dataset.lf; limit = 20; render(); return; }
     if (b.dataset.post != null) { sel.post = b.dataset.post; var p = poles.filter(function (x) { return x.name === sel.name && x.post === sel.post; })[0], old = sel.pole; sel.pole = sel.post ? p || null : null; if (old) paint(old); if (sel.pole) paint(sel.pole); limit = 20; render(); }
   });
+
+  // --- etap 3: pojazdy na żywo (tylko widoczna część mapy, od przybliżenia 13) ---
+  var VKEY = "mapaPojazdy", VZOOM = 13, vehLayer = L.layerGroup().addTo(map), vehs = {}, feed = null, feedBusy = false, byTid = null;
+  var vehOn = true; try { vehOn = localStorage.getItem(VKEY) !== "0"; } catch (e) {}
+  function hint(text) { $("hint").textContent = text || ""; $("hint").hidden = !text; }
+  // id kursu z danych na żywo → kurs z naszego rozkładu (ten sam numer bywa wczoraj po północy i dziś — bierzemy bliższy teraz)
+  function tripByTid(tid, now) {
+    if (!byTid) { byTid = {}; Object.keys(net.tidOf).forEach(function (k) { var x = k.split("|"); (byTid[net.tidOf[k]] = byTid[net.tidOf[k]] || []).push({ pi: +x[0], t0: +x[1] }); }); }
+    var l = byTid[tid]; if (!l) return null;
+    var far = function (c) { var p = net.pats[c.pi], end = c.t0 + p[2][p[2].length - 1]; return now < c.t0 ? c.t0 - now : now > end ? now - end : 0; };
+    return l.slice().sort(function (a, b) { return far(a) - far(b); })[0];
+  }
+  function drawVehicles() {
+    var live = net && vehOn && !trip;
+    if (!live || map.getZoom() < VZOOM) { vehLayer.clearLayers(); vehs = {}; hint(live ? "Przybliż mapę, aby zobaczyć pojazdy" : ""); return; }
+    if (!feed || !feed.ok) { vehLayer.clearLayers(); vehs = {}; hint(feed ? "Brak danych o pojazdach na żywo" : "📡 wczytuję pojazdy…"); return; }
+    hint("");
+    var box = map.getBounds().pad(0.15), now = RC.warsaw(0).min, sec = Date.now() / 1000, seen = {};
+    Object.keys(feed.trips).forEach(function (tid) {
+      var t = feed.trips[tid];
+      if (t[2] == null || (t[4] && sec - t[4] > 180) || !box.contains([t[2], t[3]])) return;
+      var c = tripByTid(tid, now); if (!c) return;
+      var p = net.pats[c.pi], ln = net.lines[p[0]], line = p[1].map(function (i) { return [net.stops[i][1], net.stops[i][2]]; });
+      var ang = bearing(line, t[2], t[3]), a = ang == null ? null : Math.round(ang);
+      var sig = ln[0] + "|" + a, v = vehs[tid];
+      var icon = function () { return L.divIcon({ html: (a == null ? "" : '<u style="transform:rotate(' + a + 'deg)"></u>') + esc(ln[0]), className: "veh s b" + ln[1], iconSize: [28, 28] }); };
+      if (!v) {
+        v = vehs[tid] = { marker: L.marker([t[2], t[3]], { icon: icon(), zIndexOffset: 500, keyboard: false, title: "Linia " + ln[0] + " → " + ln[2] }), sig: sig };
+        v.marker.on("click", function () { openTrip({ pi: c.pi, t0: c.t0, l: ln[0], ty: ln[1], h: ln[2], k: -1 }); });
+        vehLayer.addLayer(v.marker);
+      } else { v.marker.setLatLng([t[2], t[3]]); if (v.sig !== sig) { v.marker.setIcon(icon()); v.sig = sig; } }
+      seen[tid] = 1;
+    });
+    Object.keys(vehs).forEach(function (k) { if (!seen[k]) { vehLayer.removeLayer(vehs[k].marker); delete vehs[k]; } });
+  }
+  // pobieramy tylko, gdy pojazdy są widoczne; serwer trzyma odpowiedź 20 s
+  function loadVehicles() {
+    if (!net || !vehOn || trip || document.hidden || map.getZoom() < VZOOM) { drawVehicles(); return; }
+    if (feed && Date.now() - feed.at < 19000) { drawVehicles(); return; }
+    drawVehicles();
+    if (feedBusy) return; feedBusy = true;
+    fetch("/api/gzm-rt", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+      feed = { at: Date.now(), ok: !!(j && j.ok && j.age != null && j.age < 180), trips: (j && j.trips) || {} };
+    }, function () { feed = { at: Date.now(), ok: false, trips: {} }; }).then(function () { feedBusy = false; drawVehicles(); });
+  }
+  function busBtn() { $("bus").classList.toggle("on", vehOn); $("bus").setAttribute("aria-pressed", vehOn); }
+  $("bus").onclick = function () { vehOn = !vehOn; try { localStorage.setItem(VKEY, vehOn ? "1" : "0"); } catch (e) {} busBtn(); loadVehicles(); };
+  busBtn();
+  map.on("moveend", loadVehicles);
+  setInterval(loadVehicles, 20000);
+  document.addEventListener("visibilitychange", loadVehicles);
 
   // --- wyszukiwarka ---
   var names = [];
@@ -418,8 +475,8 @@ a{color:#8ab4f8}
   // odświeżanie tylko przy otwartym panelu i widocznej karcie
   // w widoku kursu częściej (pojazd na mapie)
   var tick = 0;
-  setInterval(function () { if (!document.hidden && sel && size > 0 && (trip || ++tick % 2 === 0)) render(); }, 15000);
-  document.addEventListener("visibilitychange", function () { if (!document.hidden && sel && size > 0) render(); });
+  setInterval(function () { if (!document.hidden && size > 0 && (trip || (sel && ++tick % 2 === 0))) render(); }, 15000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && (sel || trip) && size > 0) render(); });
   window.addEventListener("resize", navPad);
 
   function start() {
@@ -429,6 +486,7 @@ a{color:#8ab4f8}
       var seen = {}; poles.forEach(function (p) { seen[p.name] = 1; }); names = Object.keys(seen);
       var want = new URLSearchParams(location.search).get("przystanek"), found = want && StopMatch.find(n, want);
       if (found) pick(found, null, true); else home();
+      loadVehicles();
       RC.favPull(function () { if (!sel) home(); else render(); });
     }, function () {
       $("body").innerHTML = '<div class="info">Nie udało się wczytać przystanków. Sprawdź połączenie.</div><div class="btns"><button type="button" class="btn" id="again">Spróbuj ponownie</button></div>';
