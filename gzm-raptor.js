@@ -98,7 +98,8 @@
           var prev = tau[k - 1][s];
           if (prev < INF && i < seq.length - 1 && !(+fl[i] & 1)) {
             var pw = walkL[k - 1][s] && par[k - 1][s], same = !walkL[k - 1][s] || (pw && pw.walk != null && sameNo(j, pw.walk, s));
-            var need = prev + (k > 1 ? (net._chg != null ? net._chg : !same ? CHANGE : 0) : 0);   // 13.12: net._chg — stały czas przesiadki (pociągi CZ/SK)   // TODO 69: zapas także po przejściu pieszo (1 min); to samo stanowisko / zintegrowany przystanek — 0 min
+            var wMin = net._min && walkL[k - 1][s] && par[k - 1][s] ? par[k - 1][s].w || 0 : 0;
+            var need = prev + (k > 1 ? Math.max(net._chg != null ? net._chg : !same ? CHANGE : 0, net._min ? net._min - wMin : 0) : 0);   // 13.12: net._chg — stały czas przesiadki (pociągi CZ/SK)   // TODO 69: zapas także po przejściu pieszo (1 min); to samo stanowisko / zintegrowany przystanek — 0 min
             if (trip < 0 || need <= t0 + dl + off[2 * i + 1]) {
               // najwcześniejszy kurs tego wzoru odjeżdżający z i-tego przystanku nie wcześniej niż `need`
               var lo = 0, hi = trips.length, target = need - off[2 * i + 1] - 30;
@@ -180,7 +181,7 @@
           if (sv === su) w = 0;
           else { var f = net.foot[su]; for (var q = 0; q < f.length; q += 2) if (f[q] === sv) { w = f[q + 1]; break; } }
           if (w < 0 || w > maxW) continue;
-          var need = net._chg != null ? net._chg : sv === su || sameNo(j, su, sv) ? 0 : CHANGE, depB = tB + oB[2 * v + 1], slack = depB - arr - w;
+          var need = Math.max(net._chg != null ? net._chg : sv === su || sameNo(j, su, sv) ? 0 : CHANGE, net._min ? net._min - w : 0), depB = tB + oB[2 * v + 1], slack = depB - arr - w;
           if (slack < need) continue;
           cands.push({ u: u, v: v, w: w, arr: arr, dep: depB, slack: slack });
         }
@@ -312,6 +313,12 @@
     return res;
   }
 
+  // TODO 339: czy każda przesiadka (od wysiadki do odjazdu, z dojściem) ma co najmniej `min` minut
+  function minOk(legs, min) {
+    var prev = null;
+    return legs.every(function (l) { if (l.type !== "ride") return true; var ok = !prev || l.dep - prev.arr >= min; prev = l; return ok; });
+  }
+
   function search(net, o) {
     var origin = [], destSet = {}, startAt = null;
     if (o.fromStops) { startAt = {}; o.fromStops.forEach(function (x) { origin.push(x.s); startAt[x.s] = x.t; }); }
@@ -320,7 +327,7 @@
     // toStops: indeks przystanku albo { s, walk } (dojście od przystanku do celu, np. do domu)
     (o.toStops || []).forEach(function (x) { if (typeof x === "number") destSet[x] = 0; else destSet[x.s] = x.walk || 0; });
     if (!origin.length || !Object.keys(destSet).length) return [];
-    var K = (o.maxTransfers == null ? 2 : o.maxTransfers) + 1, dep = o.dep != null ? o.dep : Math.min.apply(null, (o.fromStops || []).map(function (x) { return x.t; })), all = [], count = o.count || 5;
+    var K = net._direct ? 1 : (o.maxTransfers == null ? 2 : o.maxTransfers) + 1, dep = o.dep != null ? o.dep : Math.min.apply(null, (o.fromStops || []).map(function (x) { return x.t; })), all = [], count = o.count || 5;
     if (startAt) startAt.dep0 = dep;
     for (var r = 0; o.arriveBy != null ? r < o.maxRuns : r < count * 3 && all.length < count * 2; r++) {
       var res = raptor(net, origin, destSet, dep, K, o.rt, startAt, null, o.inTime);
@@ -337,6 +344,7 @@
     // bez duplikatów i bez podróży zdominowanych (później start i nie wcześniejsza meta przy ≥ przesiadkach)
     var key = function (x) { return x.legs.filter(function (l) { return l.type === "ride"; }).map(function (l) { return l.trip + "@" + l.from; }).join(">"); };
     var seen = {}; all = all.filter(function (x) { var kx = key(x); if (seen[kx]) return false; seen[kx] = 1; return true; });
+    if (net._min) all = all.filter(function (x) { return minOk(x.legs, net._min); });
     // TODO 69: porównanie po „wartości wyjścia” (wyjście − pół minuty za każdą minutę chodzenia), nie po odjeździe pierwszego kursu —
     // wcześniej późniejszy tramwaj z dalekiego przystanku (15 min pieszo) wypierał bliższy przystanek z wcześniejszym wyjściem
     var sv = function (x) { return x._lv - WALK_W * x._wk; };
@@ -450,5 +458,5 @@
     return out.filter(function (v) { if (seen[v._k]) return false; seen[v._k] = 1; delete v._k; return true; }).slice(0, 2);
   }
 
-  return { walkVariants: walkVariants, prepare: prepare, search: search, searchBy: searchBy, reachAll: reachAll, byCode: byCode };
+  return { minOk: minOk, walkVariants: walkVariants, prepare: prepare, search: search, searchBy: searchBy, reachAll: reachAll, byCode: byCode };
 });

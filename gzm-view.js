@@ -1996,7 +1996,7 @@
       res.innerHTML = '<div class="gz-empty gz-searching">🔎 ' + esc(T("gzm.loading", null, "Wczytuję rozkład…")) + "</div>";
       Promise.all([getNet(date), getRt(), resolvePlace(fromTxt).catch(function (e) { if (/^gps/.test(String(e && e.message))) throw e; return null; })]).then(function (r) {
         var net = r[0], pl = r[2]; if (netP[date]) netP[date]._net = net;
-        net._excl = exclOf(); net._hide = hideOf();
+        net._excl = exclOf(); net._hide = hideOf(); net._min = 0; net._direct = false;
         var groups = [];
         if (pl) {
           placeReach(net, pl);
@@ -2231,6 +2231,8 @@
       }).then(function (r) {
         var net = r[0], code = GzmRaptor.byCode(net);
         net._excl = exclOf(); net._hide = hideOf(); net._pace = paceF();
+        var ps = planSet() || {}, minT = +ps.transfer > 3 ? +ps.transfer : 0, direct = !!ps.direct;   // TODO 339 (3 min = jak dotąd)
+        net._min = minT; net._direct = direct;
         if (fromPlace) placeReach(net, fromPlace);
         if (toPlace) placeReach(net, toPlace);
         var fromSt = fromPlace ? null : stationByName(fromTxt), toSt = toPlace ? null : stationByName(toTxt);
@@ -2332,12 +2334,13 @@
           var q = new URLSearchParams({ from: cb.a.st.n, to: cb.e.st.n, date: date2, time: C.fmt(cross && platAt[cb.a.st.id] < 1430 ? Math.max(tmin, Math.floor(platAt[cb.a.st.id]) - 10) : tmin), transferMinutes: (planSet() || {}).transfer || "3" });
           if (arrBy != null) q.set("arrive", C.fmt(arrBy));
           if (viaRail) q.set("via", viaRail);
+          if (direct) q.set("maxTransfers", "0");
           return railFetch(q, cb.a.st, cb.e.st).then(function (pl) {
             return { cb: cb, its: (pl && pl.itineraries) || [], query: pl && pl.query };
           }).catch(function () { return null; });
         })).then(function (parts) {
           stayOn(parts.filter(Boolean));
-          cState = { mm: true, via: viaOn, by: arrBy, cross: cross, net: net, code: code, fN: fN, tN: tN, fromSt: fromSt, toSt: toSt, fromPlace: fromPlace, toPlace: toPlace, uni: uniOn(), parts: parts.filter(Boolean), tmin: tmin, date: date, more: {}, tDelay: {}, cache: {},
+          cState = { mm: true, via: viaOn, minT: minT, direct: direct, by: arrBy, cross: cross, net: net, code: code, fN: fN, tN: tN, fromSt: fromSt, toSt: toSt, fromPlace: fromPlace, toPlace: toPlace, uni: uniOn(), parts: parts.filter(Boolean), tmin: tmin, date: date, more: {}, tDelay: {}, cache: {},
             live: date === warsawNow().date && tmin >= Math.floor(warsawNow().min) - 5, netFrom: (!fromSt && !toSt) ? fN : null, netTo: (!fromSt && !toSt) ? tN : null };
           renderC(); trainLiveC();
         });
@@ -3844,7 +3847,7 @@
             } else if (!S.fromSt) {
               if (base > dep) return;
               var nA = 6 + 5 * ((S.more && S.more["a|" + key]) || 0), platW = function (s) { return walkA[s] != null ? walkA[s] : 3; };
-              var accO = { dep: base, rt: rt, maxTransfers: 1, count: nA, inTime: function (s, t) { return t + platW(s) + C.OK_SLACK <= dep; } };
+              var accO = { dep: base, rt: rt, maxTransfers: 1, count: nA, inTime: function (s, t) { return t + Math.max(platW(s) + C.OK_SLACK, S.minT || 0) <= dep; } };
               // 8.12 (TODO 56, decyzja autora): dojazdy tuż przed odjazdem pociągu, z dojściem przystanek → peron (nie 6 pierwszych od chwili wyjścia)
               var J = (S.cross || S.by != null || lateAccOn()
                 ? GzmRaptor.searchBy(S.net, Object.assign(accO, { toStops: aP.map(function (x) { return { s: x.s, walk: x.walk }; }) }), function (t) { return fromOpts(S, t); }, dep, C.OK_SLACK)
@@ -3855,7 +3858,7 @@
                 var last = jn.legs[jn.legs.length - 1], stop = last.to, plat = jn.arr + (walkA[stop] != null ? walkA[stop] : 3), sl = dep - plat;
                 return { jn: jn, plat: plat, slack: sl, status: sl >= C.OK_SLACK ? "ok" : sl >= 0 ? "tight" : "missed" };
               });
-              var okA = c.acc.filter(function (x) { return x.status !== "missed"; });
+              var okA = c.acc.filter(function (x) { return x.status !== "missed" && (!S.minT || dep - x.jn.arr >= S.minT); });
               if (!okA.length) { S.cache[ck] = { skip: true }; return; }
               var safe = okA.filter(function (x) { return x.status === "ok"; });
               c.latest = (safe.length ? safe : okA)[(safe.length ? safe : okA).length - 1];
@@ -3871,7 +3874,7 @@
             else if (plWalkE != null && plWalkE <= 20) c.walkE = { min: plWalkE, name: S.toPlace.label };
             else if (walkToE.length) c.walkE = { min: Math.min.apply(null, walkToE.map(function (x) { return x.walk; })), name: S.net.name[walkToE[0].s] };
             else if (!S.toSt) {
-              var eo = { fromStops: eP.map(function (x) { return { s: x.s, t: arr + x.walk }; }), rt: rt, maxTransfers: 1, count: 5 + 5 * ((S.more && S.more[key]) || 0) };
+              var eo = { fromStops: eP.map(function (x) { return { s: x.s, t: arr + Math.max(x.walk, S.minT || 0) }; }), rt: rt, maxTransfers: 1, count: 5 + 5 * ((S.more && S.more[key]) || 0) };
               if (S.toPlace) eo.toStops = S.toPlace.stops.map(function (x) { return { s: x.s, walk: x.walk }; }); else eo.to = S.tN;
               c.eo = eo;
               var egrRaw = GzmRaptor.search(S.net, eo);
@@ -3892,6 +3895,11 @@
         (S.by != null ? p.its.slice(-10) : p.its.slice(0, 5)).forEach(function (it) { mk1(it, 0); if (bE.a) mk1(it, 1); if (bE.e) mk1(it, 2); if (bE.a && bE.e) mk1(it, 3); });
       });
       if (S.by != null) { var onT = function (x) { return x.final <= S.by; }; out = out.filter(onT); bkOut = bkOut.filter(onT); }
+      // TODO 339: „tylko bezpośrednie” = jeden przejazd; najkrótsza przesiadka także w wariantach z pójściem pieszo
+      if (S.direct || S.minT) {
+        var fits = function (x) { return (!S.direct || rideCount(x) <= 1) && (!S.minT || !x.net || GzmRaptor.minOk(x.net.legs, S.minT)); };
+        out = out.filter(fits); bkOut = bkOut.filter(fits);
+      }
       out.sort(function (a, b) { return fK(a) - fK(b) || b.start - a.start; });
       var allReg = out.slice(), seen = new Set();
       // Ten sam pociąg (te same numery, ten sam przyjazd) z kilku stacji startowych — zostaje tylko
@@ -4559,6 +4567,7 @@
         };
         var A = find(fromName), B = find(toName); if (!A || !B) return null;
         var fa = stops(A), fb = stops(B); if (!fa.length || !fb.length) return null;
+        net._min = 0; net._direct = false;
         var js = GzmRaptor.search(net, { fromStops: fa.map(function (x) { return { s: x.s, t: depMin + x.walk }; }), toStops: fb.map(function (x) { return { s: x.s, walk: x.walk }; }), dep: depMin, rt: rt, maxTransfers: 2, count: 4 });
         if (!js || !js.length) return null;
         var fin = function (j) { return j.arrTotal != null ? j.arrTotal : j.arr; };

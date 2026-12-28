@@ -207,7 +207,7 @@ html.via-now #viaToggle{display:none}html.via-now #viaPanel{border:0;background:
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "a3663c820f4e414ab15c7a64a8aa36ec"}'></script><!-- End Cloudflare Web Analytics -->
 <style>/* M3 (audyt UX 2.12, profil autora — html.cz-nav-on z burger-menu.js): zakładki mieszczą się na telefonie (2 linijki zamiast „Poci…”), dymek asystenta jako sama ikona — nie zasłania „Szukaj połączeń” */@media(max-width:520px){html.cz-nav-on .ptab{font-size:11px;padding:6px 2px}html.cz-nav-on .ptabs.names2:not(.stuck) .ptab.active{flex:1 1 0}html.cz-nav-on .ptab .ptab-lbl{white-space:normal;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:normal;overflow-wrap:normal;text-align:center;letter-spacing:-.2px}}html.cz-nav-on .ca-fab.cta{width:54px;height:54px;padding:0;border-radius:50%;justify-content:center;animation:none}html.cz-nav-on .ca-fab.cta .ca-fab-txt{display:none}html.cz-nav-on .ca-fab.cta .ca-beta{position:absolute;top:-6px;right:-8px;font-size:9px;padding:1px 5px}</style>
 <style>/* TODO 114 (9.12, profil autora): planer wg zatwierdzonej makiety — html.planer-v2 */
-#adv339{margin:8px 0;padding:10px 12px}#adv339 .adv-section:has(#directOnlyCheckbox){display:none}
+#adv339{margin:8px 0;padding:10px 12px}
 html.planer-v2 a.back,html.planer-v2 .subtitle,html.planer-v2 .site-foot,html.planer-v2 #planTabs,html.planer-v2 .date-time-row,html.planer-v2 #advToggle,html.planer-v2 #advPanel:not(.open){display:none!important}
 html.planer-v2 h1{font-size:20px;margin:6px 96px 12px;min-height:40px;display:flex;align-items:center;justify-content:center}
 .pv2-seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px;margin:0 0 12px}
@@ -2457,7 +2457,7 @@ html.n329.n329-none.moje-mine .gv-list > .empty,html.n329.n329-nosaved.moje-mine
   function viaCity(){try{if(localStorage.getItem('showVersionBadge')!=='1')return null}catch(e){return null}var v=viaRows.map(function(r){return r.name.trim()}).filter(Boolean);return v.length?v:null}
   // TODO 339 (profil autora): po wynikach z komunikacją te same ustawienia co przed szukaniem — ten sam panel przenoszę pod formularz
   function set339On(){try{return localStorage.getItem('showVersionBadge')==='1'}catch(e){return false}}
-  if(set339On())window.PlanerSet=function(){return {via:viaCity()||[],transfer:$('transferMinutesSelect').value,exclude:[].concat(Array.from(excludedCarriers))}};
+  if(set339On())window.PlanerSet=function(){return {via:viaCity()||[],transfer:$('transferMinutesSelect').value,direct:$('directOnlyCheckbox').checked,exclude:[].concat(Array.from(excludedCarriers))}};
   var adv339Home=null;
   function adv339Back(){var p=$('advPanel');if(adv339Home&&p&&adv339Home.parentNode){adv339Home.parentNode.insertBefore(p,adv339Home);adv339Home.remove();adv339Home=null}}
   function adv339Click(){
