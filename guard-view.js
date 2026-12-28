@@ -377,6 +377,8 @@
     // przesiadka OK, a na miejscu duże spóźnienie — mówimy to wprost zamiast samego „OK”
     function chipText(c, r, s) {
       var z = r.legs && r.legs[r.legs.length - 1], n = z && !z.noData ? z.delayArr : 0;
+      // TODO 340 (profil autora): „czeka na start” brzmiało, jakby pociąg stał — chodzi o start pilnowania
+      if (s === 'waiting' && r && r.startMin != null && localStorage.getItem('showVersionBadge') === '1') return EMO[s] + ' pilnowanie ruszy o ' + esc(G.fmt(r.startMin));
       // 19.12: wsiadasz za granicą, PLK nie ma danych → nie piszemy „OK”, tylko że danych brak
       if (s === 'ok' && (r.legs || []).some(function (x) { return x && !x.noData && x.abroad && x.abroad.board; })) return EMO.nodata + ' ' + esc(T('guard.abroadChip', null, 'brak danych zza granicy'));
       if (s !== 'ok' || !(n >= 10) || !t168On()) return EMO[s] + ' ' + esc(s === 'risk' && r && r.tight ? T('guard.status.tight', null, 'przesiadka na styk') : statusText(s));
