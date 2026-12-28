@@ -134,7 +134,7 @@
   function plannerFetch(q, n) {
     n = n || 0;
     var lite = Date.now() >= Date.parse("2026-12-07T17:00:00+01:00"); try { lite = lite || localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
-    var nc = noCarr(); return fetch("/api/planner?" + q + (nc.length ? "&excludeCarriers=" + encodeURIComponent(nc.join(",")) : "") + (lite ? "&live=0" : ""), { headers: { Accept: "application/json" } }).then(function (r) {
+    var ps = window.PlanerSet ? window.PlanerSet() : null, nc = noCarr().concat((ps && ps.exclude) || []).filter(function (c, i, a) { return a.indexOf(c) === i; }); return fetch("/api/planner?" + q + (nc.length ? "&excludeCarriers=" + encodeURIComponent(nc.join(",")) : "") + (lite ? "&live=0" : ""), { headers: { Accept: "application/json" } }).then(function (r) {
       return r.json().catch(function () { return null; }).then(function (j) {
         if ((!r.ok || !j) && !(j && j.error) && n < 2) return new Promise(function (ok) { setTimeout(ok, n ? 3000 : 1200); }).then(function () { return plannerFetch(q, n + 1); });
         if (!r.ok || !j) plFailAt = Date.now();
@@ -2157,7 +2157,9 @@
     }
     // TODO 338 (28.12, profil autora): „Przez stację” z formularza planera także w wyszukiwaniu z komunikacją
     var viaQ = null;
-    function viaFor(from, to) { return viaQ && viaQ.from === from && viaQ.to === to ? viaQ.names : []; }
+    // TODO 339: gdy planer udostępnia ustawienia (profil autora), liczy się to, co jest w nich teraz
+    function planSet() { return window.PlanerSet ? window.PlanerSet() : null; }
+    function viaFor(from, to) { var s = planSet(); return s ? s.via : viaQ && viaQ.from === from && viaQ.to === to ? viaQ.names : []; }
     function viaNote(res, txt) {
       var el = root.querySelector("#gzViaNote");
       if (!el) { if (!txt || !res) return; el = document.createElement("div"); el.id = "gzViaNote"; el.className = "gz-sub"; el.style.margin = "6px 2px"; res.parentNode.insertBefore(el, res); }
@@ -2327,7 +2329,7 @@
         if (!modes().train) combos = [];   // pociąg odznaczony — bez zapytań do PLK
         var date2 = date;
         return Promise.all(combos.map(function (cb) {
-          var q = new URLSearchParams({ from: cb.a.st.n, to: cb.e.st.n, date: date2, time: C.fmt(cross && platAt[cb.a.st.id] < 1430 ? Math.max(tmin, Math.floor(platAt[cb.a.st.id]) - 10) : tmin), transferMinutes: "3" });
+          var q = new URLSearchParams({ from: cb.a.st.n, to: cb.e.st.n, date: date2, time: C.fmt(cross && platAt[cb.a.st.id] < 1430 ? Math.max(tmin, Math.floor(platAt[cb.a.st.id]) - 10) : tmin), transferMinutes: (planSet() || {}).transfer || "3" });
           if (arrBy != null) q.set("arrive", C.fmt(arrBy));
           if (viaRail) q.set("via", viaRail);
           return railFetch(q, cb.a.st, cb.e.st).then(function (pl) {
