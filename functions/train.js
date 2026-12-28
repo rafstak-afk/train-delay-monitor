@@ -1621,7 +1621,37 @@ function renderTrain(train,data){
   });
 
   if(fr.a>=0&&fr.a<stations.length-1&&foldOpen.a)html+=foldBtn('a',stations.length-1-fr.a);
-  html+='</div></div>';document.getElementById('content').innerHTML=html;try{window.NazwyPociagow&&NazwyPociagow.scan(document.getElementById('content'))}catch(e){}updateMarkButtons();waitCause(data,stations);recoveryNote(data,stations);ksCause(train,data);addGzmButtons();renderJournalBar();apply176();setTimeout(()=>{let el=document.getElementById('station-'+focusIdx);if(el&&el.classList.contains('folded'))el=document.getElementById('station-'+fr.b);if(el)el.scrollIntoView({behavior:'smooth',block:'center'})},150);
+  html+='</div></div>';document.getElementById('content').innerHTML=html;try{window.NazwyPociagow&&NazwyPociagow.scan(document.getElementById('content'))}catch(e){}updateMarkButtons();waitCause(data,stations);recoveryNote(data,stations);ksCause(train,data);rotNote(train,data);addGzmButtons();renderJournalBar();apply176();setTimeout(()=>{let el=document.getElementById('station-'+focusIdx);if(el&&el.classList.contains('folded'))el=document.getElementById('station-'+fr.b);if(el)el.scrollIntoView({behavior:'smooth',block:'center'})},150);
+}
+// TODO 341 (profil autora): obieg składu także tutaj — ten sam rachunek co w Pilnowanych (guard-core.js, pobierany tylko gdy potrzebny)
+const rotMemo={};let rotCoreP=null;
+function rotCore(){
+  if(window.GuardCore)return Promise.resolve(window.GuardCore);
+  if(!rotCoreP)rotCoreP=new Promise(function(ok){const s=document.createElement('script');s.src='/guard-core.js';s.onload=function(){const G=window.GuardCore;fetch('/data/obiegi.json').then(function(r){return r.ok?r.json():null}).then(function(j){G.setRotPairs(j)}).catch(function(){}).then(function(){ok(G)})};s.onerror=function(){rotCoreP=null;ok(null)};document.head.appendChild(s)});
+  return rotCoreP;
+}
+function rotNote(train,data){
+  try{if(localStorage.getItem('showVersionBadge')!=='1')return}catch(e){return}
+  const r=data&&data.route,date=data&&data.operatingDate;
+  if(!r||!r.length||!date||date!==todayIso())return;
+  const num=String(data.trainNumber||train),started=!!data.lastConfirmedStation,k=date+'|'+num+'|'+started;
+  rotCore().then(function(G){
+    if(!G||!G.rotationQuery(data,date,started))return;
+    let hit=rotMemo[k];
+    if(!hit||(!started&&Date.now()-hit.at>300000)){
+      const get=function(u){return fetch(u,{cache:'no-store'}).then(function(x){return x.json()}).catch(function(){return null})};
+      hit=rotMemo[k]={at:Date.now(),p:G.rotationResolve(data,num,date,function(q){return get('/api/departures?'+new URLSearchParams(q))},function(x,d){return get('/api/train-details?'+new URLSearchParams({scheduleId:x.scheduleId,orderId:x.orderId,operatingDate:d,train:x.train}))},started).catch(function(){return null})};
+    }
+    return hit.p.then(function(rot){
+      const box=document.getElementById('content');
+      if(currentTrainData!==data||box.querySelector('.rot-note'))return;
+      const lang=window.I18n&&I18n.getLang?I18n.getLang():'pl',st=r[0].stationName;
+      const el=document.createElement('div');el.className='panel rot-note';el.style.color='#cfe0f5';
+      el.textContent='🔁 '+(rot?G.rotationLine(rot,st,lang,{hedge:true}):G.gx(lang,'rotNone',{st:st}));
+      const after=box.querySelector('.carrier-link')||box.querySelector('.panel');
+      if(after)after.after(el);else box.prepend(el);
+    });
+  });
 }
 // TODO 272: pod przyczyną PLK — przyczyna z komunikatu Kolei Śląskich (tylko gdy KŚ ją podają).
 const ksMemo={};
