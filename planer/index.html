@@ -2594,10 +2594,10 @@ html.n329.n329-none.moje-mine .gv-list > .empty,html.n329.n329-nosaved.moje-mine
       (gzmView&&!uniOn()?'<button type="button" data-tab="gzm">🚆🚌 <span data-i18n="planer.pv2.tabTrainCity">'+escapeHtml(T('planer.pv2.tabTrainCity'))+'</span></button>':'')+
       // TODO 225 (profil autora): „Linia” — rozkład linii komunikacji miejskiej (/linie/)
       (gzmView?'<button type="button" data-href="/rozklady/">🕒 <span data-i18n="'+(n329On()?'common.moje.tabLines':'common.burger.linesShort')+'">'+escapeHtml(n329On()?TT('common.moje.tabLines',null,'Rozkłady linii'):TT('common.burger.linesShort',null,'Rozkłady'))+'</span></button>':'')+
+      // TODO 196 (profil autora): Mapa przystanków — trzecia pozycja menu
+      ((typeof pAuthor==="function"&&pAuthor())?'<button type="button" data-href="/mapa/">🗺️ Mapa</button>':'')+
       // TODO 264 (profil autora): Przejażdżka
-      ((typeof pAuthor==="function"&&pAuthor())?'<button type="button" data-href="/przejazdzka/">🚂 Przejażdżka</button>':'')+
-      // TODO 196 (profil autora): Mapa przystanków — czwarta pozycja menu
-      ((typeof pAuthor==="function"&&pAuthor())?'<button type="button" data-href="/mapa/">🗺️ Mapa</button>':'');
+      ((typeof pAuthor==="function"&&pAuthor())?'<button type="button" data-href="/przejazdzka/">🚂 Przejażdżka</button>':'');
     tabs.after(seg);
     seg.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.href){location.href=b.dataset.href;return}showTab(b.dataset.tab);window.scrollTo({top:0,behavior:'smooth'})});
     var back=document.createElement('button');back.type='button';back.className='pv2-back';back.id='pv2Back';
