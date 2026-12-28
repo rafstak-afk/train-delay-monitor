@@ -216,6 +216,18 @@
         train: function (r, date) { var s = new URLSearchParams({ scheduleId: r.scheduleId, orderId: r.orderId, operatingDate: date, train: r.train }).toString(); return cached('rt|' + s, '/api/train-details?' + s); }
       };
     }
+    // TODO 341 (profil autora): pociąg już jedzie — skąd przyjechał skład, liczone raz na kurs i dzień
+    var startedRot = {};
+    function rotAuthor() { try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }
+    function rotStarted(c, l, rd) {
+      var num = (l.train && l.train.number) || rd.train, k = c.date + '|' + num;
+      if (!startedRot[k]) {
+        var g = rotGetters(), st = rd.route[0] && rd.route[0].stationName, h = startedRot[k] = { st: st };
+        h.p = rotPairsP().then(function () { return G.rotationResolve(rd, num, c.date, g.board, g.train, true); }).catch(function () { return null; })
+          .then(function (rot) { h.rot = rot; h.done = true; if (rot) rotHistSave(c.date, num, rot, st); return h; });
+      }
+      return startedRot[k];
+    }
     function preRotation(c, nm, wr) {
       var dep = G.hm(c.legs[0].board.time);
       if (!G.rotationQuery || !G.rotationResolve || dep == null || nm >= dep) return Promise.resolve();
@@ -226,6 +238,10 @@
         return fetchTrain(l, G.legDate(c, i)).then(function (rd) {
           if (!rd || !Array.isArray(rd.route) || !rd.route.length) return null;
           var o0 = rd.route[0], od = G.hm(o0.plannedDeparture || o0.plannedTime), num = (l.train && l.train.number) || rd.train;
+          if (rotAuthor() && rd.lastConfirmedStation && G.rotationQuery(rd, c.date, true)) {
+            var h = rotStarted(c, l, rd);
+            return h.p.then(function () { return { i: i, rot: h.rot, origin: h.st, tried: true }; });
+          }
           if (!G.rotationQuery(rd, c.date)) return od != null && nowWarsawMin(c.date) < od - 120 ? { i: i, at: od - 120, origin: o0.stationName } : null;
           return rotPairsP().then(function () { return G.rotationResolve(rd, num, c.date, g.board, g.train); })
             .then(function (rot) { if (rot) rotHistSave(c.date, num, rot, o0.stationName); return { i: i, rot: rot, origin: o0.stationName, tried: true }; });
@@ -729,7 +745,14 @@
       else if (rr && rr.cancelled) { warn = true; tag = ' <b style="color:#fff;background:#000;padding:1px 6px;border-radius:6px;font-size:13px">⚫ ' + esc(rr.cancelLikely ? T('guard.likelyCancel', null, 'prawdopodobnie odwołany') : T('guard.status.cancelled', null, 'pociąg odwołany')) + '</b>'; if (rr.cancelSection) det.push(esc(rr.cancelSection.from + ' → ' + rr.cancelSection.to)); }
       var rotWait = !!(rotPend[c.id] && rotPend[c.id][i] && d && !rr.rotation);
       if (rotWait) det.push('<span style="color:#9fb0c2">🔁 ' + esc(T('guard.rotLoading', null, 'Sprawdzam, skąd przyjeżdża skład')) + '<span class="jl-dots"></span></span>');
-      if (d && rr.started && t197On()) { var rh = rotHistLine(c.date, (l.train && l.train.number) || ''); if (rh) det.push('<span style="color:#9fb0c2">' + esc(rh) + '</span>'); }
+      var rdS = r.raw && r.raw[i], shown = false;
+      if (d && !gz && rr.started && rotAuthor() && rdS && G.rotationQuery(rdS, c.date, true)) {
+        var hs = rotStarted(c, l, rdS); shown = true;
+        if (!hs.done) { det.push('<span style="color:#9fb0c2">🔁 ' + esc(T('guard.rotLoading', null, 'Sprawdzam, skąd przyjeżdża skład')) + '…</span>'); if (!hs.wait) { hs.wait = 1; hs.p.then(function () { render(); }); } }
+        else if (hs.rot) det.push('🔁 ' + esc(G.rotationLine(hs.rot, hs.st, curLang(), rotOpt())));
+        else if (G.gx) det.push('<span style="color:#9fb0c2">' + esc(G.gx(curLang(), 'rotNone', { st: hs.st || '' })) + '</span>');
+      }
+      if (d && rr.started && !shown && t197On()) { var rh = rotHistLine(c.date, (l.train && l.train.number) || ''); if (rh) det.push('<span style="color:#9fb0c2">' + esc(rh) + '</span>'); }
       if (d && rr.rotation && !rr.started) {
         var bad = G.rotationRisk(rr), rl = '🔁 ' + esc(G.rotationLine(rr.rotation, rr.originName, curLang(), rotOpt()));
         if (bad) { warn = true; tag += '<div style="flex-basis:100%;font-size:13px;color:var(--yellow);font-weight:700">' + rl + '</div>'; } else det.push(rl);

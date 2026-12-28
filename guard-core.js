@@ -161,11 +161,11 @@
   // przewoźnika i linii, który kończy tam bieg 3–60 min przed naszym odjazdem. To przybliżenie (PLK nie podaje
   // obiegów), więc w tekście „prawdopodobnie”.
   // Zapytanie o tablicę — tylko gdy nasz kurs jeszcze nie wyruszył, a do odjazdu z początku trasy jest ≤ 120 min.
-  function rotationQuery(data, date) {
-    if (!data || data.error || !Array.isArray(data.route) || !data.route.length || data.lastConfirmedStation) return null;
+  function rotationQuery(data, date, started) {
+    if (!data || data.error || !Array.isArray(data.route) || !data.route.length || (!started && data.lastConfirmedStation)) return null;
     if (data.route[0].noOps) return null;   // 19.12: start za granicą — PLK nie ma tablicy tej stacji, obiegu nie ustalimy
     var o0 = data.route[0], dep = hm(o0.plannedDeparture || o0.plannedTime), n = warsawNow();
-    if (dep == null || !o0.stationName || date !== n.date || n.min < dep - 120 || n.min > dep + 5) return null;
+    if (dep == null || !o0.stationName || date !== n.date || (started ? n.min < dep : n.min < dep - 120 || n.min > dep + 5)) return null;
     return { station: o0.stationName, date: date, time: fmt(Math.max(0, dep - 75)), limit: "40", arrivals: "1" };
   }
   // TODO 108 (7.12): pary obiegu z komunikatów Kolei Śląskich („z powodu wtórności opóźnienia pociągu nr X”), data/obiegi.json
@@ -235,13 +235,14 @@
   }
   // Cały łańcuch (do 2 ogniw): tablica stacji początkowej → poprzedni kurs → jego bieg; gdy jeszcze nie wyruszył —
   // ten sam krok dla niego (skład wcześniej). getBoard(q) i getTrain(rot, date) zwracają Promise z JSON-em.
-  function rotationResolve(rd, legNum, date, getBoard, getTrain) {
-    var q = rotationQuery(rd, date); if (!q) return Promise.resolve(null);
+  function rotationResolve(rd, legNum, date, getBoard, getTrain, started) {
+    var q = rotationQuery(rd, date, started); if (!q) return Promise.resolve(null);
     return getBoard(q).then(function (b) {
       var rot = rotationFrom(b && b.departures, legNum || rd.train, rd.route[0].plannedDeparture || rd.route[0].plannedTime, { name: rd.name });
       if (!rot || !rot.orderId) return rot;
       return getTrain(rot, date).then(function (d) {
         rotationLive(rot, d, q.station);
+        if (started) { rot.expDelay = 0; return rot; }   // nasz pociąg już jedzie — „Twój pociąg może odjechać później” nie ma sensu
         if (!d || !rot.live || rot.live.started || rot.cancelled) return rot;
         var q2 = rotationQuery(d, date); if (!q2) return rot;
         return getBoard(q2).then(function (b2) {
