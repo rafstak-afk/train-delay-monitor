@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head><script src="/offline-bar.js"></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Utrudnienia u przewoźników – Czy zdążę?</title>
+<meta name="robots" content="noindex" />
+<style>
+:root{--bg:#101820;--panel:#1c2833;--line:#34495e;--text:#fff;--muted:#b8c3cf;--yellow:#ffcc00}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--text);padding:18px 18px 100px}
+.wrap{max-width:720px;margin:0 auto}
+a.back{display:inline-block;margin-bottom:10px;color:var(--muted);text-decoration:none;font-size:14px}
+h1{text-align:center;font-size:23px;margin:6px 0 4px}
+.sub{text-align:center;color:var(--muted);font-size:13px;margin-bottom:14px}
+input{width:100%;padding:11px 12px;border-radius:10px;border:0;font-size:16px;margin-bottom:10px}
+details{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin:10px 0;padding:0 14px}
+summary{cursor:pointer;padding:14px 0;font-weight:700;font-size:16px}
+summary span{color:var(--yellow);font-weight:400;font-size:14px}
+.n{border-top:1px solid var(--line);padding:10px 0;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.n b{display:block}
+.m{color:var(--muted);font-size:12.5px}
+a{color:var(--yellow)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="/">← Tablica</a>
+  <h1>🚧 Utrudnienia u przewoźników</h1>
+  <div class="sub">Komunikaty ze stron przewoźników, odświeżane co ok. 10 minut</div>
+  <input id="q" type="search" placeholder="Szukaj: numer pociągu, linia, stacja" aria-label="Szukaj w komunikatach" />
+  <div id="list"></div>
+  <p class="m">Pozostali: <a href="https://www.kolejeslaskie.pl/utrudnienia/status/wszystkie/" target="_blank" rel="noopener">Koleje Śląskie</a> · <a href="https://regiojet.pl/aktualnosci-z-ruchu" target="_blank" rel="noopener">RegioJet</a> (nie da się pobrać automatycznie)</p>
+</div>
+<script>
+(function () {
+  var SRC = [["pr", "POLREGIO (dziś)"], ["ic", "PKP Intercity"], ["km", "Koleje Małopolskie (pociągi)"], ["le", "Leo Express"]], DATA = {};
+  var list = document.getElementById("list"), q = document.getElementById("q");
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var fold = function (s) { return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l"); };
+  function item(n) {
+    var meta = [n.when, n.region, n.lines && n.lines.length ? "linie " + n.lines.join(", ") : ""].filter(Boolean).join(" · ");
+    return '<div class="n">' + (meta ? '<div class="m">' + esc(meta) + "</div>" : "") + (n.title ? "<b>" + esc(n.title) + "</b>" : "") + esc(n.text || "") +
+      (/^https:\/\//.test(n.url || "") ? ' <a href="' + esc(n.url) + '" target="_blank" rel="noopener">czytaj ↗</a>' : "") + "</div>";
+  }
+  function draw(src) {
+    var box = document.getElementById("s-" + src), d = DATA[src], words = fold(q.value.trim());
+    if (!d) return;
+    var head = box.querySelector("span"), body = box.querySelector("div");
+    if (!d.ok) { head.textContent = "— nie udało się pobrać"; body.innerHTML = d.url ? '<div class="n"><a href="' + esc(d.url) + '" target="_blank" rel="noopener">Otwórz stronę przewoźnika ↗</a></div>' : ""; return; }
+    var items = d.items.filter(function (n) { return !words || fold([n.title, n.text, n.region, (n.lines || []).join(" "), (n.trains || []).join(" ")].join(" ")).indexOf(words) >= 0; });
+    head.textContent = "— " + items.length;
+    body.innerHTML = (items.length ? items.map(item).join("") : '<div class="n m">' + (words ? "Nic nie pasuje." : "Brak komunikatów.") + "</div>") +
+      '<div class="n"><a href="' + esc(d.url) + '" target="_blank" rel="noopener">Strona przewoźnika ↗</a></div>';
+    if (words) box.open = items.length > 0;
+  }
+  SRC.forEach(function (s) {
+    var el = document.createElement("details"); el.id = "s-" + s[0];
+    el.innerHTML = "<summary>" + esc(s[1]) + " <span>— pobieram…</span></summary><div></div>"; list.appendChild(el);
+    fetch("/api/komunikaty?src=" + s[0]).then(function (r) { return r.json(); }).catch(function () { return { ok: false }; }).then(function (d) { DATA[s[0]] = d; draw(s[0]); });
+  });
+  q.addEventListener("input", function () { SRC.forEach(function (s) { draw(s[0]); }); });
+})();
+</script>
+<script src="/i18n.js"></script>
+<script src="/burger-menu.js"></script>
+</body>
+</html>
