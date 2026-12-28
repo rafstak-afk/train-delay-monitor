@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head><script src="/i18n.js"></script><script src="/offline-bar.js"></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex" />
+<title>Mapa przystanków — Czy zdążę?</title>
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/vendor/leaflet/MarkerCluster.css">
+<style>
+:root{--bg:#101820;--panel:#1c2833;--card:#223244;--line:#34495e;--muted:#b8c3cf;--blue:#0b57d0;--yel:#ffd400;--nav:0px}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:#fff;overflow:hidden}
+a{color:#8ab4f8}
+#app{position:fixed;left:0;right:0;top:0;bottom:var(--nav)}
+#map{position:absolute;inset:0;background:#d5dde3}
+.leaflet-control-attribution{font-size:10.5px}
+.top{position:absolute;left:8px;right:8px;top:8px;z-index:1000;max-width:620px;margin:0 auto;display:flex;gap:6px}
+.top a{flex:none;display:flex;align-items:center;justify-content:center;width:44px;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:#fff;text-decoration:none;font-size:20px}
+.top input{flex:1;min-width:0;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:#fff;font-size:16px}
+.dd{position:absolute;left:50px;right:0;top:50px;background:var(--card);border:1px solid var(--line);border-radius:12px;max-height:50vh;overflow:auto;box-shadow:0 8px 24px #0008}
+.dd button{display:block;width:100%;background:none;border:0;border-bottom:1px solid #2b3b4c;color:#fff;padding:12px;font-size:15.5px;text-align:left;cursor:pointer}
+.fabs{position:absolute;right:8px;z-index:900;display:flex;flex-direction:column;gap:8px;top:64px}
+.fabs button{width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:#fff;font-size:20px;cursor:pointer}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-width:620px;margin:0 auto;z-index:1001;background:var(--panel);border:1px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0;display:flex;flex-direction:column;height:var(--h,88px);box-shadow:0 -6px 20px #0007}
+.sheet.anim{transition:height .2s}
+.grip{flex:none;border:0;background:none;width:100%;padding:9px 0 7px;cursor:grab;touch-action:none}
+.grip i{display:block;width:44px;height:5px;border-radius:3px;background:#5a7088;margin:0 auto}
+.body{flex:1;min-height:0;overflow:auto;padding:0 10px 10px}
+.head{display:flex;gap:10px;align-items:flex-start;margin-bottom:6px}
+.head .h{flex:1;min-width:0}.head b{font-size:17px;line-height:1.25}.head small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.ic{flex:none;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:#fff;font-size:19px;cursor:pointer}
+.ic.on{background:var(--yel);border-color:var(--yel);color:#101820}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0;flex:none;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+/* strona na razie tylko po polsku — przycisk języka zasłaniał wyszukiwarkę */
+.lang-switch-btn,.lang-switch-menu,.tutorial-demo-btn{display:none!important}
+.chip{flex:none;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:13.5px;color:#fff;background:var(--card);cursor:pointer}
+.chip.on{background:var(--yel);border-color:var(--yel);color:#101820;font-weight:800}
+.dep{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:9px;align-items:center;padding:9px 2px;border-bottom:1px solid #2b3b4c;color:#fff;text-decoration:none;font-size:15px}
+.sb{display:inline-block;text-align:center;border-radius:7px;padding:3px 7px;font-weight:900}
+.b0{background:#c62828}.b3{background:#1565c0}.b11{background:#2e7d32}
+.dep .w{min-width:0;overflow-wrap:anywhere;line-height:1.25}.dep .w small{display:block;color:var(--muted);font-size:12px}
+.dep .t{text-align:right;white-space:nowrap}.dep .t b{display:block;font-size:16px}.dep .t small{display:block;font-size:12px;color:var(--muted)}
+.late{color:#fbbf24}.ok{color:#34d399}.early{color:#60a5fa}.x{color:#f87171}
+.dep .t small.late{color:#fbbf24}.dep .t small.ok{color:#34d399}.dep .t small.early{color:#60a5fa}.dep .t small.x{color:#f87171}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn{border:0;border-radius:10px;padding:10px 14px;font-size:14.5px;font-weight:800;cursor:pointer;color:#fff;background:var(--blue);text-decoration:none;display:inline-block}
+.btn.sec{background:#3b4a5c}
+.info{background:#2d4258;border-radius:12px;padding:9px 12px;font-size:14px;line-height:1.4;margin:6px 0}
+.note{font-size:12px;color:var(--muted);line-height:1.45;margin-top:10px}
+.fav{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #2b3b4c;color:#fff;padding:11px 2px;font-size:15.5px;cursor:pointer}
+/* pinezki w naszym stylu: kółko z kolorem rodzaju przystanku, grupy — granat z żółtą liczbą */
+.pin{border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px #0008}
+.pin.sel{border:4px solid var(--yel);box-shadow:0 0 0 3px #101820}
+.cl{border-radius:50%;background:#14304d;color:var(--yel);border:2px solid #fff;display:flex;align-items:center;justify-content:center;font:900 13px Arial,sans-serif;box-shadow:0 1px 6px #0008}
+.me{border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px #1a73e855}
+</style>
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png"><meta name="application-name" content="Czy zdążę?">
+</head>
+<body>
+<h1 style="position:absolute;left:-9999px">Mapa przystanków</h1>
+<div id="off" hidden style="padding:20px">Ta strona jest jeszcze w przygotowaniu. <a href="/">← Tablica</a></div>
+<div id="app" hidden>
+  <div id="map"></div>
+  <div class="top">
+    <a href="/rozklady/" aria-label="Wróć do Rozkładów">←</a>
+    <input id="q" type="search" autocomplete="off" placeholder="Szukaj przystanku (GZM)" aria-label="Szukaj przystanku">
+    <div class="dd" id="dd" hidden></div>
+  </div>
+  <div class="fabs">
+    <button type="button" id="loc" aria-label="Moje położenie" title="Moje położenie">◎</button>
+    <button type="button" id="center" aria-label="Wyśrodkuj" title="Wyśrodkuj">⌖</button>
+  </div>
+  <div class="sheet" id="sheet">
+    <button type="button" class="grip" id="grip" aria-label="Zwiń lub rozwiń panel"><i></i></button>
+    <div class="body" id="body"></div>
+  </div>
+</div>
+<script src="/dostepnosc.js"></script>
+<script src="/burger-menu.js"></script>
+<script src="/miasta.js"></script>
+<script src="/stop-match.js"></script>
+<script src="/profile-sync.js"></script>
+<script src="/rozklady-core.js"></script>
+<script src="/vendor/leaflet/leaflet.js"></script>
+<script src="/vendor/leaflet/leaflet.markercluster.js"></script>
+<script>
+// TODO 196, etap 1 (28.12.2026): przystanki GZM na mapie + panel z odjazdami i ulubionymi. Na razie tylko profil autora.
+// Dane, odjazdy na żywo i ulubione — wspólne z Rozkładami (/rozklady-core.js).
+(function () {
+  "use strict";
+  var author = false; try { author = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
+  if (!author) { document.getElementById("off").hidden = false; return; }
+  document.getElementById("app").hidden = false;
+
+  var RC = RozkladyCore, A = "gzm", $ = function (id) { return document.getElementById(id); };
+  var esc = function (v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var TYPE = { 0: ["#c62828", "tramwaj"], 3: ["#1565c0", "autobus"], 11: ["#2e7d32", "trolejbus"] };
+  var COLOR = function (t) { return (TYPE[t] || TYPE[3])[0]; };
+
+  var net = null, poles = [], sel = null, lf = "", limit = 20, meMark = null;
+
+  // dolny pasek menu (burger-menu.js) nie może zasłaniać panelu
+  function navPad() {
+    var h = 0; document.querySelectorAll(".bottom-nav,.cz-nav").forEach(function (n) { var r = n.getBoundingClientRect(); if (r.height) h = Math.max(h, window.innerHeight - r.top); });
+    document.documentElement.style.setProperty("--nav", h + "px");
+    if (map) map.invalidateSize();
+  }
+
+  var map = L.map("map", { zoomControl: false, maxZoom: 19, minZoom: 9 }).setView(RC.AREA[A].c, 12);
+  map.attributionControl.setPrefix(false);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: 'Dane: ZTM / Metropolia GZM (CC BY 4.0) · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map);
+  // podpis źródła nad panelem, nie pod nim
+  var attr = map.attributionControl.getContainer();
+
+  var cluster = L.markerClusterGroup({ chunkedLoading: true, showCoverageOnHover: false, maxClusterRadius: 55, disableClusteringAtZoom: 16, spiderfyOnMaxZoom: false,
+    iconCreateFunction: function (c) { var n = c.getChildCount(), s = n > 99 ? 42 : n > 9 ? 36 : 30; return L.divIcon({ html: String(n), className: "cl", iconSize: [s, s] }); } });
+  map.addLayer(cluster);
+  function pinIcon(t, on) { var s = on ? 28 : 20; return L.divIcon({ html: "", className: "pin" + (on ? " sel" : ""), iconSize: [s, s] }); }
+  function paint(p) { p.marker.setIcon(pinIcon(p.ty, sel && sel.pole === p)); var el = p.marker.getElement(); if (el) el.style.background = COLOR(p.ty); }
+
+  // słupki, z których coś odjeżdża (ostatni przystanek kursu się nie liczy)
+  function makePoles(n) {
+    var by = {};
+    n.pats.forEach(function (p, pi) {
+      var st = p[1], ln = n.lines[p[0]];
+      if (!(n.tripsOf[pi] || []).length) return;
+      for (var k = 0; k < st.length - 1; k++) { var x = by[st[k]] || (by[st[k]] = { s: st[k], lines: {} }); x.lines[ln[0]] = ln[1]; }
+    });
+    return Object.keys(by).map(function (k) {
+      var x = by[k], s = n.stops[x.s], types = Object.keys(x.lines).map(function (l) { return x.lines[l]; });
+      x.name = n.names[s[0]]; x.lat = s[1]; x.lon = s[2]; x.post = RC.postOf(n, x.s);
+      x.ty = types.indexOf(0) >= 0 ? 0 : types.indexOf(11) >= 0 ? 11 : 3;
+      return x;
+    });
+  }
+  function addMarkers() {
+    cluster.clearLayers();
+    cluster.addLayers(poles.map(function (p) {
+      var label = p.name + (p.post ? ", st. " + p.post : "");
+      p.marker = L.marker([p.lat, p.lon], { icon: pinIcon(p.ty, false), title: label, alt: label, keyboard: false });
+      p.marker.on("add", function () { var el = p.marker.getElement(); if (el) el.style.background = COLOR(p.ty); });
+      p.marker.on("click", function () { pick(p.name, p, false); });
+      return p.marker;
+    }));
+  }
+
+  // --- panel ---
+  var sheet = $("sheet"), size = 1;
+  function sizes() { var h = $("app").clientHeight; return [88, Math.round(h * 0.45), h - 70]; }
+  function setSize(i) {
+    size = Math.max(0, Math.min(2, i)); var h = sizes()[size];
+    sheet.classList.add("anim"); sheet.style.setProperty("--h", h + "px"); attr.style.marginBottom = Math.min(h, sizes()[1]) + "px";
+  }
+  (function drag() {
+    var y0 = null, h0 = 0, moved = false, g = $("grip");
+    g.addEventListener("pointerdown", function (e) { y0 = e.clientY; h0 = sheet.offsetHeight; moved = false; sheet.classList.remove("anim"); g.setPointerCapture(e.pointerId); });
+    g.addEventListener("pointermove", function (e) { if (y0 == null) return; var d = y0 - e.clientY; if (Math.abs(d) > 6) moved = true; var s = sizes(); sheet.style.setProperty("--h", Math.max(s[0], Math.min(s[2], h0 + d)) + "px"); });
+    function end() {
+      if (y0 == null) return; y0 = null;
+      if (!moved) return;
+      var h = sheet.offsetHeight, s = sizes(), best = 0; s.forEach(function (v, i) { if (Math.abs(v - h) < Math.abs(s[best] - h)) best = i; }); setSize(best);
+    }
+    g.addEventListener("pointerup", end); g.addEventListener("pointercancel", end);
+    g.addEventListener("click", function () { if (!moved) setSize(size === 0 ? 1 : size === 1 ? 2 : 0); moved = false; });
+  })();
+
+  // ulubione przystanki GZM (te same co w Rozkładach)
+  function favStops() { return RC.favs().filter(function (f) { return f.k === "stop" && f.a === A; }); }
+  function home() {
+    var f = favStops();
+    $("body").innerHTML = (f.length ? '<div class="head"><div class="h"><b>★ Moje przystanki</b></div></div>' + f.map(function (x, i) { return '<button type="button" class="fav" data-fav="' + i + '">' + esc(x.v) + "</button>"; }).join("")
+      : '<div class="info">Stuknij przystanek na mapie albo wyszukaj go wyżej. Gwiazdką ☆ dodasz go do ulubionych.</div>') +
+      '<div class="note">Na razie tylko GZM. Godziny z rozkładu ZTM, opóźnienia na żywo z danych przewoźnika.</div>';
+  }
+
+  function inMin(d) { return d <= 0 ? "teraz" : d < 60 ? "za " + d + " min" : null; }
+  // na żywo: „za N min” + 🟢 i godzina planowa; bez danych: godzina z rozkładu
+  function timeCell(d, now) {
+    var plan = RC.hm(d.m);
+    if (d.x) return '<b class="x">' + plan + '</b><small class="x">🚫 odwołany</small>';
+    if (d.e == null) return "<b>" + plan + "</b><small>z rozkładu</small>";
+    var cls = d.dl >= 2 ? "late" : d.dl <= -1 ? "early" : "ok", dl = d.dl >= 1 ? "+" + d.dl + " min" : d.dl <= -1 ? "−" + -d.dl + " min" : "planowo";
+    return "<b>🟢 " + (inMin(d.e - now) || RC.hm(d.e)) + '</b><small class="' + cls + '">' + plan + " · " + dl + "</small>";
+  }
+
+  function render() {
+    if (!sel) { home(); return; }
+    var now = RC.warsaw(0).min, all = RC.stopDeps(net, sel.name) || [], lines = {};
+    var pole = sel.post;
+    if (pole) all = all.filter(function (d) { return RC.postOf(net, d.s) === pole; });
+    all.forEach(function (d) { lines[d.l] = d.ty; });
+    var labs = Object.keys(lines).sort(function (a, b) { return net.labels.indexOf(a) - net.labels.indexOf(b); });
+    if (lf && !lines[lf]) lf = "";
+    var list = lf ? all.filter(function (d) { return d.l === lf; }) : all;
+    var cand = list.filter(function (d) { return d.m >= now - 30; });
+    var st = RC.applyLive(net, cand, now, A, function () { if (sel) render(); }, {});
+    var eff = function (d) { return d.e != null ? d.e : d.m; };
+    var shown = cand.filter(function (d) { return !d.gone && eff(d) >= now; }).sort(function (a, b) { return eff(a) - eff(b); });
+
+    var onPole = poles.filter(function (p) { return p.name === sel.name; }), posts = [];
+    onPole.forEach(function (p) { if (p.post && posts.indexOf(p.post) < 0) posts.push(p.post); });
+    posts.sort(function (a, b) { return parseInt(a, 10) - parseInt(b, 10) || (a < b ? -1 : 1); });
+    var types = []; Object.keys(lines).forEach(function (l) { var t = (TYPE[lines[l]] || TYPE[3])[1]; if (types.indexOf(t) < 0) types.push(t); });
+    var fav = RC.favIdx("stop", sel.name, A) >= 0;
+
+    var h = '<div class="head"><div class="h"><b>' + esc(sel.name) + "</b><small>" + (pole ? "stanowisko " + esc(pole) + " · " : "") + esc(types.join(", ")) + "</small></div>" +
+      '<button type="button" class="ic' + (fav ? " on" : "") + '" id="fav" aria-pressed="' + fav + '" aria-label="Ulubiony przystanek">' + (fav ? "★" : "☆") + "</button>" +
+      '<button type="button" class="ic" id="close" aria-label="Zamknij">✕</button></div>';
+    if (posts.length > 1) h += '<div class="chips"><button type="button" class="chip' + (pole ? "" : " on") + '" data-post="">Wszystkie stanowiska</button>' + posts.map(function (p) { return '<button type="button" class="chip' + (pole === p ? " on" : "") + '" data-post="' + esc(p) + '">st. ' + esc(p) + "</button>"; }).join("") + "</div>";
+    if (labs.length > 1) h += '<div class="chips"><button type="button" class="chip' + (lf ? "" : " on") + '" data-lf="">Wszystkie linie</button>' + labs.map(function (l) { return '<button type="button" class="chip' + (lf === l ? " on" : "") + '" data-lf="' + esc(l) + '">' + esc(l) + "</button>"; }).join("") + "</div>";
+    if (st.load && !st.ok) h += '<div class="info">📡 sprawdzam dane na żywo…</div>';
+    else if (st.off && !st.ok) h += '<div class="info">📡 brak danych na żywo — godziny z rozkładu</div>';
+    if (!shown.length) h += '<div class="info">Na dziś nie ma już odjazdów z tego przystanku.</div>';
+    h += shown.slice(0, limit).map(function (d) {
+      var post = !pole && posts.length > 1 ? RC.postOf(net, d.s) : "";
+      var href = "/rozklady/?linia=" + encodeURIComponent(d.l) + "&obszar=" + A + "&kier=" + encodeURIComponent(d.h) + "&t=" + d.t0 + "&przyst=" + encodeURIComponent(sel.name);
+      return '<a class="dep" href="' + esc(href) + '"><span class="sb b' + d.ty + '">' + esc(d.l) + '</span><span class="w">→ ' + esc(d.h) + (post ? "<small>st. " + esc(post) + "</small>" : "") + (d.fc ? "<small>⏳ prognoza — autobus kończy poprzedni kurs</small>" : "") + (d.st ? "<small>⏳ jeszcze nie odjechał z początku trasy</small>" : "") + '</span><span class="t">' + timeCell(d, now) + "</span></a>";
+    }).join("");
+    if (shown.length > limit) h += '<div class="btns"><button type="button" class="btn sec" id="more">Pokaż kolejne odjazdy</button></div>';
+    h += '<div class="btns"><a class="btn sec" href="/rozklady/?przystanek=' + encodeURIComponent(sel.name) + "&obszar=" + A + '">Rozkład ›</a><a class="btn" href="/planer/?gzFrom=' + encodeURIComponent(sel.name) + '&city=gzm">Planuj stąd</a></div>';
+    // odświeżenie co 30 s nie cofa przewinięcia listy ani filtrów
+    var y = $("body").scrollTop, rows = function () { return $("body").querySelectorAll(".chips"); }, x = [].map.call(rows(), function (c) { return c.scrollLeft; });
+    $("body").innerHTML = h;
+    $("body").scrollTop = y;
+    [].forEach.call(rows(), function (c, i) { c.scrollLeft = x[i] || 0; });
+  }
+
+  function pick(name, pole, fly) {
+    var was = sel && sel.pole;
+    var all = poles.filter(function (p) { return p.name === name; });
+    if (!all.length) return;
+    var many = all.some(function (p) { return p.post !== all[0].post; });
+    sel = { name: name, pole: pole || null, post: pole && many ? pole.post : "" };
+    lf = ""; limit = 20; $("dd").hidden = true; $("q").blur();
+    if (was) paint(was); if (pole) paint(pole);
+    if (size === 0 || fly) setSize(1);
+    // wszystkie stanowiska w widocznej części mapy (nad panelem)
+    if (fly) map.fitBounds((pole ? [pole] : all).map(function (p) { return [p.lat, p.lon]; }), { paddingTopLeft: [30, 80], paddingBottomRight: [70, sizes()[1] + 30], maxZoom: 17, animate: false });
+    $("body").scrollTop = 0; render();
+    // przystanek ma być widoczny nad panelem, nie pod nim
+    var at = pole || all[0], pt = map.latLngToContainerPoint([at.lat, at.lon]), free = $("app").clientHeight - sizes()[Math.min(size, 1)];
+    if (!fly && (pt.y > free - 30 || pt.y < 60)) map.panBy([0, pt.y - Math.round(free / 2) - 20]);
+    try { history.replaceState(null, "", "?przystanek=" + encodeURIComponent(name)); } catch (e) {}
+  }
+
+  $("body").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.fav != null) { var f = favStops()[+b.dataset.fav]; if (f) pick(StopMatch.find(net, f.v) || f.v, null, true); return; }
+    if (b.id === "fav") { var on = RC.favToggle("stop", sel.name, A); if (window.Usage) Usage.hit("act.mojeFav." + (on ? "on" : "off")); render(); return; }
+    if (b.id === "close") { var was = sel.pole; sel = null; if (was) paint(was); try { history.replaceState(null, "", location.pathname); } catch (x) {} home(); return; }
+    if (b.id === "more") { limit += 20; render(); return; }
+    if (b.dataset.lf != null) { lf = b.dataset.lf; limit = 20; render(); return; }
+    if (b.dataset.post != null) { sel.post = b.dataset.post; var p = poles.filter(function (x) { return x.name === sel.name && x.post === sel.post; })[0], old = sel.pole; sel.pole = sel.post ? p || null : null; if (old) paint(old); if (sel.pole) paint(sel.pole); limit = 20; render(); }
+  });
+
+  // --- wyszukiwarka ---
+  var names = [];
+  $("q").addEventListener("input", function () {
+    var q = $("q").value.trim(), dd = $("dd");
+    if (q.length < 2) { dd.hidden = true; return; }
+    var hit = names.filter(function (n) { return StopMatch.match(n, q); }).sort(function (a, b) { return a.length - b.length || a.localeCompare(b, "pl"); }).slice(0, 12);
+    dd.innerHTML = hit.length ? hit.map(function (n) { return '<button type="button" data-n="' + esc(n) + '">' + esc(n) + "</button>"; }).join("") : '<button type="button" disabled>Nie ma takiego przystanku w GZM</button>';
+    dd.hidden = false;
+  });
+  $("dd").addEventListener("click", function (e) { var b = e.target.closest("[data-n]"); if (b) { $("q").value = b.dataset.n; pick(b.dataset.n, null, true); } });
+  map.on("click", function () { $("dd").hidden = true; $("q").blur(); });
+
+  // --- przyciski ---
+  $("loc").onclick = function () {
+    var fail = function () { setSize(1); $("body").innerHTML = '<div class="info">Nie udało się odczytać położenia (brak zgody albo sygnału).</div>'; };
+    if (!navigator.geolocation) { fail(); return; }
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      var ll = [pos.coords.latitude, pos.coords.longitude];
+      if (meMark) meMark.setLatLng(ll); else meMark = L.marker(ll, { icon: L.divIcon({ html: "", className: "me", iconSize: [18, 18] }), interactive: false, zIndexOffset: 1000 }).addTo(map);
+      map.setView(ll, 17);
+    }, fail, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+  };
+  // wybrany przystanek, a bez wyboru — cała sieć GZM
+  $("center").onclick = function () {
+    if (sel) { var p = sel.pole || poles.filter(function (x) { return x.name === sel.name; })[0]; map.setView([p.lat, p.lon], 17); }
+    else map.setView(RC.AREA[A].c, 12);
+  };
+
+  // odświeżanie tylko przy otwartym panelu i widocznej karcie
+  setInterval(function () { if (!document.hidden && sel && size > 0) render(); }, 30000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && sel && size > 0) render(); });
+  window.addEventListener("resize", function () { navPad(); setSize(size); });
+
+  function start() {
+    $("body").innerHTML = '<div class="info">⏳ Wczytuję przystanki…</div>';
+    RC.load(A, 0).then(function (n) {
+      net = n; poles = makePoles(n); addMarkers();
+      var seen = {}; poles.forEach(function (p) { seen[p.name] = 1; }); names = Object.keys(seen);
+      var want = new URLSearchParams(location.search).get("przystanek"), found = want && StopMatch.find(n, want);
+      if (found) pick(found, null, true); else home();
+      RC.favPull(function () { if (!sel) home(); else render(); });
+    }, function () {
+      $("body").innerHTML = '<div class="info">Nie udało się wczytać przystanków. Sprawdź połączenie.</div><div class="btns"><button type="button" class="btn" id="again">Spróbuj ponownie</button></div>';
+      $("again").onclick = start;
+    });
+  }
+  setSize(1); navPad(); setTimeout(navPad, 600); start();
+})();
+</script>
+</body>
+</html>

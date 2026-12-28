@@ -169,6 +169,7 @@
     { href: "https://l.plk-sa.pl/#qr-generator", external: true, key: "common.burger.qr", fallback: "▣ Generator QR PLK" },
     { href: "/bilety/", key: "common.burger.tickets", fallback: "🎫 Dobierz bilet" },
     { href: "/rozklady/", key: "common.burger.lines", fallback: "🕒 Odjazdy i rozkłady" },   // TODO 225 — na razie profil autora
+    { href: "/mapa/", key: "common.burger.map", fallback: "🗺️ Mapa przystanków", requiresBeta: true },   // TODO 196 etap 1 — profil autora
     { action: "health", key: "common.burger.apiHealth", fallback: "🩺 API", requiresHealthBox: true },
     { action: "limit", key: "common.burger.apiLimit", fallback: "📊 Limit", requiresHealthBox: true },
     { href: "/planer/#pilnowane", key: "common.burger.guard", fallback: "🛡️ Pilnowane połączenia", not149: true },
@@ -196,7 +197,7 @@
   }
   var SECTIONS = [
     { key: "common.burger.secMine", fallback: "Moje", k: ["bottomNav.profile", "bottomNav.journal", "burger.guard"] },
-    { key: "common.burger.secTrip", fallback: "Podróż", k: ["burger.tickets", "burger.qr", "burger.lines", "bottomNav.ks", "burger.carrierNotices", "burger.tgzm"] },
+    { key: "common.burger.secTrip", fallback: "Podróż", k: ["burger.tickets", "burger.qr", "burger.lines", "burger.map", "bottomNav.ks", "burger.carrierNotices", "burger.tgzm"] },
     { key: "common.burger.secInfo", fallback: "Informacje", k: ["burger.news", "burger.howItWorks", "burger.install", "burger.contact", "burger.rodo", "burger.usageOn", "burger.apiHealth", "burger.apiLimit"] },
     { key: "common.burger.secAuthor", fallback: "Autor", k: ["burger.authorNote", "burger.todoList", "burger.usageReport"] }
   ];

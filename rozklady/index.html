@@ -163,6 +163,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
 <script src="/miasta.js"></script>
 <script src="/stop-match.js"></script>
 <script src="/profile-sync.js"></script>
+<script src="/rozklady-core.js"></script>
 <script>
 (function () {
   "use strict";
@@ -175,10 +176,9 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   var T = function (k, p, fb) { var v = window.I18n && I18n.t ? I18n.t("linie." + k, p) : null; if (v && v !== "linie." + k) return v; return String(fb).replace(/\{(\w+)\}/g, function (_, x) { return p && p[x] != null ? p[x] : ""; }); };
   var TYPE = { 0: ["tram", "Tramwaj"], 3: ["bus", "Autobus"], 11: ["trolley", "Trolejbus"] };
   var typeName = function (t) { var x = TYPE[t] || TYPE[3]; return T(x[0], null, x[1]); };
-  var AREA = { gzm: { k: "areaGzm", name: "GZM", dirs: ["", "mlp/"], c: [50.26, 19.02] }, krk: { k: "areaKrk", name: "Kraków i Małopolska", dirs: ["mlp/", "krk/"], c: [50.06, 19.94] } };
-  // TODO 267 (16.12, profil autora): kolejne miasta ze spisu miasta.js — sam rozkład, bez danych na żywo
-  var MIA = window.Miasta ? Miasta.list() : [];
-  MIA.forEach(function (k) { var m = Miasta.get(k); AREA[k] = { k: "areaM_" + k, name: m.n, dirs: [k + "/"], c: m.c, lic: m.lic }; });
+  // TODO 196: dane, na żywo, odjazdy i ulubione — /rozklady-core.js (wspólne z Mapą)
+  var RC = RozkladyCore, AREA = RC.AREA, MIA = RC.MIA, warsaw = RC.warsaw, hm = RC.hm, postOf = RC.postOf, kmTo = RC.kmTo, stopDeps = RC.stopDeps,
+    isFc = RC.isFc, isSt = RC.isSt, favs = RC.favs, favIdx = RC.favIdx, favSave = RC.favSave, favPull = RC.favPull;
   var aName = function (a) { return a === "gzm" ? "GZM" : T(AREA[a].k, null, AREA[a].name); };
   var dayName = function () {
     if (S.day > 1) { try { return new Intl.DateTimeFormat(document.documentElement.lang || "pl", { weekday: "short", day: "numeric", month: "numeric", timeZone: "UTC" }).format(new Date(warsaw(S.day).date + "T12:00:00Z")) + (S.time != null ? " " + T("fromT", { t: hm(S.time) }, "od {t}") : ""); } catch (e) { return warsaw(S.day).date; } }
@@ -187,55 +187,22 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   var CITY = { gzm: "gzm", krk: "krk" }; MIA.forEach(function (k) { CITY[k] = k; });
   (function () { var gp = document.querySelector('#areas [data-a="gps"]'); MIA.forEach(function (k) { var b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.dataset.a = k; b.textContent = AREA[k].name; gp.parentNode.insertBefore(b, gp); }); })();
   var S = { area: null, gps: false, day: 0, mode: "", label: "", stop: "", to: "", dir: 0, trip: 0, open: -1, limit: 40 };
-  var nets = {};
   // 16.12 rozkłady v2 — najpierw profil autora
   var RZ2 = true; // 16.12 TODO 266: wydane wszystkim (wcześniej profil autora)
   S.time = null; S.exp = {};
   var MAXD = 4;
 
-  function warsaw(dayAdd) {
-    var p = {}; new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Warsaw", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(Date.now() + (dayAdd || 0) * 864e5)).forEach(function (x) { p[x.type] = x.value; });
-    return { date: p.year + "-" + p.month + "-" + p.day, min: +p.hour * 60 + +p.minute };
-  }
-  function hm(m) { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }
   function nowMin() { return S.time != null ? S.time : S.day ? -1e9 : warsaw(0).min; }
   function urlTail() { return (S.day ? "&dzien=" + S.day : "") + (S.time != null ? "&godz=" + hm(S.time) : ""); }
 
   // --- dane ---
   var miaF = {};   // 267: skąd i z kiedy są dane miasta (podpis źródła)
-  // TODO 270 (17.12, notatka bni902, profil autora): limit czasu i jedno ponowienie — „Wczytuję rozkład…” nie może wisieć bez końca
-  var R270 = true;   // 18.12: dla wszystkich (decyzja autora)
-  function getNet(url) {
-    function once(ms) {
-      var c = R270 && window.AbortController ? new AbortController() : null, t = c && setTimeout(function () { c.abort(); }, ms);
-      return fetch(url, c ? { signal: c.signal } : undefined).then(function (r) { if (!r.ok) { var e = new Error(r.status); e.st = r.status; throw e; } return r.json(); })
-        .then(function (j) { clearTimeout(t); return j; }, function (e) { clearTimeout(t); throw e; });
-    }
-    return once(12000).catch(function (e) { if (!R270 || (e.st && e.st < 500)) throw e; return once(20000); });
-  }
+  var R270 = true;   // 18.12: dla wszystkich (decyzja autora) — limit czasu i ponowienie siedzi w rozklady-core.js
   function load(area, day) {
-    var date = warsaw(day).date, key = area + date;
-    if (nets[key]) return nets[key];
-    var dirs = area === "gzm" ? [""] : AREA[area].dirs;
-    function tryDir(i) {
-      return getNet("/api/gzm-data/" + dirs[i] + "network/" + date + ".json")
-        .catch(function (e) { if (i + 1 < dirs.length) return tryDir(i + 1); throw e; });
-    }
-    nets[key] = tryDir(0).then(function (n) { if (AREA[area] && AREA[area].lic) { miaF[area] = { made: n.made, generated: n.generated }; if (S.area === area && $("miaSrc")) $("miaSrc").textContent = Miasta.src(area, n) + " Przejścia piesze: © OpenStreetMap contributors."; } return prep(n); }, function (e) { delete nets[key]; throw e; });
-    return nets[key];
-  }
-  function prep(n) {
-    StopMatch.merge(n);   // TODO 330: „R. Reagana” i „R.Reagana” to jeden przystanek
-    var byLabel = {}, patsOf = {}, tripsOf = {};
-    n.lines.forEach(function (l, i) { (byLabel[l[0]] = byLabel[l[0]] || []).push(i); });
-    n.pats.forEach(function (p, i) { (patsOf[p[0]] = patsOf[p[0]] || []).push(i); });
-    var tidOf = {};
-    n.trips.forEach(function (t) { (tripsOf[t[0]] = tripsOf[t[0]] || []).push(t[1]); var kk = t[0] + "|" + t[1]; if (!(kk in tidOf)) tidOf[kk] = t[2]; });
-    n.tidOf = tidOf;   // notatka 15.12 l08tk6: kurs → id GTFS (dane na żywo)
-    Object.keys(tripsOf).forEach(function (k) { tripsOf[k].sort(function (a, b) { return a - b; }); });
-    n.byLabel = byLabel; n.patsOf = patsOf; n.tripsOf = tripsOf;
-    n.labels = Object.keys(byLabel).sort(function (a, b) { var x = parseInt(a.replace(/^\D+/, ""), 10), y = parseInt(b.replace(/^\D+/, ""), 10); return (isNaN(x) ? 1e6 : x) - (isNaN(y) ? 1e6 : y) || a.localeCompare(b); });
-    return n;
+    return RC.load(area, day).then(function (n) {
+      if (AREA[area] && AREA[area].lic) { miaF[area] = { made: n.made, generated: n.generated }; if (S.area === area && $("miaSrc")) $("miaSrc").textContent = Miasta.src(area, n) + " Przejścia piesze: © OpenStreetMap contributors."; }
+      return n;
+    });
   }
   function norm(s) { return String(s || "").trim().toUpperCase().replace(/^(TRAM|TRAMWAJ|BUS|AUTOBUS|LINIA)\s+/, ""); }
   function findLabel(n, q) { q = norm(q); if (!q) return null; if (n.byLabel[q]) return q; for (var i = 0; i < n.labels.length; i++) if (n.labels[i].toUpperCase() === q) return n.labels[i]; return null; }
@@ -250,12 +217,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     return Object.keys(by).map(function (k) { return by[k]; }).filter(function (d) { return d.count; }).sort(function (a, b) { return b.count - a.count; });
   }
   function nameOf(n, s) { return n.names[n.stops[s][0]]; }
-  // TODO 252: numer stanowiska z identyfikatora przystanku (GZM „2469011-00601t” → 1t, Kraków „802-06” → 6)
-  function postOf(n, s) { if (window.Miasta && Miasta.ofPole((n.stops[s] || [])[3])) return "";   // nowe miasta: z kodu nie da się pewnie odczytać numeru stanowiska
-    // 19.12 (autor): litera na końcu kodu zostaje — „t” = przystanek tramwajowy, A/B = słupki („00601t” → 1t, „01202B” → 2B)
-    var c = String((n.stops[s] || [])[3] || ""), m = /(\d{2})([a-z]*)$/i.exec(c); return m ? String(+m[1]) + m[2] : ""; }
   function postHtml(n, s) { var p = RZ2 ? postOf(n, s) : ""; return p ? '<span class="post" title="' + esc(T("postT", null, "stanowisko")) + '">' + esc(T("postS", { n: p }, "st. {n}")) + "</span>" : ""; }
-  function kmTo(a, b, c, d) { var r = Math.PI / 180, x = Math.pow(Math.sin((c - a) * r / 2), 2) + Math.cos(a * r) * Math.cos(c * r) * Math.pow(Math.sin((d - b) * r / 2), 2); return 12742 * Math.asin(Math.sqrt(x)); }
   // odjazdy kierunku z przystanku (po nazwie, wszystkie warianty trasy)
   function depsAt(n, d, nameIdx) {
     var out = [];
@@ -474,30 +436,11 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
       return put({ id: id, date: g.date, from: g.leg.board.stationName, to: g.leg.alight.stationName, legs: legs, source: "multimodal", createdAt: new Date().toISOString() });
     }).then(function () { S.gOk = guardKey(g); S.gErr = 0; S.fold = 1; done(); }, function () { S.gErr = 1; done(); });
   }
-  var RT = { gzm: null, krk: null }, rtBusy = {};
-  // TODO 304 (22.12): prognoza z obiegu (TODO 161, Bytom Dworzec: tablica na przystanku pokazywała spóźnienie, a my „planowo”) także
-  // w Rozkładach i „Jadę tym” — autobus tej brygady kończy jeszcze poprzedni kurs. Wpis [null, s, null, null, null, "fc", …] jak w gzm-view.js.
-  function fcMerge(j) { if (j.fc && j.trips) Object.keys(j.fc).forEach(function (k) { if (!j.trips[k]) j.trips[k] = [null, j.fc[k][0], null, null, null, "fc", j.fc[k][1], j.fc[k][2]]; }); }
-  function isFc(t) { return !!(t && t[5] === "fc"); }
   function Tg(k, fb) { var v = window.I18n && I18n.t ? I18n.t("gzm." + k) : null; return v && v !== "gzm." + k ? v : fb; }
-  function isSt(t) { return !!(t && t[5] === "st"); }   // stoi na pierwszym przystanku po planowej godzinie
   function fcTag(d) { return d.st ? '<small style="display:block;font-size:12px;color:#fbbf24">⏳ ' + esc(T("rtStandS", null, "jeszcze nie odjechał z początku trasy")) + "</small>" : d.fc ? '<small style="display:block;font-size:12px;color:#fbbf24">⏳ ' + esc(Tg("fcShort", "prognoza — autobus kończy poprzedni kurs")) + "</small>" : ""; }
-  function rtKind(tid, area) { return /^krk/.test(tid) ? "krk" : /^bie\d/.test(tid) ? "bie" : (area || S.area) === "gzm" ? "gzm" : null; }
-  function liveOf(tid, n, label, area) {
-    var kind = rtKind(tid, area); if (!kind) return null;
-    var c = RT[kind];
-    if ((!c || Date.now() - c.at > 30000) && !rtBusy[kind]) {
-      rtBusy[kind] = true;
-      var urls = kind === "gzm" ? ["/api/gzm-rt?fc=1"] : kind === "bie" ? ["/api/bb-rt"] : ["/api/krk-rt?f=A", "/api/krk-rt?f=M", "/api/krk-rt?f=T", "/api/krk-rt?f=L"];
-      Promise.all(urls.map(function (u) { return fetch(u, { cache: "no-store" }).then(function (r) { return r.json(); }).catch(function () { return null; }); })).then(function (l) {
-        var ok = l.filter(function (j) { return j && j.ok && j.age != null && j.age < 180; });
-        ok.forEach(fcMerge);
-        RT[kind] = { at: Date.now(), ok: ok.length > 0, trips: Object.assign.apply(null, [{}].concat(ok.map(function (j) { return j.trips || {}; }))) };
-      }).then(function () { rtBusy[kind] = false; if (MOJE) mojeShow(); else if (S.mode === "line" && S.label === label) render(n, label); else if (RZ2 && (S.mode === "stop" || (S.jade && S.mode === "near")) && S._rr) S._rr(); }, function () { rtBusy[kind] = false; });
-    }
-    if (!c) return { loading: true };
-    return { ok: c.ok, t: c.trips[tid] || null, at: c.at };
-  }
+  function liveDone(n, label) { return function () { if (MOJE) mojeShow(); else if (S.mode === "line" && S.label === label) render(n, label); else if (RZ2 && (S.mode === "stop" || (S.jade && S.mode === "near")) && S._rr) S._rr(); }; }
+  function rtKind(tid, area) { return RC.rtKind(tid, area || S.area); }
+  function liveOf(tid, n, label, area) { return RC.liveOf(tid, area || S.area, liveDone(n, label)); }
   function liveHtml(lv, n, p) {
     var st = 'data-live="1" style="margin:0 2px 8px;font-size:14px;line-height:1.45"';
     if (lv.loading) return '<div class="m" ' + st + '>' + esc(T("rtLoad", null, "📡 sprawdzam dane na żywo…")) + "</div>";
@@ -643,19 +586,8 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     if (live) {
       S._rr = function () { renderStop(n); };
       var real = warsaw(0).min, i0 = first; while (i0 > 0 && list[i0 - 1].m >= real - 30) i0--;
-      var cand = list.slice(i0, first).concat(shown), any = null;
-      cand.forEach(function (d) {
-        if (d.m > real + 120) return;
-        var tid = n.tidOf[d.pi + "|" + d.t0]; if (!tid) return;
-        var lv = liveOf(tid, n, ""); if (!lv) return; rtAny = true; if (lv.loading) { any = any || "load"; return; }
-        if (!lv.ok) return; rtOk = true;
-        var t = lv.t; if (!t) return;
-        if (t[1] === "X") { d.x = 1; return; }
-        d.dl = Math.round((t[1] || 0) / 60); d.e = d.m + d.dl; d.fc = isFc(t); d.st = isSt(t);
-        // TODO 281 (19.12): numer przystanku z ZTM ma luki (jest o 0–7 większy niż kolejność w rozkładzie), więc sam nie wystarcza —
-        // kurs znikał kilka przystanków przed nami. Odjechał dopiero, gdy minęła też godzina z opóźnieniem.
-        if (t[0] > d.k && d.e < real) { d.gone = 1; d.dl = d.e = null; }
-      });
+      var cand = list.slice(i0, first).concat(shown);
+      var rs = RC.applyLive(n, cand, real, S.area, liveDone(n, ""), {}); rtOk = !!rs.ok; rtAny = !!rs.any;
       shown = list.slice(i0, first).filter(function (d) { return d.e != null && d.e >= real; }).concat(shown).filter(function (d) { return !d.gone || bk; });   // TODO 275: po „Wcześniejsze odjazdy” kursy w trasie, które minęły już przystanek, zostają (wyszarzone)
       shown.sort(function (a, b) { return (a.e != null ? a.e : a.m) - (b.e != null ? b.e : b.m); });
     }
@@ -692,36 +624,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   }
 
   // ===== TODO 234 (autor i testerzy): ☆ ulubione przystanki i linie → Moje › Komunikacja miejska
-  var FKEY = "mojeKomunikacja", MOJE = /[?&]moje=1/.test(location.search) && !!(window.MojeTabs && MojeTabs.on());
-  function favs() { try { var a = JSON.parse(localStorage.getItem(FKEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
-  function favIdx(k, v, a) { return favs().findIndex(function (f) { return f.k === k && f.a === a && (f.v === v || (k === "stop" && StopMatch.key(f.v) === StopMatch.key(v))); }); }
-  // TODO 290 (19.12): Moje przystanki i linie w profilu (wspólne dla urządzeń z tym samym tokenem). Zapis do profilu tylko przy
-  // zmianie (☆/★) — jeden zapis KV na stuknięcie; serwer nie zapisuje, gdy lista się nie zmieniła.
-  function favSave(list, noSync) {
-    list = list.slice(0, 30);
-    try { localStorage.setItem(FKEY, JSON.stringify(list)); } catch (e) {}
-    if (!noSync && window.ProfileSync && ProfileSync.getToken && ProfileSync.getToken()) ProfileSync.push({ mojeKomunikacja: list });
-  }
-  // po wczytaniu strony: lista z profilu + dodane na tym urządzeniu po ostatnim zapisie profilu (jak przypięte trasy w planerze);
-  // profil bez listy (pierwszy raz) dostaje listę z tego urządzenia
-  function favPull(done) {
-    if (!(window.ProfileSync && ProfileSync.getToken && ProfileSync.getToken())) return;
-    ProfileSync.pull().then(function (pr) {
-      if (!pr) return;
-      var local = favs(), was = JSON.stringify(local);
-      if (!Array.isArray(pr.mojeKomunikacja)) { if (local.length) favSave(local); try { localStorage.setItem(FKEY + "Sync", "1"); } catch (e) {} return; }
-      var at = Date.parse(pr.updatedAt || "") || 0, key = function (f) { return f.k + "|" + f.a + "|" + f.v; }, rk = {};
-      var remote = pr.mojeKomunikacja.filter(function (f) { return f && typeof f.k === "string" && typeof f.v === "string" && typeof f.a === "string"; });
-      remote.forEach(function (f) { rk[key(f)] = 1; });
-      // pierwsza synchronizacja na tym urządzeniu: dokładamy CAŁĄ dotychczasową listę (pozycje sprzed TODO 290 nie mają daty);
-      // potem już tylko dodane tu po ostatnim zapisie profilu (usunięte na innym urządzeniu nie wracają)
-      var first = true; try { first = localStorage.getItem(FKEY + "Sync") !== "1"; } catch (e) {}
-      var extra = local.filter(function (f) { return !rk[key(f)] && (first || (Date.parse(f.at || "") || 0) > at); }), merged = remote.concat(extra);
-      favSave(merged, !extra.length);
-      try { localStorage.setItem(FKEY + "Sync", "1"); } catch (e) {}
-      if (JSON.stringify(merged.slice(0, 30)) !== was && done) done();
-    }, function () {});
-  }
+  var MOJE = /[?&]moje=1/.test(location.search) && !!(window.MojeTabs && MojeTabs.on());
   function starHtml(k, v) {
     if (!(window.MojeTabs && MojeTabs.on())) return "";
     var on = favIdx(k, v, S.area) >= 0;
@@ -731,22 +634,10 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-fav-k]"); if (!b) return;
     e.stopPropagation();
-    var k = b.dataset.favK, v = b.dataset.favV, list = favs(), i = favIdx(k, v, S.area);
-    if (i >= 0) list.splice(i, 1); else list.push({ k: k, v: v, a: S.area, at: new Date().toISOString() });
-    favSave(list); if (window.Usage) Usage.hit("act.mojeFav." + (i >= 0 ? "off" : "on"));
-    var on = i < 0; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.textContent = b.classList.contains("ic") ? (on ? "★" : "☆") : on ? T("favOn", null, "★ W Moje") : T("favAdd", null, "☆ Dodaj do Moje");
+    var on = RC.favToggle(b.dataset.favK, b.dataset.favV, S.area);
+    if (window.Usage) Usage.hit("act.mojeFav." + (on ? "on" : "off"));
+    b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.textContent = b.classList.contains("ic") ? (on ? "★" : "☆") : on ? T("favOn", null, "★ W Moje") : T("favAdd", null, "☆ Dodaj do Moje");
   }, true);
-  function stopDeps(n, name) {
-    var ni = n.names.indexOf(StopMatch.find(n, name)), deps = []; if (ni < 0) return null;
-    n.pats.forEach(function (p, pi) {
-      var st = p[1];
-      for (var k = 0; k < st.length - 1; k++) if (n.stops[st[k]][0] === ni) {
-        var ln = n.lines[p[0]], off = p[2][2 * k + 1];
-        (n.tripsOf[pi] || []).forEach(function (t0) { deps.push({ m: t0 + off, l: ln[0], ty: ln[1], h: ln[2], s: st[k], t0: t0, pi: pi, k: k }); });
-      }
-    });
-    return deps.sort(function (a, b) { return a.m - b.m; });
-  }
   // TODO 313 (23.12, dla wszystkich): dziś, do godziny przed odjazdem — „za N min”, pod spodem wyszarzona godzina planowa i ±N
   document.documentElement.classList.add("mn313");
   function minCell(d, now) {
@@ -791,16 +682,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   // TODO 234 (23.12): 3 najbliższe odjazdy z opóźnieniem na żywo — te same zasady co przy przystanku (w tym TODO 281)
   function mojeNext(n, area, deps, now, st) {
     var cand = deps.filter(function (d) { return d.m >= now - 30; });
-    cand.forEach(function (d) {
-      if (d.m > now + 120) return;
-      var tid = n.tidOf[d.pi + "|" + d.t0]; if (!tid) return;
-      var lv = liveOf(tid, n, "", area); if (!lv) return; st.any = 1; if (lv.loading) { st.load = 1; return; }
-      if (!lv.ok) { st.off = 1; return; } st.ok = 1;
-      var t = lv.t; if (!t) return;
-      if (t[1] === "X") { d.x = 1; return; }
-      d.dl = Math.round((t[1] || 0) / 60); d.e = d.m + d.dl;
-      if (t[0] > d.k && d.e < now) d.gone = 1;
-    });
+    RC.applyLive(n, cand, now, area, liveDone(n, ""), st);
     var eff = function (d) { return d.e != null ? d.e : d.m; };
     return cand.filter(function (d) { return !d.gone && eff(d) >= now; }).sort(function (a, b) { return eff(a) - eff(b); }).slice(0, 3);
   }
@@ -975,7 +857,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
       jNV = NoteView.create($("out"), { conns: function () { return GuardStore.all(); }, render: function () { if (S.mode === "near" && S.jade && jNV.n) renderJade(jNV.n); }, fresh: function () { return false; }, pushFar: true,
         trip: function (c) {   // na żywo tylko pojedynczy autobus/tramwaj; resztę (pociągi, przesiadki) liczą Pilnowane i serwer
           var l = c.legs.length === 1 && c.legs[0].mode === "gzm" && c.legs[0], v = l && rtKind(l.trip) && jNV.n ? liveOf(l.trip, jNV.n, "") : null;
-          return v && v.ok ? GuardCore.noteTrip(c, [GuardCore.readLeg(l, { gzm: true, t: v.t || null })]) : l && !(rtKind(l.trip) && !RT[rtKind(l.trip)]) ? null : undefined; } });
+          return v && v.ok ? GuardCore.noteTrip(c, [GuardCore.readLeg(l, { gzm: true, t: v.t || null })]) : l && !(rtKind(l.trip) && !RC.rtSeen(rtKind(l.trip))) ? null : undefined; } });
       jNV.n = n; if (S._rr) S._rr();
       return GuardStore.refreshNotes().then(function () { if (S._rr) S._rr(); });
     }).catch(function () { jNL = null; });
