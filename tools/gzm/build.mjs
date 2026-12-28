@@ -291,13 +291,44 @@ async function buildDepartures(dates, zipsFor, wantedIds) {
 const DOWN_MAX = 120;   // dalsze przystanki kursu: do 2 h jazdy
 const UP_MAX = 90;      // wcześniejsze przystanki kursu (dojazd pod stację): do 1,5 h
 
+// TODO 196, etap 2: przebiegi tras do mapy — shapes/<linia>.json → { s: { <skrót ciągu kodów przystanków>: łamana } }.
+// Te same dwie funkcje nazwy i skrótu ma /mapa/index.html (shapeFile, shapeHash).
+const shapeFile = line => String(line || "").replace(/[^A-Za-z0-9-]/g, "_").slice(0, 16) || "_";
+function shapeHash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h.toString(36); }
+// zapis łamanej jak w Google (dokładność 5 miejsc)
+function encodeLine(pts) {
+  let out = "", la = 0, lo = 0;
+  const num = v => { v = v < 0 ? ~(v << 1) : v << 1; while (v >= 32) { out += String.fromCharCode((32 | (v & 31)) + 63); v >>= 5; } out += String.fromCharCode(v + 63); };
+  for (const p of pts) { const a = Math.round(p[0] * 1e5), b = Math.round(p[1] * 1e5); num(a - la); num(b - lo); la = a; lo = b; }
+  return out;
+}
+// want: zip → (shape_id → [[plik linii, skrót], …]); files: plik linii → { skrót: łamana }
+async function writeShapes(want, dir) {
+  const files = new Map();
+  for (const [zip, ids] of want) {
+    const pts = new Map();
+    await G.streamTable(zip, "shapes.txt", r => {
+      if (!ids.has(r.shape_id)) return;
+      (pts.get(r.shape_id) || pts.set(r.shape_id, []).get(r.shape_id)).push([+r.shape_pt_sequence, +r.shape_pt_lat, +r.shape_pt_lon]);
+    });
+    for (const [id, rows] of pts) {
+      const line = encodeLine(simplifyPts(rows.sort((a, b) => a[0] - b[0]).map(r => [r[1], r[2]]), 4));
+      for (const [f, h] of ids.get(id)) (files.get(f) || files.set(f, {}).get(f))[h] = line;
+    }
+  }
+  if (!files.size) return 0;
+  fs.mkdirSync(dir, { recursive: true });
+  for (const [f, s] of files) fs.writeFileSync(path.join(dir, f + ".json"), JSON.stringify({ v: 1, s }));
+  return files.size;
+}
+
 // ---------- I. cała sieć na dzień (wyszukiwanie GZM ↔ GZM w przeglądarce) ----------
 // Zwarta postać: słownik nazw, przystanki [nazwa, lat, lon, kod], linie
 // [numer, typ, kierunek], wzory przejazdów [linia, przystanki…, czasy od startu
 // (przyjazd, odjazd)…, flagi wsiadania/wysiadania] i kursy [wzór, start, trip_id].
 // Kursy jednego wzoru mają te same czasy względne → wyszukiwanie po starcie.
 // Do dnia D trafiają też kursy dnia D−1 jadące po północy (start − 1440).
-async function buildNetwork(date, zipsFor) {
+async function buildNetwork(date, zipsFor, shapeWant) {
   const out = { names: [], stops: [], lines: [], pats: [], trips: [] };
   const nameIdx = new Map(), stopIdx = new Map(), lineIdx = new Map(), patIdx = new Map();
   const kmp = new Map();   // TODO 190: linia → (przystanki wzoru → km od startu wg shape_dist_traveled z GTFS)
@@ -335,6 +366,12 @@ async function buildNetwork(date, zipsFor) {
       const pk = lineIdx.get(lk) + "|" + seq.join(",") + "|" + offs.join(",") + "|" + flags;
       if (!patIdx.has(pk)) { patIdx.set(pk, out.pats.length); out.pats.push([lineIdx.get(lk), seq, offs, flags]); }
       out.trips.push([patIdx.get(pk), t0, tid]);
+      if (shapeWant && tr.shape_id) {   // TODO 196: który przebieg z shapes.txt ma ten ciąg przystanków
+        const ids = shapeWant.get(z.zip) || shapeWant.set(z.zip, new Map()).get(z.zip);
+        const f = shapeFile(rt.short), h = shapeHash(seq.map(i => out.stops[i][3]).join(","));
+        const list = ids.get(tr.shape_id) || ids.set(tr.shape_id, []).get(tr.shape_id);
+        if (!list.some(x => x[0] === f && x[1] === h)) list.push([f, h]);
+      }
       if (rows.every(r => r[5] != null && isFinite(r[5]))) {
         const names = rows.map(r => stops.get(r[1]).name), kk = names.join("|");
         const m = kmp.get(rt.short) || kmp.set(rt.short, new Map()).get(rt.short);
@@ -517,9 +554,10 @@ async function main() {
       catch (e) { log("przejścia między przystankami — błąd:", e.message || e); }
       fs.writeFileSync(swF, JSON.stringify(swCache));
     }
+    const shapeWant = new Map();
     for (const d of dates) {
       if (!zipsFor(d)) continue;
-      const net = await buildNetwork(d, zipsFor);
+      const net = await buildNetwork(d, zipsFor, shapeWant);
       fpDays[d] = Z.fingerprints(net);
       // fw: [indeks A, indeks B, minuty, ...] — czasy przejść z OSM (bez par, dla których mapa nie zna drogi)
       { const ix = new Map(net.stops.map((s, i) => [s[3], i])), fw = [], fwr = [];
@@ -543,6 +581,8 @@ async function main() {
         log("kilometry linii:", net.km.size, "linii,", nP, "wzorów"); }
       log("sieć", d, "kursów", net.trips.length, "przystanków", net.stops.length, "wzorów", net.pats.length);
     }
+    try { log("przebiegi tras (mapa): plików linii", await writeShapes(shapeWant, path.join(TMP, "shapes"))); }
+    catch (e) { log("przebiegi tras — błąd:", e.message || e); }
   }
 
   // TODO 276: które linie mają zmieniony rozkład (stan z poprzedniego budowania przywraca akcja do out/zmiany.json)
