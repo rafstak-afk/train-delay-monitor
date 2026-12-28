@@ -199,5 +199,7 @@ function build(nets, dates, gen) {
 }
 
 const prev = args.prev && fs.existsSync(path.join(args.prev, "index.json")) ? args.prev : null;
-try { await fresh(); }
+// M.razNaDobe (ZKKM Chrzanów, e-mail z 28.12.2026: odpytywać najwyżej raz na dobę): dzisiejsze dane z --prev wystarczą, źródła nie ruszamy
+const doneToday = M.razNaDobe && prev && !args.zip && pl(new Date(JSON.parse(fs.readFileSync(path.join(prev, "index.json"), "utf8")).generated)) === (args.date || pl(new Date()));
+try { if (doneToday) { fs.mkdirSync(OUT, { recursive: true }); fs.cpSync(prev, OUT, { recursive: true, force: true }); console.log(M.nazwa + ": dane z dzisiaj już są — bez pobierania (najwyżej raz na dobę)"); } else await fresh(); }
 catch (e) { if (!prev) throw e; fs.mkdirSync(OUT, { recursive: true }); fs.cpSync(prev, OUT, { recursive: true, force: true }); console.log("::warning::" + M.nazwa + ": poprzednie dane (" + (e.message || e) + ")"); }

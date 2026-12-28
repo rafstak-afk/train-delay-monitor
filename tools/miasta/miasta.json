@@ -26,7 +26,7 @@
     "licencja": "Źródło danych: Miejski Zarząd Dróg w Bielsku-Białej, licencja CC BY 4.0. Dane przetworzone.", "strona": "https://dane.its.bielsko.pl/dataset/its-bielsko-gtfs"
   },
   "chr": {
-    "nazwa": "Chrzanów", "min": 100, "osm": "malopolskie",
+    "nazwa": "Chrzanów", "razNaDobe": true, "min": 100, "osm": "malopolskie",
     "zrodlo": { "typ": "strona", "url": "https://zkkm.pl/rozklady-jazdy-format-gtfs/", "wzor": "https://zkkm\\.pl/files/pl/gtfs/google-transit[^\"'<> ]*\\.zip" },
     "licencja": "Źródło danych: Związek Komunalny „Komunikacja Międzygminna” w Chrzanowie. Dane przetworzone.", "strona": "https://zkkm.pl/rozklady-jazdy-format-gtfs/"
   }
