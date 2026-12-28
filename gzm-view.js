@@ -3162,7 +3162,9 @@
       return L("❔ " + esc(T("gzm.v3pGzNoData", null, "brak danych na żywo — nie wiadomo, czy jest opóźniony")), "old nl312");
     }
     function v3tRow(t, sup, name, sub, cls, dcls) {
-      return '<div class="v3t-r' + (cls ? " " + cls : "") + '"><div class="t' + (dcls && dcls.indexOf("sm") >= 0 ? " sm" : "") + '">' + (typeof t === "string" ? t : t != null ? (sup && typeof sup === "object" ? v3Time(t, sup.d, true) : C.fmt(t) + (sup || "")) : "") + '</div><div class="d' + (dcls ? " " + dcls : "") + '"></div><div class="n' + (dcls && dcls.indexOf("sm") >= 0 ? " sm" : "") + '">' + name + (sub ? "<small>" + sub + "</small>" : "") + "</div></div>";
+      var k337 = window.OS337 && OS337.on ? OS337.key(name) : "";   // TODO 337: otwarte przyciski przetrwają odświeżenie
+      if (k337 && OS337.isOpen(k337)) cls = (cls ? cls + " " : "") + "o337";
+      return '<div class="v3t-r' + (cls ? " " + cls : "") + '"' + (k337 ? ' data-k337="' + esc(k337) + '"' : "") + '><div class="t' + (dcls && dcls.indexOf("sm") >= 0 ? " sm" : "") + '">' + (typeof t === "string" ? t : t != null ? (sup && typeof sup === "object" ? v3Time(t, sup.d, true) : C.fmt(t) + (sup || "")) : "") + '</div><div class="d' + (dcls ? " " + dcls : "") + '"></div><div class="n' + (dcls && dcls.indexOf("sm") >= 0 ? " sm" : "") + '">' + name + (sub ? "<small>" + sub + "</small>" : "") + "</div></div>";
     }
     // ===== TODO 286 (19.12, notatka bgjr8x): trasa kursu autobusu/tramwaju w Pilnowanych jak w planerze („Połączenia”) —
     // oś czasu: „▶ wsiadasz” / „⏹ wysiadasz”, przystanki pośrednie zwinięte, gdzie jest pojazd, opóźnienie przy godzinie.
@@ -3359,7 +3361,7 @@
             var sub = tag + (q.train ? esc(r.plat || "") : "") + mk(j);
             var tm = r.t;
             if (q.train && r.ta != null && r.td != null) {
-              var io = function (lbl, t, dv) { return '<div class="v3-io"><i>' + esc(lbl) + "</i><span>" + v3Time(t, inLive ? dv : null, true) + "</span></div>"; };
+              var io = function (lbl, t, dv) { return '<div class="v3-io">' + (window.OS337 && OS337.on ? "" : "<i>" + esc(lbl) + "</i>") + "<span>" + v3Time(t, inLive ? dv : null, true) + "</span></div>"; };
               tm = io(T("gzm.v3tArr", null, "prz."), r.ta, r.da) + io(T("gzm.v3tDep", null, "odj."), r.td, r.dd);
             }
             return v3tRow(tm, { d: d }, pre + lab + esc(r.n) + (end ? bk158(q.train ? r.n : String(r.n).split(" · ")[0], q.train, net158) : ""), sub, (r.past && !isHere ? "past" : "") + (isHere ? " here" : isNext ? " next" : "") + (seg ? "" : " v3t-out"), (end ? "" : "sm") + (j === ib ? " first" : "") + (j === ia ? " last" : ""));

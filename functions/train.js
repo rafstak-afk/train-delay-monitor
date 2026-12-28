@@ -309,7 +309,7 @@ button.mt-star{background:transparent;border:0;color:#8fa6bf;cursor:pointer;padd
 </div>
 <script src="/i18n.js"></script>
 <script src="/dostepnosc.js"></script>
-<script src="/przewoznicy.js"></script>
+<script src="/os337.js"></script><script src="/przewoznicy.js"></script>
 <script src="/nazwy-pociagow.js?v=3" defer></script>
 <script src="/burger-menu.js"></script>
 <script src="/profile-sync.js"></script>
@@ -1613,10 +1613,10 @@ function renderTrain(train,data){
     if(fr.a>=0&&i===fr.a+1&&fr.a<stations.length-1&&!foldOpen.a)html+=foldBtn('a',stations.length-1-fr.a);
     const folded=(fr.b>0&&i<fr.b&&!foldOpen.b)||(fr.a>=0&&i>fr.a&&!foldOpen.a);
     html+='<div id="station-'+i+'" class="rrow '+state+(folded?' folded':'')+'">'
-      +'<div class="time-cell">'+renderTime(s,state==='future'||state==='next'?'future':state)+'</div>'
+      +'<div class="time-cell">'+(window.OS337&&OS337.on?OS337.time(s,state==='future'||state==='next'?'future':state):renderTime(s,state==='future'||state==='next'?'future':state))+'</div>'
       +'<div class="delay-cell">'+renderDelayCol(s)+'</div>'
       +'<div class="station-cell">'+(!n114()?'<span class="badge '+badge+'">'+esc(txt)+'</span>':s.status==='confirmed'&&i!==passedIdx?'<span class="badge '+badge+'"><span aria-hidden="true">✓</span><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">'+esc(txt)+'</span></span>':badge==='future'?'':'<span class="badge '+badge+'">'+esc(txt===T('train.bNoInfo')?t114('noPlk','bez potwierdzenia PLK'):txt)+'</span>')+'<div class="station-name">'+esc(s.stationName)+'</div><div class="mark-btns">'+(i<stations.length-1?'<button type="button" class="mark-btn board" data-idx="'+i+'" aria-label="'+esc(T('train.boardHere')+': '+s.stationName)+'" title="'+esc(T('train.boardHere'))+'" onclick="markBoard('+i+')">🚏<span class="l294">'+esc(T('train.boardHere'))+'</span></button>':'')+(i>0?'<button type="button" class="mark-btn alight" data-idx="'+i+'" aria-label="'+esc(T('train.alightHere')+': '+s.stationName)+'" title="'+esc(T('train.alightHere'))+'" onclick="markAlight('+i+')">🏁<span class="l294">'+esc(T('train.alightHere'))+'</span></button>':'')+'</div></div>'
-      +'<div class="platform-cell"><div class="plat-num">'+(hasPlatform?esc(s.platform):'—')+'</div>'+(hasTrack?'<div class="plat-track">'+esc(T('train.track',{track:s.track}))+'</div>':'')+'</div>'
+      +'<div class="platform-cell">'+(window.OS337&&OS337.on?OS337.plat(s):'<div class="plat-num">'+(hasPlatform?esc(s.platform):'—')+'</div>'+(hasTrack?'<div class="plat-track">'+esc(T('train.track',{track:s.track}))+'</div>':''))+'</div>'
     +'</div>';
   });
 

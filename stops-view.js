@@ -121,9 +121,9 @@
       var mb = url(s.stationName, i < ai ? alightName : (route[route.length - 1] || {}).stationName), ma = url(i > bi ? boardName : route[0].stationName, s.stationName);
       var btns = '<div class="mark-btns">' + (mb ? '<a class="mark-btn" href="' + esc(mb) + '" title="' + esc(T("train.boardHere", null, "Tu wsiadam")) + '">🚏</a>' : "") +
         (ma ? '<a class="mark-btn" href="' + esc(ma) + '" title="' + esc(T("train.alightHere", null, "Tu wysiadam")) + '">🏁</a>' : "") + gzm + "</div>";
-      return '<div class="rrow ' + state + (i >= bi && i <= ai ? " mine" : "") + '"><div class="time-cell">' + timeCell(s, state === "future" || state === "next" ? "future" : state) + '</div><div class="delay-cell">' + delayCell(s) + "</div>" +
+      return '<div class="rrow ' + state + (i >= bi && i <= ai ? " mine" : "") + '"><div class="time-cell">' + (window.OS337 && OS337.on ? OS337.time : timeCell)(s, state === "future" || state === "next" ? "future" : state) + '</div><div class="delay-cell">' + delayCell(s) + "</div>" +
         '<div class="station-cell"><span class="badge ' + badge + '">' + esc(txt) + '</span><div class="station-name">' + esc(s.stationName) + "</div>" + btns + "</div>" +
-        '<div class="platform-cell"><div class="plat-num">' + (hasP ? esc(s.platform) : "—") + "</div>" + (hasT ? '<div class="plat-track">' + esc(T("train.track", { track: s.track }, "tor " + s.track)) + "</div>" : "") + "</div></div>";
+        '<div class="platform-cell">' + (window.OS337 && OS337.on ? OS337.plat(s) : '<div class="plat-num">' + (hasP ? esc(s.platform) : "—") + "</div>" + (hasT ? '<div class="plat-track">' + esc(T("train.track", { track: s.track }, "tor " + s.track)) + "</div>" : "")) + "</div></div>";
     };
     var rows = route.map(row);
     if (bi < 0 || ai < 0 || ai <= bi) return '<div class="sv">' + rows.join("") + "</div>";
