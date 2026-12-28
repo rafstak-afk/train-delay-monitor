@@ -1,6 +1,6 @@
 {
   "common": {
-    "n114": {"going":"Jede · naposledy: {s} {t}","done":"Dojel: {s} {t}","notYet":"Ještě nevyjel · start {t}","noConf":"Bez potvrzení od PLK","plk":"podrobnosti od PLK","how":"ⓘ Jak číst","legend":"✓ — PLK potvrdil průjezd stanicí. „Bez potvrzení PLK“ — čas uplynul a PLK nic neuvedl. „Minutá“ — vlak je už dál, ale PLK tuto stanici nepotvrdil.","noPlk":"bez potvrzení PLK","dSub":"Tvé jízdy, plán a oblíbené trasy","dEmpty":"Zatím nemáš žádné záznamy.","dHow":"Jízdu přidáš jedním klepnutím:","dGuard":"v 🛡️ Hlídaných — otázka po cestě","dTrain":"na stránce vlaku — „📓 Uložit jízdu“","dPlanner":"v plánovači — „📓 do deníku“","dLater":"Plán cesty a export XLSX se zobrazí, až budou záznamy.","pSub":"Tvá data na každém zařízení","pHow":"Jak to funguje","big":"Větší text","bigHint":"Zvětší všechny obrazovky na tomto zařízení."},
+    "n114": {"going":"Jede · naposledy: {s} {t}","done":"Dojel: {s} {t}","notYet":"Ještě nevyjel · start {t}","noConf":"Bez potvrzení od PLK","plk":"podrobnosti od PLK","how":"ⓘ Jak číst","legend":"✓ — PLK potvrdil průjezd stanicí. „Bez potvrzení PLK“ — čas uplynul a PLK nic neuvedl. „Projel · bez potvrzení“ — vlak je už dál, ale PLK tuto stanici nepotvrdil.","noPlk":"bez potvrzení PLK","dSub":"Tvé jízdy, plán a oblíbené trasy","dEmpty":"Zatím nemáš žádné záznamy.","dHow":"Jízdu přidáš jedním klepnutím:","dGuard":"v 🛡️ Hlídaných — otázka po cestě","dTrain":"na stránce vlaku — „📓 Uložit jízdu“","dPlanner":"v plánovači — „📓 do deníku“","dLater":"Plán cesty a export XLSX se zobrazí, až budou záznamy.","pSub":"Tvá data na každém zařízení","pHow":"Jak to funguje","big":"Větší text","bigHint":"Zvětší všechny obrazovky na tomto zařízení."},
     "moje": {"sub329":"hlídané a uložené cesty, tvé vlaky a zastávky","trips":"Cesty","stops":"Zastávky","tabSearch":"Najít spojení","tabLines":"Jízdní řády linek","tripsH":"Cesty","guardedH":"Hlídané","savedH":"Uložené","emptyTitle":"Zatím nemáš žádné hlídané ani uložené cesty.","emptyFind":"Najdi spojení a klepni u výsledku:","emptyGuard":"🛡️ Hlídat — upozorním tě, když bude přestup ohrožen","emptySave":"💾 Uložit — zůstane tu na později","today":"dnes","direct":"bez přestupů","tight":"na těsno: {n} min","spare":"rezerva {n} min","pushShort":"Upozornění na pozadí:","pushLink":"založ profil","pushTail":"(několik sekund)","favNone":"Oblíbené: nevybráno","label":"Moje","title":"Moje","trains":"Vlaky","conns":"Spojení","city":"MHD"},
     "pushLost": {
       "title": "Prohlížeč vypnul oznámení z Czy zdążę?",
@@ -1179,6 +1179,7 @@
     "foldHereT": "vlak teď: {s} ({t})",
     "foldDone": "vlak dojel do cíle: {s} ({t})",
     "bPassedNoConf": "minuta",
+    "bPassedSeen": "projel · bez potvrzení",
     "box180Journal": "V deníku",
     "box180Plan": "V plánu cesty",
     "saveTrip": "📓 Uložit jízdu",

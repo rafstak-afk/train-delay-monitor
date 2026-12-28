@@ -1583,7 +1583,7 @@ function renderTrain(train,data){
   {const ab=stations.filter(x=>x.noOps).length,pf=stations.find(x=>!x.noOps);
   if(ab&&pf&&!stations.some(x=>x.status==='confirmed'))html+='<div class="panel" id="abroadNote" style="color:#cfe0f5">🌍 '+esc(T('train.abroadNote',{s:pf.stationName,t:pf.plannedArrival||pf.plannedTime||''},'Część trasy jest za granicą — PLK nie podaje tam pozycji ani opóźnień, więc nie wiadomo, czy pociąg jest punktualny. Pokazane godziny to tylko plan. Pierwsze dane PLK: {s} (plan {t}).').replace('{s}',pf.stationName).replace('{t}',pf.plannedArrival||pf.plannedTime||''))+'</div>'}
   const t114=(k,d)=>{const v=window.I18n?I18n.t('common.n114.'+k):'';return v&&v!=='common.n114.'+k?v:d};
-  html+='<details class="legend"><summary>'+esc(n114()?t114('how','ⓘ Jak czytać'):T('train.legendSummary'))+'</summary><div class="hint">'+esc(n114()?t114('legend','✓ — PLK potwierdził przejazd przez stację. „Bez potwierdzenia PLK” — godzina minęła, a PLK nic nie podał. „Minięta” — pociąg jest już dalej, ale PLK tej stacji nie potwierdził.'):T('train.legendText'))+'</div></details><div id="journalBar" class="journal-bar"></div><div id="journalSaveError" class="journal-note warn" style="display:none"></div><div class="route-table"><div class="rrow-head"><div>'+esc(T('train.colTime'))+'</div><div>'+esc(n114()?'+min':T('train.colDelay'))+'</div><div>'+esc(T('train.colStation'))+'</div><div>'+esc(T('train.colPlatform'))+'</div></div>';
+  html+='<details class="legend"><summary>'+esc(n114()?t114('how','ⓘ Jak czytać'):T('train.legendSummary'))+'</summary><div class="hint">'+esc(n114()?t114('legend','✓ — PLK potwierdził przejazd przez stację. „Bez potwierdzenia PLK” — godzina minęła, a PLK nic nie podał. „Przejechał · bez potwierdzenia” — pociąg jest już dalej, ale PLK tej stacji nie potwierdził.'):T('train.legendText'))+'</div></details><div id="journalBar" class="journal-bar"></div><div id="journalSaveError" class="journal-note warn" style="display:none"></div><div class="route-table"><div class="rrow-head"><div>'+esc(T('train.colTime'))+'</div><div>'+esc(n114()?'+min':T('train.colDelay'))+'</div><div>'+esc(T('train.colStation'))+'</div><div>'+esc(T('train.colPlatform'))+'</div></div>';
 
   // TODO 74: tylko odcinek od wsiadania do wysiadki; reszta trasy pod „▸ wcześniejsze / dalsze stacje” (zaznaczenia 🚏/🏁 albo stacja z linku)
   const fr=foldRange(stations),here=passedIdx>=0&&stations[passedIdx]?stations[passedIdx].stationName:'';
@@ -1597,7 +1597,7 @@ function renderTrain(train,data){
       state=(i===passedIdx?'current':'passed');txt=(i===passedIdx?T('train.bLast'):T('train.bPassed'));badge=state;
     }else if(passedIdx>=0&&i<passedIdx){
       // pociąg jest już na dalszej stacji, a PLK tej nie potwierdził (TODO 44) — „minięta”, nie „brak info”
-      state='passed';txt=T('train.bPassedNoConf');badge='info';
+      state='passed';let me=false;try{me=localStorage.getItem('showVersionBadge')==='1'}catch(e){}txt=T(me?'train.bPassedSeen':'train.bPassedNoConf');badge='info';   // TODO 332: czytelniejszy napis, na razie profil autora
     }else{
       const t=absT[i];
       if(t!=null&&t>=nm){

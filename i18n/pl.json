@@ -1,6 +1,6 @@
 {
   "common": {
-    "n114": {"going":"Jedzie · ostatnio: {s} {t}","done":"Dojechał: {s} {t}","notYet":"Jeszcze nie wyruszył · start {t}","noConf":"Brak potwierdzenia z PLK","plk":"szczegóły z PLK","how":"ⓘ Jak czytać","legend":"✓ — PLK potwierdził przejazd przez stację. „Bez potwierdzenia PLK” — godzina minęła, a PLK nic nie podał. „Minięta” — pociąg jest już dalej, ale PLK tej stacji nie potwierdził.","noPlk":"bez potwierdzenia PLK","dSub":"Twoje przejazdy, plan i ulubione trasy","dEmpty":"Nie masz jeszcze wpisów.","dHow":"Przejazd dodasz jednym stuknięciem:","dGuard":"w 🛡️ Pilnowanych — pytanie o przejazd po podróży","dTrain":"w biegu pociągu — „📓 Zapisz przejazd”","dPlanner":"w planerze — „📓 do dzienniczka”","dLater":"Plan podróży i eksport XLSX pojawią się tu, gdy będą wpisy.","pSub":"Twoje dane na każdym urządzeniu","pHow":"Jak to działa","big":"Większy tekst","bigHint":"Powiększa wszystkie ekrany na tym urządzeniu."},
+    "n114": {"going":"Jedzie · ostatnio: {s} {t}","done":"Dojechał: {s} {t}","notYet":"Jeszcze nie wyruszył · start {t}","noConf":"Brak potwierdzenia z PLK","plk":"szczegóły z PLK","how":"ⓘ Jak czytać","legend":"✓ — PLK potwierdził przejazd przez stację. „Bez potwierdzenia PLK” — godzina minęła, a PLK nic nie podał. „Przejechał · bez potwierdzenia” — pociąg jest już dalej, ale PLK tej stacji nie potwierdził.","noPlk":"bez potwierdzenia PLK","dSub":"Twoje przejazdy, plan i ulubione trasy","dEmpty":"Nie masz jeszcze wpisów.","dHow":"Przejazd dodasz jednym stuknięciem:","dGuard":"w 🛡️ Pilnowanych — pytanie o przejazd po podróży","dTrain":"w biegu pociągu — „📓 Zapisz przejazd”","dPlanner":"w planerze — „📓 do dzienniczka”","dLater":"Plan podróży i eksport XLSX pojawią się tu, gdy będą wpisy.","pSub":"Twoje dane na każdym urządzeniu","pHow":"Jak to działa","big":"Większy tekst","bigHint":"Powiększa wszystkie ekrany na tym urządzeniu."},
     "moje": {"sub329":"pilnowane i zapisane podróże, Twoje pociągi i przystanki","trips":"Podróże","stops":"Przystanki","tabSearch":"Szukaj połączenia","tabLines":"Rozkłady linii","tripsH":"Podróże","guardedH":"Pilnowane","savedH":"Zapisane","emptyTitle":"Nie masz jeszcze pilnowanych ani zapisanych podróży.","emptyFind":"Znajdź połączenie i stuknij przy wyniku:","emptyGuard":"🛡️ Pilnuj — powiadomię, gdy przesiadka będzie zagrożona","emptySave":"💾 Zapisz — zostanie tutaj na później","today":"dziś","direct":"bez przesiadek","tight":"na styk: {n} min","spare":"{n} min zapasu","pushShort":"Powiadomienia w tle:","pushLink":"załóż profil","pushTail":"(kilkanaście sekund)","favNone":"Ulubione: nie wybrane","label":"Moje","title":"Moje","trains":"Pociągi","conns":"Połączenia","city":"Komunikacja miejska"},
     "pushLost": {
       "title": "Przeglądarka wyłączyła powiadomienia z Czy zdążę?",
@@ -1179,6 +1179,7 @@
     "foldHereT": "pociąg teraz: {s} ({t})",
     "foldDone": "pociąg zakończył bieg: {s} ({t})",
     "bPassedNoConf": "minięta",
+    "bPassedSeen": "przejechał · bez potwierdzenia",
     "box180Journal": "W dzienniczku",
     "box180Plan": "W planie podróży",
     "saveTrip": "📓 Zapisz przejazd",

@@ -1,6 +1,6 @@
 {
   "common": {
-    "n114": {"going":"Running · last: {s} {t}","done":"Arrived: {s} {t}","notYet":"Not departed yet · starts {t}","noConf":"No confirmation from PLK","plk":"PLK details","how":"ⓘ How to read","legend":"✓ — PLK confirmed the train passed the station. “No PLK confirmation” — the time has passed and PLK reported nothing. “Passed” — the train is further on, but PLK did not confirm this station.","noPlk":"no PLK confirmation","dSub":"Your rides, plan and favourite routes","dEmpty":"No entries yet.","dHow":"Add a ride with one tap:","dGuard":"in 🛡️ Guarded — the question after your journey","dTrain":"on the train page — “📓 Save ride”","dPlanner":"in the planner — “📓 to journal”","dLater":"Trip plan and XLSX export appear here once you have entries.","pSub":"Your data on every device","pHow":"How it works","big":"Larger text","bigHint":"Enlarges all screens on this device."},
+    "n114": {"going":"Running · last: {s} {t}","done":"Arrived: {s} {t}","notYet":"Not departed yet · starts {t}","noConf":"No confirmation from PLK","plk":"PLK details","how":"ⓘ How to read","legend":"✓ — PLK confirmed the train passed the station. “No PLK confirmation” — the time has passed and PLK reported nothing. “Passed · unconfirmed” — the train is further on, but PLK did not confirm this station.","noPlk":"no PLK confirmation","dSub":"Your rides, plan and favourite routes","dEmpty":"No entries yet.","dHow":"Add a ride with one tap:","dGuard":"in 🛡️ Guarded — the question after your journey","dTrain":"on the train page — “📓 Save ride”","dPlanner":"in the planner — “📓 to journal”","dLater":"Trip plan and XLSX export appear here once you have entries.","pSub":"Your data on every device","pHow":"How it works","big":"Larger text","bigHint":"Enlarges all screens on this device."},
     "moje": {"sub329":"guarded and saved journeys, your trains and stops","trips":"Journeys","stops":"Stops","tabSearch":"Find a connection","tabLines":"Line timetables","tripsH":"Journeys","guardedH":"Guarded","savedH":"Saved","emptyTitle":"You have no guarded or saved journeys yet.","emptyFind":"Find a connection and tap next to a result:","emptyGuard":"🛡️ Guard — I will notify you if a transfer is at risk","emptySave":"💾 Save — it stays here for later","today":"today","direct":"direct","tight":"tight: {n} min","spare":"{n} min to spare","pushShort":"Background notifications:","pushLink":"create a profile","pushTail":"(a few seconds)","favNone":"Favourite: not chosen","label":"Mine","title":"My trips","trains":"Trains","conns":"Connections","city":"City transport"},
     "pushLost": {
       "title": "Your browser turned off notifications from Czy zdążę?",
@@ -1179,6 +1179,7 @@
     "foldHereT": "train now: {s} ({t})",
     "foldDone": "train has finished its run: {s} ({t})",
     "bPassedNoConf": "passed",
+    "bPassedSeen": "passed · unconfirmed",
     "box180Journal": "In your journal",
     "box180Plan": "In your travel plan",
     "saveTrip": "📓 Save trip",
