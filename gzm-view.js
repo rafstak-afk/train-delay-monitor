@@ -2890,7 +2890,7 @@
       else if (d > 0) { t = "+" + d + " min"; c = "#ff8080"; }
       else if (d < 0) { t = "−" + (-d) + " min"; c = "#7cc4ff"; }
       else { t = "OK " + T("gzm.v3TagOk", null, "punktualnie"); c = "#4ade80"; }
-      return '<span style="margin-left:auto;font-size:13px;font-weight:800;color:' + c + ';white-space:nowrap">' + esc(t) + "</span>";
+      return '<span class="v3-tag" style="margin-left:auto;font-size:13px;font-weight:800;color:' + c + ';white-space:nowrap">' + esc(t) + "</span>";
     }
     // opóźnienia pociągu na stacji wsiadania i wysiadania (null = PLK jeszcze nic nie wie — pociąg nie ruszył)
     function v3TrainLive(leg) {

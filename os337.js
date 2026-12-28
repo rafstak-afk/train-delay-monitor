@@ -12,7 +12,8 @@
     plan = sh(plan); real = sh(real); if (!plan) return "";
     var d = Math.max(0, Number(delay) || 0);
     if (!(real && real !== plan && d > 0)) return '<div><div class="time ' + (state === "future" ? "future" : "ok") + '">' + esc(plan) + "</div></div>";
-    return '<div><div class="plan-small"><span class="plan-strike">' + esc(plan) + "</span> +" + d + '</div><div class="time delay-' + (d >= 20 ? "high" : d > 10 ? "mid" : "low") + '">' + esc(real) + "</div></div>";
+    var c = d >= 20 ? "high" : d > 10 ? "mid" : "low";
+    return '<div><div class="plan-small"><span class="plan-strike">' + esc(plan) + '</span> <b class="d337 delay-' + c + '">+' + d + '</b></div><div class="time delay-' + c + '">' + esc(real) + "</div></div>";
   }
   // s = stacja z /api/train-details; góra = przyjazd, dół = odjazd (identyczne pokazujemy raz)
   function time(s, state) {
@@ -44,6 +45,11 @@
     R + ".v3t-r{grid-template-columns:56px 16px minmax(0,1fr)}" + R + ".v3t-load," + R + ".v3t-fold>summary{padding-left:78px}" +
     R + ".v3t-r .mark-btns{display:none}" + R + ".v3t-r.o337 .mark-btns," + R + ".v3t-r .mark-btns:has(.on){display:flex}" +
     R + ".v3t-r:has(.mark-btns a){cursor:pointer}" + R + ".v3t-r:has(.mark-btns a):not(.o337) .n small::after{content:' ⋯';color:#8fb8f5;font-weight:900}";
+  // „+7” większą czcionką (28.12): przy godzinie na osi i w nagłówku odcinka
+  css += R + ".d337{font-size:15px;font-weight:900}" + R + ".d337.delay-low{color:#ffcc00}" + R + ".d337.delay-mid{color:#ff4d4d}" + R + ".d337.delay-high{color:#c084fc}" +
+    R + ".v3t-r .t .v3-pl .v3-rd{font-size:15px!important;font-weight:900}" +
+    R + ".v3t-r .t sup.v3-late," + R + ".v3t-r .t sup.v3-early{display:block;font-size:15px;font-weight:900;vertical-align:baseline;line-height:1.15;margin:0}" +
+    R + ".v3-tag{font-size:16px!important;font-weight:900!important}";
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
   // Planer: przyciski 🚏 🏁 🚌 w wierszu osi dopiero po stuknięciu (na stronie pociągu i w wynikach kolejowych robi to już istniejący kod)
   document.addEventListener("click", function (e) {
