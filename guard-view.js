@@ -540,9 +540,25 @@
     // TODO 169: klawiatura i czytnik — odcinek otwiera ukryty przycisk (widoczny dopiero przy fokusie), bo w odcinku są też linki
     function legKb() { return '<button type="button" class="cz-sr cz-kb" data-legkb="1">' + esc(T('guard.legStops', null, 'Stuknij — przystanki tego odcinka')) + '</button>'; }
     function rlegOn() { if (Date.now() >= Date.parse("2026-11-25T17:00:00+01:00")) return true; try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }   // TODO 101: dla wszystkich od 25.11 17:00 (zaplanowane)
+    // TODO 340 (profil autora): przed startem pilnowania trasa nie jest pobrana — po stuknięciu w odcinek pobieram ją
+    // (jedno zapytanie, ponownie najwyżej co 5 min; po nieudanej próbie najwcześniej po minucie)
+    var lazyRt = {};
+    function lazyRoute(cid, i, c, l) {
+      var k = cid + '|' + i, h = lazyRt[k], ok = h && h.d && Array.isArray(h.d.route) && h.d.route.length;
+      if (!h || (!h.busy && Date.now() - h.at > (ok ? 300000 : 60000))) {
+        h = lazyRt[k] = { busy: true, d: h && h.d, at: Date.now() };
+        fetchTrain(l, G.legDate(c, i)).then(function (d) { lazyRt[k] = { d: d, at: Date.now() }; render(); }, function () { lazyRt[k] = { at: Date.now() }; render(); });
+      }
+      return h;
+    }
     function railStops(cid, i) {
       var res = results[cid], d = res && res.raw && res.raw[i], c = S.all().find(function (x) { return x.id === cid; }), l = c && c.legs[i];
       var route = d && Array.isArray(d.route) ? d.route : [];
+      if (l && !route.length && l.mode !== 'gzm' && l.orderId && localStorage.getItem('showVersionBadge') === '1') {
+        var lz = lazyRoute(cid, i, c, l);
+        if (lz.d && Array.isArray(lz.d.route) && lz.d.route.length) route = lz.d.route;
+        else if (lz.busy) return '<div class="src">⏳ Pobieram trasę z PLK…</div>';
+      }
       if (!l || !route.length) return '<div class="src">' + esc(T('guard.noRoute', null, 'Brak trasy pociągu z PLK.')) + '</div>';
       var nn = function (v) { return String(v || '').trim().toLowerCase(); };
       var bi = route.findIndex(function (x) { return nn(x.stationName) === nn(l.board.stationName); }), ai = -1;
