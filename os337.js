@@ -35,7 +35,7 @@
   document.documentElement.classList.add("ax337");
   var R = "html.ax337 ";
   var css = R + ".rrow-head{display:none!important}" + R + ".route-table{display:block!important}" +
-    R + ".rrow{grid-template-columns:56px 14px minmax(0,1fr)!important;column-gap:8px!important;row-gap:0;align-items:stretch!important;padding:0 6px!important;border-bottom:0!important}" +
+    R + ".rrow{grid-template-columns:56px 14px minmax(0,1fr)!important;column-gap:8px!important;row-gap:0;grid-template-rows:auto 1fr;align-items:stretch!important;padding:0 6px!important;border-bottom:0!important}" +
     R + ".rrow::before{content:'';grid-column:2;grid-row:1/span 2;background:linear-gradient(#3b82f6,#3b82f6) center/2px 100% no-repeat}" +
     R + ".rrow::after{content:'';grid-column:2;grid-row:1;justify-self:center;align-self:start;margin-top:11px;width:10px;height:10px;box-sizing:border-box;border-radius:50%;border:2px solid #3b82f6;background:#101820;z-index:1}" +
     R + ".rrow .time-cell{grid-column:1;grid-row:1/span 2;text-align:right;padding:6px 0}" + R + ".rrow .time-rows{gap:3px}" + R + ".rrow .time{font-size:15px}" + R + ".rrow .plan-small{font-size:10.5px;white-space:nowrap}" +
