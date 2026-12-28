@@ -51,6 +51,16 @@ async function forecast(trips) {
 
 export async function onRequestGet(context) {
   const url = new URL(context.request.url);
+  if (url.searchParams.get("diag") === "pola") {   // tymczasowe: jakie pola w ogóle podaje ZTM
+    const buf = (await fetchFeed()).buf, seen = {};
+    const vi = p => { let x = 0, m = 1, y; do { y = buf[p.i++]; x += (y & 127) * m; m *= 128; } while (y & 128); return x; };
+    const msgs = ["", ".2", ".2.3", ".2.4", ".2.3.1", ".2.4.1", ".2.3.3", ".2.4.8", ".2.3.2"];
+    const walk = (i, end, path) => { const p = { i }; while (p.i < end) { const k = vi(p), no = Math.floor(k / 8), w = k & 7, key = path + "." + no, e = seen[key] || (seen[key] = { n: 0, ex: [] }); e.n++; let v = null;
+      if (w === 0) v = vi(p); else if (w === 2) { const n = vi(p); if (msgs.includes(key)) walk(p.i, p.i + n, key); else v = new TextDecoder().decode(buf.subarray(p.i, p.i + Math.min(n, 40))); p.i += n; } else if (w === 5) p.i += 4; else if (w === 1) p.i += 8; else break;
+      if (v != null && e.ex.length < 6 && !e.ex.includes(v)) e.ex.push(v); } };
+    walk(0, buf.length, "");
+    return json(seen);
+  }
   if (url.searchParams.get("diag") === "1") {
     try {
       const r = await fetchFeed();
