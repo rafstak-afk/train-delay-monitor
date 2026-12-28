@@ -2263,15 +2263,15 @@ html.n329.n329-none.moje-mine .gv-list > .empty,html.n329.n329-nosaved.moje-mine
     if(uniOn()&&!uniPass){
       $('resultsStatus').className='status searching';$('resultsStatus').textContent=T('planer.searching');
       uniCity(from,to).then(function(city){
-        if(city){var cf=city.city?city:{from:from,to:to};$('resultsStatus').className='status';$('resultsStatus').textContent='';showTab('gzm');gzmView.rerun({city:city.city,from:cf.from,to:cf.to,date:$('dateInput').value||null,time:$('timeInput').value||null,by:byArr()});if(window.Usage)Usage.hit('act.uniCity');return}
+        if(city){var cf=city.city?city:{from:from,to:to};$('resultsStatus').className='status';$('resultsStatus').textContent='';showTab('gzm');gzmView.rerun({city:city.city,from:cf.from,to:cf.to,date:$('dateInput').value||null,time:$('timeInput').value||null,by:byArr(),via:viaCity()});if(window.Usage)Usage.hit('act.uniCity');return}
         // TODO 271: odznaczony pociąg, obie stacje w sieci komunikacji → same autobusy/tramwaje, bez listy pociągów
         if(!modesNow().train){Promise.all([gzmView.netOf(from),gzmView.netOf(to)]).catch(function(){return []}).then(function(n){
-          if(n[0]&&n[1]){uniUnmerge();$('resultsStatus').className='status';$('resultsStatus').textContent='';showTab('gzm');gzmView.rerun({from:from,to:to,date:$('dateInput').value||null,time:$('timeInput').value||null,by:byArr()})}else railGo()});return}
+          if(n[0]&&n[1]){uniUnmerge();$('resultsStatus').className='status';$('resultsStatus').textContent='';showTab('gzm');gzmView.rerun({from:from,to:to,date:$('dateInput').value||null,time:$('timeInput').value||null,by:byArr(),via:viaCity()})}else railGo()});return}
         railGo();
         function railGo(){
         uniUnmerge();uniPass=true;try{search()}finally{uniPass=false}
         // obie stacje w sieci komunikacji (GZM / Kraków) → do pociągów dokładam połączenia z komunikacją: jedna wspólna lista
-        Promise.all([gzmView.netOf(from),gzmView.netOf(to)]).then(function(n){if(!(n[0]&&n[1]))return;uniM={q:{from:from,to:to,date:$('dateInput').value||null,time:$('timeInput').value||null,by:byArr()},own:1};var me=uniM;gzmView.rerun(uniM.q);
+        Promise.all([gzmView.netOf(from),gzmView.netOf(to)]).then(function(n){if(!(n[0]&&n[1]))return;uniM={q:{from:from,to:to,date:$('dateInput').value||null,time:$('timeInput').value||null,by:byArr(),via:viaCity()},own:1};var me=uniM;gzmView.rerun(uniM.q);
           // czekam, aż lista komunikacji ma karty (wyniki rysują się różnymi drogami) — potem łączę
           var tries=0,poll=setInterval(function(){if(uniM!==me||++tries>60){clearInterval(poll);return}
             var r=[].slice.call(document.querySelectorAll('.pview[data-view="gzm"] [id=gzCRes]')).find(function(e){return [].slice.call(e.children).some(function(c){return /\d{1,2}:\d{2}\s*(\d{1,2}:\d{2}\s*[+−-]\d+\s*)?→/.test(c.innerText||'')})});
@@ -2451,6 +2451,8 @@ html.n329.n329-none.moje-mine .gv-list > .empty,html.n329.n329-nosaved.moje-mine
       inp.addEventListener('focus',function(){cur=inp;inp.closest('.station-field').appendChild(row);row.hidden=false});
       inp.addEventListener('blur',function(){setTimeout(function(){if(document.activeElement!==inp)row.hidden=true},150)})});
   }
+  // TODO 338 (profil autora): stacje „przez” z formularza dla wyszukiwania z komunikacją
+  function viaCity(){try{if(localStorage.getItem('showVersionBadge')!=='1')return null}catch(e){return null}var v=viaRows.map(function(r){return r.name.trim()}).filter(Boolean);return v.length?v:null}
   function uniCity(f,t){
     if(gzmView&&(uniPlace(f)||uniPlace(t)))return Promise.resolve(true);
     if(!gzmView||!gzmView.stopHint)return Promise.resolve(false);

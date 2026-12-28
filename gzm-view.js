@@ -2155,6 +2155,14 @@
       res.querySelectorAll("[data-pick274]").forEach(function (b) { b.addEventListener("click", function (e) { e.stopPropagation(); if (inp._ddPick) inp._ddPick(b.getAttribute("data-pick274")); else inp.value = b.getAttribute("data-pick274"); inp._typed = null; searchC(); }); });
       scrollToFirst(res);
     }
+    // TODO 338 (28.12, profil autora): „Przez stację” z formularza planera także w wyszukiwaniu z komunikacją
+    var viaQ = null;
+    function viaFor(from, to) { return viaQ && viaQ.from === from && viaQ.to === to ? viaQ.names : []; }
+    function viaNote(res, txt) {
+      var el = root.querySelector("#gzViaNote");
+      if (!el) { if (!txt || !res) return; el = document.createElement("div"); el.id = "gzViaNote"; el.className = "gz-sub"; el.style.margin = "6px 2px"; res.parentNode.insertBefore(el, res); }
+      el.textContent = txt || ""; el.hidden = !txt;
+    }
     function searchC() { askStop().then(function (asked) { if (!asked) searchC1(); }); }
     function searchC1() {
       var f0 = root.querySelector("#gzCFrom").value.trim(), t0 = root.querySelector("#gzCTo").value.trim();
@@ -2187,6 +2195,7 @@
       }
       if (!fromTxt || !toTxt || !window.GzmRaptor) return searchCOld();
       var res = root.querySelector("#gzCRes"), date = warsawNow().date;
+      viaNote(res, "");
       var dSel = uniOn() && root.querySelector("#gzCDate");
       if (dSel && dSel.value) {
         if ((dSel.max && dSel.value > dSel.max) || dSel.value < date) { res.innerHTML = '<div class="gz-warn">' + esc(T("gzm.uDateRange", { a: dSel.min, b: dSel.max }, "Rozkład GZM mam na dni {a} – {b}.")) + "</div>"; return; }
@@ -2285,6 +2294,16 @@
           if (kg && !toSt && (!fromSt || fromSt.id !== kg.id)) egrSt = [kg].concat(egrSt.filter(function (x) { return x.id !== kg.id; }));
           if (kg && !fromSt && (!toSt || toSt.id !== kg.id)) accSt = [kg].concat(accSt.filter(function (x) { return x.id !== kg.id; }));
         }
+        // TODO 338: cel to nie stacja → z pociągu wysiadasz na stacji „przez” i dalej jedziesz komunikacją; cel to stacja → „przez” dostaje wyszukiwarka pociągów
+        var via = viaFor(fromTxt, toTxt), viaOn = false, viaRail = null;
+        if (via.length) {
+          var vs = stationByName(via[0]);
+          if (!modes().train) viaNote(res, "🔀 Przez " + via[0] + ": pociąg jest odznaczony, więc stacja „przez” nie jest uwzględniona.");
+          else if (toSt) { viaOn = true; viaRail = via.join(","); viaNote(res, "🔀 Przez: " + via.join(", ")); }
+          else if (vs && (!fromSt || fromSt.id !== vs.id) && ((vs.s && vs.s.length) || (toPlace && toPlace.walkSt[vs.id] != null))) {
+            viaOn = true; egrSt = [vs]; viaNote(res, "🔀 Przez " + vs.n + ": pociągiem do tej stacji, dalej komunikacją albo pieszo." + (via.length > 1 ? " Uwzględniam tylko pierwszą stację „przez”." : ""));
+          } else viaNote(res, "🔀 Przez " + via[0] + ": tej stacji nie umiem tu uwzględnić (nie mam przy niej przystanków) — pokazuję wyniki bez niej.");
+        }
         var combos = [];
         accSt.forEach(function (a) { egrSt.forEach(function (e) { if (a.id !== e.id) combos.push({ a: { st: a }, e: { st: e } }); }); });
         // każda stacja wysiadki choć raz (z najlepszą stacją wsiadania), potem reszta — przy limicie zapytań do PLK
@@ -2310,12 +2329,13 @@
         return Promise.all(combos.map(function (cb) {
           var q = new URLSearchParams({ from: cb.a.st.n, to: cb.e.st.n, date: date2, time: C.fmt(cross && platAt[cb.a.st.id] < 1430 ? Math.max(tmin, Math.floor(platAt[cb.a.st.id]) - 10) : tmin), transferMinutes: "3" });
           if (arrBy != null) q.set("arrive", C.fmt(arrBy));
+          if (viaRail) q.set("via", viaRail);
           return railFetch(q, cb.a.st, cb.e.st).then(function (pl) {
             return { cb: cb, its: (pl && pl.itineraries) || [], query: pl && pl.query };
           }).catch(function () { return null; });
         })).then(function (parts) {
           stayOn(parts.filter(Boolean));
-          cState = { mm: true, by: arrBy, cross: cross, net: net, code: code, fN: fN, tN: tN, fromSt: fromSt, toSt: toSt, fromPlace: fromPlace, toPlace: toPlace, uni: uniOn(), parts: parts.filter(Boolean), tmin: tmin, date: date, more: {}, tDelay: {}, cache: {},
+          cState = { mm: true, via: viaOn, by: arrBy, cross: cross, net: net, code: code, fN: fN, tN: tN, fromSt: fromSt, toSt: toSt, fromPlace: fromPlace, toPlace: toPlace, uni: uniOn(), parts: parts.filter(Boolean), tmin: tmin, date: date, more: {}, tDelay: {}, cache: {},
             live: date === warsawNow().date && tmin >= Math.floor(warsawNow().min) - 5, netFrom: (!fromSt && !toSt) ? fN : null, netTo: (!fromSt && !toSt) ? tN : null };
           renderC(); trainLiveC();
         });
@@ -3773,7 +3793,7 @@
         if ((S.fromNet ? S.fromNet.stops.length : (S.fN || []).length) && (S.toNet ? S.toNet.stops.length : (S.tN || []).length)) { S.netFrom = S.fN || []; S.netTo = S.tN || []; }
       }
       // tylko GZM (gdy oba końce to przystanki)
-      if (S.netFrom && S.netTo && !S.cross) {
+      if (S.netFrom && S.netTo && !S.cross && !S.via) {   // TODO 338: sama komunikacja nie prowadzi przez stację „przez”
         if (S.netRtAt !== rtAt || !S.netRes) {
           S.netRtAt = rtAt;
           var fP = S.fromNet || S.fromPlace, tP = S.toNet || S.toPlace;
@@ -4574,6 +4594,7 @@
           var f = root.querySelector("#gzCFrom"), t = root.querySelector("#gzCTo"), d = root.querySelector("#gzCDate"), tm = root.querySelector("#gzCTime");
           if (!f || !t) return;
           f.value = q.from || ""; t.value = q.to || "";
+          viaQ = q.via && q.via.length ? { names: q.via, from: f.value.trim(), to: t.value.trim() } : null;
           if (d) { var v = q.date && q.date >= (d.min || "") ? q.date : warsawNow().date; d.value = v; }
           if (tm && q.time) tm.value = q.time;
           var by = root.querySelector("#gzCBy"); if (by) by.value = q.by ? "1" : "";
