@@ -746,7 +746,7 @@
       var rotWait = !!(rotPend[c.id] && rotPend[c.id][i] && d && !rr.rotation);
       if (rotWait) det.push('<span style="color:#9fb0c2">🔁 ' + esc(T('guard.rotLoading', null, 'Sprawdzam, skąd przyjeżdża skład')) + '<span class="jl-dots"></span></span>');
       var rdS = r.raw && r.raw[i], shown = false;
-      if (d && !gz && rr.started && rotAuthor() && rdS && G.rotationQuery(rdS, c.date, true)) {
+      if (d && !gz && !rr.rotation && rotAuthor() && rdS && rdS.lastConfirmedStation && G.rotationQuery(rdS, c.date, true)) {
         var hs = rotStarted(c, l, rdS); shown = true;
         if (!hs.done) { det.push('<span style="color:#9fb0c2">🔁 ' + esc(T('guard.rotLoading', null, 'Sprawdzam, skąd przyjeżdża skład')) + '…</span>'); if (!hs.wait) { hs.wait = 1; hs.p.then(function () { render(); }); } }
         else if (hs.rot) det.push('🔁 ' + esc(G.rotationLine(hs.rot, hs.st, curLang(), rotOpt())));
