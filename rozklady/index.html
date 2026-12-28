@@ -743,18 +743,23 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
       (by[g] = by[g] || []).push(l);
     });
     by.fav = favs().filter(function (f) { return f.k === "line" && f.a === S.area && n.byLabel[f.v]; }).map(function (f) { return f.v; });
+    // TODO 345 (notatka 8s3l5q; profil autora): w „⭐ Moje” także ulubione przystanki
+    var st345 = localStorage.getItem("showVersionBadge") === "1" ? favs().filter(function (f) { return f.k === "stop" && f.a === S.area; }).map(function (f) { return f.v; }) : [];
     var h = '<div style="font-size:13px;color:var(--muted);margin:4px 2px 0">' + esc(T("gHint", null, "Stuknij linię albo wpisz przystanek powyżej.")) + "</div>";
     h += zmBox(n);
     G.forEach(function (g) {
-      var a = by[g[0]]; if (!a || !a.length) return;
+      var a = by[g[0]] || [], st = g[0] === "fav" ? st345 : []; if (!a.length && !st.length) return;
       var cap = g[0] === "b" ? 24 : g[0] === "fav" ? 99 : 30, open = S.exp[g[0]], vis = open ? a : a.slice(0, cap);
-      h += '<div class="lg-h">' + esc(g[1].toUpperCase()) + " · " + a.length + '</div><div class="lg">' + vis.map(function (l) { var ty = typeOf(l); return '<button type="button" class="lc ' + (g[0] === "n" ? "nn" : "b" + ty) + '" data-lc="' + esc(l) + '">' + esc(l) + "</button>"; }).join("") + "</div>";
+      h += '<div class="lg-h">' + esc(g[1].toUpperCase()) + " · " + (a.length + st.length) + '</div>';
+      if (st.length) h += '<div class="lg" style="margin-bottom:5px">' + st.map(function (v) { return '<button type="button" class="lg-more" data-st="' + esc(v) + '">🚏 ' + esc(v) + "</button>"; }).join("") + "</div>";
+      h += '<div class="lg">' + vis.map(function (l) { var ty = typeOf(l); return '<button type="button" class="lc ' + (g[0] === "n" ? "nn" : "b" + ty) + '" data-lc="' + esc(l) + '">' + esc(l) + "</button>"; }).join("") + "</div>";
       if (a.length > cap) h += '<button type="button" class="lg-more" data-lg="' + g[0] + '">' + (open ? esc(T("less", null, "mniej")) + " ▴" : esc(T("moreL", null, "więcej")) + " ▾") + "</button>";
     });
     setTimeout(function () {
       $("out").onclick = function (e) {
         var z = e.target.closest("[data-zm]"); if (z) { try { if (z.dataset.zm === "ok") localStorage.setItem("rzZmOk", ZM.sig); else if (z.dataset.zm === "off") localStorage.setItem("rzZmOff", "1"); else { localStorage.removeItem("rzZmOff"); localStorage.removeItem("rzZmOk"); } } catch (er) {} $("out").innerHTML = lineGrid(n); return; }
         var m = e.target.closest("[data-lg]"); if (m) { S.exp[m.dataset.lg] = !S.exp[m.dataset.lg]; $("out").innerHTML = lineGrid(n); return; }
+        var p = e.target.closest("[data-st]"); if (p) { $("q").value = p.dataset.st; choose({ k: "stop", v: p.dataset.st, t: p.dataset.st }); window.scrollTo({ top: 0 }); return; }
         var c = e.target.closest("[data-lc]"); if (c) { choose({ k: "line", v: c.dataset.lc }); window.scrollTo({ top: 0 }); }
       };
     }, 0);
@@ -1022,7 +1027,8 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     });
   } else {
     (window.I18n && I18n.ready ? Promise.resolve(I18n.ready).catch(function () {}) : Promise.resolve()).then(S.jade ? gps : show);
-    favPull(function () { document.querySelectorAll("[data-fav-k]").forEach(function (b) { var on = favIdx(b.dataset.favK, b.dataset.favV, S.area) >= 0; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.textContent = b.classList.contains("ic") ? (on ? "★" : "☆") : on ? T("favOn", null, "★ W Moje") : T("favAdd", null, "☆ Dodaj do Moje"); }); });
+    favPull(function () { if (localStorage.getItem("showVersionBadge") === "1" && $("out").querySelector(".lg")) show();   // TODO 345
+      document.querySelectorAll("[data-fav-k]").forEach(function (b) { var on = favIdx(b.dataset.favK, b.dataset.favV, S.area) >= 0; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.textContent = b.classList.contains("ic") ? (on ? "★" : "☆") : on ? T("favOn", null, "★ W Moje") : T("favAdd", null, "☆ Dodaj do Moje"); }); });
   }
   window.addEventListener("langchange", function () { if (S.label || (S.jade && S.mode === "near")) show(); });
 })();

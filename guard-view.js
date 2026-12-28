@@ -308,6 +308,7 @@
           var before = results[c.id] && results[c.id].status;
           if (before && before !== 'waiting' && before !== 'nodata' && (G.RANK[res.status] || 0) > (G.RANK[before] || 0) && (G.RANK[res.status] || 0) >= G.RANK.risk && window.AlarmSound) AlarmSound.playOnce();
           results[c.id] = res;
+          if (!before && rotAuthor()) render();   // TODO 344: karta nie czeka na pozostałe połączenia
           findFaster(c, res);
           // Alternatywy przy 🟡/🔴/⚫ — od stacji zagrożonej przesiadki; ponowne
           // wyszukanie, gdy zmieni się stacja albo godzina startu o ≥ 5 min.
@@ -315,7 +316,7 @@
             var o = G.altOrigin(c, res, { startAlt: t153On() }), prev = alts[c.id];
             if (o && (!prev || !prev.origin || prev.origin.station !== o.station || Math.abs(G.hm(prev.origin.time) - G.hm(o.time)) >= 5)) findAlternatives(c, res);
           }
-        });
+        }).catch(function (e) { if (!rotAuthor()) throw e; fail344[c.id] = true; });   // TODO 344: po błędzie zostaje „brak danych”, nie wieczne kółko
       });
       return Promise.all(jobs).then(function () {
         lastAt = Date.now(); render(); preNet();
@@ -392,6 +393,8 @@
     }
     // przesiadka OK, a na miejscu duże spóźnienie — mówimy to wprost zamiast samego „OK”
     function chipText(c, r, s) {
+      if (pend344(c)) return 'sprawdzam…';
+      if (s === 'ok' && rotAuthor() && busSched344(c, r) && c.legs.some(function (l) { return l.mode !== 'gzm'; }) && !((r.legs[r.legs.length - 1] || {}).delayArr >= 10)) return EMO.ok + ' pociągi OK';
       var z = r.legs && r.legs[r.legs.length - 1], n = z && !z.noData ? z.delayArr : 0;
       // TODO 340 (profil autora): „czeka na start” brzmiało, jakby pociąg stał — chodzi o start pilnowania
       if (s === 'waiting' && r && r.startMin != null && localStorage.getItem('showVersionBadge') === '1') return EMO[s] + ' pilnowanie ruszy o ' + esc(G.fmt(r.startMin));
@@ -741,6 +744,7 @@
       var dP = d && rr.plannedDep || l.board.time, aP = d && rr.plannedArr || l.alight.time;
       var dR = d && rr.delayDep ? G.fmt(G.hm(dP) + rr.delayDep) : dP, aR = d && rr.delayArr ? G.fmt(G.hm(aP) + rr.delayArr) : aP;
       var tag = '', det = [], warn = false;
+      if (pend344(c)) tag = '<div style="flex-basis:100%;font-size:13px;font-weight:400;color:#9fb0c2;margin-top:2px"><span class="g344s" aria-hidden="true"></span>' + (l.mode === 'gzm' ? 'sprawdzam, gdzie jest ' + (l.train && l.train.category === 'Tram' ? 'tramwaj' : 'autobus') : 'pobieram dane o pociągu') + '</div>';
       if (rr && rr.noData) { tag = ' <span class="src">(' + esc(T('guard.status.nodata', null, 'brak danych')) + ')</span>'; }
       else if (rr && rr.cancelled) { warn = true; tag = ' <b style="color:#fff;background:#000;padding:1px 6px;border-radius:6px;font-size:13px">⚫ ' + esc(rr.cancelLikely ? T('guard.likelyCancel', null, 'prawdopodobnie odwołany') : T('guard.status.cancelled', null, 'pociąg odwołany')) + '</b>'; if (rr.cancelSection) det.push(esc(rr.cancelSection.from + ' → ' + rr.cancelSection.to)); }
       var rotWait = !!(rotPend[c.id] && rotPend[c.id][i] && d && !rr.rotation);
@@ -761,6 +765,7 @@
       if (d && !rr.rotation && rr.rotTried && !rr.started && !rotWait && G.gx) det.push('<span style="color:#9fb0c2">' + esc(G.gx(curLang(), "rotNone", { st: rr.originName || "" })) + '</span>');   // 2.12 (notatka wrio24): brak obiegu — wprost, nie cisza
       if (!gz && (d ? rr.bus : l.bus)) tag += '<div class="gv-busx" style="flex-basis:100%;font-size:13.5px;color:#fbbf24;font-weight:700;margin-top:2px">' + esc(G.busText(d ? rr.bus : l.bus, curLang())) + '</div>';   // TODO 171
       if (d && !gz && !rr.cancelled) tag += liveLine(c, rr, l);
+      if (d && gz && rotAuthor()) tag += busLine344(c, rr, l);
       // TODO 161 (dla wszystkich od v8.59): kurs GZM, którego autobus jeszcze kończy poprzedni kurs — stan na wierzchu karty
       if (d && gz && !rr.cancelled && rr.depSource === 'fcBlock') tag += '<div style="flex-basis:100%;font-size:13px;color:#cfe0f5;font-weight:400;margin-top:2px">⏳ ' + esc(T('guard.liveNotYet', null, 'jeszcze nie wyjechał')) + ' · ' + esc(T('guard.liveFcBlock', null, 'autobus kończy poprzedni kurs')) + ' · ' + esc(T('guard.liveFc', null, 'prognoza')) + ' <b style="color:' + (rr.delayDep >= 10 ? '#ff6b6b' : '#ffcc00') + '">+' + rr.delayDep + ' min</b></div>';   // TODO 139 (30.11, profil autora): stan pociągu na wierzchu karty
       if (d && !gz && rotEarly()) det.push.apply(det, legState(r, rr, l, i));   // TODO 132 (27.11, profil autora): szczegóły przy każdym pociągu — także punktualnym
@@ -1037,6 +1042,29 @@
       var b = g.stops[g.b], a = g.stops[g.a];
       return Object.assign({}, l, { board: b.name === l.board.stationName && b.dep === l.board.time ? l.board : pt(b, b.dep), alight: a.name === l.alight.stationName && a.arr === l.alight.time ? l.alight : pt(a, a.arr) });
     }
+    // TODO 344 (notatka 3nbton; profil autora): zanim przyjdzie pierwsza odpowiedź, karta mówi „sprawdzam…”, a nie „brak danych”
+    var fail344 = {};
+    function pend344(c) { return rotAuthor() && !results[c.id] && !fail344[c.id]; }
+    function css344() {
+      if (document.getElementById('g344-css')) return;
+      var st = document.createElement('style'); st.id = 'g344-css';
+      st.textContent = '.g344s{display:inline-block;width:11px;height:11px;margin-right:6px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:g344r .8s linear infinite;vertical-align:-1px}.g344b{height:4px;border-radius:2px;background:#31465a;overflow:hidden;margin:8px 0}.g344b i{display:block;height:100%;width:35%;background:#ffd400;animation:g344b 1.2s ease-in-out infinite}@keyframes g344r{to{transform:rotate(360deg)}}@keyframes g344b{0%{margin-left:-35%}100%{margin-left:100%}}@media(prefers-reduced-motion:reduce){.g344s,.g344b i{animation:none}}';
+      document.head.appendChild(st);
+    }
+    // autobus/tramwaj dziś bez danych na żywo (godziny z rozkładu) — tylko w oknie pilnowania
+    function busSched344(c, r) {
+      var today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Warsaw' });
+      return c.date === today && (r.legs || []).some(function (x) { return x && x.gzm && x.depSource === 'sched'; });
+    }
+    function busLine344(c, rr, l) {
+      var today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Warsaw' });
+      if (!rr || !rr.gzm || rr.cancelled || rr.depSource === 'fcBlock' || c.date !== today) return '';
+      if (nowWarsawMin(c.date) > G.hm(l.alight.time) + (rr.delayArr || 0) + 5) return '';
+      var live = rr.depSource === 'live', d = rr.delayDep || 0, n = G.hm(l.board.time) + d - nowWarsawMin(c.date);
+      var soon = n >= 0 && n < 60 ? (n === 0 ? 'teraz' : 'za ' + n + ' min') : '';
+      var txt = live ? 'na żywo' + (soon ? ': ' + soon : '') + ' · ' + (d > 0 ? '+' + d + ' min' : d < 0 ? '−' + -d + ' min' : 'punktualnie') : (soon ? soon + ' · ' : '') + 'wg rozkładu (brak danych na żywo)';
+      return '<div style="flex-basis:100%;font-size:13px;font-weight:400;margin-top:2px;color:' + (!live ? '#cfd8e3' : d >= 3 ? '#fbbf24' : '#4ade80') + '">' + esc(txt) + '</div>';
+    }
     function cardHtml(c) {
       var r = results[c.id] || { status: 'nodata' };
       var s = r.status;
@@ -1049,7 +1077,8 @@
           var l0 = r.legs && r.legs[0], ln = r.legs && r.legs[r.legs.length - 1], ok0 = l0 && !l0.noData, okn = ln && !ln.noData;
           return timeHtml(ok0 && l0.plannedDep || c.legs[0].board.time, ok0 ? l0.delayDep : 0) + ' → ' + timeHtml(okn && ln.plannedArr || c.legs[c.legs.length - 1].alight.time, okn ? ln.delayArr : 0);
         })() + '</div></div>' +
-        '<span class="chip s-' + s + '">' + chipText(c, r, s) + '</span></div>';
+        '<span class="chip s-' + s + '">' + (pend344(c) ? (css344(), '<span class="g344s" aria-hidden="true"></span>') : '') + chipText(c, r, s) + '</span></div>';
+      if (pend344(c)) html += '<div class="g344b" aria-hidden="true"><i></i></div>';
       if (v2()) { var f2 = lastFold2[c.id] = isFolded2(c, s); if (f2) return html + sum2(c, r) + noteSum(c) + foot2(c, true) + '</div>'; }
       // notatka 21.11: zwijanie szczegółów (profil autora) — zostaje nagłówek, skrót odcinków i alarmy
       if (!v2() && authorOnG() && folded[c.id] && s !== 'risk' && s !== 'broken' && s !== 'cancelled' && !fastList(c, s).length) {

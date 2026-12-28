@@ -180,6 +180,8 @@ a{color:#8ab4f8}
   function timeCell(d, now) {
     var plan = RC.hm(d.m);
     if (d.x) return '<b class="x">' + plan + '</b><small class="x">🚫 odwołany</small>';
+    // TODO 346 (notatka idb89q; profil autora): „za N min” także wg rozkładu — na biało, bez kropki
+    if (d.e == null && localStorage.getItem("showVersionBadge") === "1") { var z = inMin(d.m - now); return "<b>" + (z || plan) + '</b><small style="color:#fff">' + (z ? plan + " · " : "") + "wg rozkładu</small>"; }
     if (d.e == null) return "<b>" + plan + "</b><small>z rozkładu</small>";
     var cls = d.dl >= 2 ? "late" : d.dl <= -1 ? "early" : "ok", dl = d.dl >= 1 ? "+" + d.dl + " min" : d.dl <= -1 ? "−" + -d.dl + " min" : "planowo";
     return "<b>🟢 " + (inMin(d.e - now) || RC.hm(d.e)) + '</b><small class="' + cls + '">' + plan + " · " + dl + "</small>";
