@@ -735,7 +735,7 @@ html.n329.n329-none.moje-mine .gv-list > .empty,html.n329.n329-nosaved.moje-mine
   // Czerwona kropka przy "Zaawansowane" — widoczna nawet w zwiniętej sekcji,
   // żeby było wiadomo, że coś tam zmieniono z ustawień domyślnych.
   function updateAdvDot(){
-    var active=$('transferMinutesSelect').value!=='3'||excludedCarriers.size>0||viaRows.some(function(r){return r.name.trim()})||$('directOnlyCheckbox').checked;
+    var active=$('transferMinutesSelect').value!=='3'||excludedCarriers.size>0||viaRows.some(function(r){return r.name.trim()})||$('directOnlyCheckbox').checked||hiddenNow().length>0;
     var el=$('advDot');
     if(el)el.classList.toggle('show',active);
   }
@@ -1089,7 +1089,30 @@ html.n329.n329-none.moje-mine .gv-list > .empty,html.n329.n329-nosaved.moje-mine
     var m=modesNow(),sig=JSON.stringify(m)+(window.I18n&&I18n.getLang?I18n.getLang():'');if(el.dataset.sig===sig)return;el.dataset.sig=sig;
     el.innerHTML='<div class="adv-section-title">'+escapeHtml(TT('gzm.modesLbl',null,'Środki transportu:'))+'</div><div class="adv-modes">'+MODE_L.map(function(x){return '<label class="carrier-chip"><input type="checkbox" data-m="'+x[0]+'"'+(m[x[0]]?' checked':'')+'> '+escapeHtml(TT(x[1],null,x[2]))+'</label>'}).join('')+'</div><div class="muted-note" id="advModesMsg" role="status"></div>';
   }
-  (window.I18n?I18n.ready:Promise.resolve()).then(function(){modesRow();setInterval(modesRow,2000)});
+  // TODO 334 (28.12, profil autora): „Nie pokazuj linii” także w formularzu „Połączenia” — ta sama lista co w Moich preferencjach (gzmHideLinesV1)
+  var HIDE_KEY='gzmHideLinesV1';
+  function hiddenNow(){try{var v=JSON.parse(localStorage.getItem(HIDE_KEY)||'null');return Array.isArray(v)?v.filter(function(x){return typeof x==='string'&&x}):[]}catch(e){return []}}
+  function hideSave(list){
+    var seen={},l=list.map(function(x){return String(x).trim().toUpperCase()}).filter(function(x){if(!x||x.length>8||seen[x])return false;seen[x]=1;return true}).slice(0,30);
+    try{if(l.length)localStorage.setItem(HIDE_KEY,JSON.stringify(l));else localStorage.removeItem(HIDE_KEY)}catch(e){}
+    if(window.ProfileSync&&ProfileSync.getToken&&ProfileSync.getToken())ProfileSync.push({gzmHideLines:l.length?l:null});
+    window.dispatchEvent(new Event('gzmmodes'));hideRow();updateAdvDot();pv2Chips();
+  }
+  function hideAdd(){var i=$('advHideIn');if(i&&i.value.trim()){var v=i.value.split(/[ ,;]+/);i.value='';hideSave(hiddenNow().concat(v))}}
+  function hideRow(){
+    if(!gzmView)return;try{if(localStorage.getItem('showVersionBadge')!=='1')return}catch(e){return}
+    var el=$('advHide');
+    if(!el){el=document.createElement('div');el.id='advHide';el.className='adv-section';$('viaPanel').before(el);
+      el.innerHTML='<div class="adv-section-title">🚫 Nie pokazuj linii (autobusy, tramwaje, trolejbusy GZM)</div><div id="advHideList" class="adv-modes"></div>'+
+        '<div style="display:flex;gap:8px;margin-top:6px"><input type="text" id="advHideIn" maxlength="40" placeholder="np. M3" aria-label="Numer linii" style="flex:1;min-width:0;margin:0"><button type="button" class="btn-sm secondary" id="advHideBtn">Dodaj</button></div>';
+      el.addEventListener('click',function(e){var x=e.target.closest('[data-unhide]');if(x){hideSave(hiddenNow().filter(function(l){return l!==x.getAttribute('data-unhide')}));return}if(e.target.closest('#advHideBtn'))hideAdd()});
+      el.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id==='advHideIn'){e.preventDefault();hideAdd()}});
+    }
+    var h=hiddenNow(),sig=JSON.stringify(h);if(el.dataset.sig===sig)return;el.dataset.sig=sig;
+    $('advHideList').innerHTML=h.map(function(l){return '<button type="button" class="btn-sm secondary" data-unhide="'+escapeHtml(l)+'">'+escapeHtml(l)+' ✕</button>'}).join('');
+    updateAdvDot();
+  }
+  (window.I18n?I18n.ready:Promise.resolve()).then(function(){modesRow();hideRow();setInterval(function(){modesRow();hideRow()},2000)});
 
   // === Wykluczanie przewoźników ===
   function loadCarrierPrefs(){
@@ -2750,7 +2773,7 @@ html.n329.n329-none.moje-mine .gv-list > .empty,html.n329.n329-nosaved.moje-mine
     $('pv2Time').classList.toggle('noby',!s);$('pv2Adv').classList.toggle('on',$('advPanel').classList.contains('open'));
     /* TODO 243 etap 3 (9, uwaga PZN): osobne etykiety dla czytnika — data podróży, rodzaj (odjazd od / przyjazd najpóźniej), godzina odjazdu/przyjazdu; wygląd bez zmian. Najpierw profil autora. */
     if(window.CzA11y&&CzA11y.beta&&CzA11y.beta()){var row=$('pv2Date').parentNode;row.setAttribute('role','group');row.setAttribute('aria-label',I18n.t('a11y.whenGroup'));$('dateInput').setAttribute('aria-label',I18n.t('a11y.dateLbl'));if(s)s.setAttribute('aria-label',I18n.t('a11y.byLbl'));$('timeInput').setAttribute('aria-label',I18n.t(s&&s.value==='1'?'a11y.timeArr':'a11y.timeDep'))}
-    $('pv2Adv').querySelector('span').textContent=TT('planer.pv2.xfer',{n:$('transferMinutesSelect').value},'Przesiadka {n} min').replace('{n}',$('transferMinutesSelect').value)+($('directOnlyCheckbox').checked||excludedCarriers.size||viaRows.some(function(r){return r.name})||(pAuthor()&&modesOff())?' +':'');
+    $('pv2Adv').querySelector('span').textContent=TT('planer.pv2.xfer',{n:$('transferMinutesSelect').value},'Przesiadka {n} min').replace('{n}',$('transferMinutesSelect').value)+($('directOnlyCheckbox').checked||excludedCarriers.size||hiddenNow().length||viaRows.some(function(r){return r.name})||(pAuthor()&&modesOff())?' +':'');
   }
   var pv2State='start';
   function pv2Mode(m){
