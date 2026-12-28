@@ -214,6 +214,7 @@ html.planer-v2 h1{font-size:20px;margin:6px 96px 12px;min-height:40px;display:fl
 .pv2-seg[hidden],.pv2-back[hidden],.pv2-bar[hidden],#pv2Start[hidden],#pv2StartG[hidden],html.planer-v2 .panel[hidden]{display:none!important}
 .pv2-seg button{flex:1;border:0;background:transparent;color:var(--muted);font:inherit;font-weight:800;font-size:14px;padding:10px 6px;border-radius:10px;cursor:pointer}
 .pv2-seg button.on{background:var(--yellow);color:#101820}
+#pv2Seg button{flex:1 1 auto;padding-left:3px;padding-right:3px;line-height:1.25}#pv2Seg{gap:3px}@media(max-width:420px){#pv2Seg button{font-size:12px;padding-left:1px;padding-right:1px}}@media(max-width:340px){#pv2Seg button{font-size:10.5px}}   /* TODO 196: cztery pozycje mieszczą się na telefonie */
 .pv2-back{border:0;background:transparent;color:var(--muted);font:inherit;font-size:14px;padding:6px 2px;margin:0 0 6px;cursor:pointer}
 html.planer-v2 .panel{margin-top:0}
 .pv2-chips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 12px}
@@ -2594,7 +2595,9 @@ html.n329.n329-none.moje-mine .gv-list > .empty,html.n329.n329-nosaved.moje-mine
       // TODO 225 (profil autora): „Linia” — rozkład linii komunikacji miejskiej (/linie/)
       (gzmView?'<button type="button" data-href="/rozklady/">🕒 <span data-i18n="'+(n329On()?'common.moje.tabLines':'common.burger.linesShort')+'">'+escapeHtml(n329On()?TT('common.moje.tabLines',null,'Rozkłady linii'):TT('common.burger.linesShort',null,'Rozkłady'))+'</span></button>':'')+
       // TODO 264 (profil autora): Przejażdżka
-      ((typeof pAuthor==="function"&&pAuthor())?'<button type="button" data-href="/przejazdzka/">🚂 Przejażdżka</button>':'');
+      ((typeof pAuthor==="function"&&pAuthor())?'<button type="button" data-href="/przejazdzka/">🚂 Przejażdżka</button>':'')+
+      // TODO 196 (profil autora): Mapa przystanków — czwarta pozycja menu
+      ((typeof pAuthor==="function"&&pAuthor())?'<button type="button" data-href="/mapa/">🗺️ Mapa</button>':'');
     tabs.after(seg);
     seg.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.href){location.href=b.dataset.href;return}showTab(b.dataset.tab);window.scrollTo({top:0,behavior:'smooth'})});
     var back=document.createElement('button');back.type='button';back.className='pv2-back';back.id='pv2Back';

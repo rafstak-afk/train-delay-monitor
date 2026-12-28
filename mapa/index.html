@@ -12,7 +12,7 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:#fff;overflow:hidden}
 a{color:#8ab4f8}
-#app{position:fixed;left:0;right:0;top:0;bottom:var(--nav)}
+#app{position:fixed;inset:0}
 #map{position:absolute;inset:0;background:#d5dde3}
 .leaflet-control-attribution{font-size:10.5px}
 .top{position:absolute;left:8px;right:8px;top:8px;z-index:1000;max-width:620px;margin:0 auto;display:flex;gap:6px}
@@ -22,7 +22,7 @@ a{color:#8ab4f8}
 .dd button{display:block;width:100%;background:none;border:0;border-bottom:1px solid #2b3b4c;color:#fff;padding:12px;font-size:15.5px;text-align:left;cursor:pointer}
 .fabs{position:absolute;right:8px;z-index:900;display:flex;flex-direction:column;gap:8px;top:64px}
 .fabs button{width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:#fff;font-size:20px;cursor:pointer}
-.sheet{position:absolute;left:0;right:0;bottom:0;max-width:620px;margin:0 auto;z-index:1001;background:var(--panel);border:1px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0;display:flex;flex-direction:column;height:var(--h,88px);box-shadow:0 -6px 20px #0007}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-width:620px;margin:0 auto;z-index:1001;background:var(--panel);border:1px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0;display:flex;flex-direction:column;height:var(--h,88px);padding-bottom:var(--nav);box-shadow:0 -6px 20px #0007}
 .sheet.anim{transition:height .2s}
 .grip{flex:none;border:0;background:none;width:100%;padding:9px 0 7px;cursor:grab;touch-action:none}
 .grip i{display:block;width:44px;height:5px;border-radius:3px;background:#5a7088;margin:0 auto}
@@ -98,13 +98,14 @@ a{color:#8ab4f8}
   var TYPE = { 0: ["#c62828", "tramwaj"], 3: ["#1565c0", "autobus"], 11: ["#2e7d32", "trolejbus"] };
   var COLOR = function (t) { return (TYPE[t] || TYPE[3])[0]; };
 
-  var net = null, poles = [], sel = null, lf = "", limit = 20, meMark = null;
+  var navH = 0, net = null, poles = [], sel = null, lf = "", limit = 20, meMark = null;
 
   // dolny pasek menu (burger-menu.js) nie może zasłaniać panelu
   function navPad() {
     var h = 0; document.querySelectorAll(".bottom-nav,.cz-nav").forEach(function (n) { var r = n.getBoundingClientRect(); if (r.height) h = Math.max(h, window.innerHeight - r.top); });
-    document.documentElement.style.setProperty("--nav", h + "px");
-    if (map) map.invalidateSize();
+    // mapa sięga do dołu ekranu; panel wchodzi pod pływające menu, a jego treść kończy się nad nim
+    document.documentElement.style.setProperty("--nav", h + "px"); navH = h;
+    setSize(size);
   }
 
   var map = L.map("map", { zoomControl: false, maxZoom: 19, minZoom: 9 }).setView(RC.AREA[A].c, 12);
@@ -147,7 +148,7 @@ a{color:#8ab4f8}
 
   // --- panel ---
   var sheet = $("sheet"), size = 1;
-  function sizes() { var h = $("app").clientHeight; return [88, Math.round(h * 0.45), h - 70]; }
+  function sizes() { var h = $("app").clientHeight; return [62 + Math.max(26, navH), Math.round(h * 0.45) + Math.round(navH / 2), h - 70]; }
   function setSize(i) {
     size = Math.max(0, Math.min(2, i)); var h = sizes()[size];
     sheet.classList.add("anim"); sheet.style.setProperty("--h", h + "px"); attr.style.marginBottom = Math.min(h, sizes()[1]) + "px";
@@ -285,7 +286,7 @@ a{color:#8ab4f8}
   // odświeżanie tylko przy otwartym panelu i widocznej karcie
   setInterval(function () { if (!document.hidden && sel && size > 0) render(); }, 30000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden && sel && size > 0) render(); });
-  window.addEventListener("resize", function () { navPad(); setSize(size); });
+  window.addEventListener("resize", navPad);
 
   function start() {
     $("body").innerHTML = '<div class="info">⏳ Wczytuję przystanki…</div>';
@@ -300,7 +301,7 @@ a{color:#8ab4f8}
       $("again").onclick = start;
     });
   }
-  setSize(1); navPad(); setTimeout(navPad, 600); start();
+  navPad(); setTimeout(navPad, 600); start();
 })();
 </script>
 </body>
