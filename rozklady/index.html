@@ -26,6 +26,7 @@ input{flex:1;min-width:0;padding:10px;border-radius:9px;border:1px solid var(--l
 .chip.on{background:var(--yel);border-color:var(--yel);color:#101820;font-weight:800}
 .info{background:#2d4258;border-radius:12px;padding:9px 12px;font-size:14px;line-height:1.4;margin:8px 0}
 .head{display:flex;gap:12px;align-items:center;margin:12px 0 8px}
+.head .badge{flex:none;white-space:nowrap}.head>div{min-width:0}
 .badge{display:inline-block;min-width:40px;text-align:center;border-radius:9px;padding:6px 9px;font-size:22px;font-weight:900;color:#fff}
 .b0{background:#c62828}.b3{background:#1565c0}.b11{background:#2e7d32}
 button.walk{border:0;background:#0b57d0;cursor:pointer;line-height:1.1;padding:6px 7px 5px;font-family:inherit}button.walk small{display:block;font-size:11px;font-weight:800;margin-top:2px}
@@ -188,8 +189,6 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   (function () { var gp = document.querySelector('#areas [data-a="gps"]'); MIA.forEach(function (k) { var b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.dataset.a = k; b.textContent = AREA[k].name; gp.parentNode.insertBefore(b, gp); }); })();
   var S = { area: null, gps: false, day: 0, mode: "", label: "", stop: "", to: "", dir: 0, trip: 0, open: -1, limit: 40 };
   // 16.12 rozkłady v2 — najpierw profil autora
-  // TODO 347 (29.12, najpierw profil autora): długi numer linii (M14) nie wychodzi z kwadracika
-  try { if (localStorage.getItem("showVersionBadge") === "1") { var s347 = document.createElement("style"); s347.textContent = ".head .badge{flex:none;white-space:nowrap}.head>div{min-width:0}"; document.head.appendChild(s347); } } catch (e) {}
   var RZ2 = true; // 16.12 TODO 266: wydane wszystkim (wcześniej profil autora)
   S.time = null; S.exp = {};
   var MAXD = 4;

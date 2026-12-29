@@ -11,8 +11,8 @@
   var W = { journal: 2, journalOld: 1, search: 1, pinned: 4, guard: 2 };
 
   function on() { return true; }   // 22.12: dla wszystkich (decyzja autora)
-  // TODO 348 (29.12, najpierw profil autora): dane kolei na żywo dopiero po stuknięciu w połączenie (mniej zapytań do PLK)
-  function onTap() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  // TODO 348 (29.12, v10.268 dla wszystkich): dane kolei na żywo dopiero po stuknięciu w połączenie (mniej zapytań do PLK)
+  function onTap() { return true; }
   function read(k, def) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? def : v; } catch (e) { return def; } }
   function norm(s) { return String(s || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").replace(/\s+/g, " "); }
   function hm(s) { var m = /(\d{1,2}):(\d{2})/.exec(String(s || "")); return m ? (+m[1]) * 60 + (+m[2]) : null; }

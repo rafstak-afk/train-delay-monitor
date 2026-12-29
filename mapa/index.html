@@ -74,7 +74,6 @@ a{color:#8ab4f8}
 /* etap 4: kolej */
 .rail{display:flex;align-items:center;justify-content:center;background:#101820;border:2px solid var(--yel);border-radius:7px;font-size:13px;box-shadow:0 1px 5px #0009}
 .rail.sel{border-width:4px;box-shadow:0 0 0 3px #101820}
-.trn{display:flex;align-items:center;justify-content:center;border-radius:9px;border:3px dashed var(--yel);background:#101820;color:#fff;font:900 11px Arial,sans-serif;box-shadow:0 1px 6px #000a;padding:0 3px;white-space:nowrap}
 .trn2 span{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:block;text-align:center;border-radius:11px;border:3px dashed var(--yel);background:#101820;color:#fff;font:900 12.5px/1.25 Arial,sans-serif;box-shadow:0 1px 6px #000a;padding:3px 8px;white-space:nowrap}
 .trn2 b{display:block;font-size:12px}.trn2 b.late{color:#fbbf24}.trn2 b.ok{color:#34d399}
 .sb.r{background:#101820;border:1px solid var(--yel);white-space:nowrap}
@@ -125,8 +124,7 @@ a{color:#8ab4f8}
   var TYPE = { 0: ["#c62828", "tram"], 3: ["#1565c0", "bus"], 11: ["#2e7d32", "trolley"] };
   var COLOR = function (t) { return (TYPE[t] || TYPE[3])[0]; };
 
-  // TODO 349–351 (29.12, najpierw profil autora): pociąg po torach, czytelna etykieta, mapa trzyma się wybranego miejsca
-  var AUT = false; try { AUT = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
+  // TODO 349–351 (29.12, v10.268 dla wszystkich): pociąg po torach, czytelna etykieta, mapa trzyma się wybranego miejsca
   var navH = 0, net = null, poles = [], sel = null, lf = "", limit = 20, meMark = null;
 
   // dolny pasek menu (burger-menu.js) nie może zasłaniać panelu
@@ -137,7 +135,7 @@ a{color:#8ab4f8}
     setSize(size);
   }
 
-  var map = L.map("map", { zoomControl: false, maxZoom: 19, minZoom: AUT ? 6 : 9 }).setView(RC.AREA[A].c, 12);
+  var map = L.map("map", { zoomControl: false, maxZoom: 19, minZoom: 6 }).setView(RC.AREA[A].c, 12);
   map.attributionControl.setPrefix(false);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
   // podpis źródła nad panelem, nie pod nim
@@ -434,9 +432,8 @@ a{color:#8ab4f8}
     if (fly) map.fitBounds((pole ? [pole] : all).map(function (p) { return [p.lat, p.lon]; }), { paddingTopLeft: [30, 80], paddingBottomRight: [70, sizes()[1] + 30], maxZoom: 17, animate: false });
     $("body").scrollTop = 0; render();
     // przystanek ma być widoczny nad panelem, nie pod nim
-    var at = pole || all[0], pt = map.latLngToContainerPoint([at.lat, at.lon]), free = $("app").clientHeight - sizes()[Math.min(size, 1)];
-    if (!fly && AUT) focus([at.lat, at.lon], Math.max(map.getZoom(), 15));
-    else if (!fly && (pt.y > free - 30 || pt.y < 60)) map.panBy([0, pt.y - Math.round(free / 2) - 20]);
+    var at = pole || all[0];
+    if (!fly) focus([at.lat, at.lon], Math.max(map.getZoom(), 15));
     try { history.replaceState(null, "", "?przystanek=" + encodeURIComponent(name)); } catch (e) {}
   }
 
@@ -505,9 +502,7 @@ a{color:#8ab4f8}
     $("dd").hidden = true; $("q").blur();
     if (size === 0 || fly) setSize(1);
     if (fly) map.setView(x.ll, 14, { animate: false });
-    var pt = map.latLngToContainerPoint(x.ll), free = $("app").clientHeight - sizes()[Math.min(size, 1)];
-    if (AUT) focus(x.ll, Math.max(map.getZoom(), 14));
-    else if (pt.y > free - 30 || pt.y < 60) map.panBy([0, pt.y - Math.round(free / 2) - 20]);
+    focus(x.ll, Math.max(map.getZoom(), 14));
     try { history.replaceState(null, "", "?stacja=" + encodeURIComponent(x.name)); } catch (e) {}
     drawStations(); $("body").scrollTop = 0; loadBoard();
   }
@@ -551,7 +546,6 @@ a{color:#8ab4f8}
   // TODO 349: przebieg torów pobierany dopiero przy pierwszym otwartym pociągu; bez niego rysujemy proste odcinki
   var torNet = null, torLoad = null;
   function loadTracks() {
-    if (!AUT) return Promise.resolve();
     return torLoad || (torLoad = new Promise(function (ok, no) { var s = document.createElement("script"); s.src = "/tory.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); })
       .then(function () { return fetch("/data/tory.json"); }).then(function (r) { if (!r.ok) throw 1; return r.json(); })
       .then(function (j) { torNet = window.Tory.build(j); }).catch(function () { torLoad = null; }));
@@ -599,12 +593,12 @@ a{color:#8ab4f8}
             L.polyline(line, { color: "#101820", weight: 7, interactive: false }).addTo(layer);
             L.polyline(line, { color: "#ffd400", weight: 3, dashArray: "8 8", interactive: false }).addTo(layer);
             timeline(mine.data.route, mine.row.delay).forEach(function (x) { if (x.ll) L.circleMarker(x.ll, { radius: x.name === mine.station ? 8 : 4, color: "#101820", weight: 2, fillColor: x.name === mine.station ? "#ffd400" : "#fff", fillOpacity: 1 }).bindTooltip(esc(x.name), { direction: "top" }).addTo(layer); });
-            trip.bounds = L.latLngBounds(line); if (!AUT) fitTrip();
+            trip.bounds = L.latLngBounds(line);
           }
         }
         renderTrain();
         // TODO 351: na pociąg (albo na wybraną stację) tylko przy otwarciu — odświeżenie nie rusza mapy
-        if (AUT && !mine.centered && mine.data) { mine.centered = true; var at = mine.pos || (stByName[nk(mine.station)] || {}).ll; if (at) focus(at, 13); }
+        if (!mine.centered && mine.data) { mine.centered = true; var at = mine.pos || (stByName[nk(mine.station)] || {}).ll; if (at) focus(at, 13); }
       });
   }
   function renderTrain() {
@@ -622,13 +616,11 @@ a{color:#8ab4f8}
     var info = !est ? M("noEst") : est.state === "before" ? M("trBefore") : est.state === "after" ? M("trAfter") : esc(M("estPos", { s: est.text }));
     h += '<div class="info">' + (dl > 0 ? '<b class="late">' + M("trLate", { n: dl }) + "</b>" : '<b class="ok">' + M("trNoDelay") + '</b>') + "<br>" + info + "<br><small>" + esc(M("plkFrom", { t: new Date(trip.at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" }) })) + "</small></div>";
     if (est && est.ll) {
-      var icon = AUT   // TODO 350: numer, stacja końcowa i opóźnienie
-        ? L.divIcon({ html: "<span>≈ " + esc(r.train || r.category || "🚆") + " → " + esc(r.destination || "?") + '<b class="' + (dl > 0 ? "late" : "ok") + '">' + esc(dl > 0 ? "+" + dl + " min" : M("onTime")) + "</b></span>", className: "trn2", iconSize: [0, 0] })
-        : L.divIcon({ html: "≈ " + esc(r.category || "🚆"), className: "trn", iconSize: [46, 26] });
+      var icon = L.divIcon({ html: "<span>≈ " + esc(r.train || r.category || "🚆") + " → " + esc(r.destination || "?") + '<b class="' + (dl > 0 ? "late" : "ok") + '">' + esc(dl > 0 ? "+" + dl + " min" : M("onTime")) + "</b></span>", className: "trn2", iconSize: [0, 0] });
       if (trnMark) trnMark.setLatLng(est.ll).setIcon(icon); else trnMark = L.marker(est.ll, { icon: icon, zIndexOffset: 2000, title: M("estTitle") }).addTo(layer);
     } else if (trnMark) { layer.removeLayer(trnMark); trnMark = null; }
     trip.pos = est && est.ll ? est.ll : null;
-    h += '<div class="btns" style="margin:0 0 4px">' + (trip.pos ? '<button type="button" class="btn" id="veh">' + esc(M("showTrain")) + '</button>' : "") + (AUT && trip.bounds ? '<button type="button" class="btn sec" id="whole">' + esc(M("wholeRoute")) + '</button>' : "") + '<button type="button" class="btn sec" id="again2">' + (trip.loading ? "⏳" : esc(M("refresh"))) + "</button></div>";
+    h += '<div class="btns" style="margin:0 0 4px">' + (trip.pos ? '<button type="button" class="btn" id="veh">' + esc(M("showTrain")) + '</button>' : "") + (trip.bounds ? '<button type="button" class="btn sec" id="whole">' + esc(M("wholeRoute")) + '</button>' : "") + '<button type="button" class="btn sec" id="again2">' + (trip.loading ? "⏳" : esc(M("refresh"))) + "</button></div>";
     var hm = function (p, v) { return v == null ? RC.hm(p) : v !== p ? "<s>" + RC.hm(p) + '</s><span class="' + (v > p ? "late" : "early") + '">' + RC.hm(v) + "</span>" : RC.hm(p); };
     h += '<div class="ax" style="--c:#c9a800">' + tl.map(function (x, k) {
       var p = x.pd != null ? x.pd : x.pa, v = x.pd != null ? x.d : x.a, mine = nk(x.name) === nk(trip.station);
@@ -725,7 +717,7 @@ a{color:#8ab4f8}
   };
   // wybrany przystanek, a bez wyboru — cała sieć GZM
   $("center").onclick = function () {
-    if (AUT && trip && trip.rail && trip.pos) { setSize(1); focus(trip.pos, 14); }
+    if (trip && trip.rail && trip.pos) { setSize(1); focus(trip.pos, 14); }
     else if (trip) fitTrip();
     else if (sel && sel.rail) map.setView(sel.ll, 15);
     else if (sel) { var p = sel.pole || poles.filter(function (x) { return x.name === sel.name; })[0]; map.setView([p.lat, p.lon], 17); }
@@ -746,7 +738,7 @@ a{color:#8ab4f8}
       var seen = {}; poles.forEach(function (p) { seen[p.name] = 1; }); names = Object.keys(seen);
       var want = new URLSearchParams(location.search).get("przystanek"), found = want && StopMatch.find(n, want);
       if (found) pick(found, null, true); else home();
-      if (AUT && !found && !new URLSearchParams(location.search).get("stacja")) startPlace();
+      if (!found && !new URLSearchParams(location.search).get("stacja")) startPlace();
       loadVehicles();
       var wantSt = new URLSearchParams(location.search).get("stacja");
       loadStations(function () { var x = wantSt && stByName[nk(wantSt)]; if (x) pickStation(x, true); });
