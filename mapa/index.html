@@ -733,11 +733,13 @@ a{color:#8ab4f8}
   $("loc").onclick = function () {
     var fail = function () { setSize(1); $("body").innerHTML = '<div class="info">' + esc(M("locErr")) + '</div>'; };
     if (!navigator.geolocation) { fail(); return; }
+    // TODO 357 (profil autora): położenie bywa spóźnione o kilkanaście sekund — jeśli w tym czasie mapa była ruszana ręcznie, tylko stawiamy kropkę
+    var at = acts;
     navigator.geolocation.getCurrentPosition(function (pos) {
       var ll = [pos.coords.latitude, pos.coords.longitude];
       if (meMark) meMark.setLatLng(ll); else meMark = L.marker(ll, { icon: L.divIcon({ html: "", className: "me", iconSize: [18, 18] }), interactive: false, zIndexOffset: 1000 }).addTo(map);
-      map.setView(ll, 17);
-    }, fail, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+      if (!AUT || acts === at) map.setView(ll, 17);
+    }, function () { if (!AUT || acts === at) fail(); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
   };
   // wybrany przystanek, a bez wyboru — cała sieć GZM
   $("center").onclick = function () {
@@ -818,8 +820,8 @@ a{color:#8ab4f8}
   // TODO 351: bez wybranego przystanku — Tarnowskie Góry, a po zgodzie na lokalizację najbliższa grupa przystanków
   function groupCenter(name) { var l = poles.filter(function (p) { return p.name === name; }), a = 0, b = 0; l.forEach(function (p) { a += p.lat; b += p.lon; }); return l.length ? [a / l.length, b / l.length] : null; }
   // TODO 357: cokolwiek zrobisz na stronie (wyszukiwanie, przesunięcie, stuknięcie), mapa nie przeskakuje już sama do Ciebie
-  var touched = false;
-  ["pointerdown", "wheel", "keydown"].forEach(function (t) { document.addEventListener(t, function () { touched = true; }, { capture: true, passive: true }); });
+  var touched = false, acts = 0;   // acts: ile razy coś zrobiono na stronie
+  ["pointerdown", "wheel", "keydown"].forEach(function (t) { document.addEventListener(t, function () { touched = true; acts++; }, { capture: true, passive: true }); });
   function startPlace() {
     if (touched) return;
     var moved = false, stop = function () { moved = true; };
