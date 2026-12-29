@@ -65,7 +65,7 @@
     var v = p === "/" || p === "/index.html" ? "board" : p.indexOf("/train") === 0 ? "trainRun" : p.indexOf("/moje-pociagi") === 0 ? "myTrains" :
       p.indexOf("/planer") === 0 ? "planner" : p.indexOf("/dziennik") === 0 ? "journal" : p.indexOf("/profil") === 0 ? "profile" :
       p.indexOf("/kontakt") === 0 ? "contact" : p.indexOf("/jak-dziala") === 0 ? "howItWorks" : p.indexOf("/opoznienia") === 0 ? "tgzm" :
-      p.indexOf("/bilety") === 0 ? "tickets" : "";
+      p.indexOf("/bilety") === 0 ? "tickets" : p.indexOf("/mapa") === 0 ? "mapa" : "";   // TODO 364: widok „Mapa”
     if (v) hit("view." + v);
   }
   window.Usage = { hit: hit, isOff: off, setOff: setOff };
