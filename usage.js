@@ -73,6 +73,22 @@
   }
   // isOff dla przełącznika w Menu pokazuje tylko wybór użytkownika, nie tryb testowy
   window.Usage = { hit: hit, isOff: function () { return ls(OFF) === "1"; }, setOff: setOff };
+  // TODO 204 (29.12): stuknięcia w elementy Tablicy — tylko nazwa elementu (bez stacji i pociągów); act.tbT_ = wąski ekran, act.tbK_ = szeroki.
+  // Faza przechwytywania, bo przyciski przy pociągu zatrzymują zdarzenie. Kolejność: element wewnętrzny przed tym, który go otacza.
+  var TB = [["#stationInput,.station-toggle", "search"], [".near-opt,.v4-near", "near"], [".suggestion-chip,.v4-last", "recent"], [".station-dd-item", "ddItem"],
+    ["#v2Stations", "favRow"], ["#favStar", "favStar"], ["#watchStationBtn", "watch"], [".v2-cal", "when"], ["#v3MoreBtn", "more"], [".v2-plk", "plkBoard"],
+    [".btn-api", "refresh"], [".btn-official", "official"], ["#alertButton,#v4Bell", "bell"], ["#langSwitchBtn", "lang"], [".tutorial-demo-btn", "tour"],
+    ["#chatAssistantFab", "chat"], ["#bikesNear", "bikes"], [".alert-reason-toggle", "reason"], [".alert-row", "alarmRow"], [".mt-star", "cardStar"],
+    [".btn-cal", "cardCal"], [".train-name", "trainName"], ["tr.row-clickable", "trainRow"], [".cz-nav a:nth-of-type(1)", "navBoard"],
+    [".cz-nav a:nth-of-type(2)", "navPlanner"], [".cz-nav a:nth-of-type(3)", "navMine"], [".cz-nav", "navMenu"]];
+  if (location.pathname === "/" || location.pathname === "/index.html") document.addEventListener("click", function (e) {
+    try {
+      if (!e.isTrusted || !e.target || !e.target.closest) return;
+      for (var i = 0; i < TB.length; i++) if (e.target.closest(TB[i][0])) {
+        hit((window.matchMedia && matchMedia("(max-width: 700px)").matches ? "act.tbT_" : "act.tbK_") + TB[i][1]); return;
+      }
+    } catch (er) {}
+  }, true);
   pageView();
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") leave(); });
   window.addEventListener("pagehide", leave);
