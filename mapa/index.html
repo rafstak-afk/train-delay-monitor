@@ -735,13 +735,13 @@ a{color:#8ab4f8}
   $("loc").onclick = function () {
     var fail = function () { setSize(1); $("body").innerHTML = '<div class="info">' + esc(M("locErr")) + '</div>'; };
     if (!navigator.geolocation) { fail(); return; }
-    // TODO 357 (profil autora): położenie bywa spóźnione o kilkanaście sekund — jeśli w tym czasie mapa była ruszana ręcznie, tylko stawiamy kropkę
+    // TODO 357: położenie bywa spóźnione o kilkanaście sekund — jeśli w tym czasie mapa była ruszana ręcznie, tylko stawiamy kropkę
     var at = acts;
     navigator.geolocation.getCurrentPosition(function (pos) {
       var ll = [pos.coords.latitude, pos.coords.longitude];
       if (meMark) meMark.setLatLng(ll); else meMark = L.marker(ll, { icon: L.divIcon({ html: "", className: "me", iconSize: [18, 18] }), interactive: false, zIndexOffset: 1000 }).addTo(map);
-      if (!AUT || acts === at) map.setView(ll, 17);
-    }, function () { if (!AUT || acts === at) fail(); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+      if (acts === at) map.setView(ll, 17);
+    }, function () { if (acts === at) fail(); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
   };
   // wybrany przystanek, a bez wyboru — cała sieć GZM
   $("center").onclick = function () {
