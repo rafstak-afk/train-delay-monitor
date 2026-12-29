@@ -21,12 +21,14 @@
       ["watch", "#watchStationBtn", "👁 Obserwuj w tle", 0], ["bikes", "#bikesNear", "🚲 Metrorower w pobliżu", 1],
       ["name", "#apiDeparturesBody .train-name", "Linia i nazwa pociągu", 0], ["via", "#apiDeparturesBody .direction-via", "„przez …” (stacje po drodze)", 0],
       ["track", "#apiDeparturesBody .mobile-track", "Numer toru (telefon)", 0], ["cal", "#apiDeparturesBody .btn-cal:not(.mt-star)", "📅 Przy pociągu", 1],
-      ["star", "#apiDeparturesBody .mt-star", "☆ Przy pociągu", 1], CHAT] },
+      ["star", "#apiDeparturesBody .mt-star", "☆ Przy pociągu", 1], CHAT,
+      ["tile", "#apiDeparturesBody tr.row-clickable", "Prosty kafelek (szczegóły po stuknięciu)", 1, "tile"]] },
     planner: { box: ".wrap", items: [
       ["sub", ".uni-sub", "Podtytuł", 1], ["tabs", "#pv2Seg", "Zakładki Rozkłady i Mapa", 0], ["loc", ".field-loc", "◎ Moje położenie", 0],
       ["adv", "#adv339, #pv2Adv", "⚙️ Czas na przesiadkę", 1], ["prefs", ".gz-prefs", "🎛️ Moje preferencje", 1], ["chips", ".uni-chips", "Filtry wyników", 0],
-      ["actions", ".itin-actions", "Zapisz / Do dziennika / Pilnuj", 0], ["more", ".uni-more", "Szczegóły i trasa", 0], ["badge", ".itin-badge", "Etykieta „bez przesiadki”", 1],
-      ["name", ".uni-leg small, .leg-train-name", "Numer pociągu w wynikach", 1], TOUR, LANG, CHAT] },
+      ["actions", ".itin-actions", "Zapisz / Do dziennika / Pilnuj", 0], ["more", ".uni-more", "Szczegóły i trasa", 0], ["badge", ".itin-badge", "Etykieta „bez przesiadki”", 0],
+      ["name", ".uni-leg small, .leg-train-name", "Numer pociągu w wynikach", 1], TOUR, LANG, CHAT,
+      ["tile", ".uni-list .card.v2c, #resultsList .entry", "Prosty kafelek (szczegóły po stuknięciu)", 1, "tile"]] },
     moje: { box: ".wrap", items: [
       ["sub", "#mojeSub", "Podtytuł", 1], ["fav", "#tpCard", "⭐ Ulubione", 0], ["jade", "#tpJade", "🚏 Jadę tym", 0], ["info", "#pv2GInfo", "ⓘ Objaśnienie", 1],
       ["push", ".gv-push", "🔔 Zachęta do powiadomień", 1], TOUR, LANG, CHAT] },
@@ -55,7 +57,7 @@
   }
   var SC = "", ITEMS = [], BY = {};
   function setScreen() {
-    SC = screenId(); var sc = SCREENS[SC]; ITEMS = sc ? sc.items : []; BY = {}; ITEMS.forEach(function (i) { BY[i[0]] = i; });
+    SC = screenId(); var sc = SCREENS[SC]; ITEMS = sc ? sc.items.filter(function (i) { return !(SC === "board" && i[4] === "tile" && window.innerWidth > 760); }) : []; BY = {}; ITEMS.forEach(function (i) { BY[i[0]] = i; });
   }
 
   function T(k, def, p) {
@@ -96,10 +98,68 @@
   // ---------- style ----------
   function itemCss() { return ITEMS.map(function (i) {
     var sel = i[1];
+    if (i[4] === "tile") return "html.bv-edit " + i[1].split(",").join(",html.bv-edit ") + "{outline:2px dashed #ffd400!important;outline-offset:2px}";
     return "html.bv-h-" + i[0] + ":not(.bv-peek) " + sel + "{display:none!important}" +
       "html.bv-edit " + sel + "{outline:2px dashed #ffd400!important;outline-offset:2px}" +
       "html.bv-edit.bv-x-" + i[0] + " " + sel + "{outline-color:#8494a8!important;opacity:.3!important}";
-  }).join(""); }
+  }).join("") + (SC === "board" ? TILE_B : SC === "planner" ? TILE_P : ""); }
+
+  // ---------- prosty kafelek (makieta 3): godzina, opóźnienie, odwołanie, kierunek, linia, peron; reszta po stuknięciu ----------
+  var B = "html.bv-h-tile:not(.bv-peek) #apiDeparturesBody tr.row-clickable:not(.bv-open) ";
+  var BO = "html.bv-h-tile #apiDeparturesBody tr.row-clickable.bv-open.bv-open ";
+  var TILE_B = ".bv-lb,.bv-go{display:none}@media(max-width:760px){" +
+    B + ".mobile-layout{grid-template-columns:70px 30px minmax(0,1fr) 40px!important}" +
+    B + ".mobile-train," + B + ".direction-via," + B + ".mobile-track," + B + ".b208act," + B + ".mobile-side .btn-cal{display:none!important}" +
+    B + ".bv-lb{display:inline-block;font-size:12px;color:#b8c6d6;margin-top:2px}" +
+    B + ".mobile-platform::after{content:attr(data-bvpl);display:block;font-size:10px;font-weight:400;color:#b8c6d6}" +
+    BO + ".btn-cal.btn-cal{display:inline-flex!important}" +
+    BO + ".bv-go{display:inline-block;margin-top:6px;border:1px solid #46617d;border-radius:8px;padding:8px 12px;font-size:13px;color:#fff;text-decoration:none}" +
+    "html.bv-h-tile #apiDeparturesBody tr.row-clickable.bv-open{outline:2px solid #0b7ad8}}";
+  var P = "html.bv-h-tile:not(.bv-peek) .uni-list .entry:not(.bv-open) ", C = "html.bv-h-tile:not(.bv-peek) .uni-list .card.v2c.s-ok:not(.bv-open) ";
+  var TILE_P = P + ".uni-kind," + P + ".itin-actions," + P + ".itin-legs," + P + ".uni-more," + P + ".uni-leg:not(.uni-x){display:none!important}" +
+    C + ".uni-kind," + C + ".v3-cd," + C + ".v3-ends," + C + ".v3-chain," + C + ".f-meta+div{display:none!important}" +
+    "html.bv-h-tile .uni-list .entry,html.bv-h-tile .uni-list .card.v2c{cursor:pointer}" +
+    "html.bv-h-tile .uni-list .bv-open{outline:2px solid #0b7ad8}";
+
+  var openKeys = {};
+  function tileOn() { return H.classList.contains("bv-h-tile") && !H.classList.contains("bv-peek"); }
+  function cardKey(el) {
+    var a = el.querySelector("a.train-main"); if (a) return a.getAttribute("href");
+    var t = el.querySelector(".itin-head,.v3-top,h3"); return t ? t.textContent + "|" + ((el.querySelector(".itin-legs,.v3-chain") || {}).textContent || "") : "";
+  }
+  function decorate() {
+    if (SC === "board") [].forEach.call(document.querySelectorAll("#apiDeparturesBody tr.row-clickable"), function (tr) {
+      var dir = tr.querySelector(".mobile-direction"), main = tr.querySelector(".mobile-train .train-main"); if (!dir || !main) return;
+      if (!dir.querySelector(".bv-lb")) {
+        var name = ((tr.querySelector(".mobile-train .train-name") || {}).textContent || "").trim(), cat = main.textContent.trim().split(" ")[0];
+        // linia (S1, S5 GÓRAL…) tak jak na peronie; dla dalekobieżnych kategoria, żeby nikt nie wsiadł do IC z biletem na Os
+        var lb = /^(S|R|K|KD)\s?\d/.test(name) ? name : /^(Os|OsP)$/.test(cat) ? "" : cat;
+        var sp = document.createElement("div"); sp.className = "bv-lb"; sp.textContent = lb;
+        dir.insertBefore(sp, dir.querySelector(".direction-via"));
+        var go = document.createElement("a"); go.className = "bv-go"; go.href = main.getAttribute("href"); go.textContent = T("go", "Bieg pociągu ›"); dir.appendChild(go);
+      }
+      var pl = tr.querySelector(".mobile-platform"), lbl = pl && pl.textContent.trim() ? T("plat", "peron") : "";
+      if (pl && pl.getAttribute("data-bvpl") !== lbl) pl.setAttribute("data-bvpl", lbl);
+      tr.classList.toggle("bv-open", !!openKeys[cardKey(tr)]);
+    });
+    if (SC === "planner") [].forEach.call(document.querySelectorAll(".uni-list .entry,.uni-list .card.v2c"), function (el) {
+      // opóźnienia i ostrzeżenia siedzą w szczegółach — taki kafelek zostaje rozwinięty
+      var warn = el.classList.contains("entry") && [].some.call(el.querySelectorAll(".itin-legs .tl-d,.itin-legs .status-note,.itin-legs .plan-strike"), function (x) { return /[1-9]|odwo/i.test(x.textContent); });
+      var want = warn || !!openKeys[cardKey(el)];
+      if (el.classList.contains("bv-open") !== want) el.classList.toggle("bv-open", want);
+    });
+  }
+  // stuknięcie w kafelek rozwija go zamiast od razu otwierać bieg pociągu (przyciski i odnośniki działają jak zwykle)
+  document.addEventListener("click", function (e) {
+    if (edit || !tileOn() || !e.target.closest) return;
+    if (e.target.closest("button,a,input,label,select,summary,[role=link],[role=button],.train-name")) return;
+    var el = e.target.closest(SC === "board" ? "#apiDeparturesBody tr.row-clickable" : SC === "planner" ? ".uni-list .entry,.uni-list .card.v2c" : "#bvNone");
+    if (!el || (SC === "board" && window.innerWidth > 760)) return;
+    e.preventDefault(); e.stopPropagation();
+    var k = cardKey(el), on = !el.classList.contains("bv-open");
+    openKeys[k] = on; el.classList.toggle("bv-open", on);
+  }, true);
+
   var css = "html.bv-edit body{padding-top:64px!important}" +   // miejsce na 🎓 🌐 🔔 nad paskiem edycji
     "#bvCard,#bvBar{box-sizing:border-box;background:#16273b;border:1px solid #34495e;border-radius:12px;color:#fff;text-align:left;font:14px/1.4 system-ui,Arial,sans-serif}" +
     "#bvCard{margin:8px auto;padding:12px;max-width:520px}#bvCard h3{margin:0 0 8px;font-size:15px}#bvCard p{margin:8px 0 0;font-size:12.5px;color:#b8c6d6}" +
@@ -127,7 +187,7 @@
       H.classList.toggle("bv-x-" + i[0], edit && on);
     });
     if (!h.length) H.classList.remove("bv-peek");
-    foot(); card();
+    decorate(); foot(); card();
     if (edit) paintEyes();
   }
 
@@ -207,6 +267,7 @@
       var r = el && (i[0] === "favs" && el.lastElementChild ? el.lastElementChild : el).getBoundingClientRect(), bar = document.getElementById("bvBar").getBoundingClientRect();
       if (!r || r.bottom < 0 || r.top > innerHeight || (r.top < bar.bottom - 8 && r.bottom > bar.top && r.left < bar.right && r.right > bar.left)) { if (b) b.style.display = "none"; return; }
       if (!b) { b = document.createElement("button"); b.type = "button"; b.setAttribute("data-bve", i[0]); eyes.appendChild(b); }
+      if (i[4] === "tile") r = { right: r.left + 34, top: r.top, bottom: r.bottom };   // lewy górny róg kafelka, żeby nie zasłaniać innych 👁
       var x = Math.max(2, Math.min(innerWidth - 32, r.right - 18)), y = Math.max(2, i[0] === "cal" || i[0] === "star" ? r.bottom - 12 : r.top - 14);
       placed.forEach(function (p) { if (Math.abs(p[0] - x) < 30 && Math.abs(p[1] - y) < 30) x = Math.max(2, p[0] - 32); });
       placed.push([x, y]);
@@ -248,7 +309,7 @@
   document.addEventListener("change", function (e) { var id = e.target.getAttribute && e.target.getAttribute("data-bvi"); if (id && edit) toggle(id); });
   document.addEventListener("keydown", function (e) { if (edit && e.key === "Escape") endEdit(false); });
 
-  function later() { if (!raf) raf = requestAnimationFrame(function () { raf = 0; if (edit) paintEyes(); else { foot(); card(); } }); }
+  function later() { if (!raf) raf = requestAnimationFrame(function () { raf = 0; if (edit) paintEyes(); else { decorate(); foot(); card(); } }); }
   window.BoardView = { open: function () { if (edit || !SCREENS[SC]) return; asked = true; apply(); var c = document.getElementById("bvCard"); if (c) c.scrollIntoView({ block: "center" }); } };
 
   function start() {

@@ -15,7 +15,7 @@
   if (document.getElementById("burgerMenu")) return; // już wstrzyknięte (np. podwójne dołączenie skryptu)
 
   // TODO 204: wygląd ekranów (na razie profil autora — sam sprawdza bramkę); Tablica ładuje go sama z index.html
-  if (!window.BoardView && location.pathname !== "/" && location.pathname !== "/index.html" && !document.querySelector('script[src^="/board-view.js"]')) { var bv = document.createElement("script"); bv.src = "/board-view.js?v=2"; bv.defer = true; document.head.appendChild(bv); }
+  if (!window.BoardView && location.pathname !== "/" && location.pathname !== "/index.html" && !document.querySelector('script[src^="/board-view.js"]')) { var bv = document.createElement("script"); bv.src = "/board-view.js?v=3"; bv.defer = true; document.head.appendChild(bv); }
   // TODO 107: anonimowe liczniki użycia — usage.js ładowany razem z menu (menu jest na każdej stronie)
   if (!window.Usage && !document.querySelector('script[src^="/usage.js"]')) { var us = document.createElement("script"); us.src = "/usage.js"; us.defer = true; document.head.appendChild(us); }
 
