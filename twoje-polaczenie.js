@@ -11,6 +11,8 @@
   var W = { journal: 2, journalOld: 1, search: 1, pinned: 4, guard: 2 };
 
   function on() { return true; }   // 22.12: dla wszystkich (decyzja autora)
+  // TODO 348 (29.12, najpierw profil autora): dane kolei na żywo dopiero po stuknięciu w połączenie (mniej zapytań do PLK)
+  function onTap() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
   function read(k, def) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? def : v; } catch (e) { return def; } }
   function norm(s) { return String(s || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").replace(/\s+/g, " "); }
   function hm(s) { var m = /(\d{1,2}):(\d{2})/.exec(String(s || "")); return m ? (+m[1]) * 60 + (+m[2]) : null; }
@@ -321,6 +323,7 @@
         return '<div class="tp-it" data-i="' + i + '"><div class="t" role="button" tabindex="0" data-tp="det" aria-expanded="false"><b><span data-l="dep">' + esc(it.departureTime) + '</span> → <span data-l="arr">' + esc(it.arrivalTime) + '</span></b><span class="s">' + (it.busT ? busLine(it) : itLine(it)) + '</span><span class="lv"></span><div class="tp-det" hidden></div></div><button type="button" class="tp-g" data-tp="guard" data-i="' + i + '">🛡️ ' + esc(T("guard", "Pilnuj")) + "</button></div>";
       }).join("");
       box._res = res; box._ev = {};
+      if (onTap() && !res.bus && res.date === today()) { var tm = card.querySelector("#tpMode"); if (tm) tm.textContent = T("tapLive", "stuknij połączenie — sprawdzę opóźnienia"); }
       res.list.forEach(function (it, i) { detail(box, i); });
       markGuarded(box);
       live(box, c);
@@ -434,10 +437,18 @@
     }
     el.innerHTML = (it.legs || []).map(function (l, k) {
       var x = ev && ev.legs[k], pl = function (p) { return p && p !== "-" ? " · " + T("plat", "peron {p}").replace("{p}", p) : ""; };
-      var pos = !x || x.noData ? T("noLive", "brak danych na żywo — nie wiadomo, czy jest opóźniony") : x.cancelled ? "⚫ " + T("cancelled", "odwołany") : x.posName ? "📍 " + T("pos", "ostatnio: {st}").replace("{st}", x.posName + (x.posTime ? " " + x.posTime : "")) : T("notYet", "jeszcze nie wyjechał");
+      var d0 = hm(it.departureTime), wait = !ev && onTap() && box._res.date === today() && d0 != null && d0 - nowMin() <= LIVE_AHEAD;
+      var pos = wait ? T("liveWait", "⏳ sprawdzam na żywo…") : !x || x.noData ? T("noLive", "brak danych na żywo — nie wiadomo, czy jest opóźniony") : x.cancelled ? "⚫ " + T("cancelled", "odwołany") : x.posName ? "📍 " + T("pos", "ostatnio: {st}").replace("{st}", x.posName + (x.posTime ? " " + x.posTime : "")) : T("notYet", "jeszcze nie wyjechał");
       return "<div><b style=\"font-size:13px\">" + esc([l.train && l.train.category, l.train && l.train.number].filter(Boolean).join(" ") || "🚌") + "</b><br>" +
         timeHtml(l.board.time, dDep(x)) + " " + esc(l.board.stationName + pl(x && x.platformDep || l.board.platform)) + "<br>" + timeHtml(l.alight.time, dArr(x)) + " " + esc(l.alight.stationName + pl(x && x.platformArr)) + "<small" + (!x || x.noData ? ' class="nl312"' : "") + ">" + esc(pos) + "</small></div>";
     }).join("");
+  }
+  // po zwinięciu wracamy do godzin z rozkładu — nieodświeżane opóźnienie mogłoby wprowadzać w błąd
+  function unlive(box, i) {
+    var row = box.querySelector('.tp-it[data-i="' + i + '"]'), it = box._res.list[i]; if (!row) return;
+    delete box._ev[i];
+    row.querySelector('[data-l="dep"]').textContent = it.departureTime; row.querySelector('[data-l="arr"]').textContent = it.arrivalTime;
+    row.querySelector(".lv").textContent = ""; var sp = row.querySelector(".sp"); if (sp) sp.hidden = false;
   }
   function known(src) { return src && src !== "notStarted" && src !== "none"; }
   function patchRow(row, ev, it) {
@@ -468,6 +479,7 @@
       var d = hm(it.departureTime), a = hm(it.arrivalTime);
       if (d == null || d - now > LIVE_AHEAD || (a != null && !it.arrivalNextDay && a < now - 5)) return;
       if (!(it.legs || []).some(function (l) { return l.scheduleId && l.orderId; })) return;
+      if (onTap() && !state.open[it.departureTime + "|" + it.arrivalTime]) return;
       rows.push(i);
     });
     if (!rows.length) return;
@@ -529,7 +541,7 @@
     else if (a === "rev") { state.rev = !state.rev; reset(); }
     else if (a === "more") { state.more = !state.more; }
     else if (a === "retry") { /* samo ponowne narysowanie */ }
-    else if (a === "det") { var bx = b.closest("#tpList"), di = +b.closest(".tp-it").dataset.i, dit = bx._res.list[di], dk = dit.departureTime + "|" + dit.arrivalTime; state.open[dk] = !state.open[dk]; detail(bx, di); return; }
+    else if (a === "det") { var bx = b.closest("#tpList"), di = +b.closest(".tp-it").dataset.i, dit = bx._res.list[di], dk = dit.departureTime + "|" + dit.arrivalTime; state.open[dk] = !state.open[dk]; detail(bx, di); if (onTap() && !bx._res.bus) { if (state.open[dk]) live(bx, cur()); else unlive(bx, di); } return; }
     else if (a === "guard") return guard(b);
     else if (a === "sel") { setSel(b.dataset.k); refresh(); }
     else if (a === "edit") state.edit = true;

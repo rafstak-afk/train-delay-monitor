@@ -188,6 +188,8 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   (function () { var gp = document.querySelector('#areas [data-a="gps"]'); MIA.forEach(function (k) { var b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.dataset.a = k; b.textContent = AREA[k].name; gp.parentNode.insertBefore(b, gp); }); })();
   var S = { area: null, gps: false, day: 0, mode: "", label: "", stop: "", to: "", dir: 0, trip: 0, open: -1, limit: 40 };
   // 16.12 rozkłady v2 — najpierw profil autora
+  // TODO 347 (29.12, najpierw profil autora): długi numer linii (M14) nie wychodzi z kwadracika
+  try { if (localStorage.getItem("showVersionBadge") === "1") { var s347 = document.createElement("style"); s347.textContent = ".head .badge{flex:none;white-space:nowrap}.head>div{min-width:0}"; document.head.appendChild(s347); } } catch (e) {}
   var RZ2 = true; // 16.12 TODO 266: wydane wszystkim (wcześniej profil autora)
   S.time = null; S.exp = {};
   var MAXD = 4;
