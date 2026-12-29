@@ -98,11 +98,11 @@
   }
   function moje203() { return true; } // 16.12 TODO 266: wydane wszystkim
   // TODO 329 wariant A (27.12, profil autora): Tablica · Planer · 🛡️ Moje (z licznikiem) · Menu
-  function n329() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  function n329() { return true; }   // 29.12 v10.264: wydane dla wszystkich
   window.N329 = n329;
   if (n329()) document.documentElement.classList.add("n329");
   // TODO 114 (27.12, profil autora): wspólne style ekranów + „Większy tekst” (D13, przełącznik w Profilu)
-  function n114() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  function n114() { return true; }   // 29.12 v10.264: wydane dla wszystkich
   window.N114 = n114;
   if (n114()) {
     document.documentElement.classList.add("n114");
@@ -169,7 +169,7 @@
     { href: "https://l.plk-sa.pl/#qr-generator", external: true, key: "common.burger.qr", fallback: "▣ Generator QR PLK" },
     { href: "/bilety/", key: "common.burger.tickets", fallback: "🎫 Dobierz bilet" },
     { href: "/rozklady/", key: "common.burger.lines", fallback: "🕒 Odjazdy i rozkłady" },   // TODO 225 — na razie profil autora
-    { href: "/mapa/", key: "common.burger.map", fallback: "🗺️ Mapa przystanków", requiresBeta: true },   // TODO 196 etap 1 — profil autora
+    { href: "/mapa/", key: "common.burger.map", fallback: "🗺️ Mapa przystanków" },   // TODO 196 etap 1 — profil autora
     { action: "health", key: "common.burger.apiHealth", fallback: "🩺 API", requiresHealthBox: true },
     { action: "limit", key: "common.burger.apiLimit", fallback: "📊 Limit", requiresHealthBox: true },
     { href: "/planer/#pilnowane", key: "common.burger.guard", fallback: "🛡️ Pilnowane połączenia", not149: true },

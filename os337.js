@@ -2,7 +2,7 @@
 // Klasa html.ax337 włącza styl; znaczniki wierszy (.rrow / .v3t-r) zostają te same, więc reszta funkcji działa bez zmian.
 (function () {
   "use strict";
-  var on = false; try { on = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
+  var on = true;   // 29.12 v10.264: wydane dla wszystkich
   var open = {};
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function sh(t) { var m = /(\d{1,2}):(\d{2})/.exec(String(t || "")); return m ? (m[1].length < 2 ? "0" : "") + m[1] + ":" + m[2] : ""; }

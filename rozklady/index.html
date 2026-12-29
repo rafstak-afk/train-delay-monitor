@@ -744,7 +744,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     });
     by.fav = favs().filter(function (f) { return f.k === "line" && f.a === S.area && n.byLabel[f.v]; }).map(function (f) { return f.v; });
     // TODO 345 (notatka 8s3l5q; profil autora): w „⭐ Moje” także ulubione przystanki
-    var st345 = localStorage.getItem("showVersionBadge") === "1" ? favs().filter(function (f) { return f.k === "stop" && f.a === S.area; }).map(function (f) { return f.v; }) : [];
+    var st345 = true ? favs().filter(function (f) { return f.k === "stop" && f.a === S.area; }).map(function (f) { return f.v; }) : [];
     var h = '<div style="font-size:13px;color:var(--muted);margin:4px 2px 0">' + esc(T("gHint", null, "Stuknij linię albo wpisz przystanek powyżej.")) + "</div>";
     h += zmBox(n);
     G.forEach(function (g) {
@@ -769,7 +769,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     document.documentElement.classList.add("rz2");
     var h1 = document.querySelector("h1"); h1.removeAttribute("data-i18n"); h1.textContent = "🧭 " + T("plannerT", null, "Planer");
     var seg = document.createElement("nav"); seg.className = "rz-seg";
-    seg.innerHTML = '<a href="/planer/">🧭 ' + esc(T("segConn", null, "Połączenia")) + '</a><a class="on" href="/rozklady/" aria-current="page">🕒 ' + esc(T("segTt", null, "Rozkłady")) + "</a>" + (localStorage.getItem("showVersionBadge") === "1" ? "<a href=\"/mapa/\">🗺️ Mapa</a><a href=\"/przejazdzka/\">🚂 Przejażdżka</a>" : "");
+    seg.innerHTML = '<a href="/planer/">🧭 ' + esc(T("segConn", null, "Połączenia")) + '</a><a class="on" href="/rozklady/" aria-current="page">🕒 ' + esc(T("segTt", null, "Rozkłady")) + "</a>" + '<a href="/mapa/">🗺️ ' + esc(T("mapTab", null, (window.I18n && I18n.t("mapa.tab") !== "mapa.tab") ? I18n.t("mapa.tab") : "Mapa")) + "</a>" + (localStorage.getItem("showVersionBadge") === "1" ? "<a href=\"/przejazdzka/\">🚂 Przejażdżka</a>" : "");
     h1.after(seg);
     var pn = document.querySelector("#app > .panel"); pn.parentNode.insertBefore($("areas"), pn);
     [["krk", "Kraków"], ["gps", "📍 GPS"]].forEach(function (x) { var e = document.querySelector('#areas [data-a="' + x[0] + '"]'); e.removeAttribute("data-i18n"); e.textContent = x[1]; });
@@ -1027,7 +1027,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     });
   } else {
     (window.I18n && I18n.ready ? Promise.resolve(I18n.ready).catch(function () {}) : Promise.resolve()).then(S.jade ? gps : show);
-    favPull(function () { if (localStorage.getItem("showVersionBadge") === "1" && $("out").querySelector(".lg")) show();   // TODO 345
+    favPull(function () { if ($("out").querySelector(".lg")) show();   // TODO 345
       document.querySelectorAll("[data-fav-k]").forEach(function (b) { var on = favIdx(b.dataset.favK, b.dataset.favV, S.area) >= 0; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.textContent = b.classList.contains("ic") ? (on ? "★" : "☆") : on ? T("favOn", null, "★ W Moje") : T("favAdd", null, "☆ Dodaj do Moje"); }); });
   }
   window.addEventListener("langchange", function () { if (S.label || (S.jade && S.mode === "near")) show(); });

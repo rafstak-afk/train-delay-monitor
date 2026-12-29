@@ -82,24 +82,23 @@ a{color:#8ab4f8}
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png"><meta name="application-name" content="Czy zdążę?">
 </head>
 <body>
-<h1 style="position:absolute;left:-9999px">Mapa przystanków</h1>
-<div id="off" hidden style="padding:20px">Ta strona jest jeszcze w przygotowaniu. <a href="/">← Tablica</a></div>
-<div id="app" hidden>
+<h1 style="position:absolute;left:-9999px" data-i18n="mapa.title">Mapa przystanków</h1>
+<div id="app">
   <div id="map"></div>
   <div class="top">
-    <a href="/rozklady/" aria-label="Wróć do Rozkładów">←</a>
-    <input id="q" type="search" autocomplete="off" placeholder="Szukaj przystanku lub stacji" aria-label="Szukaj przystanku lub stacji">
+    <a href="/rozklady/" aria-label="Wróć do Rozkładów" data-l="backTt">←</a>
+    <input id="q" type="search" autocomplete="off" placeholder="Szukaj przystanku lub stacji" aria-label="Szukaj przystanku lub stacji" data-l="search">
     <div class="dd" id="dd" hidden></div>
   </div>
   <div class="hint" id="hint" hidden></div>
   <div class="fabs">
-    <button type="button" id="bus" aria-label="Pojazdy na mapie" title="Pojazdy na mapie">🚌</button>
-    <button type="button" id="rail" aria-label="Stacje kolejowe na mapie" title="Stacje kolejowe na mapie">🚆</button>
-    <button type="button" id="loc" aria-label="Moje położenie" title="Moje położenie">◎</button>
-    <button type="button" id="center" aria-label="Wyśrodkuj" title="Wyśrodkuj">⌖</button>
+    <button type="button" id="bus" aria-label="Pojazdy na mapie" data-l="vehicles" title="Pojazdy na mapie">🚌</button>
+    <button type="button" id="rail" aria-label="Stacje kolejowe na mapie" data-l="stations" title="Stacje kolejowe na mapie">🚆</button>
+    <button type="button" id="loc" aria-label="Moje położenie" data-l="myPos" title="Moje położenie">◎</button>
+    <button type="button" id="center" aria-label="Wyśrodkuj" data-l="center" title="Wyśrodkuj">⌖</button>
   </div>
   <div class="sheet" id="sheet">
-    <button type="button" class="grip" id="grip" aria-label="Zwiń lub rozwiń panel"><i></i></button>
+    <button type="button" class="grip" id="grip" aria-label="Zwiń lub rozwiń panel" data-l="grip"><i></i></button>
     <div class="body" id="body"></div>
   </div>
 </div>
@@ -112,17 +111,16 @@ a{color:#8ab4f8}
 <script src="/vendor/leaflet/leaflet.js"></script>
 <script src="/vendor/leaflet/leaflet.markercluster.js"></script>
 <script>
-// TODO 196, etap 1 (28.12.2026): przystanki GZM na mapie + panel z odjazdami i ulubionymi. Na razie tylko profil autora.
+// TODO 196, etap 1 (28.12.2026): przystanki GZM na mapie + panel z odjazdami i ulubionymi. Od v10.264 dla wszystkich.
 // Dane, odjazdy na żywo i ulubione — wspólne z Rozkładami (/rozklady-core.js).
 (function () {
   "use strict";
-  var author = false; try { author = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
-  if (!author) { document.getElementById("off").hidden = false; return; }
-  document.getElementById("app").hidden = false;
+  // napisy: i18n/<język>.json → "mapa"
+  var M = function (k, p) { return window.I18n ? I18n.t("mapa." + k, p) : k; };
 
   var RC = RozkladyCore, A = "gzm", $ = function (id) { return document.getElementById(id); };
   var esc = function (v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
-  var TYPE = { 0: ["#c62828", "tramwaj"], 3: ["#1565c0", "autobus"], 11: ["#2e7d32", "trolejbus"] };
+  var TYPE = { 0: ["#c62828", "tram"], 3: ["#1565c0", "bus"], 11: ["#2e7d32", "trolley"] };
   var COLOR = function (t) { return (TYPE[t] || TYPE[3])[0]; };
 
   var navH = 0, net = null, poles = [], sel = null, lf = "", limit = 20, meMark = null;
@@ -137,7 +135,7 @@ a{color:#8ab4f8}
 
   var map = L.map("map", { zoomControl: false, maxZoom: 19, minZoom: 9 }).setView(RC.AREA[A].c, 12);
   map.attributionControl.setPrefix(false);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: 'Dane: ZTM / Metropolia GZM (CC BY 4.0) · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: M("source") + ': ZTM / Metropolia GZM (CC BY 4.0) · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map);
   // podpis źródła nad panelem, nie pod nim
   var attr = map.attributionControl.getContainer();
 
@@ -236,20 +234,19 @@ a{color:#8ab4f8}
   function favStops() { return RC.favs().filter(function (f) { return f.k === "stop" && f.a === A; }); }
   function home() {
     var f = favStops();
-    $("body").innerHTML = (f.length ? '<div class="head"><div class="h"><b>★ Moje przystanki</b></div></div>' + f.map(function (x, i) { return '<button type="button" class="fav" data-fav="' + i + '">' + esc(x.v) + "</button>"; }).join("")
-      : '<div class="info">Stuknij przystanek na mapie albo wyszukaj go wyżej. Gwiazdką ☆ dodasz go do ulubionych.</div>') +
-      '<div class="note">Przystanki: na razie tylko GZM. 🚆 to stacje kolejowe (odjazdy z PLK). Godziny z rozkładu ZTM, opóźnienia na żywo z danych przewoźnika.</div>';
+    $("body").innerHTML = (f.length ? '<div class="head"><div class="h"><b>★ ' + esc(M("myStops")) + '</b></div></div>' + f.map(function (x, i) { return '<button type="button" class="fav" data-fav="' + i + '">' + esc(x.v) + "</button>"; }).join("")
+      : '<div class="info">' + esc(M("homeHint")) + '</div>') +
+      '<div class="note">' + esc(M("homeNote")) + '</div>';
   }
 
-  function inMin(d) { return d <= 0 ? "teraz" : d < 60 ? "za " + d + " min" : null; }
+  function inMin(d) { return d <= 0 ? M("now") : d < 60 ? M("inMin", { n: d }) : null; }
   // na żywo: „za N min” + 🟢 i godzina planowa; bez danych: godzina z rozkładu
   function timeCell(d, now) {
     var plan = RC.hm(d.m);
-    if (d.x) return '<b class="x">' + plan + '</b><small class="x">🚫 odwołany</small>';
+    if (d.x) return '<b class="x">' + plan + '</b><small class="x">🚫 ' + esc(M("cancelled")) + '</small>';
     // TODO 346 (notatka idb89q; profil autora): „za N min” także wg rozkładu — na biało, bez kropki
-    if (d.e == null && localStorage.getItem("showVersionBadge") === "1") { var z = inMin(d.m - now); return "<b>" + (z || plan) + '</b><small style="color:#fff">' + (z ? plan + " · " : "") + "wg rozkładu</small>"; }
-    if (d.e == null) return "<b>" + plan + "</b><small>z rozkładu</small>";
-    var cls = d.dl >= 2 ? "late" : d.dl <= -1 ? "early" : "ok", dl = d.dl >= 1 ? "+" + d.dl + " min" : d.dl <= -1 ? "−" + -d.dl + " min" : "planowo";
+    if (d.e == null) { var z = inMin(d.m - now); return "<b>" + (z || plan) + '</b><small style="color:#fff">' + (z ? plan + " · " : "") + esc(M("bySched")) + "</small>"; }
+    var cls = d.dl >= 2 ? "late" : d.dl <= -1 ? "early" : "ok", dl = d.dl >= 1 ? "+" + d.dl + " min" : d.dl <= -1 ? "−" + -d.dl + " min" : M("onTime");
     return "<b>🟢 " + (inMin(d.e - now) || RC.hm(d.e)) + '</b><small class="' + cls + '">' + plan + " · " + dl + "</small>";
   }
 
@@ -329,41 +326,41 @@ a{color:#8ab4f8}
     var t = lv && lv.ok && lv.t, dl = t && t[1] !== "X" ? Math.round((t[1] || 0) / 60) : 0, pos = t && t[2] != null ? [t[2], t[3]] : null;
 
     var info;
-    if (!lv) info = now < d.t0 ? "🕒 Kurs jeszcze się nie zaczął — godziny z rozkładu." : "Godziny z rozkładu.";
-    else if (lv.loading) info = "📡 sprawdzam dane na żywo…";
-    else if (!lv.ok) info = "📡 dane na żywo chwilowo niedostępne — nie wiadomo, czy są opóźnienia";
-    else if (!t) info = "📡 brak danych na żywo dla tego kursu — nie wiadomo, czy jest opóźniony";
-    else if (t[1] === "X") info = '<b class="x">🚫 kurs odwołany</b>';
-    else if (RC.isFc(t)) info = '<b class="late">⏳ autobus kończy poprzedni kurs — prognoza +' + dl + " min</b>";
-    else if (RC.isSt(t)) info = '<b class="late">⏳ jeszcze nie odjechał z pierwszego przystanku, +' + dl + " min</b>";
-    else info = '<b class="' + (dl >= 1 ? "late" : dl <= -1 ? "early" : "ok") + '">🟢 Na żywo: ' + (dl >= 1 ? "opóźnienie +" + dl + " min" : dl <= -1 ? "przed czasem " + -dl + " min" : "jedzie planowo") + "</b>" +
-      (pos && t[4] ? "<br><small>pozycja pojazdu sprzed " + Math.max(0, Math.round(Date.now() / 1000 - t[4])) + " s</small>" : pos ? "" : "<br><small>przewoźnik nie podaje położenia tego pojazdu</small>");
+    if (!lv) info = now < d.t0 ? M("tripNotStarted") : M("schedOnly");
+    else if (lv.loading) info = M("liveCheck");
+    else if (!lv.ok) info = M("liveDown");
+    else if (!t) info = M("liveNone");
+    else if (t[1] === "X") info = '<b class="x">' + M("tripCancelled") + '</b>';
+    else if (RC.isFc(t)) info = '<b class="late">' + M("fcPrev", { n: dl }) + "</b>";
+    else if (RC.isSt(t)) info = '<b class="late">' + M("stillAtStart", { n: dl }) + "</b>";
+    else info = '<b class="' + (dl >= 1 ? "late" : dl <= -1 ? "early" : "ok") + '">' + (dl >= 1 ? M("liveLate", { n: dl }) : dl <= -1 ? M("liveEarly", { n: -dl }) : M("liveOnTime")) + "</b>" +
+      (pos && t[4] ? "<br><small>" + M("posAgo", { n: Math.max(0, Math.round(Date.now() / 1000 - t[4])) }) + "</small>" : pos ? "" : "<br><small>" + M("posNone") + "</small>");
 
     if (pos) {
       var ang = bearing(trip.line, pos[0], pos[1]);
       var icon = L.divIcon({ html: (ang == null ? "" : '<u style="transform:rotate(' + Math.round(ang) + 'deg)"></u>') + esc(d.l), className: "veh b" + d.ty, iconSize: [34, 34] });
-      if (vehMark) vehMark.setLatLng(pos).setIcon(icon); else vehMark = L.marker(pos, { icon: icon, zIndexOffset: 2000, title: "Pojazd linii " + d.l }).addTo(layer);
+      if (vehMark) vehMark.setLatLng(pos).setIcon(icon); else vehMark = L.marker(pos, { icon: icon, zIndexOffset: 2000, title: M("lineTo", { l: d.l, h: d.h }) }).addTo(layer);
     } else if (vehMark) { layer.removeLayer(vehMark); vehMark = null; }
 
-    var h = '<div class="head kurs"><button type="button" class="ic" id="back" aria-label="Wróć do odjazdów">←</button><div class="h"><b><span class="sb b' + d.ty + '">' + esc(d.l) + "</span> → " + esc(d.h) + "</b><small>z " + esc(st[0].name) + " o " + RC.hm(d.t0) + "</small></div></div>";
+    var h = '<div class="head kurs"><button type="button" class="ic" id="back" aria-label="' + esc(M("back")) + '">←</button><div class="h"><b><span class="sb b' + d.ty + '">' + esc(d.l) + "</span> → " + esc(d.h) + "</b><small>" + esc(M("fromAt", { s: st[0].name, t: RC.hm(d.t0) })) + "</small></div></div>";
     h += '<div class="info">' + info + "</div>";
     // etykiety (makieta B): wóz z danych na żywo, typ i numer kursu z rozkładu
     if (tid && now >= d.t0 - 30 && now <= tEnd + 30) loadFeed(function () { if (trip && !trip.rail) renderTrip(); });
     var tags = [], cls = trip.cls, num = pos && feed && feed.ok && feed.veh[tid];
-    if (num) tags.push("wóz <b>#" + num + "</b>");
+    if (num) tags.push(esc(M("vehNo")) + " <b>#" + num + "</b>");
     if (cls) {
-      tags.push(cls[0] ? "niskopodłogowy" : "wysokopodłogowy");
+      tags.push(esc(M(cls[0] ? "lowFloor" : "highFloor")));
       var len = /ok\.\s*(\d+)/.exec(cls[1]);
-      if (len) tags.push("ok. " + len[1] + " m"); else if (d.ty === 0 && cls[2]) tags.push(esc(cls[2]));
+      if (len) tags.push(esc(M("lenM", { n: len[1] }))); else if (d.ty === 0 && cls[2]) tags.push(esc(cls[2]));
     }
-    if (trip.nr) tags.push("kurs <b>" + esc(trip.nr) + "</b>");
+    if (trip.nr) tags.push(esc(M("tripNo")) + " <b>" + esc(trip.nr) + "</b>");
     if (tags.length) h += '<div class="tags">' + tags.map(function (x) { return "<span>" + x + "</span>"; }).join("") + "</div>";
-    h += '<div class="btns" style="margin:0 0 4px">' + (pos ? '<button type="button" class="btn" id="veh">Pokaż pojazd</button>' : "") + '<a class="btn sec" href="' + esc(rozklad(d)) + '">Rozkład ›</a></div>';
+    h += '<div class="btns" style="margin:0 0 4px">' + (pos ? '<button type="button" class="btn" id="veh">' + esc(M("showVeh")) + '</button>' : "") + '<a class="btn sec" href="' + esc(rozklad(d)) + '">' + esc(M("timetable")) + '</a></div>';
     h += '<div class="ax" style="--c:' + COLOR(d.ty) + '">' + st.map(function (x, k) {
       var tm = d.t0 + p[2][2 * k + 1], past = tm + dl < now;
-      return '<button type="button" data-k="' + k + '" class="' + (past ? "past" : "") + (k === d.k ? " mine" : "") + '"><span class="t">' + (dl ? "<s>" + RC.hm(tm) + '</s><span class="' + (dl > 0 ? "late" : "early") + '">' + RC.hm(tm + dl) + "</span>" : RC.hm(tm)) + '</span><span class="d"></span><span class="n">' + esc(x.name) + (k === d.k ? "<small>Twój przystanek</small>" : "") + "</span></button>";
+      return '<button type="button" data-k="' + k + '" class="' + (past ? "past" : "") + (k === d.k ? " mine" : "") + '"><span class="t">' + (dl ? "<s>" + RC.hm(tm) + '</s><span class="' + (dl > 0 ? "late" : "early") + '">' + RC.hm(tm + dl) + "</span>" : RC.hm(tm)) + '</span><span class="d"></span><span class="n">' + esc(x.name) + (k === d.k ? "<small>" + esc(M("yourStop")) + "</small>" : "") + "</span></button>";
     }).join("") + "</div>";
-    if (!trip.exact && trip.line && trip.line.length === st.length) h += '<div class="note">Linia przerywana: przybliżony przebieg (proste między przystankami).</div>';
+    if (!trip.exact && trip.line && trip.line.length === st.length) h += '<div class="note">' + esc(M("dashed")) + '</div>';
     var y = $("body").scrollTop;
     $("body").innerHTML = h;
     $("body").scrollTop = y;
@@ -389,25 +386,25 @@ a{color:#8ab4f8}
     var onPole = poles.filter(function (p) { return p.name === sel.name; }), posts = [];
     onPole.forEach(function (p) { if (p.post && posts.indexOf(p.post) < 0) posts.push(p.post); });
     posts.sort(function (a, b) { return parseInt(a, 10) - parseInt(b, 10) || (a < b ? -1 : 1); });
-    var types = []; Object.keys(lines).forEach(function (l) { var t = (TYPE[lines[l]] || TYPE[3])[1]; if (types.indexOf(t) < 0) types.push(t); });
+    var types = []; Object.keys(lines).forEach(function (l) { var t = M((TYPE[lines[l]] || TYPE[3])[1]); if (types.indexOf(t) < 0) types.push(t); });
     var fav = RC.favIdx("stop", sel.name, A) >= 0;
 
     var h = '<div class="head"><div class="h"><b>' + esc(sel.name) + "</b><small>" + (pole ? "stanowisko " + esc(pole) + " · " : "") + esc(types.join(", ")) + "</small></div>" +
-      '<button type="button" class="ic' + (fav ? " on" : "") + '" id="fav" aria-pressed="' + fav + '" aria-label="Ulubiony przystanek">' + (fav ? "★" : "☆") + "</button>" +
-      '<button type="button" class="ic" id="close" aria-label="Zamknij">✕</button></div>';
-    if (posts.length > 1) h += '<div class="chips"><button type="button" class="chip' + (pole ? "" : " on") + '" data-post="">Wszystkie stanowiska</button>' + posts.map(function (p) { return '<button type="button" class="chip' + (pole === p ? " on" : "") + '" data-post="' + esc(p) + '">st. ' + esc(p) + "</button>"; }).join("") + "</div>";
-    if (labs.length > 1) h += '<div class="chips"><button type="button" class="chip' + (lf ? "" : " on") + '" data-lf="">Wszystkie linie</button>' + labs.map(function (l) { return '<button type="button" class="chip' + (lf === l ? " on" : "") + '" data-lf="' + esc(l) + '">' + esc(l) + "</button>"; }).join("") + "</div>";
-    if (st.load && !st.ok) h += '<div class="info">📡 sprawdzam dane na żywo…</div>';
-    else if (st.off && !st.ok) h += '<div class="info">📡 brak danych na żywo — godziny z rozkładu</div>';
-    if (!shown.length) h += '<div class="info">Na dziś nie ma już odjazdów z tego przystanku.</div>';
+      '<button type="button" class="ic' + (fav ? " on" : "") + '" id="fav" aria-pressed="' + fav + '" aria-label="' + esc(M("favStop")) + '">' + (fav ? "★" : "☆") + "</button>" +
+      '<button type="button" class="ic" id="close" aria-label="' + esc(M("close")) + '">✕</button></div>';
+    if (posts.length > 1) h += '<div class="chips"><button type="button" class="chip' + (pole ? "" : " on") + '" data-post="">' + esc(M("allPosts")) + '</button>' + posts.map(function (p) { return '<button type="button" class="chip' + (pole === p ? " on" : "") + '" data-post="' + esc(p) + '">' + esc(M("postShort", { n: p })) + "</button>"; }).join("") + "</div>";
+    if (labs.length > 1) h += '<div class="chips"><button type="button" class="chip' + (lf ? "" : " on") + '" data-lf="">' + esc(M("allLines")) + '</button>' + labs.map(function (l) { return '<button type="button" class="chip' + (lf === l ? " on" : "") + '" data-lf="' + esc(l) + '">' + esc(l) + "</button>"; }).join("") + "</div>";
+    if (st.load && !st.ok) h += '<div class="info">' + M("liveCheck") + '</div>';
+    else if (st.off && !st.ok) h += '<div class="info">' + M("liveNoneShort") + '</div>';
+    if (!shown.length) h += '<div class="info">' + esc(M("noMore")) + '</div>';
     rowDeps = shown;
     h += shown.slice(0, limit).map(function (d, i) {
       var post = !pole && posts.length > 1 ? RC.postOf(net, d.s) : "";
       var href = rozklad(d);
-      return '<a class="dep" data-i="' + i + '" href="' + esc(href) + '"><span class="sb b' + d.ty + '">' + esc(d.l) + '</span><span class="w">→ ' + esc(d.h) + (post ? "<small>st. " + esc(post) + "</small>" : "") + (d.fc ? "<small>⏳ prognoza — autobus kończy poprzedni kurs</small>" : "") + (d.st ? "<small>⏳ jeszcze nie odjechał z początku trasy</small>" : "") + '</span><span class="t">' + timeCell(d, now) + "</span></a>";
+      return '<a class="dep" data-i="' + i + '" href="' + esc(href) + '"><span class="sb b' + d.ty + '">' + esc(d.l) + '</span><span class="w">→ ' + esc(d.h) + (post ? "<small>" + esc(M("postShort", { n: post })) + "</small>" : "") + (d.fc ? "<small>" + M("fcShort") + "</small>" : "") + (d.st ? "<small>" + M("stShort") + "</small>" : "") + '</span><span class="t">' + timeCell(d, now) + "</span></a>";
     }).join("");
-    if (shown.length > limit) h += '<div class="btns"><button type="button" class="btn sec" id="more">Pokaż kolejne odjazdy</button></div>';
-    h += '<div class="btns"><a class="btn sec" href="/rozklady/?przystanek=' + encodeURIComponent(sel.name) + "&obszar=" + A + '">Rozkład ›</a><a class="btn" href="/planer/?gzFrom=' + encodeURIComponent(sel.name) + '&city=gzm">Planuj stąd</a></div>';
+    if (shown.length > limit) h += '<div class="btns"><button type="button" class="btn sec" id="more">' + esc(M("more")) + '</button></div>';
+    h += '<div class="btns"><a class="btn sec" href="/rozklady/?przystanek=' + encodeURIComponent(sel.name) + "&obszar=" + A + '">' + esc(M("timetable")) + '</a><a class="btn" href="/planer/?gzFrom=' + encodeURIComponent(sel.name) + '&city=gzm">' + esc(M("planHere")) + '</a></div>';
     // odświeżenie co 30 s nie cofa przewinięcia listy ani filtrów
     var y = $("body").scrollTop, rows = function () { return $("body").querySelectorAll(".chips"); }, x = [].map.call(rows(), function (c) { return c.scrollLeft; });
     $("body").innerHTML = h;
@@ -485,7 +482,7 @@ a{color:#8ab4f8}
       seen[x.id] = 1;
       if (m && m.on === on) return;
       if (m) railLayer.removeLayer(m.marker);
-      var mk = L.marker(x.ll, { icon: L.divIcon({ html: "🚆", className: "rail" + (on ? " sel" : ""), iconSize: on ? [32, 32] : [24, 24] }), title: "Stacja " + x.name, zIndexOffset: on ? 900 : 300, keyboard: false });
+      var mk = L.marker(x.ll, { icon: L.divIcon({ html: "🚆", className: "rail" + (on ? " sel" : ""), iconSize: on ? [32, 32] : [24, 24] }), title: M("station") + " " + x.name, zIndexOffset: on ? 900 : 300, keyboard: false });
       mk.on("click", function () { pickStation(x, false); });
       railMarks[x.id] = { marker: mk, on: on }; railLayer.addLayer(mk);
     });
@@ -510,19 +507,19 @@ a{color:#8ab4f8}
       .then(function (r) { return r.json(); }).then(function (j) { if (!j.departures) throw 1; mine.data = j; mine.at = Date.now(); }, function () { mine.err = true; })
       .catch(function () { mine.err = true; }).then(function () { if (sel === mine && !trip) renderRail(); });
   }
-  var trainLabel = function (d) { return ((d.category || "") + " " + (d.train || "")).trim() || "pociąg"; };
+  var trainLabel = function (d) { return ((d.category || "") + " " + (d.train || "")).trim() || M("train"); };
   function renderRail() {
-    var h = '<div class="head"><div class="h"><b>🚆 ' + esc(sel.name) + '</b><small>stacja kolejowa</small></div><button type="button" class="ic" id="close" aria-label="Zamknij">✕</button></div>';
+    var h = '<div class="head"><div class="h"><b>🚆 ' + esc(sel.name) + '</b><small>' + esc(M("railStation")) + '</small></div><button type="button" class="ic" id="close" aria-label="' + esc(M("close")) + '">✕</button></div>';
     var list = sel.data && sel.data.departures;
-    if (sel.err) h += '<div class="info">Nie udało się pobrać odjazdów z PLK.</div>';
-    else if (!list) h += '<div class="info">📡 pobieram odjazdy z PLK…</div>';
-    else if (!list.length) h += '<div class="info">Nie ma już dziś odjazdów z tej stacji.</div>';
+    if (sel.err) h += '<div class="info">' + esc(M("boardErr")) + '</div>';
+    else if (!list) h += '<div class="info">' + M("boardLoad") + '</div>';
+    else if (!list.length) h += '<div class="info">' + esc(M("boardEmpty")) + '</div>';
     else h += list.map(function (d, i) {
       var late = d.delay > 0, x = /cancel|odwo/i.test(d.status || "");
-      return '<button type="button" class="dep tr" data-t="' + i + '"><span class="sb r">' + esc(trainLabel(d)) + '</span><span class="w">→ ' + esc(d.destination || "?") + "<small>" + esc([d.name, d.platform ? "peron " + d.platform : "", d.track ? "tor " + d.track : ""].filter(Boolean).join(" · ")) + '</small></span><span class="t"><b>' + esc(d.plannedTime) + '</b><small class="' + (late ? "late" : "ok") + '">' + (late ? "+" + d.delay + " min · " + esc(d.time) : d.departureSource === "plan" ? "z rozkładu" : "planowo") + "</small></span></button>";
+      return '<button type="button" class="dep tr" data-t="' + i + '"><span class="sb r">' + esc(trainLabel(d)) + '</span><span class="w">→ ' + esc(d.destination || "?") + "<small>" + esc([d.name, d.platform ? M("plat", { n: d.platform }) : "", d.track ? M("trackN", { n: d.track }) : ""].filter(Boolean).join(" · ")) + '</small></span><span class="t"><b>' + esc(d.plannedTime) + '</b><small class="' + (late ? "late" : "ok") + '">' + (late ? "+" + d.delay + " min · " + esc(d.time) : d.departureSource === "plan" ? esc(M("fromSched")) : esc(M("onTime"))) + "</small></span></button>";
     }).join("");
-    if (sel.at) h += '<div class="note">Stan z ' + new Date(sel.at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" }) + ". Lista nie odświeża się sama (limit zapytań PLK).</div>";
-    h += '<div class="btns">' + (sel.at || sel.err ? '<button type="button" class="btn sec" id="again2">↻ Odśwież</button>' : "") + '<a class="btn" href="/?station=' + encodeURIComponent(sel.name) + '">Tablica ›</a></div>';
+    if (sel.at) h += '<div class="note">' + esc(M("asOf", { t: new Date(sel.at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" }) })) + "</div>";
+    h += '<div class="btns">' + (sel.at || sel.err ? '<button type="button" class="btn sec" id="again2">' + esc(M("refresh")) + '</button>' : "") + '<a class="btn" href="/?station=' + encodeURIComponent(sel.name) + '">' + esc(M("board")) + '</a></div>';
     var y = $("body").scrollTop; $("body").innerHTML = h; $("body").scrollTop = y;
   }
 
@@ -550,9 +547,9 @@ a{color:#8ab4f8}
     if (now >= (last.a != null ? last.a : last.d)) return { state: "after" };
     for (var i = 0; i < pts.length - 1; i++) {
       var x = pts[i], y = pts[i + 1], dep = x.d != null ? x.d : x.a, arr = y.a != null ? y.a : y.d;
-      if (x.a != null && now >= x.a && now < dep) return { state: "at", ll: x.ll, text: "stoi na stacji " + x.name };
-      if (now >= dep && now < arr) { var k = (now - dep) / Math.max(1, arr - dep); return { state: "between", ll: [x.ll[0] + (y.ll[0] - x.ll[0]) * k, x.ll[1] + (y.ll[1] - x.ll[1]) * k], text: "między " + x.name + " a " + y.name }; }
-      if (now >= arr && y.d != null && now < y.d) return { state: "at", ll: y.ll, text: "stoi na stacji " + y.name };
+      if (x.a != null && now >= x.a && now < dep) return { state: "at", ll: x.ll, text: M("atStation", { s: x.name }) };
+      if (now >= dep && now < arr) { var k = (now - dep) / Math.max(1, arr - dep); return { state: "between", ll: [x.ll[0] + (y.ll[0] - x.ll[0]) * k, x.ll[1] + (y.ll[1] - x.ll[1]) * k], text: M("between", { a: x.name, b: y.name }) }; }
+      if (now >= arr && y.d != null && now < y.d) return { state: "at", ll: y.ll, text: M("atStation", { s: y.name }) };
     }
     return null;
   }
@@ -587,28 +584,28 @@ a{color:#8ab4f8}
   }
   function renderTrain() {
     var r = trip.row, label = trainLabel(r);
-    var h = '<div class="head kurs"><button type="button" class="ic" id="back" aria-label="Wróć do odjazdów">←</button><div class="h"><b><span class="sb r">' + esc(label) + "</span> → " + esc(r.destination || "?") + "</b><small>" + esc(r.name || "z " + trip.station + " o " + r.plannedTime) + "</small></div></div>";
+    var h = '<div class="head kurs"><button type="button" class="ic" id="back" aria-label="' + esc(M("back")) + '">←</button><div class="h"><b><span class="sb r">' + esc(label) + "</span> → " + esc(r.destination || "?") + "</b><small>" + esc(r.name || M("fromAt", { s: trip.station, t: r.plannedTime })) + "</small></div></div>";
     if (!trip.data) {
-      h += '<div class="info">' + (trip.err ? "Nie udało się pobrać trasy z PLK." : "📡 pobieram trasę z PLK…") + "</div>";
-      if (trip.err) h += '<div class="btns"><button type="button" class="btn sec" id="again2">↻ Spróbuj ponownie</button></div>';
+      h += '<div class="info">' + (trip.err ? esc(M("routeErr")) : M("routeLoad")) + "</div>";
+      if (trip.err) h += '<div class="btns"><button type="button" class="btn sec" id="again2">' + esc(M("retry")) + '</button></div>';
       $("body").innerHTML = h; return;
     }
     var dl = +trip.data.delay || +trip.data.currentDelay || +r.delay || 0, tl = timeline(trip.data.route, r.delay);
     var now = RC.warsaw(0).min, start = tl[0].d != null ? tl[0].d : tl[0].a;
     if (start != null && now < start - 720) now += 1440;
     var est = estimate(tl, now);
-    var info = !est ? "Nie umiem oszacować położenia — brak współrzędnych stacji." : est.state === "before" ? "🕒 Pociąg jeszcze nie wyjechał." : est.state === "after" ? "🏁 Pociąg skończył bieg." : "≈ Szacowane położenie: " + esc(est.text) + ".";
-    h += '<div class="info">' + (dl > 0 ? '<b class="late">opóźnienie +' + dl + " min</b>" : '<b class="ok">bez opóźnienia w danych PLK</b>') + "<br>" + info + "<br><small>Dane PLK z " + new Date(trip.at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" }) + "; położenie liczone z godzin, nie z GPS.</small></div>";
+    var info = !est ? M("noEst") : est.state === "before" ? M("trBefore") : est.state === "after" ? M("trAfter") : esc(M("estPos", { s: est.text }));
+    h += '<div class="info">' + (dl > 0 ? '<b class="late">' + M("trLate", { n: dl }) + "</b>" : '<b class="ok">' + M("trNoDelay") + '</b>') + "<br>" + info + "<br><small>" + esc(M("plkFrom", { t: new Date(trip.at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" }) })) + "</small></div>";
     if (est && est.ll) {
       var icon = L.divIcon({ html: "≈ " + esc(r.category || "🚆"), className: "trn", iconSize: [46, 26] });
-      if (trnMark) trnMark.setLatLng(est.ll); else trnMark = L.marker(est.ll, { icon: icon, zIndexOffset: 2000, title: "Szacowane położenie pociągu" }).addTo(layer);
+      if (trnMark) trnMark.setLatLng(est.ll); else trnMark = L.marker(est.ll, { icon: icon, zIndexOffset: 2000, title: M("estTitle") }).addTo(layer);
     } else if (trnMark) { layer.removeLayer(trnMark); trnMark = null; }
     trip.pos = est && est.ll ? est.ll : null;
-    h += '<div class="btns" style="margin:0 0 4px">' + (trip.pos ? '<button type="button" class="btn" id="veh">Pokaż pociąg</button>' : "") + '<button type="button" class="btn sec" id="again2">' + (trip.loading ? "⏳" : "↻ Odśwież") + "</button></div>";
+    h += '<div class="btns" style="margin:0 0 4px">' + (trip.pos ? '<button type="button" class="btn" id="veh">' + esc(M("showTrain")) + '</button>' : "") + '<button type="button" class="btn sec" id="again2">' + (trip.loading ? "⏳" : esc(M("refresh"))) + "</button></div>";
     var hm = function (p, v) { return v == null ? RC.hm(p) : v !== p ? "<s>" + RC.hm(p) + '</s><span class="' + (v > p ? "late" : "early") + '">' + RC.hm(v) + "</span>" : RC.hm(p); };
     h += '<div class="ax" style="--c:#c9a800">' + tl.map(function (x, k) {
       var p = x.pd != null ? x.pd : x.pa, v = x.pd != null ? x.d : x.a, mine = nk(x.name) === nk(trip.station);
-      return '<button type="button" data-k="' + k + '" class="' + (v != null && v < now ? "past" : "") + (mine ? " mine" : "") + '"><span class="t">' + (p == null ? "--:--" : hm(p, v)) + '</span><span class="d"></span><span class="n">' + esc(x.name) + (mine ? "<small>Wybrana stacja</small>" : "") + "</span></button>";
+      return '<button type="button" data-k="' + k + '" class="' + (v != null && v < now ? "past" : "") + (mine ? " mine" : "") + '"><span class="t">' + (p == null ? "--:--" : hm(p, v)) + '</span><span class="d"></span><span class="n">' + esc(x.name) + (mine ? "<small>" + esc(M("chosen")) + "</small>" : "") + "</span></button>";
     }).join("") + "</div>";
     trip.tl = tl;
     var y = $("body").scrollTop; $("body").innerHTML = h; $("body").scrollTop = y;
@@ -631,8 +628,8 @@ a{color:#8ab4f8}
   }
   function drawVehicles() {
     var live = net && vehOn && !trip;
-    if (!live || map.getZoom() < VZOOM) { vehLayer.clearLayers(); vehs = {}; hint(live ? "Przybliż mapę, aby zobaczyć pojazdy" : ""); return; }
-    if (!feed || !feed.ok) { vehLayer.clearLayers(); vehs = {}; hint(feed ? "Brak danych o pojazdach na żywo" : "📡 wczytuję pojazdy…"); return; }
+    if (!live || map.getZoom() < VZOOM) { vehLayer.clearLayers(); vehs = {}; hint(live ? M("zoomIn") : ""); return; }
+    if (!feed || !feed.ok) { vehLayer.clearLayers(); vehs = {}; hint(feed ? M("noVeh") : M("vehLoad")); return; }
     hint("");
     var box = map.getBounds().pad(0.15), now = RC.warsaw(0).min, sec = Date.now() / 1000, seen = {};
     Object.keys(feed.trips).forEach(function (tid) {
@@ -644,7 +641,7 @@ a{color:#8ab4f8}
       var sig = ln[0] + "|" + a, v = vehs[tid];
       var icon = function () { return L.divIcon({ html: (a == null ? "" : '<u style="transform:rotate(' + a + 'deg)"></u>') + esc(ln[0]), className: "veh s b" + ln[1], iconSize: [28, 28] }); };
       if (!v) {
-        v = vehs[tid] = { marker: L.marker([t[2], t[3]], { icon: icon(), zIndexOffset: 500, keyboard: false, title: "Linia " + ln[0] + " → " + ln[2] }), sig: sig };
+        v = vehs[tid] = { marker: L.marker([t[2], t[3]], { icon: icon(), zIndexOffset: 500, keyboard: false, title: M("lineTo", { l: ln[0], h: ln[2] }) }), sig: sig };
         v.marker.on("click", function () { openTrip({ pi: c.pi, t0: c.t0, l: ln[0], ty: ln[1], h: ln[2], k: -1 }); });
         vehLayer.addLayer(v.marker);
       } else { v.marker.setLatLng([t[2], t[3]]); if (v.sig !== sig) { v.marker.setIcon(icon()); v.sig = sig; } }
@@ -683,7 +680,7 @@ a{color:#8ab4f8}
     var st = (stations || []).filter(function (x) { return StopMatch.match(x.name, q); }).sort(function (a, b) { return order(a.name, b.name); }).slice(0, 5);
     var rows = st.map(function (x) { return '<button type="button" data-st="' + esc(x.name) + '">🚆 ' + esc(x.name) + "</button>"; });
     rows = rows.concat(hit.map(function (n) { return '<button type="button" data-n="' + esc(n) + '">' + esc(n) + "</button>"; }));
-    dd.innerHTML = rows.length ? rows.join("") : '<button type="button" disabled>Nie ma takiego przystanku ani stacji</button>';
+    dd.innerHTML = rows.length ? rows.join("") : '<button type="button" disabled>' + esc(M("noHit")) + '</button>';
     dd.hidden = false;
   });
   $("dd").addEventListener("click", function (e) { var t = e.target.closest("[data-st]"); if (t) { $("q").value = t.dataset.st; pickStation(stByName[nk(t.dataset.st)], true); return; } var b = e.target.closest("[data-n]"); if (b) { $("q").value = b.dataset.n; pick(b.dataset.n, null, true); } });
@@ -691,7 +688,7 @@ a{color:#8ab4f8}
 
   // --- przyciski ---
   $("loc").onclick = function () {
-    var fail = function () { setSize(1); $("body").innerHTML = '<div class="info">Nie udało się odczytać położenia (brak zgody albo sygnału).</div>'; };
+    var fail = function () { setSize(1); $("body").innerHTML = '<div class="info">' + esc(M("locErr")) + '</div>'; };
     if (!navigator.geolocation) { fail(); return; }
     navigator.geolocation.getCurrentPosition(function (pos) {
       var ll = [pos.coords.latitude, pos.coords.longitude];
@@ -715,7 +712,7 @@ a{color:#8ab4f8}
   window.addEventListener("resize", navPad);
 
   function start() {
-    $("body").innerHTML = '<div class="info">⏳ Wczytuję przystanki…</div>';
+    $("body").innerHTML = '<div class="info">' + M("stopsLoad") + '</div>';
     RC.load(A, 0).then(function (n) {
       net = n; poles = makePoles(n); addMarkers();
       var seen = {}; poles.forEach(function (p) { seen[p.name] = 1; }); names = Object.keys(seen);
@@ -726,11 +723,17 @@ a{color:#8ab4f8}
       loadStations(function () { var x = wantSt && stByName[nk(wantSt)]; if (x) pickStation(x, true); });
       RC.favPull(function () { if (!sel) home(); else if (!sel.rail) render(); });
     }, function () {
-      $("body").innerHTML = '<div class="info">Nie udało się wczytać przystanków. Sprawdź połączenie.</div><div class="btns"><button type="button" class="btn" id="again">Spróbuj ponownie</button></div>';
+      $("body").innerHTML = '<div class="info">' + esc(M("stopsErr")) + '</div><div class="btns"><button type="button" class="btn" id="again">' + esc(M("again")) + '</button></div>';
       $("again").onclick = start;
     });
   }
-  navPad(); setTimeout(navPad, 600); start();
+  function labels() {
+    document.querySelectorAll("[data-l]").forEach(function (el) { var t = M(el.dataset.l); el.setAttribute("aria-label", t); if (el.title) el.title = t; if (el.placeholder !== undefined) el.placeholder = t; });
+    document.title = M("title") + " — Czy zdążę?";
+  }
+  window.addEventListener("langchange", function () { labels(); drawVehicles(); if (net) render(); });
+  navPad(); setTimeout(navPad, 600);
+  (window.I18n && I18n.ready ? I18n.ready : Promise.resolve()).then(function () { labels(); start(); });
 })();
 </script>
 </body>

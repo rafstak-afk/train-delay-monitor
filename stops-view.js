@@ -105,7 +105,7 @@
     var row = function (s, i) {
       var state = "future", txt = T("train.bBefore", null, "przed"), badge = "future";
       if (s.status === "confirmed") { state = i === passedIdx ? "current" : "passed"; txt = i === passedIdx ? T("train.bLast", null, "ostatnia") : T("train.bPassed", null, "zaliczona"); badge = state; }
-      else if (passedIdx >= 0 && i < passedIdx) { state = "passed"; var me = false; try { me = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {} txt = me ? T("train.bPassedSeen", null, "przejechał · bez potwierdzenia") : T("train.bPassedNoConf", null, "minięta"); badge = "info"; }
+      else if (passedIdx >= 0 && i < passedIdx) { state = "passed"; var me = true; txt = me ? T("train.bPassedSeen", null, "przejechał · bez potwierdzenia") : T("train.bPassedNoConf", null, "minięta"); badge = "info"; }
       else {
         var t = useAbs ? abs[i] : toMin(s.actualTime || s.plannedDeparture || s.plannedArrival || s.plannedTime);
         if ((!useAbs && !isToday) || (t != null && t >= nm)) { if (i === passedIdx + 1) { state = "next"; txt = T("train.bNext", null, "następna"); badge = "next"; } }

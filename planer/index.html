@@ -1103,11 +1103,11 @@ html.n329.n329-none.moje-mine .gv-list > .empty,html.n329.n329-nosaved.moje-mine
   }
   function hideAdd(){var i=$('advHideIn');if(i&&i.value.trim()){var v=i.value.split(/[ ,;]+/);i.value='';hideSave(hiddenNow().concat(v))}}
   function hideRow(){
-    if(!gzmView)return;try{if(localStorage.getItem('showVersionBadge')!=='1')return}catch(e){return}
+    if(!gzmView)return;
     var el=$('advHide');
     if(!el){el=document.createElement('div');el.id='advHide';el.className='adv-section';$('viaPanel').before(el);
-      el.innerHTML='<div class="adv-section-title">🚫 Nie pokazuj linii (autobusy, tramwaje, trolejbusy GZM)</div><div id="advHideList" class="adv-modes"></div>'+
-        '<div style="display:flex;gap:8px;margin-top:6px"><input type="text" id="advHideIn" maxlength="40" placeholder="np. M3" aria-label="Numer linii" style="flex:1;min-width:0;margin:0"><button type="button" class="btn-sm secondary" id="advHideBtn">Dodaj</button></div>';
+      el.innerHTML='<div class="adv-section-title">🚫 '+escapeHtml(TT('mapa.hideLines',null,'Nie pokazuj linii (autobusy, tramwaje, trolejbusy GZM)'))+'</div><div id="advHideList" class="adv-modes"></div>'+
+        '<div style="display:flex;gap:8px;margin-top:6px"><input type="text" id="advHideIn" maxlength="40" placeholder="M3" aria-label="'+escapeHtml(TT('mapa.lineNo',null,'Numer linii'))+'" style="flex:1;min-width:0;margin:0"><button type="button" class="btn-sm secondary" id="advHideBtn">'+escapeHtml(TT('mapa.add',null,'Dodaj'))+'</button></div>';
       el.addEventListener('click',function(e){var x=e.target.closest('[data-unhide]');if(x){hideSave(hiddenNow().filter(function(l){return l!==x.getAttribute('data-unhide')}));return}if(e.target.closest('#advHideBtn'))hideAdd()});
       el.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id==='advHideIn'){e.preventDefault();hideAdd()}});
     }
@@ -2455,9 +2455,9 @@ html.n329.n329-none.moje-mine .gv-list > .empty,html.n329.n329-nosaved.moje-mine
       inp.addEventListener('blur',function(){setTimeout(function(){if(document.activeElement!==inp)row.hidden=true},150)})});
   }
   // TODO 338 (profil autora): stacje „przez” z formularza dla wyszukiwania z komunikacją
-  function viaCity(){try{if(localStorage.getItem('showVersionBadge')!=='1')return null}catch(e){return null}var v=viaRows.map(function(r){return r.name.trim()}).filter(Boolean);return v.length?v:null}
+  function viaCity(){var v=viaRows.map(function(r){return r.name.trim()}).filter(Boolean);return v.length?v:null}
   // TODO 339 (profil autora): po wynikach z komunikacją te same ustawienia co przed szukaniem — ten sam panel przenoszę pod formularz
-  function set339On(){try{return localStorage.getItem('showVersionBadge')==='1'}catch(e){return false}}
+  function set339On(){return true}
   if(set339On())window.PlanerSet=function(){return {via:viaCity()||[],transfer:$('transferMinutesSelect').value,direct:$('directOnlyCheckbox').checked,exclude:[].concat(Array.from(excludedCarriers))}};
   var adv339Home=null;
   function adv339Back(){var p=$('advPanel');if(adv339Home&&p&&adv339Home.parentNode){adv339Home.parentNode.insertBefore(p,adv339Home);adv339Home.remove();adv339Home=null}}
@@ -2595,7 +2595,7 @@ html.n329.n329-none.moje-mine .gv-list > .empty,html.n329.n329-nosaved.moje-mine
       // TODO 225 (profil autora): „Linia” — rozkład linii komunikacji miejskiej (/linie/)
       (gzmView?'<button type="button" data-href="/rozklady/">🕒 <span data-i18n="'+(n329On()?'common.moje.tabLines':'common.burger.linesShort')+'">'+escapeHtml(n329On()?TT('common.moje.tabLines',null,'Rozkłady linii'):TT('common.burger.linesShort',null,'Rozkłady'))+'</span></button>':'')+
       // TODO 196 (profil autora): Mapa przystanków — trzecia pozycja menu
-      ((typeof pAuthor==="function"&&pAuthor())?'<button type="button" data-href="/mapa/">🗺️ Mapa</button>':'')+
+      '<button type="button" data-href="/mapa/">🗺️ <span data-i18n="mapa.tab">'+escapeHtml(TT('mapa.tab',null,'Mapa'))+'</span></button>'+
       // TODO 264 (profil autora): Przejażdżka
       ((typeof pAuthor==="function"&&pAuthor())?'<button type="button" data-href="/przejazdzka/">🚂 Przejażdżka</button>':'');
     tabs.after(seg);

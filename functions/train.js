@@ -1597,7 +1597,7 @@ function renderTrain(train,data){
       state=(i===passedIdx?'current':'passed');txt=(i===passedIdx?T('train.bLast'):T('train.bPassed'));badge=state;
     }else if(passedIdx>=0&&i<passedIdx){
       // pociąg jest już na dalszej stacji, a PLK tej nie potwierdził (TODO 44) — „minięta”, nie „brak info”
-      state='passed';let me=false;try{me=localStorage.getItem('showVersionBadge')==='1'}catch(e){}txt=T(me?'train.bPassedSeen':'train.bPassedNoConf');badge='info';   // TODO 332: czytelniejszy napis, na razie profil autora
+      state='passed';const me=true;txt=T(me?'train.bPassedSeen':'train.bPassedNoConf');badge='info';   // TODO 332: czytelniejszy napis, na razie profil autora
     }else{
       const t=absT[i];
       if(t!=null&&t>=nm){
@@ -1631,7 +1631,6 @@ function rotCore(){
   return rotCoreP;
 }
 function rotNote(train,data){
-  try{if(localStorage.getItem('showVersionBadge')!=='1')return}catch(e){return}
   const r=data&&data.route,date=data&&data.operatingDate;
   if(!r||!r.length||!date||date!==todayIso())return;
   const num=String(data.trainNumber||train),started=!!data.lastConfirmedStation,k=date+'|'+num+'|'+started;

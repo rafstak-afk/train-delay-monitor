@@ -218,7 +218,7 @@
     }
     // TODO 341 (profil autora): pociąg już jedzie — skąd przyjechał skład, liczone raz na kurs i dzień
     var startedRot = {};
-    function rotAuthor() { try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }
+    function rotAuthor() { return true; }   // 29.12 v10.264: wydane dla wszystkich (340, 341, 344)
     function rotStarted(c, l, rd) {
       var num = (l.train && l.train.number) || rd.train, k = c.date + '|' + num;
       if (!startedRot[k]) {
@@ -393,11 +393,11 @@
     }
     // przesiadka OK, a na miejscu duże spóźnienie — mówimy to wprost zamiast samego „OK”
     function chipText(c, r, s) {
-      if (pend344(c)) return 'sprawdzam…';
-      if (s === 'ok' && rotAuthor() && busSched344(c, r) && c.legs.some(function (l) { return l.mode !== 'gzm'; }) && !((r.legs[r.legs.length - 1] || {}).delayArr >= 10)) return EMO.ok + ' pociągi OK';
+      if (pend344(c)) return esc(T('guard.checking', null, 'sprawdzam…'));
+      if (s === 'ok' && rotAuthor() && busSched344(c, r) && c.legs.some(function (l) { return l.mode !== 'gzm'; }) && !((r.legs[r.legs.length - 1] || {}).delayArr >= 10)) return EMO.ok + ' ' + esc(T('guard.trainsOk', null, 'pociągi OK'));
       var z = r.legs && r.legs[r.legs.length - 1], n = z && !z.noData ? z.delayArr : 0;
       // TODO 340 (profil autora): „czeka na start” brzmiało, jakby pociąg stał — chodzi o start pilnowania
-      if (s === 'waiting' && r && r.startMin != null && localStorage.getItem('showVersionBadge') === '1') return EMO[s] + ' pilnowanie ruszy o ' + esc(G.fmt(r.startMin));
+      if (s === 'waiting' && r && r.startMin != null) return EMO[s] + ' ' + esc(T('guard.startsAt', { t: G.fmt(r.startMin) }, 'pilnowanie ruszy o ' + G.fmt(r.startMin)));
       // 19.12: wsiadasz za granicą, PLK nie ma danych → nie piszemy „OK”, tylko że danych brak
       if (s === 'ok' && (r.legs || []).some(function (x) { return x && !x.noData && x.abroad && x.abroad.board; })) return EMO.nodata + ' ' + esc(T('guard.abroadChip', null, 'brak danych zza granicy'));
       if (s !== 'ok' || !(n >= 10) || !t168On()) return EMO[s] + ' ' + esc(s === 'risk' && r && r.tight ? T('guard.status.tight', null, 'przesiadka na styk') : statusText(s));
@@ -575,10 +575,10 @@
     function railStops(cid, i) {
       var res = results[cid], d = res && res.raw && res.raw[i], c = S.all().find(function (x) { return x.id === cid; }), l = c && c.legs[i];
       var route = d && Array.isArray(d.route) ? d.route : [];
-      if (l && !route.length && l.mode !== 'gzm' && l.orderId && localStorage.getItem('showVersionBadge') === '1') {
+      if (l && !route.length && l.mode !== 'gzm' && l.orderId) {
         var lz = lazyRoute(cid, i, c, l);
         if (lz.d && Array.isArray(lz.d.route) && lz.d.route.length) route = lz.d.route;
-        else if (lz.busy) return '<div class="src">⏳ Pobieram trasę z PLK…</div>';
+        else if (lz.busy) return '<div class="src">⏳ ' + esc(T('guard.routeLoading', null, 'Pobieram trasę z PLK…')) + '</div>';
       }
       if (!l || !route.length) return '<div class="src">' + esc(T('guard.noRoute', null, 'Brak trasy pociągu z PLK.')) + '</div>';
       var nn = function (v) { return String(v || '').trim().toLowerCase(); };
@@ -744,7 +744,7 @@
       var dP = d && rr.plannedDep || l.board.time, aP = d && rr.plannedArr || l.alight.time;
       var dR = d && rr.delayDep ? G.fmt(G.hm(dP) + rr.delayDep) : dP, aR = d && rr.delayArr ? G.fmt(G.hm(aP) + rr.delayArr) : aP;
       var tag = '', det = [], warn = false;
-      if (pend344(c)) tag = '<div style="flex-basis:100%;font-size:13px;font-weight:400;color:#9fb0c2;margin-top:2px"><span class="g344s" aria-hidden="true"></span>' + (l.mode === 'gzm' ? 'sprawdzam, gdzie jest ' + (l.train && l.train.category === 'Tram' ? 'tramwaj' : 'autobus') : 'pobieram dane o pociągu') + '</div>';
+      if (pend344(c)) tag = '<div style="flex-basis:100%;font-size:13px;font-weight:400;color:#9fb0c2;margin-top:2px"><span class="g344s" aria-hidden="true"></span>' + esc(l.mode !== 'gzm' ? T('guard.loadTrain', null, 'pobieram dane o pociągu') : l.train && l.train.category === 'Tram' ? T('guard.loadTram', null, 'sprawdzam, gdzie jest tramwaj') : T('guard.loadBus', null, 'sprawdzam, gdzie jest autobus')) + '</div>';
       if (rr && rr.noData) { tag = ' <span class="src">(' + esc(T('guard.status.nodata', null, 'brak danych')) + ')</span>'; }
       else if (rr && rr.cancelled) { warn = true; tag = ' <b style="color:#fff;background:#000;padding:1px 6px;border-radius:6px;font-size:13px">⚫ ' + esc(rr.cancelLikely ? T('guard.likelyCancel', null, 'prawdopodobnie odwołany') : T('guard.status.cancelled', null, 'pociąg odwołany')) + '</b>'; if (rr.cancelSection) det.push(esc(rr.cancelSection.from + ' → ' + rr.cancelSection.to)); }
       var rotWait = !!(rotPend[c.id] && rotPend[c.id][i] && d && !rr.rotation);
@@ -1061,8 +1061,8 @@
       if (!rr || !rr.gzm || rr.cancelled || rr.depSource === 'fcBlock' || c.date !== today) return '';
       if (nowWarsawMin(c.date) > G.hm(l.alight.time) + (rr.delayArr || 0) + 5) return '';
       var live = rr.depSource === 'live', d = rr.delayDep || 0, n = G.hm(l.board.time) + d - nowWarsawMin(c.date);
-      var soon = n >= 0 && n < 60 ? (n === 0 ? 'teraz' : 'za ' + n + ' min') : '';
-      var txt = live ? 'na żywo' + (soon ? ': ' + soon : '') + ' · ' + (d > 0 ? '+' + d + ' min' : d < 0 ? '−' + -d + ' min' : 'punktualnie') : (soon ? soon + ' · ' : '') + 'wg rozkładu (brak danych na żywo)';
+      var soon = n >= 0 && n < 60 ? (n === 0 ? T('mapa.now', null, 'teraz') : T('mapa.inMin', { n: n }, 'za ' + n + ' min')) : '';
+      var txt = live ? T('guard.live', null, 'na żywo') + (soon ? ': ' + soon : '') + ' · ' + (d > 0 ? '+' + d + ' min' : d < 0 ? '−' + -d + ' min' : T('guard.onTime344', null, 'punktualnie')) : (soon ? soon + ' · ' : '') + T('guard.bySched', null, 'wg rozkładu (brak danych na żywo)');
       return '<div style="flex-basis:100%;font-size:13px;font-weight:400;margin-top:2px;color:' + (!live ? '#cfd8e3' : d >= 3 ? '#fbbf24' : '#4ade80') + '">' + esc(txt) + '</div>';
     }
     function cardHtml(c) {
