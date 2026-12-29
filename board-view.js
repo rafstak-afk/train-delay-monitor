@@ -1,4 +1,6 @@
-// ===== TODO 204 (29.12.2026): wygląd Tablicy — Pełny / Lite / Własny. Na razie TYLKO PROFIL AUTORA.
+// ===== TODO 204 (29.12.2026): wygląd ekranów — Pełny / Lite / Własny. Na razie TYLKO PROFIL AUTORA.
+// Pełny/Lite działa na wszystkich ekranach (viewModeTel/Komp), „Własny” ustawia się osobno na każdym; obowiązuje nowszy zapis.
+// Nie chowamy: opóźnień, odwołań, alarmów, komunikatów przewoźnika, głównych pól i przycisków, dolnego paska.
 // Makiety: notatki/raporty/204/. Osobny wybór dla wąskiego (telefon) i szerokiego ekranu: boardViewTel / boardViewKomp
 // w telefonie i w profilu (jeden klucz na zapis, nowszy wygrywa). Domyślnie „Pełny” — nic nie znika bez wyboru.
 // Nie da się ukryć: wyszukiwarki, alarmu o opóźnieniach, dolnego paska.
@@ -9,27 +11,52 @@
   if (ls("showVersionBadge") !== "1") return;   // wydanie dla wszystkich: usunąć tę linię
   var H = document.documentElement;
 
-  // id, selektor, domyślny opis, czy ukryte w Lite
-  var ITEMS = [
-    ["date", ".v4-now", "Data i godzina w nagłówku", 1],
-    ["tour", ".tutorial-demo-btn", "🎓 Samouczek", 1],
-    ["lang", "#langSwitchBtn", "🌐 Język", 1],
-    ["bell", "#v4Bell", "🔔 Włączanie alarmu", 1],
-    ["when", ".v2-cal", "📅 Inna data i godzina", 1],
-    ["more", "#v3MoreBtn", "⋯ Więcej opcji", 1],
-    ["favs", "#v2Stations", "★ Ulubione stacje", 0],
-    ["near", ".v4-near", "📍 Najbliższa stacja", 0],
-    ["favStar", "#favStar", "☆ Przycisk „Ulubiona”", 0],
-    ["watch", "#watchStationBtn", "👁 Obserwuj w tle", 0],
-    ["bikes", "#bikesNear", "🚲 Metrorower w pobliżu", 1],
-    ["name", "#apiDeparturesBody .train-name", "Linia i nazwa pociągu", 0],
-    ["via", "#apiDeparturesBody .direction-via", "„przez …” (stacje po drodze)", 0],
-    ["track", "#apiDeparturesBody .mobile-track", "Numer toru (telefon)", 0],
-    ["cal", "#apiDeparturesBody .btn-cal:not(.mt-star)", "📅 Przy pociągu", 1],
-    ["star", "#apiDeparturesBody .mt-star", "☆ Przy pociągu", 1],
-    ["chat", "#chatAssistantFab", "💬 Asystent", 1]
-  ];
-  var BY = {}; ITEMS.forEach(function (i) { BY[i[0]] = i; });
+  // [id, selektor, opis (klucz index.bv.item_<id>), czy ukryte w Lite]
+  var TOUR = ["tour", ".tutorial-demo-btn", "🎓 Samouczek", 1], LANG = ["lang", "#langSwitchBtn", "🌐 Język", 1], CHAT = ["chat", "#chatAssistantFab", "💬 Asystent", 1];
+  var SCREENS = {
+    board: { box: ".container", items: [
+      ["date", ".v4-now", "Data i godzina w nagłówku", 1], TOUR, LANG,
+      ["bell", "#v4Bell", "🔔 Włączanie alarmu", 1], ["when", ".v2-cal", "📅 Inna data i godzina", 1], ["more", "#v3MoreBtn", "⋯ Więcej opcji", 1],
+      ["favs", "#v2Stations", "★ Ulubione stacje", 0], ["near", ".v4-near", "📍 Najbliższa stacja", 0], ["favStar", "#favStar", "☆ Przycisk „Ulubiona”", 0],
+      ["watch", "#watchStationBtn", "👁 Obserwuj w tle", 0], ["bikes", "#bikesNear", "🚲 Metrorower w pobliżu", 1],
+      ["name", "#apiDeparturesBody .train-name", "Linia i nazwa pociągu", 0], ["via", "#apiDeparturesBody .direction-via", "„przez …” (stacje po drodze)", 0],
+      ["track", "#apiDeparturesBody .mobile-track", "Numer toru (telefon)", 0], ["cal", "#apiDeparturesBody .btn-cal:not(.mt-star)", "📅 Przy pociągu", 1],
+      ["star", "#apiDeparturesBody .mt-star", "☆ Przy pociągu", 1], CHAT] },
+    planner: { box: ".wrap", items: [
+      ["sub", ".uni-sub", "Podtytuł", 1], ["tabs", "#pv2Seg", "Zakładki Rozkłady i Mapa", 0], ["loc", ".field-loc", "◎ Moje położenie", 0],
+      ["adv", "#adv339, #pv2Adv", "⚙️ Czas na przesiadkę", 1], ["prefs", ".gz-prefs", "🎛️ Moje preferencje", 1], ["chips", ".uni-chips", "Filtry wyników", 0],
+      ["actions", ".itin-actions", "Zapisz / Do dziennika / Pilnuj", 0], ["more", ".uni-more", "Szczegóły i trasa", 0], ["badge", ".itin-badge", "Etykieta „bez przesiadki”", 1],
+      ["name", ".uni-leg small, .leg-train-name", "Numer pociągu w wynikach", 1], TOUR, LANG, CHAT] },
+    moje: { box: ".wrap", items: [
+      ["sub", "#mojeSub", "Podtytuł", 1], ["fav", "#tpCard", "⭐ Ulubione", 0], ["jade", "#tpJade", "🚏 Jadę tym", 0], ["info", "#pv2GInfo", "ⓘ Objaśnienie", 1],
+      ["push", ".gv-push", "🔔 Zachęta do powiadomień", 1], TOUR, LANG, CHAT] },
+    trains: { box: ".app", items: [
+      ["sub", "#mojeSub", "Podtytuł", 1], ["fav", "#tpCard", "⭐ Ulubione", 0], ["jade", "#tpJade", "🚏 Jadę tym", 0], ["time", "#mp2Time", "Godzina odświeżenia", 1], TOUR, LANG, CHAT] },
+    train: { box: ".wrap", items: [
+      ["diag", "#trainHealth", "Czas danych i diagnostyka", 1], ["why", ".h114 .tn-btn", "💡 Skąd ta nazwa", 1], ["star", "#mtStarBtn", "☆ Do Moich pociągów", 0],
+      ["legend", "#content details.legend", "ⓘ Szczegóły z PLK", 1], ["rot", ".rot-note", "🔁 Skąd przyjeżdża skład", 0], ["savetrip", "#save176", "📓 Zapisz przejazd", 1], TOUR, LANG, CHAT] },
+    lines: { box: ".wrap", items: [
+      ["tabs", ".rz-seg", "Zakładki Połączenia i Mapa", 0], ["areas", "#areas", "Wybór miasta", 0], ["days", "#days", "Dzień i godzina", 0],
+      ["note", "#app .note", "Opis źródeł rozkładu", 1], TOUR, LANG, CHAT] },
+    map: { box: "#body", noFoot: true, items: [
+      ["bus", "#bus", "🚌 Pojazdy na mapie", 0], ["rail", "#rail", "🚆 Stacje na mapie", 0], ["center", "#center", "⌖ Wyśrodkuj", 1], ["note", "#body .note", "Opis źródeł", 1]] },
+    journal: { box: ".wrap", items: [
+      ["sub", ".h114s", "Podtytuł", 1], ["info", ".info-dot", "ⓘ Objaśnienie", 1], ["routes", "#tripsPanel", "🛤️ Ulubione trasy", 0], TOUR, LANG, CHAT] },
+    profile: { box: ".wrap", items: [
+      ["sub", ".h114s", "Podtytuł", 1], ["hint", ".panel .hint", "Podpowiedzi w ramkach", 1], ["how", ".wrap details", "ⓘ Jak to działa", 1], TOUR, LANG, CHAT] }
+  };
+  function screenId() {
+    var p = location.pathname;
+    if (p === "/" || p === "/index.html") return "board";
+    if (p.indexOf("/planer") === 0) return /^#(polaczenia|pilnowane|zapisane)/.test(location.hash) ? "moje" : "planner";
+    var m = { "/moje-pociagi": "trains", "/train": "train", "/rozklady": "lines", "/mapa": "map", "/dziennik": "journal", "/profil": "profile" };
+    for (var k in m) if (p.indexOf(k) === 0) return m[k];
+    return "";
+  }
+  var SC = "", ITEMS = [], BY = {};
+  function setScreen() {
+    SC = screenId(); var sc = SCREENS[SC]; ITEMS = sc ? sc.items : []; BY = {}; ITEMS.forEach(function (i) { BY[i[0]] = i; });
+  }
 
   function T(k, def, p) {
     var v = null; try { v = window.I18n && I18n.t("index.bv." + k, p); } catch (e) {}
@@ -37,39 +64,43 @@
     return p ? v.replace("{n}", p.n) : v;
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  function label(id) { return T("item_" + id, BY[id][2]); }
+  function label(id) { return T("item_" + (SC === "board" || id === "tour" || id === "lang" || id === "chat" ? id : SC + "_" + id), BY[id][2]); }
 
   // ---------- stan ----------
-  function key() { return window.matchMedia && matchMedia("(max-width: 700px)").matches ? "boardViewTel" : "boardViewKomp"; }
-  function clean(o) {
+  function dev() { return window.matchMedia && matchMedia("(max-width: 700px)").matches ? "Tel" : "Komp"; }
+  function gKey() { return "viewMode" + dev(); }
+  function sKey() { return (SC === "board" ? "boardView" : "view_" + SC) + dev(); }
+  function read(k) {
+    var o = null; try { o = JSON.parse(ls(k) || "null"); } catch (e) {}
     var m = o && (o.m === "lite" || o.m === "own") ? o.m : "full";
-    return { m: m, h: (o && Array.isArray(o.h) ? o.h : []).filter(function (id) { return !!BY[id]; }), t: (o && o.t) || 0, c: !!(o && o.c) };
+    return { m: m, h: (o && Array.isArray(o.h) ? o.h : []).map(String), t: (o && o.t) || 0, c: !!(o && o.c) };
   }
-  function state() { try { return clean(JSON.parse(ls(key()) || "null")); } catch (e) { return clean(null); } }
-  function hiddenIds(s) { return s.m === "lite" ? ITEMS.filter(function (i) { return i[3]; }).map(function (i) { return i[0]; }) : s.m === "own" ? s.h : []; }
-  function save(s) {
+  function state() { var g = read(gKey()), s = read(sKey()), r = s.t > g.t ? s : g; r.c = g.c || s.c; return r; }
+  function hiddenIds(s) { return s.m === "lite" ? ITEMS.filter(function (i) { return i[3]; }).map(function (i) { return i[0]; }) : s.m === "own" ? s.h.filter(function (id) { return !!BY[id]; }) : []; }
+  function save(k, s) {
     s.t = Date.now(); s.c = true;   // c = właściciel już wybierał (karta „Nowość” nie wraca)
-    lset(key(), JSON.stringify(s));
-    try { if (window.ProfileSync && ProfileSync.getToken()) { var p = {}; p[key()] = s; ProfileSync.push(p); } } catch (e) {}
+    lset(k, JSON.stringify(s));
+    try { if (window.ProfileSync && ProfileSync.getToken()) { var p = {}; p[k] = s; ProfileSync.push(p); } } catch (e) {}
   }
   var pulledAt = 0;
   function pull() {
     if (edit || !window.ProfileSync || !ProfileSync.getToken() || Date.now() - pulledAt < 60000) return;
     pulledAt = Date.now();
     ProfileSync.pull().then(function (d) {
-      var r = d && d[key()];
-      if (r && !edit && (r.t || 0) > state().t) { lset(key(), JSON.stringify(clean(r))); apply(); }
+      var ch = false;
+      if (d && !edit) [gKey(), sKey()].forEach(function (k) { if (d[k] && (d[k].t || 0) > read(k).t) { lset(k, JSON.stringify(d[k])); ch = true; } });
+      if (ch) apply();
     }).catch(function () {});
   }
 
   // ---------- style ----------
-  var css = ITEMS.map(function (i) {
+  function itemCss() { return ITEMS.map(function (i) {
     var sel = i[1];
     return "html.bv-h-" + i[0] + ":not(.bv-peek) " + sel + "{display:none!important}" +
       "html.bv-edit " + sel + "{outline:2px dashed #ffd400!important;outline-offset:2px}" +
       "html.bv-edit.bv-x-" + i[0] + " " + sel + "{outline-color:#8494a8!important;opacity:.3!important}";
-  }).join("") +
-    "html.bv-edit body{padding-top:64px!important}" +   // miejsce na 🎓 🌐 🔔 nad paskiem edycji
+  }).join(""); }
+  var css = "html.bv-edit body{padding-top:64px!important}" +   // miejsce na 🎓 🌐 🔔 nad paskiem edycji
     "#bvCard,#bvBar{box-sizing:border-box;background:#16273b;border:1px solid #34495e;border-radius:12px;color:#fff;text-align:left;font:14px/1.4 system-ui,Arial,sans-serif}" +
     "#bvCard{margin:8px auto;padding:12px;max-width:520px}#bvCard h3{margin:0 0 8px;font-size:15px}#bvCard p{margin:8px 0 0;font-size:12.5px;color:#b8c6d6}" +
     ".bv-row{display:flex;gap:8px}.bv-row button{flex:1}" +
@@ -82,7 +113,9 @@
     "#bvFoot{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0 4px}#bvFoot button{background:none;font-weight:600;font-size:12.5px;color:#9cc2f7;border-color:transparent;min-height:40px}" +
     "#bvEyes button{position:fixed;z-index:9999;width:30px;height:30px;padding:0;margin:0;min-width:0;border-radius:15px;border:2px solid #101820;background:#ffd400;color:#111;font-size:14px;line-height:1;cursor:pointer}" +
     "#bvEyes button[aria-pressed=true]{background:#8494a8}";
-  var st = document.createElement("style"); st.id = "board-view-css"; st.textContent = css; document.head.appendChild(st);
+  var st = document.createElement("style"); st.id = "board-view-css"; document.head.appendChild(st);
+  var st2 = document.createElement("style"); st2.textContent = css + "#bvCard.bv-float{position:fixed;left:8px;right:8px;bottom:80px;z-index:10000}"; document.head.appendChild(st2);
+  function screenCss() { st.textContent = itemCss(); }
 
   // ---------- zastosowanie ----------
   var edit = false, draft = null, eyes = null, raf = 0;
@@ -99,9 +132,11 @@
   }
 
   function foot() {
-    var panel = document.getElementById("apiPanel"); if (!panel) return;
+    var sc = SCREENS[SC]; if (!sc) return;
     var f = document.getElementById("bvFoot");
-    if (!f) { f = document.createElement("div"); f.id = "bvFoot"; panel.parentNode.insertBefore(f, panel.nextSibling); }
+    if (sc.noFoot) { if (f) f.remove(); return; }
+    var panel = SC === "board" && document.getElementById("apiPanel"), box = panel ? panel.parentNode : document.querySelector(sc.box); if (!box) return;
+    if (!f) { f = document.createElement("div"); f.id = "bvFoot"; if (panel) box.insertBefore(f, panel.nextSibling); else box.appendChild(f); }
     f.style.display = edit ? "none" : "";
     var n = hiddenIds(state()).length, peek = H.classList.contains("bv-peek");
     var html = '<button type="button" data-bv="edit">✏️ ' + esc(T("edit", "Dostosuj widok")) + "</button>" +
@@ -117,14 +152,15 @@
   // Karta: jednorazowo (od drugiej wizyty albo z profilem) i na życzenie z Menu
   var asked = false;
   function card() {
-    var panel = document.getElementById("apiPanel"); if (!panel) return;
+    var sc = SCREENS[SC]; if (!sc) return;
+    var panel = SC === "board" && document.getElementById("apiPanel"), box = document.querySelector(sc.box);
     var c = document.getElementById("bvCard"), s = state();
-    var auto = !s.c && ls("bvCardClosed") !== "1" && (Number(ls("bvVisits")) >= 2 || !!ls("profileToken"));
+    var auto = SC === "board" && !s.c && ls("bvCardClosed") !== "1" && (Number(ls("bvVisits")) >= 2 || !!ls("profileToken"));
     if (edit || !(asked || auto)) { if (c) c.remove(); return; }
     if (!c) { c = document.createElement("div"); c.id = "bvCard"; c.setAttribute("role", "region");
-      var tw = panel.querySelector(".table-wrap"); if (tw) tw.parentNode.insertBefore(c, tw); else panel.parentNode.insertBefore(c, panel); }   // nad listą: na telefonie widać ją po przewinięciu do odjazdów
-    var html = "<h3>" + esc(s.c || asked ? "🎨 " + T("title", "Wygląd tablicy") : "✨ " + T("news", "Nowość: wybierz wygląd tablicy")) + "</h3>" +
-      '<div class="bv-row">' + choices(s.m) + "</div><p>" + esc(T("where", "Zmienisz to w każdej chwili w Menu ☰ → Wygląd tablicy.")) + "</p>" +
+      var tw = panel && panel.querySelector(".table-wrap"); if (tw) tw.parentNode.insertBefore(c, tw); else if (box && !sc.noFoot) box.insertBefore(c, box.firstChild); else { c.className = "bv-float"; document.body.appendChild(c); } }   // nad listą: na telefonie widać ją po przewinięciu do odjazdów
+    var html = "<h3>" + esc(s.c || asked ? "🎨 " + T("title", "Wygląd aplikacji") : "✨ " + T("news", "Nowość: wybierz wygląd tablicy")) + "</h3>" +
+      '<div class="bv-row">' + choices(s.m) + "</div><p>" + esc(T("where", "Pełny i Lite działają na wszystkich ekranach. Zmienisz to w Menu ☰ → Wygląd.")) + "</p>" +
       '<div class="bv-row" style="margin-top:8px"><button type="button" data-bv="close">✕ ' + esc(T("close", "Zamknij")) + "</button></div>";
     if (c.innerHTML !== html) c.innerHTML = html;
   }
@@ -137,7 +173,7 @@
     bar.innerHTML = '<div class="bv-top"><span>✏️ ' + esc(T("edit", "Dostosuj widok")) + '</span><span><button type="button" data-bv="cancel">' + esc(T("cancel", "Anuluj")) + '</button> <button type="button" class="bv-done" data-bv="done">' + esc(T("done", "Gotowe")) + " ✓</button></span></div>" +
       "<p>" + esc(T("hint", "Stuknij 👁, żeby schować. Wyszukiwarka, alarm i dolny pasek zostają zawsze.")) + "</p>" +
       '<div class="bv-row"><button type="button" data-bv="list" aria-expanded="false">☰ ' + esc(T("list", "Lista elementów")) + '</button><button type="button" data-bv="reset">' + esc(T("reset", "Przywróć wszystko")) + "</button></div><div id=\"bvList\" hidden></div>";
-    var box = document.querySelector(".container") || document.body;
+    var box = SC === "map" ? document.body : document.querySelector(SCREENS[SC].box) || document.body;
     box.insertBefore(bar, box.firstChild);
     eyes = document.createElement("div"); eyes.id = "bvEyes"; document.body.appendChild(eyes);
     window.scrollTo(0, 0);
@@ -147,7 +183,7 @@
     var h = draft; edit = false; H.classList.remove("bv-edit");
     ["bvBar", "bvEyes"].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); });
     eyes = null;
-    if (keep) { save({ m: h.length ? "own" : "full", h: h }); hit("bv_saveOwn"); }
+    if (keep) { save(sKey(), { m: h.length ? "own" : "full", h: h }); hit("bv_saveOwn"); }
     apply();
   }
   function fillList() {
@@ -184,8 +220,8 @@
   function hit(n) { try { if (window.Usage) Usage.hit("act." + n); } catch (e) {} }
   function choose(m) {
     var s = state();
-    if (m === "own") { asked = false; if (!s.c) { s.c = true; lset(key(), JSON.stringify(s)); } hit("bv_own"); startEdit(); return; }
-    s.m = m; asked = false; H.classList.remove("bv-peek"); save(s); hit("bv_" + m); apply();
+    if (m === "own") { asked = false; if (!s.c) { var g = read(gKey()); g.c = true; lset(gKey(), JSON.stringify(g)); } hit("bv_own"); startEdit(); return; }
+    asked = false; H.classList.remove("bv-peek"); save(gKey(), { m: m, h: [] }); hit("bv_" + m); apply();
   }
 
   document.addEventListener("click", function (e) {
@@ -213,13 +249,20 @@
   document.addEventListener("keydown", function (e) { if (edit && e.key === "Escape") endEdit(false); });
 
   function later() { if (!raf) raf = requestAnimationFrame(function () { raf = 0; if (edit) paintEyes(); else { foot(); card(); } }); }
-  window.BoardView = { open: function () { if (edit) return; asked = true; apply(); var c = document.getElementById("bvCard"); if (c) c.scrollIntoView({ block: "center" }); } };
+  window.BoardView = { open: function () { if (edit || !SCREENS[SC]) return; asked = true; apply(); var c = document.getElementById("bvCard"); if (c) c.scrollIntoView({ block: "center" }); } };
 
   function start() {
     try { if (!sessionStorage.getItem("bvVisit")) { sessionStorage.setItem("bvVisit", "1"); lset("bvVisits", String((Number(ls("bvVisits")) || 0) + 1)); } } catch (e) {}
-    apply();
+    setScreen(); screenCss(); apply();
+    window.addEventListener("hashchange", function () {
+      if (screenId() === SC) return;
+      if (edit) endEdit(false);
+      ITEMS.forEach(function (i) { H.classList.remove("bv-h-" + i[0]); }); H.classList.remove("bv-peek"); asked = false;
+      ["bvFoot", "bvCard"].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); });
+      setScreen(); screenCss(); apply();
+    });
     if (/[?&]widok=1\b/.test(location.search)) window.BoardView.open();
-    new MutationObserver(later).observe(document.querySelector(".container") || document.body, { childList: true, subtree: true });
+    new MutationObserver(later).observe(SC === "map" ? document.getElementById("sheet") || document.body : document.body, { childList: true, subtree: true });
     window.addEventListener("scroll", later, { passive: true }); window.addEventListener("resize", function () { apply(); });
     if (window.I18n && I18n.ready) I18n.ready.then(apply);
     window.addEventListener("langchange", apply);

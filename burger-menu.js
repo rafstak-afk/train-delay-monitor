@@ -14,6 +14,8 @@
 
   if (document.getElementById("burgerMenu")) return; // już wstrzyknięte (np. podwójne dołączenie skryptu)
 
+  // TODO 204: wygląd ekranów (na razie profil autora — sam sprawdza bramkę); Tablica ładuje go sama z index.html
+  if (!window.BoardView && location.pathname !== "/" && location.pathname !== "/index.html" && !document.querySelector('script[src^="/board-view.js"]')) { var bv = document.createElement("script"); bv.src = "/board-view.js?v=2"; bv.defer = true; document.head.appendChild(bv); }
   // TODO 107: anonimowe liczniki użycia — usage.js ładowany razem z menu (menu jest na każdej stronie)
   if (!window.Usage && !document.querySelector('script[src^="/usage.js"]')) { var us = document.createElement("script"); us.src = "/usage.js"; us.defer = true; document.head.appendChild(us); }
 
@@ -162,7 +164,7 @@
 
   var LINKS = [
     { href: "/profil/", key: "common.bottomNav.profile", fallback: "👤 Profil", navOnly: true },
-    { action: "view", key: "common.burger.boardView", fallback: "🎨 Wygląd tablicy", requiresBeta: true },   // TODO 204
+    { action: "view", key: "common.burger.boardView", fallback: "🎨 Wygląd aplikacji", requiresBeta: true },   // TODO 204
     { href: "/dziennik/", key: "common.bottomNav.journal", fallback: "📓 Dziennik", only149: true },
     { href: "/komunikaty/", key: "common.burger.carrierNotices", fallback: "🚧 Utrudnienia u przewoźników" },   // TODO 336
     { href: "/opoznienia/tgzm.html", key: "common.burger.tgzm", fallback: "🚋 TGZM" },
