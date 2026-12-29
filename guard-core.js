@@ -235,13 +235,23 @@
   }
   // Cały łańcuch (do 2 ogniw): tablica stacji początkowej → poprzedni kurs → jego bieg; gdy jeszcze nie wyruszył —
   // ten sam krok dla niego (skład wcześniej). getBoard(q) i getTrain(rot, date) zwracają Promise z JSON-em.
+  // TODO 369 (29.12, notatka mcv3k6): nasz pociąg już odjechał, a „ten skład” przyjechał dopiero później → to nie on (IC 38114 vs UA02).
+  function rotationImpossible(rot, rd) {
+    var r = rd && rd.route;
+    if (!rot || !r || !r.length || !r.some(function (s) { return s.status === "confirmed"; })) return false;
+    var went = hm(r[0].actualDeparture || r[0].plannedDeparture || r[0].plannedTime), came = hm(rot.arr);
+    if (went == null || came == null) return false;
+    var d = (came - went + 1440) % 1440;
+    return d > 0 && d < 720;
+  }
   function rotationResolve(rd, legNum, date, getBoard, getTrain, started) {
     var q = rotationQuery(rd, date, started); if (!q) return Promise.resolve(null);
     return getBoard(q).then(function (b) {
       var rot = rotationFrom(b && b.departures, legNum || rd.train, rd.route[0].plannedDeparture || rd.route[0].plannedTime, { name: rd.name });
-      if (!rot || !rot.orderId) return rot;
+      if (!rot || !rot.orderId) return rotationImpossible(rot, rd) ? null : rot;
       return getTrain(rot, date).then(function (d) {
         rotationLive(rot, d, q.station);
+        if (rotationImpossible(rot, rd)) return null;
         if (started) { rot.expDelay = 0; return rot; }   // nasz pociąg już jedzie — „Twój pociąg może odjechać później” nie ma sensu
         if (!d || !rot.live || rot.live.started || rot.cancelled) return rot;
         var q2 = rotationQuery(d, date); if (!q2) return rot;

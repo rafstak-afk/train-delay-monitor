@@ -580,6 +580,20 @@ test("TODO 298: usunięcie, zmiana połączenia, zapis do dzienniczka, porządki
   eq(G.noteLast([one], [c]), "2026-12-22", "indeks"); eq(G.noteLast([rep], [c, Object.assign({}, c, { id: "k", date: "2026-12-24" })]), "2026-12-24", "indeks co podróż"); eq(G.noteLast([], [c]), "", "");
 });
 
+// TODO 369: skład, który przyjechał po odjeździe naszego pociągu, nie jest jego składem
+test("obieg: nasz już odjechał 11:28, „skład” przyjechał 11:48 → brak komunikatu; przed odjazdem zostaje", async () => {
+  const rows = [{ train: "38114", carrier: "IC", name: "MATEJKO" }, { train: "33006", carrier: "IC", name: "MATEJKO", terminates: true, plannedArrivalTime: "11:20", arrivalTime: "11:48" }];
+  const rd = (st) => ({ train: "38114", name: "MATEJKO", route: [{ stationName: "Przemyśl Główny", plannedDeparture: "11:28", actualDeparture: st ? "11:28" : "", status: st || "" }, { stationName: "Rzeszów Główny", plannedArrival: "12:30" }] });
+  const board = () => Promise.resolve({ departures: rows }), train = () => Promise.resolve(null);
+  const Real = Date, at = (iso) => { global.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(iso); } static now() { return Real.parse(iso); } }; };
+  try {
+    at("2026-12-29T12:00:00+01:00");
+    eq(await G.rotationResolve(rd("confirmed"), "38114", "2026-12-29", board, train, true), null);
+    at("2026-12-29T11:00:00+01:00");
+    eq((await G.rotationResolve(rd(""), "38114", "2026-12-29", board, train)).train, "33006");
+  } finally { global.Date = Real; }
+});
+
 let fail = 0;
 for (const t of T) { try { await t.fn(); console.log("  ✔ " + t.name); } catch (e) { fail++; console.log("  ✘ " + t.name + "\n      " + e.message); } }
 console.log("\n" + (T.length - fail) + "/" + T.length + " testów OK");

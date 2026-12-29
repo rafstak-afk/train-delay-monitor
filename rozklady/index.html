@@ -739,11 +739,21 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
       }).catch(function () {});
     }
     if (!ZM.lines.length) return "";
-    var off = false, ok = ""; try { off = localStorage.getItem("rzZmOff") === "1"; ok = localStorage.getItem("rzZmOk"); } catch (e) {}
+    var off = false, seen = []; try { off = localStorage.getItem("rzZmOff") === "1"; seen = zmSeen(); } catch (e) {}
     if (off) return '<button type="button" class="lg-more" data-zm="on">🔔 ' + esc(T("zmOn", null, "Pokazuj zmiany rozkładów")) + "</button>";
-    if (ok === ZM.sig) return "";
-    return '<div class="info" style="margin:8px 0"><b>🔔 ' + esc(T("zmTitle", null, "Zmieniony rozkład linii:")) + "</b> " + ZM.lines.map(esc).join(", ") +
+    var fresh = ZM.lines.filter(function (l) { return seen.indexOf(l) < 0; });
+    if (!fresh.length) return "";
+    return '<div class="info" style="margin:8px 0"><b>🔔 ' + esc(T("zmTitle", null, "Zmieniony rozkład linii:")) + "</b> " + fresh.map(esc).join(", ") +
       '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="lg-more" data-zm="ok">OK</button><button type="button" class="lg-more" data-zm="off">' + esc(T("zmOff", null, "Nie pokazuj więcej")) + "</button></div></div>";
+  }
+  // TODO 370 (29.12, notatka xkpui3): po OK pamiętamy numery linii, nie daty — budowanie danych odświeża datę codziennie i pasek wracał.
+  // Linia, która zniknie z listy zmian, przestaje być „widziana”, więc jej następna zmiana znów się pokaże.
+  function zmSeen() {
+    var s = null; try { s = JSON.parse(localStorage.getItem("rzZmSeen") || "null"); } catch (e) {}
+    if (!Array.isArray(s)) s = String(localStorage.getItem("rzZmOk") || "").split("|").map(function (x) { return x.split(":")[0]; });
+    var now = s.filter(function (l) { return ZM.lines.indexOf(l) >= 0; });
+    localStorage.setItem("rzZmSeen", JSON.stringify(now));
+    return now;
   }
   function lineGrid(n) {
     var G = [["fav", "⭐ " + T("gFav", null, "Moje")], ["t", T("gTram", null, "Tramwaje")], ["tr", T("gTrolley", null, "Trolejbusy")], ["m", T("gMetro", null, "Metrolinie")], ["b", T("gBus", null, "Autobusy")], ["mld", T("gMld", null, "Małopolskie Linie Dowozowe (MLD)")], ["n", T("gNight", null, "Nocne")]], by = {};
@@ -767,7 +777,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     });
     setTimeout(function () {
       $("out").onclick = function (e) {
-        var z = e.target.closest("[data-zm]"); if (z) { try { if (z.dataset.zm === "ok") localStorage.setItem("rzZmOk", ZM.sig); else if (z.dataset.zm === "off") localStorage.setItem("rzZmOff", "1"); else { localStorage.removeItem("rzZmOff"); localStorage.removeItem("rzZmOk"); } } catch (er) {} $("out").innerHTML = lineGrid(n); return; }
+        var z = e.target.closest("[data-zm]"); if (z) { try { if (z.dataset.zm === "ok") localStorage.setItem("rzZmSeen", JSON.stringify(ZM.lines)); else if (z.dataset.zm === "off") localStorage.setItem("rzZmOff", "1"); else { localStorage.removeItem("rzZmOff"); localStorage.removeItem("rzZmOk"); localStorage.removeItem("rzZmSeen"); } } catch (er) {} $("out").innerHTML = lineGrid(n); return; }
         var m = e.target.closest("[data-lg]"); if (m) { S.exp[m.dataset.lg] = !S.exp[m.dataset.lg]; $("out").innerHTML = lineGrid(n); return; }
         var p = e.target.closest("[data-st]"); if (p) { $("q").value = p.dataset.st; choose({ k: "stop", v: p.dataset.st, t: p.dataset.st }); window.scrollTo({ top: 0 }); return; }
         var c = e.target.closest("[data-lc]"); if (c) { choose({ k: "line", v: c.dataset.lc }); window.scrollTo({ top: 0 }); }
