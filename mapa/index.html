@@ -65,12 +65,10 @@ a{color:#8ab4f8}
 .ax button:first-child .d:before{top:50%}.ax button:last-child .d:before{bottom:50%}
 .ax .n{align-self:center;padding:7px 0;overflow-wrap:anywhere}.ax .n small{display:block;color:var(--yel);font-size:12px}
 .ax .past{opacity:.45}.ax .mine .n{font-weight:800}.ax .mine .d:after{background:var(--yel);width:16px;height:16px;left:1px;margin-top:-8px}
-.veh{display:flex;align-items:center;justify-content:center;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 6px #000a;color:#fff;font:900 12px Arial,sans-serif;position:relative}
-.veh u{position:absolute;inset:-12px;text-decoration:none;pointer-events:none}.veh u:before{content:"";position:absolute;left:50%;top:0;margin-left:-6px;border:6px solid transparent;border-top:0;border-bottom:9px solid #101820}
-/* TODO 356 (profil autora): bez tego position:relative wyżej nadpisuje Leaflet i każdy kolejny pojazd spada o wysokość poprzednich */
-.aut .veh{position:absolute}
-/* etap 3: wszystkie pojazdy w widocznej części mapy */
-.veh.s{border-width:2px;font-size:10.5px}
+/* TODO 355: znacznik pojazdu — jedna pigułka (pojazd w białym kółku i numer), środek w miejscu pojazdu */
+.veh span{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px;border:2px solid #fff;border-radius:999px;padding:1px 8px 1px 1px;box-shadow:0 1px 6px #0009;color:#fff;font:900 13px/1 Arial,sans-serif;white-space:nowrap}
+.veh em{width:24px;height:24px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:18px}
+.veh u{position:absolute;left:0;top:0;text-decoration:none;pointer-events:none}.veh u:before{content:"";position:absolute;left:-6px;top:calc(var(--r)*-1);border:6px solid transparent;border-top:0;border-bottom:9px solid #101820}
 .fabs button.on{background:var(--yel);border-color:var(--yel)}
 .hint{position:absolute;left:50%;transform:translateX(-50%);top:60px;z-index:800;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12.5px;white-space:nowrap;pointer-events:none}
 /* etap 4: kolej */
@@ -78,7 +76,6 @@ a{color:#8ab4f8}
 .rail.sel{border-width:4px;box-shadow:0 0 0 3px #101820}
 .trn2 span,.trn3 span{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:block;text-align:center;border-radius:11px;border:3px dashed var(--yel);background:#101820;color:#fff;font:900 12.5px/1.25 Arial,sans-serif;box-shadow:0 1px 6px #000a;padding:3px 8px;white-space:nowrap}
 .trn2 b,.trn3 b{display:block;font-size:12px}.trn2 b.late,.trn3 b.late{color:#fbbf24}.trn2 b.ok,.trn3 b.ok{color:#34d399}
-.veh i{position:absolute;right:-8px;bottom:-8px;font-style:normal;font-size:13px;line-height:18px;width:18px;height:18px;text-align:center;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0008}
 .trn3 .tic{position:absolute;left:-16px;top:-16px;width:32px;height:32px;border-radius:50%;background:#101820;border:3px solid var(--yel);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:16px;box-shadow:0 1px 6px #000a}
 .trn3 u{position:absolute;left:-1px;top:-46px;width:2px;height:30px;background:#101820;box-shadow:0 0 0 1px #fff}
 .trn3 span{top:-46px;transform:translate(-50%,-100%)}
@@ -332,6 +329,12 @@ a{color:#8ab4f8}
     }
     return ang;
   }
+  // trójkąt kierunku krąży po elipsie wokół pigułki, żeby nie zasłaniał numeru
+  function vehIcon(line, ty, a) {
+    var x = (42 + 8 * String(line).length) / 2 + 7, y = 15 + 7, u = "";
+    if (a != null) { var t = a * Math.PI / 180, r = 1 / Math.sqrt(Math.pow(Math.sin(t) / x, 2) + Math.pow(Math.cos(t) / y, 2)); u = '<u style="--r:' + Math.round(r) + "px;transform:rotate(" + Math.round(a) + 'deg)"></u>'; }
+    return L.divIcon({ html: u + '<span class="b' + ty + '"><em>' + (KIND[ty] || "🚌") + "</em>" + esc(line) + "</span>", className: "veh", iconSize: [0, 0] });
+  }
   function renderTrip() {
     var d = trip.d, p = net.pats[d.pi], st = tripStops(), now = RC.warsaw(0).min;
     var tid = net.tidOf[d.pi + "|" + d.t0], tEnd = d.t0 + p[2][2 * (st.length - 1)];
@@ -351,7 +354,7 @@ a{color:#8ab4f8}
 
     if (pos) {
       var ang = bearing(trip.line, pos[0], pos[1]);
-      var icon = L.divIcon({ html: (ang == null ? "" : '<u style="transform:rotate(' + Math.round(ang) + 'deg)"></u>') + esc(d.l) + (AUT ? "<i>" + (KIND[d.ty] || "🚌") + "</i>" : ""), className: "veh b" + d.ty, iconSize: [34, 34] });
+      var icon = vehIcon(d.l, d.ty, ang);
       if (vehMark) vehMark.setLatLng(pos).setIcon(icon); else vehMark = L.marker(pos, { icon: icon, zIndexOffset: 2000, title: M("lineTo", { l: d.l, h: d.h }) }).addTo(layer);
     } else if (vehMark) { layer.removeLayer(vehMark); vehMark = null; }
 
@@ -669,7 +672,7 @@ a{color:#8ab4f8}
       var p = net.pats[c.pi], ln = net.lines[p[0]], line = p[1].map(function (i) { return [net.stops[i][1], net.stops[i][2]]; });
       var ang = bearing(line, t[2], t[3]), a = ang == null ? null : Math.round(ang);
       var sig = ln[0] + "|" + a, v = vehs[tid];
-      var icon = function () { return L.divIcon({ html: (a == null ? "" : '<u style="transform:rotate(' + a + 'deg)"></u>') + esc(ln[0]) + (AUT ? "<i>" + (KIND[ln[1]] || "🚌") + "</i>" : ""), className: "veh s b" + ln[1], iconSize: [28, 28] }); };
+      var icon = function () { return vehIcon(ln[0], ln[1], a); };
       if (!v) {
         v = vehs[tid] = { marker: L.marker([t[2], t[3]], { icon: icon(), zIndexOffset: 500, keyboard: false, title: M("lineTo", { l: ln[0], h: ln[2] }) }), sig: sig };
         v.marker.on("click", function () { openTrip({ pi: c.pi, t0: c.t0, l: ln[0], ty: ln[1], h: ln[2], k: -1 }); });
@@ -814,9 +817,9 @@ a{color:#8ab4f8}
   }
   // TODO 351: bez wybranego przystanku — Tarnowskie Góry, a po zgodzie na lokalizację najbliższa grupa przystanków
   function groupCenter(name) { var l = poles.filter(function (p) { return p.name === name; }), a = 0, b = 0; l.forEach(function (p) { a += p.lat; b += p.lon; }); return l.length ? [a / l.length, b / l.length] : null; }
-  // TODO 357 (profil autora): cokolwiek zrobisz na stronie (wyszukiwanie, przesunięcie, stuknięcie), mapa nie przeskakuje już sama do Ciebie
+  // TODO 357: cokolwiek zrobisz na stronie (wyszukiwanie, przesunięcie, stuknięcie), mapa nie przeskakuje już sama do Ciebie
   var touched = false;
-  if (AUT) { document.documentElement.classList.add("aut"); ["pointerdown", "wheel", "keydown"].forEach(function (t) { document.addEventListener(t, function () { touched = true; }, { capture: true, passive: true }); }); }
+  ["pointerdown", "wheel", "keydown"].forEach(function (t) { document.addEventListener(t, function () { touched = true; }, { capture: true, passive: true }); });
   function startPlace() {
     if (touched) return;
     var moved = false, stop = function () { moved = true; };
