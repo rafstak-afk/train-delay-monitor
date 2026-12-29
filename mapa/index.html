@@ -74,8 +74,12 @@ a{color:#8ab4f8}
 /* etap 4: kolej */
 .rail{display:flex;align-items:center;justify-content:center;background:#101820;border:2px solid var(--yel);border-radius:7px;font-size:13px;box-shadow:0 1px 5px #0009}
 .rail.sel{border-width:4px;box-shadow:0 0 0 3px #101820}
-.trn2 span{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:block;text-align:center;border-radius:11px;border:3px dashed var(--yel);background:#101820;color:#fff;font:900 12.5px/1.25 Arial,sans-serif;box-shadow:0 1px 6px #000a;padding:3px 8px;white-space:nowrap}
-.trn2 b{display:block;font-size:12px}.trn2 b.late{color:#fbbf24}.trn2 b.ok{color:#34d399}
+.trn2 span,.trn3 span{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:block;text-align:center;border-radius:11px;border:3px dashed var(--yel);background:#101820;color:#fff;font:900 12.5px/1.25 Arial,sans-serif;box-shadow:0 1px 6px #000a;padding:3px 8px;white-space:nowrap}
+.trn2 b,.trn3 b{display:block;font-size:12px}.trn2 b.late,.trn3 b.late{color:#fbbf24}.trn2 b.ok,.trn3 b.ok{color:#34d399}
+.veh i{position:absolute;right:-8px;bottom:-8px;font-style:normal;font-size:13px;line-height:18px;width:18px;height:18px;text-align:center;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0008}
+.trn3 .tic{position:absolute;left:-16px;top:-16px;width:32px;height:32px;border-radius:50%;background:#101820;border:3px solid var(--yel);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:16px;box-shadow:0 1px 6px #000a}
+.trn3 u{position:absolute;left:-1px;top:-46px;width:2px;height:30px;background:#101820;box-shadow:0 0 0 1px #fff}
+.trn3 span{top:-46px;transform:translate(-50%,-100%)}
 .sb.r{background:#101820;border:1px solid var(--yel);white-space:nowrap}
 .dep.tr{grid-template-columns:auto minmax(0,1fr) auto;width:100%;background:none;border-width:0 0 1px;text-align:left;cursor:pointer}
 .me{border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px #1a73e855}
@@ -125,6 +129,10 @@ a{color:#8ab4f8}
   var COLOR = function (t) { return (TYPE[t] || TYPE[3])[0]; };
 
   // TODO 349–351 (29.12, v10.268 dla wszystkich): pociąg po torach, czytelna etykieta, mapa trzyma się wybranego miejsca
+  // TODO 353 i etap 5 map (29.12, najpierw profil autora): ikony pojazdów, etykieta nad pociągiem, kolejne miasta
+  var AUT = false; try { AUT = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
+  var KIND = { 0: "🚋", 3: "🚌", 11: "🚎" };
+  if (AUT) { var want = new URLSearchParams(location.search).get("obszar"); if (want && RC.AREA[want]) A = want; }
   var navH = 0, net = null, poles = [], sel = null, lf = "", limit = 20, meMark = null;
 
   // dolny pasek menu (burger-menu.js) nie może zasłaniać panelu
@@ -238,7 +246,7 @@ a{color:#8ab4f8}
     var f = favStops();
     $("body").innerHTML = (f.length ? '<div class="head"><div class="h"><b>★ ' + esc(M("myStops")) + '</b></div></div>' + f.map(function (x, i) { return '<button type="button" class="fav" data-fav="' + i + '">' + esc(x.v) + "</button>"; }).join("")
       : '<div class="info">' + esc(M("homeHint")) + '</div>') +
-      '<div class="note">' + esc(M("homeNote")) + '</div>';
+      '<div class="note">' + esc(AUT ? M("homeCity", { c: RC.AREA[A].name }) : M("homeNote")) + '</div>';
   }
 
   function inMin(d) { return d <= 0 ? M("now") : d < 60 ? M("inMin", { n: d }) : null; }
@@ -296,7 +304,7 @@ a{color:#8ab4f8}
     setSize(1); fitTrip();
     $("body").scrollTop = 0; renderTrip();
     try { history.pushState({ kurs: 1 }, ""); } catch (e) {}
-    getShape(d.l).then(function (j) {
+    (A === "gzm" ? getShape(d.l) : Promise.resolve(null)).then(function (j) {
       if (trip !== mine || !j || !j.s) return;
       var info = j.k && j.k[net.tidOf[d.pi + "|" + d.t0]];
       if (info) { trip.nr = info[0]; trip.cls = j.c && j.c[info[1]]; renderTrip(); }
@@ -340,14 +348,14 @@ a{color:#8ab4f8}
 
     if (pos) {
       var ang = bearing(trip.line, pos[0], pos[1]);
-      var icon = L.divIcon({ html: (ang == null ? "" : '<u style="transform:rotate(' + Math.round(ang) + 'deg)"></u>') + esc(d.l), className: "veh b" + d.ty, iconSize: [34, 34] });
+      var icon = L.divIcon({ html: (ang == null ? "" : '<u style="transform:rotate(' + Math.round(ang) + 'deg)"></u>') + esc(d.l) + (AUT ? "<i>" + (KIND[d.ty] || "🚌") + "</i>" : ""), className: "veh b" + d.ty, iconSize: [34, 34] });
       if (vehMark) vehMark.setLatLng(pos).setIcon(icon); else vehMark = L.marker(pos, { icon: icon, zIndexOffset: 2000, title: M("lineTo", { l: d.l, h: d.h }) }).addTo(layer);
     } else if (vehMark) { layer.removeLayer(vehMark); vehMark = null; }
 
     var h = '<div class="head kurs"><button type="button" class="ic" id="back" aria-label="' + esc(M("back")) + '">←</button><div class="h"><b><span class="sb b' + d.ty + '">' + esc(d.l) + "</span> → " + esc(d.h) + "</b><small>" + esc(M("fromAt", { s: st[0].name, t: RC.hm(d.t0) })) + "</small></div></div>";
     h += '<div class="info">' + info + "</div>";
     // etykiety (makieta B): wóz z danych na żywo, typ i numer kursu z rozkładu
-    if (tid && now >= d.t0 - 30 && now <= tEnd + 30) loadFeed(function () { if (trip && !trip.rail) renderTrip(); });
+    if (A === "gzm" && tid && now >= d.t0 - 30 && now <= tEnd + 30) loadFeed(function () { if (trip && !trip.rail) renderTrip(); });
     var tags = [], cls = trip.cls, num = pos && feed && feed.ok && feed.veh[tid];
     if (num) tags.push(esc(M("vehNo")) + " <b>#" + num + "</b>");
     if (cls) {
@@ -406,7 +414,7 @@ a{color:#8ab4f8}
       return '<a class="dep" data-i="' + i + '" href="' + esc(href) + '"><span class="sb b' + d.ty + '">' + esc(d.l) + '</span><span class="w">→ ' + esc(d.h) + (post ? "<small>" + esc(M("postShort", { n: post })) + "</small>" : "") + (d.fc ? "<small>" + M("fcShort") + "</small>" : "") + (d.st ? "<small>" + M("stShort") + "</small>" : "") + '</span><span class="t">' + timeCell(d, now) + "</span></a>";
     }).join("");
     if (shown.length > limit) h += '<div class="btns"><button type="button" class="btn sec" id="more">' + esc(M("more")) + '</button></div>';
-    h += '<div class="btns"><a class="btn sec" href="/rozklady/?przystanek=' + encodeURIComponent(sel.name) + "&obszar=" + A + '">' + esc(M("timetable")) + '</a><a class="btn" href="/planer/?gzFrom=' + encodeURIComponent(sel.name) + '&city=gzm">' + esc(M("planHere")) + '</a></div>';
+    h += '<div class="btns"><a class="btn sec" href="/rozklady/?przystanek=' + encodeURIComponent(sel.name) + "&obszar=" + A + '">' + esc(M("timetable")) + '</a><a class="btn" href="/planer/?gzFrom=' + encodeURIComponent(sel.name) + '&city=' + A + '">' + esc(M("planHere")) + '</a></div>';
     // odświeżenie co 30 s nie cofa przewinięcia listy ani filtrów
     var y = $("body").scrollTop, rows = function () { return $("body").querySelectorAll(".chips"); }, x = [].map.call(rows(), function (c) { return c.scrollLeft; });
     $("body").innerHTML = h;
@@ -434,7 +442,7 @@ a{color:#8ab4f8}
     // przystanek ma być widoczny nad panelem, nie pod nim
     var at = pole || all[0];
     if (!fly) focus([at.lat, at.lon], Math.max(map.getZoom(), 15));
-    try { history.replaceState(null, "", "?przystanek=" + encodeURIComponent(name)); } catch (e) {}
+    try { history.replaceState(null, "", "?przystanek=" + encodeURIComponent(name) + (A !== "gzm" ? "&obszar=" + A : "")); } catch (e) {}
   }
 
   window.addEventListener("popstate", function () { if (!trip) return; var v = trip.view; closeTrip(); map.setView(v[0], v[1], { animate: false }); render(); $("body").scrollTop = listY; });
@@ -616,7 +624,7 @@ a{color:#8ab4f8}
     var info = !est ? M("noEst") : est.state === "before" ? M("trBefore") : est.state === "after" ? M("trAfter") : esc(M("estPos", { s: est.text }));
     h += '<div class="info">' + (dl > 0 ? '<b class="late">' + M("trLate", { n: dl }) + "</b>" : '<b class="ok">' + M("trNoDelay") + '</b>') + "<br>" + info + "<br><small>" + esc(M("plkFrom", { t: new Date(trip.at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" }) })) + "</small></div>";
     if (est && est.ll) {
-      var icon = L.divIcon({ html: "<span>≈ " + esc(r.train || r.category || "🚆") + " → " + esc(r.destination || "?") + '<b class="' + (dl > 0 ? "late" : "ok") + '">' + esc(dl > 0 ? "+" + dl + " min" : M("onTime")) + "</b></span>", className: "trn2", iconSize: [0, 0] });
+      var icon = L.divIcon({ html: (AUT ? '<i class="tic">🚆</i><u></u>' : "") + "<span>≈ " + esc(r.train || r.category || "🚆") + " → " + esc(r.destination || "?") + '<b class="' + (dl > 0 ? "late" : "ok") + '">' + esc(dl > 0 ? "+" + dl + " min" : M("onTime")) + "</b></span>", className: AUT ? "trn3" : "trn2", iconSize: [0, 0] });
       if (trnMark) trnMark.setLatLng(est.ll).setIcon(icon); else trnMark = L.marker(est.ll, { icon: icon, zIndexOffset: 2000, title: M("estTitle") }).addTo(layer);
     } else if (trnMark) { layer.removeLayer(trnMark); trnMark = null; }
     trip.pos = est && est.ll ? est.ll : null;
@@ -646,7 +654,7 @@ a{color:#8ab4f8}
     return l.slice().sort(function (a, b) { return far(a) - far(b); })[0];
   }
   function drawVehicles() {
-    var live = net && vehOn && !trip;
+    var live = net && vehOn && !trip && A === "gzm";
     if (!live || map.getZoom() < VZOOM) { vehLayer.clearLayers(); vehs = {}; hint(live ? M("zoomIn") : ""); return; }
     if (!feed || !feed.ok) { vehLayer.clearLayers(); vehs = {}; hint(feed ? M("noVeh") : M("vehLoad")); return; }
     hint("");
@@ -658,7 +666,7 @@ a{color:#8ab4f8}
       var p = net.pats[c.pi], ln = net.lines[p[0]], line = p[1].map(function (i) { return [net.stops[i][1], net.stops[i][2]]; });
       var ang = bearing(line, t[2], t[3]), a = ang == null ? null : Math.round(ang);
       var sig = ln[0] + "|" + a, v = vehs[tid];
-      var icon = function () { return L.divIcon({ html: (a == null ? "" : '<u style="transform:rotate(' + a + 'deg)"></u>') + esc(ln[0]), className: "veh s b" + ln[1], iconSize: [28, 28] }); };
+      var icon = function () { return L.divIcon({ html: (a == null ? "" : '<u style="transform:rotate(' + a + 'deg)"></u>') + esc(ln[0]) + (AUT ? "<i>" + (KIND[ln[1]] || "🚌") + "</i>" : ""), className: "veh s b" + ln[1], iconSize: [28, 28] }); };
       if (!v) {
         v = vehs[tid] = { marker: L.marker([t[2], t[3]], { icon: icon(), zIndexOffset: 500, keyboard: false, title: M("lineTo", { l: ln[0], h: ln[2] }) }), sig: sig };
         v.marker.on("click", function () { openTrip({ pi: c.pi, t0: c.t0, l: ln[0], ty: ln[1], h: ln[2], k: -1 }); });
@@ -678,7 +686,7 @@ a{color:#8ab4f8}
   }
   // pobieramy tylko, gdy pojazdy są widoczne
   function loadVehicles() {
-    if (!net || !vehOn || trip || document.hidden || map.getZoom() < VZOOM) { drawVehicles(); return; }
+    if (!net || !vehOn || trip || A !== "gzm" || document.hidden || map.getZoom() < VZOOM) { drawVehicles(); return; }
     drawVehicles();
     loadFeed(drawVehicles);
   }
@@ -697,12 +705,14 @@ a{color:#8ab4f8}
     var order = function (a, b) { return a.length - b.length || a.localeCompare(b, "pl"); };
     var hit = names.filter(function (n) { return StopMatch.match(n, q); }).sort(order).slice(0, 10);
     var st = (stations || []).filter(function (x) { return StopMatch.match(x.name, q); }).sort(function (a, b) { return order(a.name, b.name); }).slice(0, 5);
+    var towns = AUT ? Object.keys(Miasta.areas()).filter(function (k) { return RC.AREA[k] && StopMatch.match(RC.AREA[k].name, q); }) : [];
     var rows = st.map(function (x) { return '<button type="button" data-st="' + esc(x.name) + '">🚆 ' + esc(x.name) + "</button>"; });
     rows = rows.concat(hit.map(function (n) { return '<button type="button" data-n="' + esc(n) + '">' + esc(n) + "</button>"; }));
+    rows = towns.map(function (k) { return '<button type="button" data-town="' + k + '">🏙️ ' + esc(RC.AREA[k].name) + "</button>"; }).concat(rows);
     dd.innerHTML = rows.length ? rows.join("") : '<button type="button" disabled>' + esc(M("noHit")) + '</button>';
     dd.hidden = false;
   });
-  $("dd").addEventListener("click", function (e) { var t = e.target.closest("[data-st]"); if (t) { $("q").value = t.dataset.st; pickStation(stByName[nk(t.dataset.st)], true); return; } var b = e.target.closest("[data-n]"); if (b) { $("q").value = b.dataset.n; pick(b.dataset.n, null, true); } });
+  $("dd").addEventListener("click", function (e) { var c = e.target.closest("[data-town]"); if (c) { var k = c.dataset.town; $("dd").hidden = true; $("q").value = ""; $("q").blur(); if (trip) closeTrip(); sel = null; drawStations(); setArea(k); map.setView(RC.AREA[k].c, 13); return; } var t = e.target.closest("[data-st]"); if (t) { $("q").value = t.dataset.st; pickStation(stByName[nk(t.dataset.st)], true); return; } var b = e.target.closest("[data-n]"); if (b) { $("q").value = b.dataset.n; pick(b.dataset.n, null, true); } });
   map.on("click", function () { $("dd").hidden = true; $("q").blur(); });
 
   // --- przyciski ---
@@ -731,6 +741,43 @@ a{color:#8ab4f8}
   document.addEventListener("visibilitychange", function () { if (!document.hidden && (sel || trip) && size > 0) render(); });
   window.addEventListener("resize", navPad);
 
+  // Miasto wybiera się samo po tym, co widać: najbliższy środek obszaru (liczony w „połówkach” jego rozmiaru, więc mały Chrzanów wygrywa z GZM)
+  function areaAt(ll) {
+    var boxes = Miasta.areas(), best = null, score = 1.15;
+    Object.keys(boxes).forEach(function (k) {
+      var b = boxes[k]; if (!RC.AREA[k]) return;
+      var s = Math.max(Math.abs(ll.lng - (b[0] + b[2]) / 2) / ((b[2] - b[0]) / 2), Math.abs(ll.lat - (b[1] + b[3]) / 2) / ((b[3] - b[1]) / 2));
+      if (s < score) { score = s; best = k; }
+    });
+    return best;
+  }
+  function setArea(k) {
+    if (!k || k === A) return;
+    A = k; net = null; poles = []; names = []; byTid = null; sel = null; lf = "";
+    cluster.clearLayers(); vehLayer.clearLayers(); vehs = {}; hint("");
+    $("body").innerHTML = '<div class="info">' + M("stopsLoad") + '</div>';
+    try { history.replaceState(null, "", "?obszar=" + k); } catch (e) {}
+    drawStations();
+    RC.load(k, 0).then(function (n) {
+      if (A !== k) return;
+      net = n; poles = makePoles(n); addMarkers();
+      var seen = {}; poles.forEach(function (p) { seen[p.name] = 1; }); names = Object.keys(seen);
+      labels(); if (!sel && !trip) home(); loadVehicles();
+    }, function () {
+      if (A !== k) return;
+      $("body").innerHTML = '<div class="info">' + esc(M("stopsErr")) + '</div><div class="btns"><button type="button" class="btn" id="again">' + esc(M("again")) + '</button></div>';
+      $("again").onclick = function () { A = null; setArea(k); };
+    });
+  }
+  if (AUT) map.on("moveend", function () {
+    if (trip || map.getZoom() < 10 || !net) return;
+    if (sel) {   // wybrany przystanek albo stacja w widoku — nie zmieniamy miasta pod ręką
+      var p = sel.rail ? null : sel.pole || poles.filter(function (x) { return x.name === sel.name; })[0];
+      if (map.getBounds().contains(sel.rail ? sel.ll : [p.lat, p.lon])) return;
+    }
+    setArea(areaAt(map.getCenter()));
+  });
+
   function start() {
     $("body").innerHTML = '<div class="info">' + M("stopsLoad") + '</div>';
     RC.load(A, 0).then(function (n) {
@@ -738,7 +785,7 @@ a{color:#8ab4f8}
       var seen = {}; poles.forEach(function (p) { seen[p.name] = 1; }); names = Object.keys(seen);
       var want = new URLSearchParams(location.search).get("przystanek"), found = want && StopMatch.find(n, want);
       if (found) pick(found, null, true); else home();
-      if (!found && !new URLSearchParams(location.search).get("stacja")) startPlace();
+      if (!found && A === "gzm" && !new URLSearchParams(location.search).get("obszar") && !new URLSearchParams(location.search).get("stacja")) startPlace();
       loadVehicles();
       var wantSt = new URLSearchParams(location.search).get("stacja");
       loadStations(function () { var x = wantSt && stByName[nk(wantSt)]; if (x) pickStation(x, true); });
@@ -766,7 +813,8 @@ a{color:#8ab4f8}
   }
   var srcAttr;
   function labels() {
-    var ac = map.attributionControl, a = esc(M("source")) + ": " + 'ZTM / Metropolia GZM (CC BY 4.0) · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+    var src = A === "gzm" ? "ZTM / Metropolia GZM (CC BY 4.0)" : A === "krk" ? "ZTP w Krakowie – www.ztp.krakow.pl (CC BY 4.0), Koleje Małopolskie (MLD)" : RC.AREA[A].lic ? Miasta.src(A, net) : "";
+    var ac = map.attributionControl, a = esc(M("source")) + ": " + esc(src) + ' · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
     if (srcAttr) ac.removeAttribution(srcAttr);
     ac.addAttribution(srcAttr = a);
     document.querySelectorAll("[data-l]").forEach(function (el) { var t = M(el.dataset.l); el.setAttribute("aria-label", t); if (el.title) el.title = t; if (el.placeholder !== undefined) el.placeholder = t; });
