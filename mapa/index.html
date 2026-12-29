@@ -113,6 +113,7 @@ a{color:#8ab4f8}
 <script src="/profile-sync.js"></script>
 <script src="/rozklady-core.js"></script>
 <script src="/vendor/leaflet/leaflet.js"></script>
+<script src="/mapa-rejestr.js"></script>
 <script src="/vendor/leaflet/leaflet.markercluster.js"></script>
 <script>
 // TODO 196, etap 1 (28.12.2026): przystanki GZM na mapie + panel z odjazdami i ulubionymi. Od v10.264 dla wszystkich.
@@ -143,6 +144,7 @@ a{color:#8ab4f8}
   }
 
   var map = L.map("map", { zoomControl: false, maxZoom: 19, minZoom: 6 }).setView(RC.AREA[A].c, 12);
+  if (window.MapaRejestr) MapaRejestr.attach(map);   // TODO 357 (profil autora): rejestr ruchów mapy
   map.attributionControl.setPrefix(false);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
   // podpis źródła nad panelem, nie pod nim

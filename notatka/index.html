@@ -37,6 +37,7 @@ textarea{width:100%;min-height:160px;padding:10px;border-radius:9px;border:1px s
 <div id="form" class="panel" style="display:none">
   <textarea id="text" placeholder="Co się stało, gdzie, o której? Możesz też wkleić diagnostykę."></textarea>
   <div class="thumbs" id="thumbs"></div>
+  <label id="mlogBox" style="display:none;margin:8px 0;font-size:13.5px"><input type="checkbox" id="mlog" checked> 📍 Dołącz rejestr ruchów mapy (ostatnie 3 godziny)</label>
   <div class="row">
     <label class="btn sec" style="display:inline-block">📷 Dodaj zdjęcia<input id="files" type="file" accept="image/*" multiple style="display:none"></label>
     <div style="font-size:12.5px;opacity:.75;margin-top:6px">Możesz też wkleić zrzut ekranu (Ctrl+V, na telefonie przytrzymaj pole tekstu → Wklej) albo przeciągnąć obrazek na stronę.</div>
@@ -48,6 +49,7 @@ textarea{width:100%;min-height:160px;padding:10px;border-radius:9px;border:1px s
 </div>
 <script src="/profile-sync.js"></script>
 <script src="/offline-bar.js"></script>
+<script src="/mapa-rejestr.js"></script>
 <script>
 (function () {
   var MAX = 6, images = [];
@@ -57,6 +59,7 @@ textarea{width:100%;min-height:160px;padding:10px;border-radius:9px;border:1px s
   try { author = localStorage.getItem("showVersionBadge") === "1"; token = window.ProfileSync && ProfileSync.getToken ? ProfileSync.getToken() : ""; } catch (e) {}
   if (!author || !token) { $("denied").style.display = "block"; return; }
   $("form").style.display = "block";
+  if (window.MapaRejestr && MapaRejestr.text(200)) $("mlogBox").style.display = "block";   // TODO 357
   // zdjęcia zmniejszone w telefonie (dłuższy bok 1600 px, JPEG) — szybciej i mniej danych
   function shrink(file) {
     return new Promise(function (res, rej) {
@@ -112,6 +115,7 @@ textarea{width:100%;min-height:160px;padding:10px;border-radius:9px;border:1px s
     var text = $("text").value.trim(), b = this;
     if (!text && !images.length) { $("msg").textContent = "Napisz coś albo dodaj zdjęcie."; return; }
     b.disabled = true; $("msg").textContent = "Wysyłam…";
+    if ($("mlog").checked && window.MapaRejestr) { var reg = MapaRejestr.text(Math.min(5000, 7900 - text.length)); if (reg) text += "\n\n[rejestr mapy]\n" + reg; }
     if (navigator.onLine === false && toQueue(text)) { b.disabled = false; return; }
     try {
       var r = await fetch("/api/author-note", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: token, text: text, images: images }) });
