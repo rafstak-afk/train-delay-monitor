@@ -67,6 +67,8 @@ a{color:#8ab4f8}
 .ax .past{opacity:.45}.ax .mine .n{font-weight:800}.ax .mine .d:after{background:var(--yel);width:16px;height:16px;left:1px;margin-top:-8px}
 .veh{display:flex;align-items:center;justify-content:center;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 6px #000a;color:#fff;font:900 12px Arial,sans-serif;position:relative}
 .veh u{position:absolute;inset:-12px;text-decoration:none;pointer-events:none}.veh u:before{content:"";position:absolute;left:50%;top:0;margin-left:-6px;border:6px solid transparent;border-top:0;border-bottom:9px solid #101820}
+/* TODO 356 (profil autora): bez tego position:relative wyżej nadpisuje Leaflet i każdy kolejny pojazd spada o wysokość poprzednich */
+.aut .veh{position:absolute}
 /* etap 3: wszystkie pojazdy w widocznej części mapy */
 .veh.s{border-width:2px;font-size:10.5px}
 .fabs button.on{background:var(--yel);border-color:var(--yel)}
@@ -789,31 +791,41 @@ a{color:#8ab4f8}
 
   function start() {
     $("body").innerHTML = '<div class="info">' + M("stopsLoad") + '</div>';
-    RC.load(A, 0).then(function (n) {
+    var first = A;
+    var rest = function () {
+      var wantSt = new URLSearchParams(location.search).get("stacja");
+      loadStations(function () { var x = wantSt && stByName[nk(wantSt)]; if (x) pickStation(x, true); });
+      RC.favPull(function () { if (!sel) home(); else if (!sel.rail) render(); });
+    };
+    RC.load(first, 0).then(function (n) {
+      if (A !== first) { rest(); return; }   // w trakcie ładowania wybrano inne miasto
       net = n; poles = makePoles(n); addMarkers();
       var seen = {}; poles.forEach(function (p) { seen[p.name] = 1; }); names = Object.keys(seen);
       var want = new URLSearchParams(location.search).get("przystanek"), found = want && StopMatch.find(n, want);
       if (found) pick(found, null, true); else home();
       if (!found && A === "gzm" && !new URLSearchParams(location.search).get("obszar") && !new URLSearchParams(location.search).get("stacja")) startPlace();
       loadVehicles();
-      var wantSt = new URLSearchParams(location.search).get("stacja");
-      loadStations(function () { var x = wantSt && stByName[nk(wantSt)]; if (x) pickStation(x, true); });
-      RC.favPull(function () { if (!sel) home(); else if (!sel.rail) render(); });
+      rest();
     }, function () {
+      if (A !== first) return;
       $("body").innerHTML = '<div class="info">' + esc(M("stopsErr")) + '</div><div class="btns"><button type="button" class="btn" id="again">' + esc(M("again")) + '</button></div>';
       $("again").onclick = start;
     });
   }
   // TODO 351: bez wybranego przystanku — Tarnowskie Góry, a po zgodzie na lokalizację najbliższa grupa przystanków
   function groupCenter(name) { var l = poles.filter(function (p) { return p.name === name; }), a = 0, b = 0; l.forEach(function (p) { a += p.lat; b += p.lon; }); return l.length ? [a / l.length, b / l.length] : null; }
+  // TODO 357 (profil autora): cokolwiek zrobisz na stronie (wyszukiwanie, przesunięcie, stuknięcie), mapa nie przeskakuje już sama do Ciebie
+  var touched = false;
+  if (AUT) { document.documentElement.classList.add("aut"); ["pointerdown", "wheel", "keydown"].forEach(function (t) { document.addEventListener(t, function () { touched = true; }, { capture: true, passive: true }); }); }
   function startPlace() {
+    if (touched) return;
     var moved = false, stop = function () { moved = true; };
     map.once("dragstart", stop); $("q").addEventListener("focus", stop, { once: true });
     var tg = groupCenter("Tarnowskie Góry Dworzec") || [50.4438, 18.8613];
     focus(tg, 15);
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(function (g) {
-      if (moved || sel || trip) return;
+      if (moved || touched || sel || trip || A !== "gzm") return;
       var me = [g.coords.latitude, g.coords.longitude], best = null, bd = 2000;
       poles.forEach(function (p) { var d = map.distance(me, [p.lat, p.lon]); if (d < bd) { bd = d; best = p; } });
       if (meMark) meMark.setLatLng(me); else meMark = L.marker(me, { icon: L.divIcon({ html: "", className: "me", iconSize: [18, 18] }), interactive: false, zIndexOffset: 1000 }).addTo(map);
