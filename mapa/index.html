@@ -721,7 +721,17 @@ a{color:#8ab4f8}
 
   // --- wyszukiwarka ---
   var names = [];
-  $("q").addEventListener("input", function () {
+  // TODO 361 (profil autora): nazwy przystanków pozostałych miast z małych list (stop-names.json), pobierane przy pierwszym szukaniu
+  var other = {}, otherAsked = {};
+  function otherNames(k) {
+    if (other[k] || otherAsked[k]) return other[k] || [];
+    otherAsked[k] = 1;
+    fetch("/api/gzm-data/" + (k === "gzm" ? "" : (k === "krk" ? "mlp" : k) + "/") + "stop-names.json").then(function (r) { if (!r.ok) throw r; return r.json(); })
+      .then(function (j) { other[k] = j.names || []; if (document.activeElement === $("q")) search(); }, function () { delete otherAsked[k]; });
+    return [];
+  }
+  $("q").addEventListener("input", search);
+  function search() {
     var q = $("q").value.trim(), dd = $("dd");
     if (q.length < 2) { dd.hidden = true; return; }
     var order = function (a, b) { return a.length - b.length || a.localeCompare(b, "pl"); };
@@ -731,10 +741,18 @@ a{color:#8ab4f8}
     var rows = st.map(function (x) { return '<button type="button" data-st="' + esc(x.name) + '">🚆 ' + esc(x.name) + "</button>"; });
     rows = rows.concat(hit.map(function (n) { return '<button type="button" data-n="' + esc(n) + '">' + esc(n) + "</button>"; }));
     rows = towns.map(function (k) { return '<button type="button" data-town="' + k + '">🏙️ ' + esc(RC.AREA[k].name) + "</button>"; }).concat(rows);
+    if (AUT) {
+      var far = [];
+      Object.keys(Miasta.areas()).forEach(function (k) {
+        if (k === A || !RC.AREA[k]) return;
+        otherNames(k).filter(function (n) { return StopMatch.match(n, q); }).sort(order).slice(0, 3).forEach(function (n) { far.push('<button type="button" data-n="' + esc(n) + '" data-a="' + k + '">' + esc(n) + " <small>· " + esc(RC.AREA[k].name) + "</small></button>"); });
+      });
+      rows = rows.concat(far.slice(0, 8));
+    }
     dd.innerHTML = rows.length ? rows.join("") : '<button type="button" disabled>' + esc(M("noHit")) + '</button>';
     dd.hidden = false;
-  });
-  $("dd").addEventListener("click", function (e) { var c = e.target.closest("[data-town]"); if (c) { var k = c.dataset.town; $("dd").hidden = true; $("q").value = ""; $("q").blur(); if (trip) closeTrip(); sel = null; drawStations(); setArea(k); map.setView(RC.AREA[k].c, 13); return; } var t = e.target.closest("[data-st]"); if (t) { $("q").value = t.dataset.st; pickStation(stByName[nk(t.dataset.st)], true); return; } var b = e.target.closest("[data-n]"); if (b) { $("q").value = b.dataset.n; pick(b.dataset.n, null, true); } });
+  }
+  $("dd").addEventListener("click", function (e) { var c = e.target.closest("[data-town]"); if (c) { var k = c.dataset.town; $("dd").hidden = true; $("q").value = ""; $("q").blur(); if (trip) closeTrip(); sel = null; drawStations(); setArea(k); map.setView(RC.AREA[k].c, 13); return; } var t = e.target.closest("[data-st]"); if (t) { $("q").value = t.dataset.st; pickStation(stByName[nk(t.dataset.st)], true); return; } var b = e.target.closest("[data-n]"); if (b) { var n = b.dataset.n, k = b.dataset.a; $("q").value = n; if (k && k !== A) { $("dd").hidden = true; $("q").blur(); if (trip) closeTrip(); sel = null; drawStations(); setArea(k, function () { pick(n, null, true); }); } else pick(n, null, true); } });
   map.on("click", function () { $("dd").hidden = true; $("q").blur(); });
 
   // --- przyciski ---
@@ -776,7 +794,7 @@ a{color:#8ab4f8}
     });
     return best;
   }
-  function setArea(k) {
+  function setArea(k, done) {
     if (!k || k === A) return;
     A = k; net = null; poles = []; names = []; byTid = null; feed = null; sel = null; lf = "";
     cluster.clearLayers(); vehLayer.clearLayers(); vehs = {}; hint("");
@@ -787,7 +805,7 @@ a{color:#8ab4f8}
       if (A !== k) return;
       net = n; poles = makePoles(n); addMarkers();
       var seen = {}; poles.forEach(function (p) { seen[p.name] = 1; }); names = Object.keys(seen);
-      labels(); if (!sel && !trip) home(); loadVehicles();
+      labels(); if (!sel && !trip) home(); loadVehicles(); if (done) done();
     }, function () {
       if (A !== k) return;
       $("body").innerHTML = '<div class="info">' + esc(M("stopsErr")) + '</div><div class="btns"><button type="button" class="btn" id="again">' + esc(M("again")) + '</button></div>';
@@ -803,6 +821,28 @@ a{color:#8ab4f8}
     setArea(areaAt(map.getCenter()));
   });
 
+  // TODO 358 (profil autora): odnośnik z Rozkładów, Pilnowanych i planera — ten kurs na mapie
+  function openLink(q) {
+    var stop = q.get("przyst") ? StopMatch.find(net, q.get("przyst")) : null, line = q.get("linia"), kier = q.get("kier"), t = q.get("t"), tid = q.get("trip"), now = RC.warsaw(0).min, c = null;
+    if (stop) pick(stop, null, true); else home();
+    if (tid) c = tripByTid(tid, now);
+    else if (line) {
+      var best = null, last = null;
+      Object.keys(net.tidOf).forEach(function (key) {
+        var x = key.split("|"), pi = +x[0], t0 = +x[1], p = net.pats[pi], ln = net.lines[p[0]];
+        if (ln[0] !== line || (kier && ln[2] !== kier)) return;
+        if (stop && !p[1].some(function (s) { return net.names[net.stops[s][0]] === stop; })) return;
+        if (t != null && t !== "" && t0 === +t) c = { pi: pi, t0: t0 };
+        if (t0 + p[2][p[2].length - 1] >= now && (!best || t0 < best.t0)) best = { pi: pi, t0: t0 };
+        if (!last || t0 > last.t0) last = { pi: pi, t0: t0 };
+      });
+      c = c || best || last;
+    }
+    if (!c) return;
+    var p = net.pats[c.pi], ln = net.lines[p[0]], k = -1;
+    p[1].forEach(function (s, i) { if (k < 0 && net.names[net.stops[s][0]] === stop) k = i; });
+    openTrip({ pi: c.pi, t0: c.t0, l: ln[0], ty: ln[1], h: ln[2], k: k });
+  }
   function start() {
     $("body").innerHTML = '<div class="info">' + M("stopsLoad") + '</div>';
     var first = A;
@@ -815,9 +855,10 @@ a{color:#8ab4f8}
       if (A !== first) { rest(); return; }   // w trakcie ładowania wybrano inne miasto
       net = n; poles = makePoles(n); addMarkers();
       var seen = {}; poles.forEach(function (p) { seen[p.name] = 1; }); names = Object.keys(seen);
-      var want = new URLSearchParams(location.search).get("przystanek"), found = want && StopMatch.find(n, want);
-      if (found) pick(found, null, true); else home();
-      if (!found && A === "gzm" && !new URLSearchParams(location.search).get("obszar") && !new URLSearchParams(location.search).get("stacja")) startPlace();
+      var qs = new URLSearchParams(location.search), link = AUT && (qs.get("trip") || qs.get("linia"));
+      var want = qs.get("przystanek"), found = want && StopMatch.find(n, want);
+      if (link) openLink(qs); else if (found) pick(found, null, true); else home();
+      if (!found && !link && A === "gzm" && !new URLSearchParams(location.search).get("obszar") && !new URLSearchParams(location.search).get("stacja")) startPlace();
       loadVehicles();
       rest();
     }, function () {

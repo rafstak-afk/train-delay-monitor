@@ -241,5 +241,14 @@
   }
   // dopisek pod przesiadkami — link do objaśnienia w „Jak działa aplikacja”
   function xNote() { return '<div style="font-size:12px;color:#8ea3ba;margin-top:6px;line-height:1.4">' + esc(T("xfer.note", null, "ℹ️ Zapas przesiadki liczymy po przejściu: doliczamy zmianę peronu i dojście pieszo.")) + ' <a href="/jak-dziala/#przesiadki" style="color:#8fb8f5">' + esc(T("xfer.more", null, "Jak to liczymy")) + " ›</a></div>"; }
-  window.StopsView = { marks: marks, xNote: xNote, legA: legA, isOpen: function (k) { return !!openMk[k]; }, scrollTo: scrollTo, html: html, xfer: xfer, trainUrl: trainUrl, ready: function () { gzmIndex(); return gzmP; } };
+  // TODO 358 (profil autora): kurs autobusu/tramwaju na mapie — tylko dzisiejszy (mapa pokazuje dzisiejszy rozkład)
+  function mapLink(trip, date, from) {
+    try {
+      if (localStorage.getItem("showVersionBadge") !== "1" || !trip || /^zg/.test(trip)) return "";
+      if (date !== new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Warsaw" }).format(new Date())) return "";
+    } catch (e) { return ""; }
+    var area = /^krk/.test(trip) ? "krk" : (window.Miasta && Miasta.ofTrip(trip)) || "gzm", v = window.I18n && I18n.t ? I18n.t("mapa.onMap") : "";
+    return '<a href="/mapa/?trip=' + encodeURIComponent(trip) + "&przyst=" + encodeURIComponent(from || "") + "&obszar=" + area + '" style="display:inline-block;margin:2px 0;color:#8ec5ff;font-size:14px;font-weight:700;text-decoration:none">🗺️ ' + String(v && v !== "mapa.onMap" ? v : "Na mapie") + " ›</a>";
+  }
+  window.StopsView = { mapLink: mapLink, marks: marks, xNote: xNote, legA: legA, isOpen: function (k) { return !!openMk[k]; }, scrollTo: scrollTo, html: html, xfer: xfer, trainUrl: trainUrl, ready: function () { gzmIndex(); return gzmP; } };
 })();

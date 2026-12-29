@@ -3698,7 +3698,7 @@
         out.push(StopsView.legA({ icon: q.icon, label: "<b>" + esc(q.line) + "</b>", dir: q.head || tdir, tag: lvTag,
           dep: { time: C.fmt(q.delay ? q.dep : q.depPlan), plan: C.fmt(q.depPlan), station: q.from, plat: q.train ? (p99 && p99.b) || "" : stand(q.fromSt) },
           arr: { time: C.fmt(q.arrDelay ? q.arr : (q.arrPlan != null ? q.arrPlan : q.arr)), plan: C.fmt(q.arrPlan != null ? q.arrPlan : q.arr), station: q.to, plat: q.train ? (p99 && p99.a) || "" : stand(q.toSt) },
-          xfer: xq ? { status: XS[xq.st] || "ok", slack: xq.slack } : null, details: det.join("<br>"), warn: warn, key: "f|" + detKey(x) + "|" + i, after: after }));
+          xfer: xq ? { status: XS[xq.st] || "ok", slack: xq.slack } : null, details: det.join("<br>"), warn: warn, key: "f|" + detKey(x) + "|" + i, after: (q.trip && StopsView.mapLink ? StopsView.mapLink(q.trip, date, q.from) : "") + after }));
         var alt229 = altFrom(x); if (alt229 && q.trip && q.trip === alt229.trip) out.push(altHtml(alt229));
         if (q.train && x.it && x.it.legs && q.leg === x.it.legs[x.it.legs.length - 1]) { var altT = altFromTrain(x); if (altT) out.push(altHtml(altT)); }
         prevArr = q.arr;

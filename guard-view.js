@@ -806,7 +806,7 @@
         dep: { time: dR, plan: dP, station: l.board.stationName, plat: gz ? standTxt(l.board.code) : d ? rr.platformDep : '' },   // TODO 252: autobus/tramwaj — numer stanowiska w miejscu peronu
         arr: { time: aR, plan: aP + (l.alight.nextDay ? '' : ''), station: l.alight.stationName, plat: gz ? standTxt(l.alight.code) : d ? rr.platformArr : '', platNext: t && nx && !nx.noData ? nx.platformDep : '' },
         pending: rotWait, xfer: t && (t.phase || t.mayWait) && G.phaseBadge ? { status: t.status === 'ok' ? 'ok' : t.status === 'broken' ? 'broken' : 'risk', slack: 0, label: G.phaseBadge(t, curLang()) } : t ? (G.unifyOn && G.unifyOn() && typeof t.slack === 'number' && t.status !== 'cancelled' && t.status !== 'nodata' ? { status: (t.userMin || t.onlyThanksToB && !t.softB) && G.xferClass(t.slack - t.need) === 'ok' ? 'risk' : G.xferClass(t.slack - t.need), slack: t.slack - t.need } : { status: t.status, slack: t.slack }) : null, details: det.join('<br>'), warn: warn, key: 'g|' + c.id + '|' + i,
-        after: !gz && rlegOpen[c.id + '|' + i] ? '<div class="gv-rtrip">' + railStops(c.id, i) + '</div>' : '' });
+        after: gz ? (StopsView.mapLink ? StopsView.mapLink(l.trip, c.date, l.board.stationName) : '') : rlegOpen[c.id + '|' + i] ? '<div class="gv-rtrip">' + railStops(c.id, i) + '</div>' : '' });
     }
     function xferHtml(t, rising, la, lb) {
       var s = t.status;
