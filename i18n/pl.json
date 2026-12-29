@@ -588,6 +588,7 @@
       }
     },
     "index": {
+      "view": {"title":"🎨 Wybierz wygląd aplikacji","text":"Pełny pokazuje wszystko, Lite chowa rzadziej używane rzeczy i robi proste kafelki (stuknij, żeby zobaczyć szczegóły), a „Dostosuj widok” pozwala wybrać samemu. Zmienisz to też w Menu ☰ → Wygląd aplikacji."},
       "tt27": {"title":"🗓️ Od niedzieli 13.12 nowy rozkład jazdy","text":"Część pociągów zmienia godziny, numery albo przestaje jeździć. W „Moich pociągach” pokażę, co zmienia się w Twoich pociągach, i podpowiem zastępstwo. Zapisane i pilnowane połączenia ze starego rozkładu oznaczę 🗓️, a Planer szuka już w nowym rozkładzie."},
       "install": {
         "title": "📲 Zainstaluj na ekranie",

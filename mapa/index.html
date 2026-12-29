@@ -129,10 +129,9 @@ a{color:#8ab4f8}
   var COLOR = function (t) { return (TYPE[t] || TYPE[3])[0]; };
 
   // TODO 349–351 (29.12, v10.268 dla wszystkich): pociąg po torach, czytelna etykieta, mapa trzyma się wybranego miejsca
-  // TODO 353 i etap 5 map (29.12, najpierw profil autora): ikony pojazdów, etykieta nad pociągiem, kolejne miasta
-  var AUT = false; try { AUT = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
+  // TODO 353 i etap 5 map (29.12, dla wszystkich od v10.285): ikony pojazdów, etykieta nad pociągiem, kolejne miasta
   var KIND = { 0: "🚋", 3: "🚌", 11: "🚎" };
-  if (AUT) { var want = new URLSearchParams(location.search).get("obszar"); if (want && RC.AREA[want]) A = want; }
+  { var want = new URLSearchParams(location.search).get("obszar"); if (want && RC.AREA[want]) A = want; }
   var navH = 0, net = null, poles = [], sel = null, lf = "", limit = 20, meMark = null;
 
   // dolny pasek menu (burger-menu.js) nie może zasłaniać panelu
@@ -189,9 +188,9 @@ a{color:#8ab4f8}
     size = Math.max(0, Math.min(2, i)); var h = sizes()[size];
     sheet.classList.add("anim"); sheet.style.setProperty("--h", h + "px"); placeAttr(h);
   }
-  // TODO 366 (profil autora): na szerokim ekranie obok panelu jest miejsce — podpis źródła idzie w prawy dolny róg (i zawija się)
+  // TODO 366: na szerokim ekranie obok panelu jest miejsce — podpis źródła idzie w prawy dolny róg (i zawija się)
   function placeAttr(h) {
-    var free = ($("app").clientWidth - sheet.offsetWidth) / 2, corner = AUT && free >= 220;
+    var free = ($("app").clientWidth - sheet.offsetWidth) / 2, corner = free >= 220;
     attr.style.maxWidth = corner ? Math.floor(free - 6) + "px" : "";
     attr.style.marginBottom = corner ? "0px" : Math.min(h, sizes()[1]) + "px";
   }
@@ -253,7 +252,7 @@ a{color:#8ab4f8}
     var f = favStops();
     $("body").innerHTML = (f.length ? '<div class="head"><div class="h"><b>★ ' + esc(M("myStops")) + '</b></div></div>' + f.map(function (x, i) { return '<button type="button" class="fav" data-fav="' + i + '">' + esc(x.v) + "</button>"; }).join("")
       : '<div class="info">' + esc(M("homeHint")) + '</div>') +
-      '<div class="note">' + esc(AUT ? M("homeCity", { c: RC.AREA[A].name }) : M("homeNote")) + '</div>';
+      '<div class="note">' + esc(M("homeCity", { c: RC.AREA[A].name })) + '</div>';
   }
 
   function inMin(d) { return d <= 0 ? M("now") : d < 60 ? M("inMin", { n: d }) : null; }
@@ -638,7 +637,7 @@ a{color:#8ab4f8}
     var info = !est ? M("noEst") : est.state === "before" ? M("trBefore") : est.state === "after" ? M("trAfter") : esc(M("estPos", { s: est.text }));
     h += '<div class="info">' + (dl > 0 ? '<b class="late">' + M("trLate", { n: dl }) + "</b>" : '<b class="ok">' + M("trNoDelay") + '</b>') + "<br>" + info + "<br><small>" + esc(M("plkFrom", { t: new Date(trip.at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" }) })) + "</small></div>";
     if (est && est.ll) {
-      var icon = L.divIcon({ html: (AUT ? '<i class="tic">🚆</i><u></u>' : "") + "<span>≈ " + esc(r.train || r.category || "🚆") + " → " + esc(r.destination || "?") + '<b class="' + (dl > 0 ? "late" : "ok") + '">' + esc(dl > 0 ? "+" + dl + " min" : M("onTime")) + "</b></span>", className: AUT ? "trn3" : "trn2", iconSize: [0, 0] });
+      var icon = L.divIcon({ html: '<i class="tic">🚆</i><u></u>' + "<span>≈ " + esc(r.train || r.category || "🚆") + " → " + esc(r.destination || "?") + '<b class="' + (dl > 0 ? "late" : "ok") + '">' + esc(dl > 0 ? "+" + dl + " min" : M("onTime")) + "</b></span>", className: "trn3", iconSize: [0, 0] });
       if (trnMark) trnMark.setLatLng(est.ll).setIcon(icon); else trnMark = L.marker(est.ll, { icon: icon, zIndexOffset: 2000, title: M("estTitle") }).addTo(layer);
     } else if (trnMark) { layer.removeLayer(trnMark); trnMark = null; }
     trip.pos = est && est.ll ? est.ll : null;
@@ -737,11 +736,11 @@ a{color:#8ab4f8}
     var order = function (a, b) { return a.length - b.length || a.localeCompare(b, "pl"); };
     var hit = names.filter(function (n) { return StopMatch.match(n, q); }).sort(order).slice(0, 10);
     var st = (stations || []).filter(function (x) { return StopMatch.match(x.name, q); }).sort(function (a, b) { return order(a.name, b.name); }).slice(0, 5);
-    var towns = AUT ? Object.keys(Miasta.areas()).filter(function (k) { return RC.AREA[k] && StopMatch.match(RC.AREA[k].name, q); }) : [];
+    var towns = Object.keys(Miasta.areas()).filter(function (k) { return RC.AREA[k] && StopMatch.match(RC.AREA[k].name, q); });
     var rows = st.map(function (x) { return '<button type="button" data-st="' + esc(x.name) + '">🚆 ' + esc(x.name) + "</button>"; });
     rows = rows.concat(hit.map(function (n) { return '<button type="button" data-n="' + esc(n) + '">' + esc(n) + "</button>"; }));
     rows = towns.map(function (k) { return '<button type="button" data-town="' + k + '">🏙️ ' + esc(RC.AREA[k].name) + "</button>"; }).concat(rows);
-    if (AUT) {
+    {
       var far = [];
       Object.keys(Miasta.areas()).forEach(function (k) {
         if (k === A || !RC.AREA[k]) return;
@@ -812,7 +811,7 @@ a{color:#8ab4f8}
       $("again").onclick = function () { A = null; setArea(k); };
     });
   }
-  if (AUT) map.on("moveend", function () {
+  map.on("moveend", function () {
     if (trip || map.getZoom() < 10 || !net) return;
     if (sel) {   // wybrany przystanek albo stacja w widoku — nie zmieniamy miasta pod ręką
       var p = sel.rail ? null : sel.pole || poles.filter(function (x) { return x.name === sel.name; })[0];
@@ -821,7 +820,7 @@ a{color:#8ab4f8}
     setArea(areaAt(map.getCenter()));
   });
 
-  // TODO 358 (profil autora): odnośnik z Rozkładów, Pilnowanych i planera — ten kurs na mapie
+  // TODO 358: odnośnik z Rozkładów, Pilnowanych i planera — ten kurs na mapie
   function openLink(q) {
     var stop = q.get("przyst") ? StopMatch.find(net, q.get("przyst")) : null, line = q.get("linia"), kier = q.get("kier"), t = q.get("t"), tid = q.get("trip"), now = RC.warsaw(0).min, c = null;
     if (stop) pick(stop, null, true); else home();
@@ -855,7 +854,7 @@ a{color:#8ab4f8}
       if (A !== first) { rest(); return; }   // w trakcie ładowania wybrano inne miasto
       net = n; poles = makePoles(n); addMarkers();
       var seen = {}; poles.forEach(function (p) { seen[p.name] = 1; }); names = Object.keys(seen);
-      var qs = new URLSearchParams(location.search), link = AUT && (qs.get("trip") || qs.get("linia"));
+      var qs = new URLSearchParams(location.search), link = qs.get("trip") || qs.get("linia");
       var want = qs.get("przystanek"), found = want && StopMatch.find(n, want);
       if (link) openLink(qs); else if (found) pick(found, null, true); else home();
       if (!found && !link && A === "gzm" && !new URLSearchParams(location.search).get("obszar") && !new URLSearchParams(location.search).get("stacja")) startPlace();

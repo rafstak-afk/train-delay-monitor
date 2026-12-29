@@ -588,6 +588,7 @@
       }
     },
     "index": {
+      "view": {"title":"🎨 Vyber si vzhled aplikace","text":"Plný ukazuje vše, Lite skryje méně používané věci a použije jednoduché dlaždice (klepnutím zobrazíš detaily), a „Přizpůsobit zobrazení“ ti dá vybrat. Najdeš to i v Menu ☰ → Vzhled aplikace."},
       "tt27": {"title":"🗓️ Od neděle 13. 12. nový jízdní řád","text":"Některé vlaky mění časy nebo čísla, nebo přestávají jezdit. V „Mých vlacích“ ukážu, co se mění u tvých vlaků, a navrhnu náhradu. Uložená a hlídaná spojení ze starého řádu označím 🗓️ a plánovač už hledá v novém řádu."},
       "install": {
         "title": "📲 Nainstalujte na obrazovku",

@@ -39,6 +39,7 @@
       id: "index",
       match: function (p) { return p === "/" || p === "/index.html"; },
       steps: [
+        { id: "view", sel: "#bvFoot", news: "2026-12-29", highlight: true, newsOnly: true, title: "🎨 Wybierz wygląd aplikacji", text: "Pełny pokazuje wszystko, Lite chowa rzadziej używane rzeczy i robi proste kafelki (stuknij, żeby zobaczyć szczegóły), a „Dostosuj widok” pozwala wybrać samemu. Zmienisz to też w Menu ☰ → Wygląd aplikacji." },
         { id: "tt27", sel: ".tt27", news: "2026-12-11", highlight: true, newsOnly: true, title: "🗓️ Od niedzieli 13.12 nowy rozkład jazdy", text: "Część pociągów zmienia godziny, numery albo przestaje jeździć. W „Moich pociągach” pokażę, co zmienia się w Twoich pociągach, i podpowiem zastępstwo. Zapisane i pilnowane połączenia ze starego rozkładu oznaczę 🗓️, a Planer szuka już w nowym rozkładzie." },
         { sel: ".search-box", top: true, title: "Zacznij tutaj", text: "Wpisz nazwę dowolnej stacji, żeby sprawdzić jej odjazdy." },
         { sel: "#v2When, .btn-api", top: true, title: "Żywa tablica", text: "Kliknij „Pokaż z API”, żeby zobaczyć odjazdy z realnymi opóźnieniami, nie tylko planem." },
@@ -140,7 +141,7 @@
   // wyróżnione (highlight) na początku, z ⭐. Nowe wydanie: zmień NEWS_ID
   // (najwyżej raz w tygodniu; przy znaczących zmianach — po zgodzie autora).
   // 2.12: nowe „Co nowego” (TODO 138) od 22:00 — razem z wydaniem nowych kart (zgoda autora 2.12)
-  const NEWS_ID = "2026-12-11";   // 11.12: zmiana rozkładu 13.12 (zgoda autora 11.12)
+  const NEWS_ID = "2026-12-29";   // 29.12: wygląd Pełny / Lite / Własny (zgoda autora 29.12)
   const NEWS_KEY = "tutorialNews:";
   let mode = "full";
   // „Jak to zrobić?” — krótkie samouczki uruchamiane z czatu 💬 (?jak=<temat>).

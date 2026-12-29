@@ -588,6 +588,7 @@
       }
     },
     "index": {
+      "view": {"title":"🎨 Elige el aspecto de la app","text":"Completo lo muestra todo, Lite oculta lo menos usado y usa fichas sencillas (toca para ver detalles) y «Personalizar vista» te deja elegir. También en Menú ☰ → Aspecto de la app."},
       "tt27": {"title":"🗓️ Nuevo horario desde el domingo 13/12","text":"Algunos trenes cambian de hora o de número, o dejan de circular. En «Mis trenes» te mostraré qué cambia en tus trenes y te sugeriré una alternativa. Las conexiones guardadas y vigiladas del horario antiguo llevarán 🗓️, y el Planificador ya busca en el nuevo horario."},
       "install": {
         "title": "📲 Instálala en tu pantalla",

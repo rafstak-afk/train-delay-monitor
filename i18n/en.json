@@ -588,6 +588,7 @@
       }
     },
     "index": {
+      "view": {"title":"🎨 Choose how the app looks","text":"Full shows everything, Lite hides less used items and uses simple tiles (tap for details), and “Customise view” lets you pick yourself. You can also change it in Menu ☰ → App appearance."},
       "tt27": {"title":"🗓️ New timetable from Sunday 13 Dec","text":"Some trains change times or numbers, or stop running. In “My trains” I'll show what changes for your trains and suggest a replacement. Saved and guarded connections from the old timetable get a 🗓️ mark, and the Planner already searches the new timetable."},
       "install": {
         "title": "📲 Install on your screen",

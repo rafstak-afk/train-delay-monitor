@@ -482,7 +482,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     var pi = trips[S.trip].pi, p = n.pats[pi], t0 = trips[S.trip].t0, first = nameOf(n, p[1][0]);
     var h = '<div class="head"><span class="badge b' + d.type + '">' + esc(label) + '</span><div><div class="k">' + esc(typeName(d.type)) + " · " + esc(aName(S.area)) + " · " + esc(dayName()) + '</div><div class="h">' + esc(first) + " → " + esc(d.head) + "</div></div></div>";
     h += toMiss + starHtml("line", label);
-    if (MAPL && !S.day) h += '<div style="margin:0 0 8px">' + mapLink("linia=" + encodeURIComponent(label) + "&kier=" + encodeURIComponent(d.head) + "&t=" + t0 + (S.open >= 0 && p[1].some(function (s) { return n.stops[s][0] === S.open; }) ? "&przyst=" + encodeURIComponent(n.names[S.open]) : "")) + "</div>";
+    if (!S.day) h += '<div style="margin:0 0 8px">' + mapLink("linia=" + encodeURIComponent(label) + "&kier=" + encodeURIComponent(d.head) + "&t=" + t0 + (S.open >= 0 && p[1].some(function (s) { return n.stops[s][0] === S.open; }) ? "&przyst=" + encodeURIComponent(n.names[S.open]) : "")) + "</div>";
     h += '<div class="dirs">' + ds.map(function (x, i) { return '<button type="button" class="dir' + (i === S.dir ? " on" : "") + '" data-dir="' + i + '">→ ' + esc(x.head) + (ds.length > 2 ? ' <span style="font-weight:400;opacity:.8">(' + x.count + ")</span>" : "") + "</button>"; }).join("") + "</div>";
     h += '<div class="trip"><button type="button" id="tp" aria-label="' + esc(T("prevTrip", null, "Wcześniejszy kurs")) + '"' + (S.trip ? "" : " disabled") + '>◀</button><span>' + esc(T("tripOf", { s: first, t: "§" }, "kurs z {s} o {t}")).replace("§", '<b style="color:#fff">' + hm(t0) + "</b>") + " · " + esc(T("nOfM", { i: S.trip + 1, n: trips.length }, "{i} z {n}")) + '</span><button type="button" id="tn" aria-label="' + esc(T("nextTrip", null, "Późniejszy kurs")) + '"' + (S.trip < trips.length - 1 ? "" : " disabled") + ">▶</button></div>";
     // notatka 15.12 l08tk6: „czy jedzie planowo?” — dane na żywo kursu (dziś, od 30 min przed startem do 30 min po końcu)
@@ -548,10 +548,8 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     w277L.then(function () { Dojscie.open(o); if (window.Usage) Usage.hit("act.dojscie"); }, function () { msg('<div class="info err">' + esc(T("walk.noLoad", null, "Nie udało się wczytać mapki. Spróbuj ponownie.")) + "</div>"); });
   }
 
-  // TODO 358 (profil autora): „🗺️ na mapie” — przystanek albo kurs
-  var MAPL = false; try { MAPL = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
+  // TODO 358: „🗺️ na mapie” — przystanek albo kurs
   function mapLink(query, cls) {
-    if (!MAPL) return "";
     var v = window.I18n && I18n.t ? I18n.t("mapa.onMap") : "";
     return '<a class="' + (cls || "btn sec") + '" style="display:inline-block;text-decoration:none" href="/mapa/?' + query + "&obszar=" + S.area + '">🗺️ ' + esc(v && v !== "mapa.onMap" ? v : "Na mapie") + "</a>";
   }

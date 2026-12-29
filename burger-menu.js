@@ -15,7 +15,7 @@
   if (document.getElementById("burgerMenu")) return; // już wstrzyknięte (np. podwójne dołączenie skryptu)
 
   // TODO 204: wygląd ekranów (na razie profil autora — sam sprawdza bramkę); Tablica ładuje go sama z index.html
-  if (!window.BoardView && location.pathname !== "/" && location.pathname !== "/index.html" && !document.querySelector('script[src^="/board-view.js"]')) { var bv = document.createElement("script"); bv.src = "/board-view.js?v=3"; bv.defer = true; document.head.appendChild(bv); }
+  if (!window.BoardView && location.pathname !== "/" && location.pathname !== "/index.html" && !document.querySelector('script[src^="/board-view.js"]')) { var bv = document.createElement("script"); bv.src = "/board-view.js?v=4"; bv.defer = true; document.head.appendChild(bv); }
   // TODO 107: anonimowe liczniki użycia — usage.js ładowany razem z menu (menu jest na każdej stronie)
   if (!window.Usage && !document.querySelector('script[src^="/usage.js"]')) { var us = document.createElement("script"); us.src = "/usage.js"; us.defer = true; document.head.appendChild(us); }
 
@@ -164,7 +164,7 @@
 
   var LINKS = [
     { href: "/profil/", key: "common.bottomNav.profile", fallback: "👤 Profil", navOnly: true },
-    { action: "view", key: "common.burger.boardView", fallback: "🎨 Wygląd aplikacji", requiresBeta: true },   // TODO 204
+    { action: "view", key: "common.burger.boardView", fallback: "🎨 Wygląd aplikacji" },   // TODO 204
     { href: "/dziennik/", key: "common.bottomNav.journal", fallback: "📓 Dziennik", only149: true },
     { href: "/komunikaty/", key: "common.burger.carrierNotices", fallback: "🚧 Utrudnienia u przewoźników" },   // TODO 336
     { href: "/opoznienia/tgzm.html", key: "common.burger.tgzm", fallback: "🚋 TGZM" },
@@ -190,7 +190,7 @@
   // Pozycja spoza listy (np. dodana później) trafia na koniec — nic nie znika. Sekcja bez widocznych pozycji nie ma nagłówka.
   function t120On() { if (Date.now() >= Date.parse('2026-12-07T17:00:00+01:00')) return true; try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
   // ✨ Nowości: kropka na ☰, dopóki najnowszy wpis nie był oglądany (id najnowszego wpisu z /nowosci/ — zmieniać razem z listą tam)
-  var NEWS_LATEST = "n8";
+  var NEWS_LATEST = "n10";
   function newsUnseen() {
     try {
       if (location.pathname.indexOf("/nowosci") === 0) return false;

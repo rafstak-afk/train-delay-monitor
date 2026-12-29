@@ -588,6 +588,7 @@
       }
     },
     "index": {
+      "view": {"title":"🎨 Wähle das Aussehen der App","text":"„Voll“ zeigt alles, Lite blendet seltener Genutztes aus und zeigt einfache Kacheln (antippen für Details), mit „Ansicht anpassen“ wählst du selbst. Auch im Menü ☰ → Aussehen der App."},
       "tt27": {"title":"🗓️ Ab Sonntag, 13.12., neuer Fahrplan","text":"Manche Züge ändern Zeiten oder Nummern oder fahren nicht mehr. In „Meine Züge“ zeige ich, was sich bei deinen Zügen ändert, und schlage Ersatz vor. Gespeicherte und überwachte Verbindungen aus dem alten Fahrplan markiere ich mit 🗓️; der Planer sucht schon im neuen Fahrplan."},
       "install": {
         "title": "📲 Auf dem Bildschirm installieren",

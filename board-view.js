@@ -1,4 +1,4 @@
-// ===== TODO 204 (29.12.2026): wygląd ekranów — Pełny / Lite / Własny. Na razie TYLKO PROFIL AUTORA.
+// ===== TODO 204 (29.12.2026): wygląd ekranów — Pełny / Lite / Własny. Dla wszystkich od v10.285.
 // Pełny/Lite działa na wszystkich ekranach (viewModeTel/Komp), „Własny” ustawia się osobno na każdym; obowiązuje nowszy zapis.
 // Nie chowamy: opóźnień, odwołań, alarmów, komunikatów przewoźnika, głównych pól i przycisków, dolnego paska.
 // Makiety: notatki/raporty/204/. Osobny wybór dla wąskiego (telefon) i szerokiego ekranu: boardViewTel / boardViewKomp
@@ -8,7 +8,6 @@
   "use strict";
   function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lset(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-  if (ls("showVersionBadge") !== "1") return;   // wydanie dla wszystkich: usunąć tę linię
   var H = document.documentElement;
 
   // [id, selektor, opis (klucz index.bv.item_<id>), czy ukryte w Lite]
