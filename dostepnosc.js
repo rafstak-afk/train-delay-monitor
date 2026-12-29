@@ -21,6 +21,9 @@
     var el = e.target;
     // pola tekstowe pomijamy — samo wraca klawiatura ekranowa
     if (!el.matches || !el.matches("a[href],button,summary,[role=button],[role=link]")) { last = null; return; }
+    // TODO 357 (profil autora): znaczniki na mapie pomijamy — po przybliżeniu znikają, a przywrócenie zaznaczenia na „takim samym” gdzie indziej przesuwało tam mapę
+    var author = false; try { author = localStorage.getItem("showVersionBadge") === "1"; } catch (x) {}
+    if (author && el.closest(".leaflet-marker-pane")) { last = null; return; }
     last = { el: el, sig: sig(el), row: rowKey(el) };
   });
   document.addEventListener("focusout", function (e) { var l = last; setTimeout(function () { if (l && l === last && e.target === l.el && l.el.isConnected) last = null; }, 0); });
