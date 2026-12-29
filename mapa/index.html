@@ -135,7 +135,7 @@ a{color:#8ab4f8}
 
   var map = L.map("map", { zoomControl: false, maxZoom: 19, minZoom: 9 }).setView(RC.AREA[A].c, 12);
   map.attributionControl.setPrefix(false);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: M("source") + ': ZTM / Metropolia GZM (CC BY 4.0) · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
   // podpis źródła nad panelem, nie pod nim
   var attr = map.attributionControl.getContainer();
 
@@ -727,7 +727,11 @@ a{color:#8ab4f8}
       $("again").onclick = start;
     });
   }
+  var srcAttr;
   function labels() {
+    var ac = map.attributionControl, a = esc(M("source")) + ": " + 'ZTM / Metropolia GZM (CC BY 4.0) · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+    if (srcAttr) ac.removeAttribution(srcAttr);
+    ac.addAttribution(srcAttr = a);
     document.querySelectorAll("[data-l]").forEach(function (el) { var t = M(el.dataset.l); el.setAttribute("aria-label", t); if (el.title) el.title = t; if (el.placeholder !== undefined) el.placeholder = t; });
     document.title = M("title") + " — Czy zdążę?";
   }
