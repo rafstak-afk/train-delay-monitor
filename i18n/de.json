@@ -38,6 +38,8 @@
       "ksDisruptions": "🚧 KŚ-Störungen",
       "carrierNotices": "🚧 Störungen bei Bahnunternehmen",
       "guard": "🛡️ Überwachte Verbindungen",
+      "boardView": "🎨 Aussehen der Tafel",
+
       "usageOn": "📊 Anonyme Statistik: an",
       "usageOff": "📊 Anonyme Statistik: aus"
     },
@@ -103,6 +105,7 @@
     "refreshBtn2": "↻ Aktualisieren"
   },
   "index": {
+    "bv": {"edit":"Ansicht anpassen","peek":"Ausgeblendet: {n} · zeigen","unpeek":"Wieder ausblenden","full":"Voll","own":"Eigene","title":"Aussehen der Tafel","news":"Neu: Wähle das Aussehen der Tafel","where":"Du kannst es jederzeit unter Menü ☰ → Aussehen der Tafel ändern.","close":"Schließen","cancel":"Abbrechen","done":"Fertig","hint":"Tippe auf 👁, um auszublenden. Suche, Verspätungsalarm und die untere Leiste bleiben immer.","list":"Liste der Elemente","reset":"Alles wiederherstellen","item_date":"Datum und Uhrzeit oben","item_tour":"🎓 Anleitung","item_lang":"🌐 Sprache","item_bell":"🔔 Alarm einschalten","item_when":"📅 Anderes Datum und Uhrzeit","item_more":"⋯ Mehr Optionen","item_favs":"★ Lieblingsbahnhöfe","item_near":"📍 Nächster Bahnhof","item_favStar":"☆ Taste „Favorit“","item_watch":"👁 Im Hintergrund beobachten","item_bikes":"🚲 Leihräder in der Nähe","item_name":"Linie und Zugname","item_via":"„über …“ (Halte unterwegs)","item_track":"Gleisnummer (Handy)","item_cal":"📅 Beim Zug","item_star":"☆ Beim Zug","item_chat":"💬 Assistent"},
     "b208": {"arr":"an","via":"über"},
     "pageTitle": "Czy zdążę? – Zugverspätungen live und Abfahrtstafel in Polen",
     "v4": {

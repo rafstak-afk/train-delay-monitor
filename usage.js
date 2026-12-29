@@ -83,7 +83,7 @@
     [".cz-nav a:nth-of-type(2)", "navPlanner"], [".cz-nav a:nth-of-type(3)", "navMine"], [".cz-nav", "navMenu"]];
   if (location.pathname === "/" || location.pathname === "/index.html") document.addEventListener("click", function (e) {
     try {
-      if (!e.isTrusted || !e.target || !e.target.closest) return;
+      if (!e.isTrusted || !e.target || !e.target.closest || document.documentElement.classList.contains("bv-edit") || e.target.closest("#bvCard,#bvBar,#bvEyes,#bvFoot")) return;
       for (var i = 0; i < TB.length; i++) if (e.target.closest(TB[i][0])) {
         hit((window.matchMedia && matchMedia("(max-width: 700px)").matches ? "act.tbT_" : "act.tbK_") + TB[i][1]); return;
       }

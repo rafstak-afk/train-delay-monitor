@@ -38,6 +38,8 @@
       "ksDisruptions": "🚧 Incidencias de KŚ",
       "carrierNotices": "🚧 Incidencias de las operadoras",
       "guard": "🛡️ Conexiones vigiladas",
+      "boardView": "🎨 Aspecto del panel",
+
       "usageOn": "📊 Estadísticas anónimas: activadas",
       "usageOff": "📊 Estadísticas anónimas: desactivadas"
     },
@@ -103,6 +105,7 @@
     "refreshBtn2": "↻ Actualizar"
   },
   "index": {
+    "bv": {"edit":"Personalizar vista","peek":"Ocultos: {n} · mostrar","unpeek":"Volver a ocultar","full":"Completo","own":"Propio","title":"Aspecto del panel","news":"Novedad: elige el aspecto del panel","where":"Puedes cambiarlo cuando quieras en Menú ☰ → Aspecto del panel.","close":"Cerrar","cancel":"Cancelar","done":"Listo","hint":"Toca 👁 para ocultar. El buscador, la alerta de retrasos y la barra inferior siempre se quedan.","list":"Lista de elementos","reset":"Restaurar todo","item_date":"Fecha y hora en la cabecera","item_tour":"🎓 Tutorial","item_lang":"🌐 Idioma","item_bell":"🔔 Activar alarma","item_when":"📅 Otra fecha y hora","item_more":"⋯ Más opciones","item_favs":"★ Estaciones favoritas","item_near":"📍 Estación más cercana","item_favStar":"☆ Botón «Favorita»","item_watch":"👁 Vigilar en segundo plano","item_bikes":"🚲 Bicis cercanas","item_name":"Línea y nombre del tren","item_via":"«por …» (paradas del recorrido)","item_track":"Número de vía (móvil)","item_cal":"📅 Junto al tren","item_star":"☆ Junto al tren","item_chat":"💬 Asistente"},
     "b208": {"arr":"lleg.","via":"por"},
     "pageTitle": "Czy zdążę? – retrasos de trenes en directo y salidas en Polonia",
     "v4": {

@@ -38,6 +38,8 @@
       "ksDisruptions": "🚧 Utrudnienia KŚ",
       "carrierNotices": "🚧 Utrudnienia u przewoźników",
       "guard": "🛡️ Pilnowane połączenia",
+      "boardView": "🎨 Wygląd tablicy",
+
       "usageOn": "📊 Anonimowe statystyki: włączone",
       "usageOff": "📊 Anonimowe statystyki: wyłączone"
     },
@@ -103,6 +105,7 @@
     "refreshBtn2": "↻ Odśwież"
   },
   "index": {
+    "bv": {"edit":"Dostosuj widok","peek":"Ukryte: {n} · pokaż","unpeek":"Ukryj z powrotem","full":"Pełny","own":"Własny","title":"Wygląd tablicy","news":"Nowość: wybierz wygląd tablicy","where":"Zmienisz to w każdej chwili w Menu ☰ → Wygląd tablicy.","close":"Zamknij","cancel":"Anuluj","done":"Gotowe","hint":"Stuknij 👁, żeby schować. Wyszukiwarka, alarm i dolny pasek zostają zawsze.","list":"Lista elementów","reset":"Przywróć wszystko","item_date":"Data i godzina w nagłówku","item_tour":"🎓 Samouczek","item_lang":"🌐 Język","item_bell":"🔔 Włączanie alarmu","item_when":"📅 Inna data i godzina","item_more":"⋯ Więcej opcji","item_favs":"★ Ulubione stacje","item_near":"📍 Najbliższa stacja","item_favStar":"☆ Przycisk „Ulubiona”","item_watch":"👁 Obserwuj w tle","item_bikes":"🚲 Metrorower w pobliżu","item_name":"Linia i nazwa pociągu","item_via":"„przez …” (stacje po drodze)","item_track":"Numer toru (telefon)","item_cal":"📅 Przy pociągu","item_star":"☆ Przy pociągu","item_chat":"💬 Asystent"},
     "b208": {"arr":"przyj.","via":"przez"},
     "pageTitle": "Czy zdążę? – opóźnienia pociągów na żywo i tablica odjazdów PKP | Claude Code i RafStaK",
     "v4": {

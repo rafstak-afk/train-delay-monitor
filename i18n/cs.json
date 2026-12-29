@@ -38,6 +38,8 @@
       "ksDisruptions": "🚧 Mimořádnosti KŚ",
       "carrierNotices": "🚧 Výluky a mimořádnosti dopravců",
       "guard": "🛡️ Hlídaná spojení",
+      "boardView": "🎨 Vzhled tabule",
+
       "usageOn": "📊 Anonymní statistiky: zapnuto",
       "usageOff": "📊 Anonymní statistiky: vypnuto"
     },
@@ -103,6 +105,7 @@
     "refreshBtn2": "↻ Obnovit"
   },
   "index": {
+    "bv": {"edit":"Upravit zobrazení","peek":"Skryté: {n} · zobrazit","unpeek":"Znovu skrýt","full":"Plný","own":"Vlastní","title":"Vzhled tabule","news":"Novinka: vyberte si vzhled tabule","where":"Kdykoli to změníte v Menu ☰ → Vzhled tabule.","close":"Zavřít","cancel":"Zrušit","done":"Hotovo","hint":"Klepnutím na 👁 prvek skryjete. Hledání, upozornění na zpoždění a spodní lišta zůstávají vždy.","list":"Seznam prvků","reset":"Obnovit vše","item_date":"Datum a čas v záhlaví","item_tour":"🎓 Průvodce","item_lang":"🌐 Jazyk","item_bell":"🔔 Zapnutí upozornění","item_when":"📅 Jiné datum a čas","item_more":"⋯ Další možnosti","item_favs":"★ Oblíbené stanice","item_near":"📍 Nejbližší stanice","item_favStar":"☆ Tlačítko „Oblíbená“","item_watch":"👁 Sledovat na pozadí","item_bikes":"🚲 Kola v okolí","item_name":"Linka a název vlaku","item_via":"„přes …“ (stanice na trase)","item_track":"Číslo koleje (telefon)","item_cal":"📅 U vlaku","item_star":"☆ U vlaku","item_chat":"💬 Asistent"},
     "b208": {"arr":"příj.","via":"přes"},
     "pageTitle": "Czy zdążę? – zpoždění vlaků živě a tabule odjezdů v Polsku",
     "v4": {

@@ -1,0 +1,230 @@
+// ===== TODO 204 (29.12.2026): wygląd Tablicy — Pełny / Lite / Własny. Na razie TYLKO PROFIL AUTORA.
+// Makiety: notatki/raporty/204/. Osobny wybór dla wąskiego (telefon) i szerokiego ekranu: boardViewTel / boardViewKomp
+// w telefonie i w profilu (jeden klucz na zapis, nowszy wygrywa). Domyślnie „Pełny” — nic nie znika bez wyboru.
+// Nie da się ukryć: wyszukiwarki, alarmu o opóźnieniach, dolnego paska.
+(function () {
+  "use strict";
+  function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lset(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  if (ls("showVersionBadge") !== "1") return;   // wydanie dla wszystkich: usunąć tę linię
+  var H = document.documentElement;
+
+  // id, selektor, domyślny opis, czy ukryte w Lite
+  var ITEMS = [
+    ["date", ".v4-now", "Data i godzina w nagłówku", 1],
+    ["tour", ".tutorial-demo-btn", "🎓 Samouczek", 1],
+    ["lang", "#langSwitchBtn", "🌐 Język", 1],
+    ["bell", "#v4Bell", "🔔 Włączanie alarmu", 1],
+    ["when", ".v2-cal", "📅 Inna data i godzina", 1],
+    ["more", "#v3MoreBtn", "⋯ Więcej opcji", 1],
+    ["favs", "#v2Stations", "★ Ulubione stacje", 0],
+    ["near", ".v4-near", "📍 Najbliższa stacja", 0],
+    ["favStar", "#favStar", "☆ Przycisk „Ulubiona”", 0],
+    ["watch", "#watchStationBtn", "👁 Obserwuj w tle", 0],
+    ["bikes", "#bikesNear", "🚲 Metrorower w pobliżu", 1],
+    ["name", "#apiDeparturesBody .train-name", "Linia i nazwa pociągu", 0],
+    ["via", "#apiDeparturesBody .direction-via", "„przez …” (stacje po drodze)", 0],
+    ["track", "#apiDeparturesBody .mobile-track", "Numer toru (telefon)", 0],
+    ["cal", "#apiDeparturesBody .btn-cal:not(.mt-star)", "📅 Przy pociągu", 1],
+    ["star", "#apiDeparturesBody .mt-star", "☆ Przy pociągu", 1],
+    ["chat", "#chatAssistantFab", "💬 Asystent", 1]
+  ];
+  var BY = {}; ITEMS.forEach(function (i) { BY[i[0]] = i; });
+
+  function T(k, def, p) {
+    var v = null; try { v = window.I18n && I18n.t("index.bv." + k, p); } catch (e) {}
+    if (!v || v === "index.bv." + k) v = def;
+    return p ? v.replace("{n}", p.n) : v;
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function label(id) { return T("item_" + id, BY[id][2]); }
+
+  // ---------- stan ----------
+  function key() { return window.matchMedia && matchMedia("(max-width: 700px)").matches ? "boardViewTel" : "boardViewKomp"; }
+  function clean(o) {
+    var m = o && (o.m === "lite" || o.m === "own") ? o.m : "full";
+    return { m: m, h: (o && Array.isArray(o.h) ? o.h : []).filter(function (id) { return !!BY[id]; }), t: (o && o.t) || 0, c: !!(o && o.c) };
+  }
+  function state() { try { return clean(JSON.parse(ls(key()) || "null")); } catch (e) { return clean(null); } }
+  function hiddenIds(s) { return s.m === "lite" ? ITEMS.filter(function (i) { return i[3]; }).map(function (i) { return i[0]; }) : s.m === "own" ? s.h : []; }
+  function save(s) {
+    s.t = Date.now(); s.c = true;   // c = właściciel już wybierał (karta „Nowość” nie wraca)
+    lset(key(), JSON.stringify(s));
+    try { if (window.ProfileSync && ProfileSync.getToken()) { var p = {}; p[key()] = s; ProfileSync.push(p); } } catch (e) {}
+  }
+  var pulledAt = 0;
+  function pull() {
+    if (edit || !window.ProfileSync || !ProfileSync.getToken() || Date.now() - pulledAt < 60000) return;
+    pulledAt = Date.now();
+    ProfileSync.pull().then(function (d) {
+      var r = d && d[key()];
+      if (r && !edit && (r.t || 0) > state().t) { lset(key(), JSON.stringify(clean(r))); apply(); }
+    }).catch(function () {});
+  }
+
+  // ---------- style ----------
+  var css = ITEMS.map(function (i) {
+    var sel = i[1];
+    return "html.bv-h-" + i[0] + ":not(.bv-peek) " + sel + "{display:none!important}" +
+      "html.bv-edit " + sel + "{outline:2px dashed #ffd400!important;outline-offset:2px}" +
+      "html.bv-edit.bv-x-" + i[0] + " " + sel + "{outline-color:#8494a8!important;opacity:.3!important}";
+  }).join("") +
+    "html.bv-edit body{padding-top:64px!important}" +   // miejsce na 🎓 🌐 🔔 nad paskiem edycji
+    "#bvCard,#bvBar{box-sizing:border-box;background:#16273b;border:1px solid #34495e;border-radius:12px;color:#fff;text-align:left;font:14px/1.4 system-ui,Arial,sans-serif}" +
+    "#bvCard{margin:8px auto;padding:12px;max-width:520px}#bvCard h3{margin:0 0 8px;font-size:15px}#bvCard p{margin:8px 0 0;font-size:12.5px;color:#b8c6d6}" +
+    ".bv-row{display:flex;gap:8px}.bv-row button{flex:1}" +
+    "#bvCard button,#bvBar button,#bvFoot button{min-height:44px;border-radius:10px;border:1px solid #46617d;background:#1f3247;color:#fff;font:700 13px system-ui,Arial,sans-serif;padding:6px 10px;cursor:pointer;width:auto;margin:0}" +
+    "#bvCard button[aria-pressed=true]{background:#ffd400;border-color:#ffd400;color:#111827}" +
+    "#bvBar{position:sticky;top:6px;z-index:9999;padding:10px 12px;margin:0 auto 10px;max-width:620px;box-shadow:0 8px 24px rgba(0,0,0,.45)}" +
+    "#bvBar .bv-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800}#bvBar .bv-done{background:#ffd400;border-color:#ffd400;color:#111827}" +
+    "#bvBar p{margin:4px 0 8px;font-size:12.5px;color:#b8c6d6}#bvList{max-height:40vh;overflow:auto;margin-top:8px}" +
+    "#bvList label{display:flex;gap:10px;align-items:center;min-height:40px;border-bottom:1px solid #2a3d52;cursor:pointer}#bvList input{width:20px;height:20px;margin:0;flex:0 0 auto}" +
+    "#bvFoot{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0 4px}#bvFoot button{background:none;font-weight:600;font-size:12.5px;color:#9cc2f7;border-color:transparent;min-height:40px}" +
+    "#bvEyes button{position:fixed;z-index:9999;width:30px;height:30px;padding:0;margin:0;min-width:0;border-radius:15px;border:2px solid #101820;background:#ffd400;color:#111;font-size:14px;line-height:1;cursor:pointer}" +
+    "#bvEyes button[aria-pressed=true]{background:#8494a8}";
+  var st = document.createElement("style"); st.id = "board-view-css"; st.textContent = css; document.head.appendChild(st);
+
+  // ---------- zastosowanie ----------
+  var edit = false, draft = null, eyes = null, raf = 0;
+  function apply() {
+    var s = edit ? { m: "own", h: draft } : state(), h = hiddenIds(s);
+    ITEMS.forEach(function (i) {
+      var on = h.indexOf(i[0]) >= 0;
+      H.classList.toggle("bv-h-" + i[0], !edit && on);
+      H.classList.toggle("bv-x-" + i[0], edit && on);
+    });
+    if (!h.length) H.classList.remove("bv-peek");
+    foot(); card();
+    if (edit) paintEyes();
+  }
+
+  function foot() {
+    var panel = document.getElementById("apiPanel"); if (!panel) return;
+    var f = document.getElementById("bvFoot");
+    if (!f) { f = document.createElement("div"); f.id = "bvFoot"; panel.parentNode.insertBefore(f, panel.nextSibling); }
+    f.style.display = edit ? "none" : "";
+    var n = hiddenIds(state()).length, peek = H.classList.contains("bv-peek");
+    var html = '<button type="button" data-bv="edit">✏️ ' + esc(T("edit", "Dostosuj widok")) + "</button>" +
+      (n ? '<button type="button" data-bv="peek" aria-pressed="' + peek + '">' + esc(peek ? T("unpeek", "Ukryj z powrotem") : T("peek", "Ukryte: {n} · pokaż", { n: n })) + "</button>" : "");
+    if (f.innerHTML !== html) f.innerHTML = html;
+  }
+
+  function choices(sel) {
+    return [["full", T("full", "Pełny")], ["lite", "Lite"], ["own", T("own", "Własny") + " ✏️"]].map(function (c) {
+      return '<button type="button" data-bv="' + c[0] + '" aria-pressed="' + (sel === c[0]) + '">' + esc(c[1]) + "</button>";
+    }).join("");
+  }
+  // Karta: jednorazowo (od drugiej wizyty albo z profilem) i na życzenie z Menu
+  var asked = false;
+  function card() {
+    var panel = document.getElementById("apiPanel"); if (!panel) return;
+    var c = document.getElementById("bvCard"), s = state();
+    var auto = !s.c && ls("bvCardClosed") !== "1" && (Number(ls("bvVisits")) >= 2 || !!ls("profileToken"));
+    if (edit || !(asked || auto)) { if (c) c.remove(); return; }
+    if (!c) { c = document.createElement("div"); c.id = "bvCard"; c.setAttribute("role", "region");
+      var tw = panel.querySelector(".table-wrap"); if (tw) tw.parentNode.insertBefore(c, tw); else panel.parentNode.insertBefore(c, panel); }   // nad listą: na telefonie widać ją po przewinięciu do odjazdów
+    var html = "<h3>" + esc(s.c || asked ? "🎨 " + T("title", "Wygląd tablicy") : "✨ " + T("news", "Nowość: wybierz wygląd tablicy")) + "</h3>" +
+      '<div class="bv-row">' + choices(s.m) + "</div><p>" + esc(T("where", "Zmienisz to w każdej chwili w Menu ☰ → Wygląd tablicy.")) + "</p>" +
+      '<div class="bv-row" style="margin-top:8px"><button type="button" data-bv="close">✕ ' + esc(T("close", "Zamknij")) + "</button></div>";
+    if (c.innerHTML !== html) c.innerHTML = html;
+  }
+
+  // ---------- edycja ----------
+  function startEdit() {
+    var s = state();
+    edit = true; draft = hiddenIds(s).slice(); asked = false; H.classList.remove("bv-peek"); H.classList.add("bv-edit");
+    var bar = document.createElement("div"); bar.id = "bvBar";
+    bar.innerHTML = '<div class="bv-top"><span>✏️ ' + esc(T("edit", "Dostosuj widok")) + '</span><span><button type="button" data-bv="cancel">' + esc(T("cancel", "Anuluj")) + '</button> <button type="button" class="bv-done" data-bv="done">' + esc(T("done", "Gotowe")) + " ✓</button></span></div>" +
+      "<p>" + esc(T("hint", "Stuknij 👁, żeby schować. Wyszukiwarka, alarm i dolny pasek zostają zawsze.")) + "</p>" +
+      '<div class="bv-row"><button type="button" data-bv="list" aria-expanded="false">☰ ' + esc(T("list", "Lista elementów")) + '</button><button type="button" data-bv="reset">' + esc(T("reset", "Przywróć wszystko")) + "</button></div><div id=\"bvList\" hidden></div>";
+    var box = document.querySelector(".container") || document.body;
+    box.insertBefore(bar, box.firstChild);
+    eyes = document.createElement("div"); eyes.id = "bvEyes"; document.body.appendChild(eyes);
+    window.scrollTo(0, 0);
+    apply(); fillList();
+  }
+  function endEdit(keep) {
+    var h = draft; edit = false; H.classList.remove("bv-edit");
+    ["bvBar", "bvEyes"].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); });
+    eyes = null;
+    if (keep) { save({ m: h.length ? "own" : "full", h: h }); hit("bv_saveOwn"); }
+    apply();
+  }
+  function fillList() {
+    var l = document.getElementById("bvList"); if (!l) return;
+    l.innerHTML = ITEMS.map(function (i) {
+      return '<label><input type="checkbox" data-bvi="' + i[0] + '"' + (draft.indexOf(i[0]) < 0 ? " checked" : "") + "> " + esc(label(i[0])) + "</label>";
+    }).join("");
+  }
+  function toggle(id) {
+    var at = draft.indexOf(id);
+    if (at < 0) draft.push(id); else draft.splice(at, 1);
+    apply(); fillList();
+  }
+  // 👁 przy pierwszym widocznym wystąpieniu elementu (w odjazdach: przy pierwszym pociągu — działa na całą listę)
+  function paintEyes() {
+    if (!eyes) return;
+    var placed = [];
+    ITEMS.forEach(function (i) {
+      var el = [].filter.call(document.querySelectorAll(i[1]), function (e) { return e.getClientRects().length && e.getBoundingClientRect().width > 0 && (e.textContent.trim() || e.tagName !== "DIV"); })[0];
+      var b = eyes.querySelector('[data-bve="' + i[0] + '"]');
+      var r = el && (i[0] === "favs" && el.lastElementChild ? el.lastElementChild : el).getBoundingClientRect(), bar = document.getElementById("bvBar").getBoundingClientRect();
+      if (!r || r.bottom < 0 || r.top > innerHeight || (r.top < bar.bottom - 8 && r.bottom > bar.top && r.left < bar.right && r.right > bar.left)) { if (b) b.style.display = "none"; return; }
+      if (!b) { b = document.createElement("button"); b.type = "button"; b.setAttribute("data-bve", i[0]); eyes.appendChild(b); }
+      var x = Math.max(2, Math.min(innerWidth - 32, r.right - 18)), y = Math.max(2, i[0] === "cal" || i[0] === "star" ? r.bottom - 12 : r.top - 14);
+      placed.forEach(function (p) { if (Math.abs(p[0] - x) < 30 && Math.abs(p[1] - y) < 30) x = Math.max(2, p[0] - 32); });
+      placed.push([x, y]);
+      var off = draft.indexOf(i[0]) >= 0;
+      b.style.display = ""; b.style.left = x + "px"; b.style.top = y + "px";
+      b.setAttribute("aria-pressed", String(off)); b.setAttribute("aria-label", label(i[0])); b.title = label(i[0]);
+      var ic = off ? "🚫" : "👁"; if (b.textContent !== ic) b.textContent = ic;
+    });
+  }
+
+  function hit(n) { try { if (window.Usage) Usage.hit("act." + n); } catch (e) {} }
+  function choose(m) {
+    var s = state();
+    if (m === "own") { asked = false; if (!s.c) { s.c = true; lset(key(), JSON.stringify(s)); } hit("bv_own"); startEdit(); return; }
+    s.m = m; asked = false; H.classList.remove("bv-peek"); save(s); hit("bv_" + m); apply();
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest ? e.target.closest("[data-bv],[data-bve]") : null;
+    if (t && t.hasAttribute("data-bve")) { e.preventDefault(); e.stopPropagation(); toggle(t.getAttribute("data-bve")); return; }
+    if (!t) {
+      // w trakcie edycji stuknięcie w element przełącza go zamiast uruchamiać; reszta tablicy nie reaguje
+      if (!edit || e.target.closest("#bvBar,.cz-nav,.burger-wrap")) return;
+      e.preventDefault(); e.stopPropagation();
+      for (var i = 0; i < ITEMS.length; i++) if (e.target.closest(ITEMS[i][1])) { toggle(ITEMS[i][0]); return; }
+      return;
+    }
+    var a = t.getAttribute("data-bv");
+    e.preventDefault(); e.stopPropagation();
+    if (a === "full" || a === "lite" || a === "own") choose(a);
+    else if (a === "close") { asked = false; lset("bvCardClosed", "1"); apply(); }
+    else if (a === "edit") startEdit();
+    else if (a === "peek") { H.classList.toggle("bv-peek"); apply(); }
+    else if (a === "done") endEdit(true);
+    else if (a === "cancel") endEdit(false);
+    else if (a === "reset") { draft = []; apply(); fillList(); }
+    else if (a === "list") { var l = document.getElementById("bvList"); l.hidden = !l.hidden; t.setAttribute("aria-expanded", String(!l.hidden)); }
+  }, true);
+  document.addEventListener("change", function (e) { var id = e.target.getAttribute && e.target.getAttribute("data-bvi"); if (id && edit) toggle(id); });
+  document.addEventListener("keydown", function (e) { if (edit && e.key === "Escape") endEdit(false); });
+
+  function later() { if (!raf) raf = requestAnimationFrame(function () { raf = 0; if (edit) paintEyes(); else { foot(); card(); } }); }
+  window.BoardView = { open: function () { if (edit) return; asked = true; apply(); var c = document.getElementById("bvCard"); if (c) c.scrollIntoView({ block: "center" }); } };
+
+  function start() {
+    try { if (!sessionStorage.getItem("bvVisit")) { sessionStorage.setItem("bvVisit", "1"); lset("bvVisits", String((Number(ls("bvVisits")) || 0) + 1)); } } catch (e) {}
+    apply();
+    if (/[?&]widok=1\b/.test(location.search)) window.BoardView.open();
+    new MutationObserver(later).observe(document.querySelector(".container") || document.body, { childList: true, subtree: true });
+    window.addEventListener("scroll", later, { passive: true }); window.addEventListener("resize", function () { apply(); });
+    if (window.I18n && I18n.ready) I18n.ready.then(apply);
+    window.addEventListener("langchange", apply);
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") pull(); });
+    setTimeout(pull, 1500);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();

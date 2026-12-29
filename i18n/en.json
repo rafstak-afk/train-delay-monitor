@@ -38,6 +38,8 @@
       "ksDisruptions": "🚧 KŚ disruptions",
       "carrierNotices": "🚧 Operator disruptions",
       "guard": "🛡️ Guarded connections",
+      "boardView": "🎨 Board appearance",
+
       "usageOn": "📊 Anonymous statistics: on",
       "usageOff": "📊 Anonymous statistics: off"
     },
@@ -103,6 +105,7 @@
     "refreshBtn2": "↻ Refresh"
   },
   "index": {
+    "bv": {"edit":"Customise view","peek":"Hidden: {n} · show","unpeek":"Hide again","full":"Full","own":"Custom","title":"Board appearance","news":"New: choose how the board looks","where":"You can change it any time in Menu ☰ → Board appearance.","close":"Close","cancel":"Cancel","done":"Done","hint":"Tap 👁 to hide. Search, delay alert and the bottom bar always stay.","list":"List of items","reset":"Restore all","item_date":"Date and time in the header","item_tour":"🎓 Tutorial","item_lang":"🌐 Language","item_bell":"🔔 Alarm switch","item_when":"📅 Other date and time","item_more":"⋯ More options","item_favs":"★ Favourite stations","item_near":"📍 Nearest station","item_favStar":"☆ “Favourite” button","item_watch":"👁 Watch in background","item_bikes":"🚲 Bikes nearby","item_name":"Line and train name","item_via":"“via …” (stops on the way)","item_track":"Track number (phone)","item_cal":"📅 Next to a train","item_star":"☆ Next to a train","item_chat":"💬 Assistant"},
     "b208": {"arr":"arr.","via":"via"},
     "pageTitle": "Czy zdążę? – live train delays and departure board in Poland",
     "v4": {

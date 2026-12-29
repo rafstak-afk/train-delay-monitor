@@ -162,6 +162,7 @@
 
   var LINKS = [
     { href: "/profil/", key: "common.bottomNav.profile", fallback: "👤 Profil", navOnly: true },
+    { action: "view", key: "common.burger.boardView", fallback: "🎨 Wygląd tablicy", requiresBeta: true },   // TODO 204
     { href: "/dziennik/", key: "common.bottomNav.journal", fallback: "📓 Dziennik", only149: true },
     { href: "/komunikaty/", key: "common.burger.carrierNotices", fallback: "🚧 Utrudnienia u przewoźników" },   // TODO 336
     { href: "/opoznienia/tgzm.html", key: "common.burger.tgzm", fallback: "🚋 TGZM" },
@@ -195,7 +196,7 @@
     } catch (e) { return false; }
   }
   var SECTIONS = [
-    { key: "common.burger.secMine", fallback: "Moje", k: ["bottomNav.profile", "bottomNav.journal", "burger.guard"] },
+    { key: "common.burger.secMine", fallback: "Moje", k: ["bottomNav.profile", "bottomNav.journal", "burger.guard", "burger.boardView"] },
     { key: "common.burger.secTrip", fallback: "Podróż", k: ["burger.tickets", "burger.qr", "burger.lines", "burger.map", "bottomNav.ks", "burger.carrierNotices", "burger.tgzm"] },
     { key: "common.burger.secInfo", fallback: "Informacje", k: ["burger.news", "burger.howItWorks", "burger.install", "burger.contact", "burger.rodo", "burger.usageOn", "burger.apiHealth", "burger.apiLimit"] },
     { key: "common.burger.secAuthor", fallback: "Autor", k: ["burger.authorNote", "burger.todoList", "burger.usageReport"] }
@@ -230,6 +231,9 @@
     if (l.action === "usage") {   // TODO 107: wyłącznik anonimowych liczników (usage.js)
       var isOff = false; try { isOff = localStorage.getItem("usageOff") === "1"; } catch (e) {}
       return '<a href="#" id="usageToggle" data-i18n="' + (isOff ? l.keyOff : l.key) + '" onclick="event.preventDefault();toggleUsageStats()">' + (isOff ? l.fallbackOff : l.fallback) + "</a>";
+    }
+    if (l.action === "view") {   // TODO 204: board-view.js na Tablicy; z innych stron przez /?widok=1
+      return '<a href="/?widok=1" data-i18n="' + l.key + '" onclick="closeBurgerMenu();if(window.BoardView){event.preventDefault();event.stopPropagation();BoardView.open()}">' + l.fallback + "</a>";
     }
     if (l.action === "install") {   // TODO 189: okno „Jak zainstalować” (pwa-install.js)
       return '<a href="#" data-i18n="' + l.key + '" onclick="event.preventDefault();closeBurgerMenu();if(window.PWA)PWA.help()">' + l.fallback + "</a>";
