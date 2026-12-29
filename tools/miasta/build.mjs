@@ -12,6 +12,8 @@ import { addFar } from "../gzm/far.mjs";
 import { simplify } from "../gzm/stop-walk.mjs";
 import { readTxc } from "./txc.mjs";
 import { pickReleases } from "./lista.mjs";
+import { shapeCollector } from "../gzm/shapes.mjs";
+const SHAPES = shapeCollector();   // TODO 196: przebiegi tras do mapy (źródła bez shapes.txt — np. TransXChange w Opolu — zostają bez nich)
 
 const DIR = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(DIR, "../..");
 const args = Object.fromEntries(process.argv.slice(2).map(a => { const m = /^--([^=]+)(?:=(.*))?$/.exec(a); return m ? [m[1], m[2] == null ? true : m[2]] : [a, true]; }));
@@ -83,13 +85,13 @@ async function readFeed(f, src, next, days) {
   const on = days.map((d, i) => (src.days && !src.days.has(d)) || (src.from && i > 0 && d < src.from) || (next && d >= next.from) ? new Set() : G.activeServices(cal, byD.get(G.ymd(d)) || [], d));
   const routes = new Map(G.readTable(src.zip, "routes.txt").map(r => { const t = +r.route_type; return [r.route_id, [r.route_short_name.trim(), t === 900 || t === 0 ? 0 : t === 800 || t === 11 ? 11 : 3]]; }));
   const stops = new Map(G.readTable(src.zip, "stops.txt").map(s => [s.stop_id, s])), trips = new Map();
-  for (const t of G.readTable(src.zip, "trips.txt")) { const d = on.map(s => s.has(t.service_id)); if (d.some(Boolean)) trips.set(t.trip_id, { on: d, rt: routes.get(t.route_id) || ["?", 3], head: (t.trip_headsign || "").trim(), rows: [] }); }
+  for (const t of G.readTable(src.zip, "trips.txt")) { const d = on.map(s => s.has(t.service_id)); if (d.some(Boolean)) trips.set(t.trip_id, { on: d, rt: routes.get(t.route_id) || ["?", 3], head: (t.trip_headsign || "").trim(), shape: t.shape_id, rows: [] }); }
   await G.streamTable(src.zip, "stop_times.txt", r => {
     const t = trips.get(r.trip_id), a = G.hmsMin(r.arrival_time), d = G.hmsMin(r.departure_time);
     if (t && a != null && d != null && stops.has(r.stop_id)) t.rows.push([+r.stop_sequence, r.stop_id, a, d, (r.pickup_type === "1" ? 1 : 0) + (r.drop_off_type === "1" ? 2 : 0)]);
   });
   for (const t of trips.values()) { t.rows.sort((a, b) => a[0] - b[0]); if (t.rows.length) t.head = t.head ? tidy(t.head) : tidy(stops.get(t.rows[t.rows.length - 1][1]).stop_name); }   // bez napisu na wozie — ostatni przystanek
-  return { f, stops, trips };
+  return { f, stops, trips, zip: src.zip };
 }
 
 const poles = new Map(); let MADE = null;   // dzień wytworzenia danych u źródła (Opole wymaga podania)
@@ -111,6 +113,7 @@ function network(feeds, i, dates) {   // i = indeks dnia w dates (dates[0] = dzi
     const seq = rows.map(r => { const k = poleKey(F.f, F.stops.get(r[1])); return idx(si, k, out.stops, () => { const p = poles.get(k); return [idx(ni, p.name, out.names, () => p.name), +p.lat.toFixed(5), +p.lon.toFixed(5), k]; }); });
     const off = []; rows.forEach(r => off.push(r[2] - s0, r[3] - s0));
     const fl = rows.map(r => r[4]).join("");
+    SHAPES.add(F.zip, t.shape, t.rt[0], seq.map(x => out.stops[x][3]));
     out.trips.push([idx(pi, l + "|" + seq + "|" + off + "|" + fl, out.pats, () => [l, seq, off, fl]), t0, KOD + F.f + ":" + tid + "~" + dates[di].slice(8)]);
   }
   out.trips.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -132,6 +135,7 @@ async function fresh() {
   if (thin >= 0 && thin < 2) throw new Error("za mało kursów " + dates[thin] + ": " + nets[thin].trips.length);
   if (thin >= 2) { console.log(M.nazwa + ": za mało kursów " + dates[thin] + " (" + nets[thin].trips.length + ") — zakres do " + dates[thin - 1]); nets = nets.slice(0, thin); dates.length = thin; }
   build(nets, dates, new Date().toISOString());
+  await SHAPES.write(path.join(OUT, "shapes"));
 }
 
 function build(nets, dates, gen) {

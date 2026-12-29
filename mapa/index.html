@@ -273,9 +273,10 @@ a{color:#8ab4f8}
     while (i < s.length) { la += num(); lo += num(); out.push([la / 1e5, lo / 1e5]); }
     return out;
   }
-  function getShape(line) {
-    var f = shapeFile(line);
-    if (!shapes[f]) shapes[f] = RC.getNet("/api/gzm-data/shapes/" + f + ".json").catch(function (e) { if (!e.st || e.st >= 500) delete shapes[f]; return null; });
+  function getShape(line, tid) {
+    // Kraków: autobusy MLD (kursy „krkL…”) leżą w mlp/, reszta w krk/; kolejne miasta w swoim katalogu
+    var f = (A === "gzm" ? "" : A === "krk" ? (/^krkL/.test(tid || "") ? "mlp/" : "krk/") : A + "/") + "shapes/" + shapeFile(line);
+    if (!shapes[f]) shapes[f] = RC.getNet("/api/gzm-data/" + f + ".json").catch(function (e) { if (!e.st || e.st >= 500) delete shapes[f]; return null; });
     return shapes[f];
   }
   function tripStops() { return net.pats[trip.d.pi][1].map(function (s) { var q = net.stops[s]; return { s: s, name: net.names[q[0]], ll: [q[1], q[2]], code: q[3] }; }); }
@@ -304,7 +305,7 @@ a{color:#8ab4f8}
     setSize(1); fitTrip();
     $("body").scrollTop = 0; renderTrip();
     try { history.pushState({ kurs: 1 }, ""); } catch (e) {}
-    (A === "gzm" ? getShape(d.l) : Promise.resolve(null)).then(function (j) {
+    getShape(d.l, net.tidOf[d.pi + "|" + d.t0]).then(function (j) {
       if (trip !== mine || !j || !j.s) return;
       var info = j.k && j.k[net.tidOf[d.pi + "|" + d.t0]];
       if (info) { trip.nr = info[0]; trip.cls = j.c && j.c[info[1]]; renderTrip(); }
@@ -654,7 +655,7 @@ a{color:#8ab4f8}
     return l.slice().sort(function (a, b) { return far(a) - far(b); })[0];
   }
   function drawVehicles() {
-    var live = net && vehOn && !trip && A === "gzm";
+    var live = net && vehOn && !trip && !!VEH[A];
     if (!live || map.getZoom() < VZOOM) { vehLayer.clearLayers(); vehs = {}; hint(live ? M("zoomIn") : ""); return; }
     if (!feed || !feed.ok) { vehLayer.clearLayers(); vehs = {}; hint(feed ? M("noVeh") : M("vehLoad")); return; }
     hint("");
@@ -676,17 +677,25 @@ a{color:#8ab4f8}
     });
     Object.keys(vehs).forEach(function (k) { if (!seen[k]) { vehLayer.removeLayer(vehs[k].marker); delete vehs[k]; } });
   }
+  // skąd pozycje: Bielsko-Biała i pozostałe miasta ich nie publikują (Bielsko ma tylko opóźnienia)
+  var VEH = { gzm: ["/api/gzm-rt?veh=1"], krk: ["/api/krk-rt?f=A", "/api/krk-rt?f=M", "/api/krk-rt?f=T", "/api/krk-rt?f=L"] };
   // dane z serwera (trzyma odpowiedź 20 s): pozycje i numery pojazdów — dla warstwy pojazdów i widoku kursu
   function loadFeed(done) {
-    if (feedBusy || (feed && Date.now() - feed.at < 19000)) return;
+    var area = A, urls = VEH[area];
+    if (!urls || feedBusy || (feed && Date.now() - feed.at < (area === "gzm" ? 19000 : 29000))) return;
     feedBusy = true;
-    fetch("/api/gzm-rt?veh=1", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
-      feed = { at: Date.now(), ok: !!(j && j.ok && j.age != null && j.age < 180), trips: (j && j.trips) || {}, veh: (j && j.veh) || {} };
-    }, function () { feed = { at: Date.now(), ok: false, trips: {}, veh: {} }; }).then(function () { feedBusy = false; done(); });
+    Promise.all(urls.map(function (u) { return fetch(u, { cache: "no-store" }).then(function (r) { return r.json(); }).catch(function () { return null; }); })).then(function (l) {
+      feedBusy = false;
+      if (area !== A) return;   // w międzyczasie inne miasto
+      var ok = l.filter(function (j) { return j && j.ok && j.age != null && j.age < 180; });
+      var merge = function (k) { return Object.assign.apply(null, [{}].concat(ok.map(function (j) { return j[k] || {}; }))); };
+      feed = { at: Date.now(), ok: ok.length > 0, trips: merge("trips"), veh: merge("veh") };
+      done();
+    });
   }
   // pobieramy tylko, gdy pojazdy są widoczne
   function loadVehicles() {
-    if (!net || !vehOn || trip || A !== "gzm" || document.hidden || map.getZoom() < VZOOM) { drawVehicles(); return; }
+    if (!net || !vehOn || trip || !VEH[A] || document.hidden || map.getZoom() < VZOOM) { drawVehicles(); return; }
     drawVehicles();
     loadFeed(drawVehicles);
   }
@@ -753,7 +762,7 @@ a{color:#8ab4f8}
   }
   function setArea(k) {
     if (!k || k === A) return;
-    A = k; net = null; poles = []; names = []; byTid = null; sel = null; lf = "";
+    A = k; net = null; poles = []; names = []; byTid = null; feed = null; sel = null; lf = "";
     cluster.clearLayers(); vehLayer.clearLayers(); vehs = {}; hint("");
     $("body").innerHTML = '<div class="info">' + M("stopsLoad") + '</div>';
     try { history.replaceState(null, "", "?obszar=" + k); } catch (e) {}

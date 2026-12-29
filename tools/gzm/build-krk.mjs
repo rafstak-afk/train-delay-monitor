@@ -15,6 +15,8 @@ import * as G from "./gtfs.mjs";
 import { addFar } from "./far.mjs";
 import { simplify } from "./stop-walk.mjs";
 import StopMatch from "../../stop-match.js";
+import { shapeCollector } from "./shapes.mjs";
+let SHAPES = shapeCollector();   // TODO 196: przebiegi tras do mapy
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const args = Object.fromEntries(process.argv.slice(2).map(a => { const m = /^--([^=]+)(?:=(.*))?$/.exec(a); return m ? [m[1], m[2] == null ? true : m[2]] : [a, true]; }));
@@ -53,13 +55,13 @@ async function readFeed(f, zip, days) {
   const routes = new Map(G.readTable(zip, "routes.txt").map(r => [r.route_id, [r.route_short_name, +r.route_type === 900 ? 0 : +r.route_type]]));
   const stops = new Map(G.readTable(zip, "stops.txt").map(s => [s.stop_id, s]));
   const trips = new Map();
-  for (const t of G.readTable(zip, "trips.txt")) { const d = on.map(s => s.has(t.service_id)); if (d.some(Boolean)) trips.set(t.trip_id, { on: d, rt: routes.get(t.route_id) || ["?", 3], head: t.trip_headsign, rows: [] }); }
+  for (const t of G.readTable(zip, "trips.txt")) { const d = on.map(s => s.has(t.service_id)); if (d.some(Boolean)) trips.set(t.trip_id, { on: d, rt: routes.get(t.route_id) || ["?", 3], head: t.trip_headsign, shape: t.shape_id, rows: [] }); }
   await G.streamTable(zip, "stop_times.txt", r => {
     const t = trips.get(r.trip_id), a = G.hmsMin(r.arrival_time), d = G.hmsMin(r.departure_time);
     if (t && a != null && d != null && stops.has(r.stop_id)) t.rows.push([+r.stop_sequence, r.stop_id, a, d, (r.pickup_type === "1" ? 1 : 0) + (r.drop_off_type === "1" ? 2 : 0)]);
   });
   for (const t of trips.values()) t.rows.sort((a, b) => a[0] - b[0]);
-  return { f, stops, trips };
+  return { f, stops, trips, zip };
 }
 
 // ten sam kod słupka w dwóch plikach = jeden przystanek, o ile leżą blisko siebie
@@ -99,6 +101,7 @@ function network(feeds, i, dates) {   // i = indeks dnia w days (days[0] = dzie�
     const seq = rows.map(r => { const k = poleKey(F.f, F.stops.get(r[1])); return idx(si, k, out.stops, () => { const p = poles.get(k); return [idx(ni, p.name, out.names, () => p.name), +p.lat.toFixed(5), +p.lon.toFixed(5), k]; }); });
     const off = []; rows.forEach(r => off.push(r[2] - s0, r[3] - s0));
     const fl = rows.map(r => r[4]).join("");
+    SHAPES.add(F.zip, t.shape, t.rt[0], seq.map(x => out.stops[x][3]));
     out.trips.push([idx(pi, l + "|" + seq + "|" + off + "|" + fl, out.pats, () => [l, seq, off, fl]), t0, "krk" + F.f + ":" + tid + "~" + dates[di].slice(8)]);   // plik + dzień rozkładowy — te same numery kursów wracają każdego dnia
   }
   out.trips.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -119,13 +122,14 @@ async function fresh() {
   if (thin >= 2) { console.log("Kraków: za mało kursów " + dates[thin] + " (" + nets[thin].trips.length + ") — zakres do " + dates[thin - 1]); nets = nets.slice(0, thin); dates.length = thin; }
   build(nets, dates, new Date().toISOString());
   dates.slice(0, 3).forEach((d, i) => plan(feeds, i + 1, days, put));
+  await SHAPES.write(path.join(OUT, "shapes"));
 }
 // te same rozkłady (bez ponownego pobierania z ZTP), nowe przejścia piesze
 function rebuild(dir, gen) {
   const files = fs.readdirSync(path.join(dir, "network")).sort(), nets = files.map(f => JSON.parse(fs.readFileSync(path.join(dir, "network", f), "utf8")));
   nets.forEach(n => n.stops.forEach(s => poles.set(s[3], { name: n.names[s[0]], lat: s[1], lon: s[2] })));
   build(nets, files.map(f => f.slice(0, 10)), gen);
-  if (fs.existsSync(path.join(dir, "plan"))) fs.cpSync(path.join(dir, "plan"), path.join(OUT, "plan"), { recursive: true });
+  for (const d of ["plan", "shapes"]) if (fs.existsSync(path.join(dir, d))) fs.cpSync(path.join(dir, d), path.join(OUT, d), { recursive: true });
 }
 
 function build(nets, dates, gen) {
@@ -230,6 +234,7 @@ async function withMld() {
   });
   if (!cnt.some(x => x > 300) && today !== "2026-12-13") throw new Error("MLD: za mało kursów " + cnt);
   console.log("MLD kursów:", cnt.join(" ")); build(nets, dates, ix.generated);
+  await SHAPES.write(path.join(OUT, "shapes"));
 }
 
 const prev = args.prev && fs.existsSync(path.join(args.prev, "index.json")) ? args.prev : null;
