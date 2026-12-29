@@ -9,7 +9,10 @@
   if (window.Usage) return;
   var K = "czUsageV1", OFF = "usageOff";
   function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-  function off() { return ls(OFF) === "1"; }
+  // TODO 365: testy nie liczą się w raporcie — komputer lokalny albo karta otwarta z ?test=1 (pamiętane tylko w tej karcie)
+  var TEST = /^(localhost|127[.]0[.]0[.]1)$/.test(location.hostname || "");
+  try { if (/[?&]test=1\b/.test(location.search || "")) sessionStorage.setItem("czTest", "1"); TEST = TEST || sessionStorage.getItem("czTest") === "1"; } catch (e) {}
+  function off() { return TEST || ls(OFF) === "1"; }
   function day() { try { return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Warsaw" }).format(new Date()); } catch (e) { return new Date().toISOString().slice(0, 10); } }
   function load() { try { var o = JSON.parse(ls(K) || "null"); return o && o.d && o.c ? o : null; } catch (e) { return null; } }
   function store(o) { try { localStorage.setItem(K, JSON.stringify(o)); } catch (e) {} }
@@ -68,7 +71,8 @@
       p.indexOf("/bilety") === 0 ? "tickets" : p.indexOf("/mapa") === 0 ? "mapa" : "";   // TODO 364: widok „Mapa”
     if (v) hit("view." + v);
   }
-  window.Usage = { hit: hit, isOff: off, setOff: setOff };
+  // isOff dla przełącznika w Menu pokazuje tylko wybór użytkownika, nie tryb testowy
+  window.Usage = { hit: hit, isOff: function () { return ls(OFF) === "1"; }, setOff: setOff };
   pageView();
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") leave(); });
   window.addEventListener("pagehide", leave);

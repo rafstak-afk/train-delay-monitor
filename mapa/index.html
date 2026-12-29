@@ -187,7 +187,13 @@ a{color:#8ab4f8}
   function sizes() { var h = $("app").clientHeight; return [62 + Math.max(26, navH), Math.round(h * 0.45) + Math.round(navH / 2), h - 70]; }
   function setSize(i) {
     size = Math.max(0, Math.min(2, i)); var h = sizes()[size];
-    sheet.classList.add("anim"); sheet.style.setProperty("--h", h + "px"); attr.style.marginBottom = Math.min(h, sizes()[1]) + "px";
+    sheet.classList.add("anim"); sheet.style.setProperty("--h", h + "px"); placeAttr(h);
+  }
+  // TODO 366 (profil autora): na szerokim ekranie obok panelu jest miejsce — podpis źródła idzie w prawy dolny róg (i zawija się)
+  function placeAttr(h) {
+    var free = ($("app").clientWidth - sheet.offsetWidth) / 2, corner = AUT && free >= 220;
+    attr.style.maxWidth = corner ? Math.floor(free - 6) + "px" : "";
+    attr.style.marginBottom = corner ? "0px" : Math.min(h, sizes()[1]) + "px";
   }
   // przeciąganie panelu (uwaga autora 28.12): palcem za uchwyt, nagłówek ALBO listę (w dół, gdy lista jest na samej górze;
   // w górę, póki panel nie jest rozwinięty do końca). Krótkie machnięcie wystarcza — liczy się prędkość, nie tylko odległość.
@@ -758,6 +764,7 @@ a{color:#8ab4f8}
   setInterval(function () { if (!document.hidden && size > 0 && (trip ? !(trip.rail && !trip.data) : sel && !sel.rail && ++tick % 2 === 0)) render(); }, 15000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden && (sel || trip) && size > 0) render(); });
   window.addEventListener("resize", navPad);
+  window.addEventListener("resize", function () { placeAttr(sizes()[size]); });
 
   // Miasto wybiera się samo po tym, co widać: najbliższy środek obszaru (liczony w „połówkach” jego rozmiaru, więc mały Chrzanów wygrywa z GZM)
   function areaAt(ll) {
