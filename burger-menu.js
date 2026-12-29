@@ -163,8 +163,7 @@
   var LINKS = [
     { href: "/profil/", key: "common.bottomNav.profile", fallback: "👤 Profil", navOnly: true },
     { href: "/dziennik/", key: "common.bottomNav.journal", fallback: "📓 Dziennik", only149: true },
-    { href: "https://www.kolejeslaskie.pl/utrudnienia/status/wszystkie/", external: true, key: "common.bottomNav.ks", fallback: "🚧 KŚ", navOnly: true, notAuthor: true },
-    { href: "/komunikaty/", key: "common.burger.carrierNotices", fallback: "🚧 Utrudnienia u przewoźników", requiresBeta: true },   // TODO 336 — na razie profil autora
+    { href: "/komunikaty/", key: "common.burger.carrierNotices", fallback: "🚧 Utrudnienia u przewoźników" },   // TODO 336
     { href: "/opoznienia/tgzm.html", key: "common.burger.tgzm", fallback: "🚋 TGZM" },
     { href: "https://l.plk-sa.pl/#qr-generator", external: true, key: "common.burger.qr", fallback: "▣ Generator QR PLK" },
     { href: "/bilety/", key: "common.burger.tickets", fallback: "🎫 Dobierz bilet" },

@@ -1654,11 +1654,10 @@ function rotNote(train,data){
 }
 // TODO 272: pod przyczyną PLK — przyczyna z komunikatu Kolei Śląskich (tylko gdy KŚ ją podają).
 const ksMemo={};
-// TODO 336: odnośnik do komunikatów przewoźnika (profil autora); adresy w /przewoznicy.js, niczego nie pobieramy
+// TODO 336: odnośnik do komunikatów przewoźnika; adresy w /przewoznicy.js, niczego nie pobieramy
 function carrierLink(data){
-  try{if(localStorage.getItem('showVersionBadge')!=='1')return ''}catch(e){return ''}
   const c=window.PRZEWOZNICY&&PRZEWOZNICY[data.carrier];if(!c)return '';
-  return '<div class="panel carrier-link"><a href="'+esc(c[1])+'" target="_blank" rel="noopener" style="color:#ffcc00;font-weight:700">🚧 Komunikaty: '+esc(c[0])+' ↗</a></div>';
+  return '<div class="panel carrier-link"><a href="'+esc(c[1])+'" target="_blank" rel="noopener" style="color:#ffcc00;font-weight:700">🚧 '+esc(T('train.carrierNews',{c:c[0]},'Komunikaty: {c}'))+' ↗</a></div>';
 }
 function ksCause(train,data){
   const no=(String(train||'').match(/[0-9]{4,6}/)||[])[0];
