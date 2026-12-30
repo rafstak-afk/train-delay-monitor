@@ -4,8 +4,6 @@
 // • kolejka notatek dla Claude (authorNotesQueue) — wysyła się sama, gdy wróci internet, z dowolnego ekranu.
 (function () {
   if (window.__offlineBar) return; window.__offlineBar = true;
-  var author = false;
-  try { author = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
   // 11.12 (v10.11): dla wszystkich (wcześniej tylko profil autora)
 
   var lang = String((document.documentElement && document.documentElement.lang) || "pl").slice(0, 2);
@@ -82,7 +80,7 @@
       var mem = false; try { mem = !!(r && r.headers && r.headers.get("X-Cz-From-Cache")); } catch (e) {}
       if (mem) goOffline(navigator.onLine === false ? "off" : "srv");
       else if (own && /\/api\//.test(u)) { if (offline && navigator.onLine !== false) goOnline(); anyOk = true; }
-      if (author && own && /\/api\/gzm-rt(\?|$)/.test(u) && u.indexOf("diag=") < 0) { zOther = false; zRead(r); }
+      if (own && /\/api\/gzm-rt(\?|$)/.test(u) && u.indexOf("diag=") < 0) { zOther = false; zRead(r); }
       else if (own && /\/api\/(krk|bb)-rt/.test(u)) { zOther = true; if (zbar) zbar.classList.remove("on"); }
       return r;
     }, function (e) {
@@ -91,12 +89,16 @@
     });
   };
 
-  // —— TODO 375 (30.12, profil autora): „ZTM nie przesyła danych” ——
+  // —— TODO 375 (30.12, dla wszystkich od v10.291): „ZTM nie przesyła danych” ——
   // Pokazujemy TYLKO, gdy nasz serwer dostał od ZTM świeżą, poprawną i pustą odpowiedź (feedEmpty), dwa razy w odstępie ≥ 1 min.
   // Błąd po naszej stronie, brak sieci, odpowiedź z pamięci telefonu — pasek znika (nie wiemy, czyja to wina).
   var ZK = "gzmFeedEmpty", zbar = null, zTimer = 0, zClosed = false, zOther = false;
   var ZTX = { pl: "📡 Plik z danymi na żywo jest teraz pusty. Godziny autobusów, tramwajów i trolejbusów są z rozkładu.",
-    en: "📡 The live data file is empty right now. Bus, tram and trolleybus times are from the timetable." };
+    en: "📡 The live data file is empty right now. Bus, tram and trolleybus times are from the timetable.",
+    de: "📡 Die Datei mit den Live-Daten ist gerade leer. Die Zeiten für Busse, Straßenbahnen und O-Busse stammen aus dem Fahrplan.",
+    cs: "📡 Soubor s živými daty je teď prázdný. Časy autobusů, tramvají a trolejbusů jsou z jízdního řádu.",
+    es: "📡 El archivo de datos en vivo está vacío ahora. Los horarios de autobuses, tranvías y trolebuses son los programados.",
+    uk: "📡 Файл із живими даними зараз порожній. Час автобусів, трамваїв і тролейбусів — за розкладом." };
   function zState() { try { return JSON.parse(sessionStorage.getItem(ZK) || "null"); } catch (e) { return null; } }
   function zClear() {
     try { sessionStorage.removeItem(ZK); } catch (e) {}
@@ -107,7 +109,7 @@
     if (!zbar) {
       ensureBar();   // style .ob-bar
       zbar = document.createElement("div"); zbar.className = "ob-bar ob-ztm" + (/^\/mapa\//.test(location.pathname) ? " ob-map" : ""); zbar.setAttribute("role", "status");
-      var s = document.createElement("span"); s.textContent = ZTX[lang] || ZTX.en;
+      var s = document.createElement("span"); s.textContent = ZTX[String(document.documentElement.lang || lang).slice(0, 2)] || ZTX.en;
       var x = document.createElement("button"); x.type = "button"; x.className = "ob-x"; x.textContent = "×"; x.setAttribute("aria-label", "Zamknij");
       x.addEventListener("click", function () { zClosed = true; zbar.classList.remove("on"); });
       zbar.appendChild(s); zbar.appendChild(x); document.body.insertBefore(zbar, document.body.firstChild);
