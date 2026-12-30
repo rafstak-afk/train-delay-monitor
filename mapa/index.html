@@ -82,6 +82,11 @@ a{color:#8ab4f8}
 .sb.r{background:#101820;border:1px solid var(--yel);white-space:nowrap}
 .dep.tr{grid-template-columns:auto minmax(0,1fr) auto;width:100%;background:none;border-width:0 0 1px;text-align:left;cursor:pointer}
 .me{border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px #1a73e855}
+/* TODO 384 (profil autora): na szerokim ekranie zamiast panelu od dołu — wąska karta z lewej, wysoka tylko jak treść */
+.side .top{right:auto;width:360px;margin:0}
+.side .sheet{right:auto;left:8px;top:60px;bottom:auto;width:360px;margin:0;height:auto;max-height:calc(100% - 60px - var(--sideb,8px));padding:10px 0 0;border-bottom:1px solid var(--line);border-radius:14px}
+.side .sheet.anim{transition:none}.side .grip{display:none}.side .body{flex:0 1 auto}
+.side .hint{left:calc(50% + 184px)}
 </style>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png"><meta name="application-name" content="Czy zdążę?">
 </head>
@@ -184,12 +189,27 @@ a{color:#8ab4f8}
   // --- panel ---
   var sheet = $("sheet"), size = 1;
   function sizes() { var h = $("app").clientHeight; return [62 + Math.max(26, navH), Math.round(h * 0.45) + Math.round(navH / 2), h - 70]; }
+  // TODO 384: karta z boku — od 900 px szerokości, na razie tylko profil autora
+  var side = false;
+  function sideCheck() {
+    var w = $("app").clientWidth, on = false;
+    try { on = w >= 900 && localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
+    side = on; $("app").classList.toggle("side", on);
+    // dolne menu (440 px na środku) wchodzi pod kartę dopiero na węższych ekranach
+    if (on) $("app").style.setProperty("--sideb", ((w - 440) / 2 < 376 ? navH + 4 : 8) + "px");
+  }
+  // przesunięcie, po którym wskazany punkt jest w widocznej części mapy (obok karty albo nad panelem)
+  function shift() { map.panBy(side ? [-184, 0] : [0, Math.round(sizes()[Math.min(size, 1)] / 2) - 30], { animate: false }); }
+  function fit(b) { map.fitBounds(b, { paddingTopLeft: side ? [406, 50] : [30, 80], paddingBottomRight: side ? [70, 90] : [70, sizes()[1] + 30], maxZoom: 17, animate: false }); }
   function setSize(i) {
+    sideCheck();
+    if (side) { size = 1; sheet.style.removeProperty("--h"); placeAttr(0); return; }
     size = Math.max(0, Math.min(2, i)); var h = sizes()[size];
     sheet.classList.add("anim"); sheet.style.setProperty("--h", h + "px"); placeAttr(h);
   }
   // TODO 366: na szerokim ekranie obok panelu jest miejsce — podpis źródła idzie w prawy dolny róg (i zawija się)
   function placeAttr(h) {
+    if (side) { attr.style.maxWidth = Math.max(200, $("app").clientWidth - 384) + "px"; attr.style.marginBottom = "0px"; return; }
     var free = ($("app").clientWidth - sheet.offsetWidth) / 2, corner = free >= 220;
     attr.style.maxWidth = corner ? Math.floor(free - 6) + "px" : "";
     attr.style.marginBottom = corner ? "0px" : Math.min(h, sizes()[1]) + "px";
@@ -198,7 +218,7 @@ a{color:#8ab4f8}
   // w górę, póki panel nie jest rozwinięty do końca). Krótkie machnięcie wystarcza — liczy się prędkość, nie tylko odległość.
   (function drag() {
     var g = $("grip"), body = $("body"), st = null, dragged = false, raf = 0;
-    function begin(x, y, onHandle) { st = { x: x, y: y, h0: sheet.offsetHeight, h: sheet.offsetHeight, handle: onHandle, mode: null, tr: [] }; dragged = false; }
+    function begin(x, y, onHandle) { if (side) { st = null; return; } st = { x: x, y: y, h0: sheet.offsetHeight, h: sheet.offsetHeight, handle: onHandle, mode: null, tr: [] }; dragged = false; }
     function move(x, y, ev) {
       if (!st || st.mode === "no") return;
       var dx = x - st.x, dy = y - st.y;
@@ -288,7 +308,7 @@ a{color:#8ab4f8}
   function tripStops() { return net.pats[trip.d.pi][1].map(function (s) { var q = net.stops[s]; return { s: s, name: net.names[q[0]], ll: [q[1], q[2]], code: q[3] }; }); }
   function fitTrip() {
     if (!trip.bounds) return;
-    map.fitBounds(trip.bounds, { paddingTopLeft: [30, 80], paddingBottomRight: [60, sizes()[1] + 25], maxZoom: 17, animate: false });
+    fit(trip.bounds);
   }
   function drawRoute(line, exact) {
     var st = tripStops(), c = COLOR(trip.d.ty);
@@ -436,7 +456,7 @@ a{color:#8ab4f8}
   }
 
   // punkt na środek widocznej części mapy (nad panelem)
-  function focus(ll, z) { map.setView(ll, z, { animate: false }); map.panBy([0, Math.round(sizes()[Math.min(size, 1)] / 2) - 30], { animate: false }); }
+  function focus(ll, z) { map.setView(ll, z, { animate: false }); shift(); }
 
   function pick(name, pole, fly) {
     if (trip) closeTrip();
@@ -450,7 +470,7 @@ a{color:#8ab4f8}
     if (was) paint(was); if (pole) paint(pole);
     if (size === 0 || fly) setSize(1);
     // wszystkie stanowiska w widocznej części mapy (nad panelem)
-    if (fly) map.fitBounds((pole ? [pole] : all).map(function (p) { return [p.lat, p.lon]; }), { paddingTopLeft: [30, 80], paddingBottomRight: [70, sizes()[1] + 30], maxZoom: 17, animate: false });
+    if (fly) fit((pole ? [pole] : all).map(function (p) { return [p.lat, p.lon]; }));
     $("body").scrollTop = 0; render();
     // przystanek ma być widoczny nad panelem, nie pod nim
     var at = pole || all[0];
@@ -467,17 +487,17 @@ a{color:#8ab4f8}
     if (trip && trip.rail) {
       if (b.id === "back") history.back();
       else if (b.id === "again2" && !trip.loading) loadTrain();
-      else if (b.id === "veh" && trip.pos) { setSize(1); map.setView(trip.pos, 14, { animate: false }); map.panBy([0, Math.round(sizes()[1] / 2) - 30], { animate: false }); }
+      else if (b.id === "veh" && trip.pos) { setSize(1); map.setView(trip.pos, 14, { animate: false }); shift(); }
       else if (b.id === "whole") { setSize(1); fitTrip(); }
-      else if (b.dataset.k != null) { var x = trip.tl[+b.dataset.k]; if (x.ll) { setSize(1); map.setView(x.ll, 14, { animate: false }); map.panBy([0, Math.round(sizes()[1] / 2) - 30], { animate: false }); } }
+      else if (b.dataset.k != null) { var x = trip.tl[+b.dataset.k]; if (x.ll) { setSize(1); map.setView(x.ll, 14, { animate: false }); shift(); } }
       return;
     }
     if (b.dataset.t != null) { openTrain(sel.data.departures[+b.dataset.t]); return; }
     if (b.id === "again2") { loadBoard(); return; }
     if (trip) {
       if (b.id === "back") history.back();
-      else if (b.id === "veh" && trip.pos) { setSize(1); map.setView(trip.pos, 16, { animate: false }); map.panBy([0, Math.round(sizes()[1] / 2) - 30], { animate: false }); }
-      else if (b.dataset.k != null) { var q = tripStops()[+b.dataset.k]; setSize(1); map.setView(q.ll, 17, { animate: false }); map.panBy([0, Math.round(sizes()[1] / 2) - 30], { animate: false }); }
+      else if (b.id === "veh" && trip.pos) { setSize(1); map.setView(trip.pos, 16, { animate: false }); shift(); }
+      else if (b.dataset.k != null) { var q = tripStops()[+b.dataset.k]; setSize(1); map.setView(q.ll, 17, { animate: false }); shift(); }
       return;
     }
     if (b.dataset.fav != null) { var f = favStops()[+b.dataset.fav]; if (f) pick(StopMatch.find(net, f.v) || f.v, null, true); return; }
@@ -781,7 +801,7 @@ a{color:#8ab4f8}
   setInterval(function () { if (!document.hidden && size > 0 && (trip ? !(trip.rail && !trip.data) : sel && !sel.rail && ++tick % 2 === 0)) render(); }, 15000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden && (sel || trip) && size > 0) render(); });
   window.addEventListener("resize", navPad);
-  window.addEventListener("resize", function () { placeAttr(sizes()[size]); });
+  window.addEventListener("resize", function () { placeAttr(sizes()[size]); });   // układ (karta/panel) przelicza navPad
 
   // Miasto wybiera się samo po tym, co widać: najbliższy środek obszaru (liczony w „połówkach” jego rozmiaru, więc mały Chrzanów wygrywa z GZM)
   function areaAt(ll) {
