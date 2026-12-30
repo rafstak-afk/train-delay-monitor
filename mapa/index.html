@@ -92,6 +92,7 @@ a{color:#8ab4f8}
 .lite .chip{padding:5px 10px;font-size:13px}.lite .chips i{flex:none;width:1px;margin:3px 2px;background:#5a7088}
 .lite .dep{padding:5px 2px;gap:8px;font-size:14px}.lite .dep .sb{padding:2px 6px}.lite .dep .t b{font-size:14.5px}.lite .dep .t small,.lite .dep .w small{font-size:11.5px}
 .lite .dep .w small{display:inline;margin-left:6px;white-space:nowrap}
+.lite .dep .nt{grid-column:2/-1;font-size:11.5px;line-height:1.3;color:var(--muted);margin-top:-2px}
 .lite .btns{margin-top:8px;gap:6px}.lite .btn{padding:8px 11px;font-size:13.5px}
 </style>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png"><meta name="application-name" content="Czy zdążę?">
@@ -143,10 +144,9 @@ a{color:#8ab4f8}
   // TODO 353 i etap 5 map (29.12, dla wszystkich od v10.285): ikony pojazdów, etykieta nad pociągiem, kolejne miasta
   var KIND = { 0: "🚋", 3: "🚌", 11: "🚎" };
   { var want = new URLSearchParams(location.search).get("obszar"); if (want && RC.AREA[want]) A = want; }
-  // TODO 384 B: na razie tylko profil autora; na start 4 odjazdy, „Więcej” dokłada 20
+  // TODO 384 B: lżejsza treść — na razie tylko profil autora
   function lite() { var on = false; try { on = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {} return on; }
-  function first() { return lite() ? 4 : 20; }
-  var navH = 0, net = null, poles = [], sel = null, lf = "", limit = first(), meMark = null;
+  var navH = 0, net = null, poles = [], sel = null, lf = "", limit = 20, meMark = null;
 
   // dolny pasek menu (burger-menu.js) nie może zasłaniać panelu
   function navPad() {
@@ -462,7 +462,10 @@ a{color:#8ab4f8}
     h += shown.slice(0, limit).map(function (d, i) {
       var post = !pole && posts.length > 1 ? RC.postOf(net, d.s) : "";
       var href = rozklad(d);
-      return '<a class="dep" data-i="' + i + '" href="' + esc(href) + '"><span class="sb b' + d.ty + '">' + esc(d.l) + '</span><span class="w">→ ' + esc(d.h) + (post ? "<small>" + esc(M("postShort", { n: post })) + "</small>" : "") + (d.fc ? "<small>" + M("fcShort") + "</small>" : "") + (d.st ? "<small>" + M("stShort") + "</small>" : "") + '</span><span class="t">' + timeCell(d, now) + "</span></a>";
+      // dopisek o prognozie jest długi: w lżejszym widoku dostaje własną linijkę pod kierunkiem i godziną
+      var note = (d.fc ? "<small>" + M("fcShort") + "</small>" : "") + (d.st ? "<small>" + M("stShort") + "</small>" : "");
+      var long = slim && note ? note.replace(/<small>/g, '<small class="nt">') : "";
+      return '<a class="dep" data-i="' + i + '" href="' + esc(href) + '"><span class="sb b' + d.ty + '">' + esc(d.l) + '</span><span class="w">→ ' + esc(d.h) + (post ? "<small>" + esc(M("postShort", { n: post })) + "</small>" : "") + (slim ? "" : note) + '</span><span class="t">' + timeCell(d, now) + "</span>" + long + "</a>";
     }).join("");
     var more = shown.length > limit ? '<button type="button" class="btn sec" id="more" aria-label="' + esc(M("more")) + '">' + (slim ? "▾ " + esc(M("moreShort")) : esc(M("more"))) + '</button>' : "";
     if (more && !slim) h += '<div class="btns">' + more + '</div>';
@@ -485,7 +488,7 @@ a{color:#8ab4f8}
     if (!all.length) return;
     var many = all.some(function (p) { return p.post !== all[0].post; });
     sel = { name: name, pole: pole || null, post: pole && many ? pole.post : "" };
-    lf = ""; limit = first(); $("dd").hidden = true; $("q").blur();
+    lf = ""; limit = 20; $("dd").hidden = true; $("q").blur();
     if (was) paint(was); if (pole) paint(pole);
     if (size === 0 || fly) setSize(1);
     // wszystkie stanowiska w widocznej części mapy (nad panelem)
@@ -529,8 +532,8 @@ a{color:#8ab4f8}
     if (b.id === "fav") { var on = RC.favToggle("stop", sel.name, A); if (window.Usage) Usage.hit("act.mojeFav." + (on ? "on" : "off")); render(); return; }
     if (b.id === "close") { var was = sel.pole; sel = null; if (was) paint(was); drawStations(); try { history.replaceState(null, "", location.pathname); } catch (x) {} home(); return; }
     if (b.id === "more") { limit += 20; render(); return; }
-    if (b.dataset.lf != null) { lf = b.dataset.lf; limit = first(); render(); return; }
-    if (b.dataset.post != null) { sel.post = b.dataset.post; var p = poles.filter(function (x) { return x.name === sel.name && x.post === sel.post; })[0], old = sel.pole; sel.pole = sel.post ? p || null : null; if (old) paint(old); if (sel.pole) paint(sel.pole); limit = first(); render(); }
+    if (b.dataset.lf != null) { lf = b.dataset.lf; limit = 20; render(); return; }
+    if (b.dataset.post != null) { sel.post = b.dataset.post; var p = poles.filter(function (x) { return x.name === sel.name && x.post === sel.post; })[0], old = sel.pole; sel.pole = sel.post ? p || null : null; if (old) paint(old); if (sel.pole) paint(sel.pole); limit = 20; render(); }
   });
 
   // --- etap 4: kolej. PLK ma limit zapytań, więc pytamy TYLKO po stuknięciu (stacja, potem jeden pociąg), bez odświeżania w tle.
