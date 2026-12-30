@@ -24,7 +24,8 @@
   var css = ".ob-bar{position:sticky;top:0;z-index:2147483000;display:none;align-items:center;gap:10px;padding:9px 14px;font:600 14px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#fff7d6;background:#1f2a44;border-bottom:2px solid #ffd400;box-shadow:0 2px 8px rgba(0,0,0,.35)}"
     + ".ob-bar.on{display:flex}.ob-bar.ok{border-bottom-color:#22c55e;color:#dcfce7}.ob-bar span{flex:1}"
     + ".ob-bar button{flex:none;border:0;border-radius:999px;padding:6px 14px;font:700 13px system-ui,sans-serif;background:#ffd400;color:#111827;cursor:pointer}"
-    + ".ob-bar .ob-x{background:transparent;color:inherit;padding:4px 8px;font-size:16px}";
+    + ".ob-bar .ob-x{background:transparent;color:inherit;padding:4px 8px;font-size:16px}"
+    + ".ob-bar.ob-map{position:fixed;top:74px;left:10px;right:74px;border-radius:12px;border:2px solid #ffd400;padding:8px 10px;font-size:13px}";   // mapa: pod wyszukiwarką, obok przycisków
   var bar = null, txt = null, btn = null, hideT = 0;
   function ensureBar() {
     if (bar) return bar;
@@ -81,12 +82,54 @@
       var mem = false; try { mem = !!(r && r.headers && r.headers.get("X-Cz-From-Cache")); } catch (e) {}
       if (mem) goOffline(navigator.onLine === false ? "off" : "srv");
       else if (own && /\/api\//.test(u)) { if (offline && navigator.onLine !== false) goOnline(); anyOk = true; }
+      if (author && own && /\/api\/gzm-rt(\?|$)/.test(u) && u.indexOf("diag=") < 0) zRead(r);
       return r;
     }, function (e) {
       if (own && !(e && e.name === "AbortError")) goOffline(navigator.onLine === false ? "off" : "srv");
       throw e;
     });
   };
+
+  // —— TODO 375 (30.12, profil autora): „ZTM nie przesyła danych” ——
+  // Pokazujemy TYLKO, gdy nasz serwer dostał od ZTM świeżą, poprawną i pustą odpowiedź (feedEmpty), dwa razy w odstępie ≥ 1 min.
+  // Błąd po naszej stronie, brak sieci, odpowiedź z pamięci telefonu — pasek znika (nie wiemy, czyja to wina).
+  var ZK = "gzmFeedEmpty", zbar = null, zTimer = 0, zClosed = false;
+  var ZTX = { pl: "📡 ZTM GZM nie przesyła teraz danych na żywo. Godziny autobusów i tramwajów są z rozkładu.",
+    en: "📡 ZTM GZM is not sending live data right now. Bus and tram times are from the timetable." };
+  function zState() { try { return JSON.parse(sessionStorage.getItem(ZK) || "null"); } catch (e) { return null; } }
+  function zClear() {
+    try { sessionStorage.removeItem(ZK); } catch (e) {}
+    clearInterval(zTimer); zTimer = 0; zClosed = false; if (zbar) zbar.classList.remove("on");
+  }
+  function zShow() {
+    if (zClosed || !document.body) return;
+    if (!zbar) {
+      ensureBar();   // style .ob-bar
+      zbar = document.createElement("div"); zbar.className = "ob-bar ob-ztm" + (/^\/mapa\//.test(location.pathname) ? " ob-map" : ""); zbar.setAttribute("role", "status");
+      var s = document.createElement("span"); s.textContent = ZTX[lang] || ZTX.en;
+      var x = document.createElement("button"); x.type = "button"; x.className = "ob-x"; x.textContent = "×"; x.setAttribute("aria-label", "Zamknij");
+      x.addEventListener("click", function () { zClosed = true; zbar.classList.remove("on"); });
+      zbar.appendChild(s); zbar.appendChild(x); document.body.insertBefore(zbar, document.body.firstChild);
+    }
+    zbar.classList.add("on");
+  }
+  function zSeen(j) {
+    if (!j || !j.ok || j.feedEmpty !== true) { zClear(); return; }
+    var now = Date.now(), st = zState();
+    if (!st || now - st.last > 600000) st = { first: now };
+    st.last = now;
+    try { sessionStorage.setItem(ZK, JSON.stringify(st)); } catch (e) {}
+    if (now - st.first >= 60000) zShow();
+    // sami sprawdzamy dalej: potwierdzenie po minucie i zniknięcie paska, gdy dane wrócą
+    if (!zTimer) zTimer = setInterval(function () {
+      if (document.hidden || navigator.onLine === false) return;
+      of.call(window, "/api/gzm-rt", { cache: "no-store" }).then(zRead, zClear);
+    }, 65000);
+  }
+  function zRead(r) {
+    if (!r || !r.ok || (r.headers && r.headers.get("X-Cz-From-Cache"))) { zClear(); return; }
+    r.clone().json().then(zSeen, zClear);
+  }
 
   // —— kolejka notatek dla Claude ——
   var QK = "authorNotesQueue", flushing = false, flushP = null;

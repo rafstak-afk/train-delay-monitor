@@ -78,6 +78,8 @@ export async function onRequestGet(context) {
         try { Object.assign(body, await forecast(base.trips)); } catch (e) { body.fc = {}; body.fcError = String(e && e.message || e); }
       }
       if (!withVeh) delete body.veh;
+      // TODO 375: „ZTM nic nie przysyła” tylko przy świeżej odpowiedzi ZTM — nieświeża to nie dowód
+      body.feedEmpty = !!base.empty && body.age != null && body.age < 180;
       return JSON.stringify(body);
     });
     const out = new Response(text, { status: 200, headers: Object.assign({ "Cache-Control": "public, max-age=" + CACHE_S }, HEADERS) });
@@ -118,5 +120,8 @@ async function decodeBase() {
         t[4] = v.timestamp || null;
       }
     }
-    return { ok: true, ts: feed.timestamp, trips, alerts, veh };
+    // TODO 375: dowód pustego źródła — HTTP 200, poprawny nagłówek GTFS-RT i nic poza nim (30.12: 15 bajtów).
+    // Większy plik bez wpisów mógłby oznaczać błąd naszego dekodera, więc wtedy nie twierdzimy, że to ZTM.
+    const empty = r.bytes <= 64 && !!feed.version && !!feed.timestamp && feed.entities.length === 0;
+    return { ok: true, ts: feed.timestamp, trips, alerts, veh, empty };
 }
