@@ -482,6 +482,25 @@ test("185: nocne pociągi — dzień wsiadania na odcinek i dzień kursu wg PLK"
   eq(G.nightRunDate(rd, "Przemyśl", "2026-12-24", 45), null, "pociąg dzienny bez zmian");
 });
 
+// ===== TODO 342 / 371 (profil autora): brak potwierdzenia odjazdu dowożącego, początek alertu, dłuższe „brak potwierdzenia”
+const n342 = now => ({ minTransfer: 3, xfer2: true, n342: true, now: now });
+test("342: 15 min po planowym odjeździe A bez potwierdzenia → 🟡 z ostrzeżeniem", () => {
+  const r = ev(trainA(), trainB(), n342(14 * 60 + 15));
+  eq(r.status, "risk"); eq(r.asPlanned, false); eq(r.transfers[0].noDep.n, 13);
+});
+test("342: 3 min po planie — jeszcze cisza", () => { eq(ev(trainA(), trainB(), n342(14 * 60 + 3)).status, "ok"); });
+test("342: opóźnienie za małe, by zerwać przesiadkę — cisza", () => { eq(ev(trainA(), trainB(), n342(14 * 60 + 8)).status, "ok"); });
+test("342: odjazd potwierdzony — cisza", () => { eq(ev(trainA({ started: true }), trainB(), n342(14 * 60 + 14)).status, "ok"); });
+test("342: bez flagi n342 — jak dotąd", () => { eq(ev(trainA(), trainB(), { minTransfer: 3, xfer2: true, now: 14 * 60 + 14 }).status, "ok"); });
+test("342: treść powiadomienia mówi o braku potwierdzenia", () => {
+  const r = ev(trainA(), trainB(), n342(14 * 60 + 15));
+  const m = G.message(conn, r, "worse", "pl", null).body;
+  if (!m.startsWith("⚠️ KŚ 40500 miał odjechać ze stacji Katowice o 14:00")) throw new Error(m);
+});
+test("371: 4 min po odjeździe B bez potwierdzenia nadal „brak potwierdzenia”", () => {
+  eq(ev(trainA({ started: true, arrived: true, arrDelay: 6 }), trainB(), n342(14 * 60 + 24)).transfers[0].phase, "unconf");
+});
+
 (async () => {
 test("19.12: pociąg z zagranicy (Ex 43016 Praha → Kraków) — PLK ma dane od granicy", () => {
   const st = (n, t, x) => Object.assign({ stationName: n, plannedArrival: t, plannedDeparture: t, plannedTime: t, status: "upcoming", platform: "-" }, x || {});

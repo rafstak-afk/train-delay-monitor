@@ -491,6 +491,7 @@
       plannedArr: a.plannedArrival || a.plannedTime || leg.alight.time,
       delayDep: dep.delay, depSource: dep.source,
       delayArr: arr.delay, arrSource: arr.source,
+      boardNoOps: !!b.noOps,
       bus: busOf(data.route, bi, ai),
       platformDep: b.platform && b.platform !== "-" ? String(b.platform) : "",
       platformArr: a.platform && a.platform !== "-" ? String(a.platform) : "",
@@ -586,7 +587,7 @@
       // „jeszcze nie odjechał” tylko w okolicy odjazdu B (od 3 min przed) i świeżo po przyjeździe A — PLK potwierdza odjazd
       // z 1–2 min opóźnieniem; wcześniej B może jeszcze nawet nie przyjechać (27.11: OsP 40103 +88 min, jeszcze nie wyruszył)
       var nw = x2.now;
-      if (typeof nw === "number" && nw >= bDep - 3 && nw <= Math.max(tA, bDep) + 3) {
+      if (typeof nw === "number" && nw >= bDep - 3 && nw <= Math.max(tA, bDep) + (x2.n342 ? 10 : 3)) {
         // po godzinie odjazdu bez potwierdzenia nie twierdzimy „nie odjechał” — PLK potwierdza z opóźnieniem (27.11 9:51: 40305)
         out.phase = nw >= bDep ? "unconf" : "still"; out.status = bDep - tA >= need ? "ok" : "risk";
         if (rB.posName && rB.posIdx >= 0 && rB.posIdx < rB.boardIdx) out.bLast = (rB.posName + " " + (rB.posTime || "")).trim();
@@ -599,6 +600,33 @@
 
   function worse(a, b) { return (RANK[b] || 0) > (RANK[a] || 0) ? b : a; }
 
+  // TODO 342 / 371 (30.12, profil autora): czytelny początek alertu i ostrzeżenie, gdy PLK nie potwierdza odjazdu pociągu dowożącego
+  var N342 = {
+    pl: { head: "⚠️ Przesiadka zagrożona: {a} +{d} min — w {st} ok. {e}, {b} odjeżdża {t}.", noDep: "⚠️ {a} miał odjechać ze stacji {s} o {p} — PLK tego nie potwierdza. Jeśli ma już {n} min opóźnienia, przesiadka w {st} na {b} (odj. {t}) jest zagrożona." },
+    en: { head: "⚠️ Connection at risk: {a} +{d} min — at {st} about {e}, {b} leaves {t}.", noDep: "⚠️ {a} was due to leave {s} at {p} — PLK has not confirmed it. If it is already {n} min late, the change at {st} to {b} (dep. {t}) is at risk." },
+    de: { head: "⚠️ Anschluss gefährdet: {a} +{d} Min. — in {st} ca. {e}, {b} fährt um {t}.", noDep: "⚠️ {a} sollte {s} um {p} verlassen — PLK bestätigt das nicht. Bei schon {n} Min. Verspätung ist der Anschluss in {st} an {b} (ab {t}) gefährdet." },
+    cs: { head: "⚠️ Přestup ohrožen: {a} +{d} min — v {st} asi {e}, {b} odjíždí {t}.", noDep: "⚠️ {a} měl odjet ze stanice {s} v {p} — PLK to nepotvrzuje. Pokud už má {n} min zpoždění, přestup v {st} na {b} (odj. {t}) je ohrožen." },
+    es: { head: "⚠️ Transbordo en riesgo: {a} +{d} min — en {st} hacia las {e}, {b} sale a las {t}.", noDep: "⚠️ {a} debía salir de {s} a las {p} — PLK no lo confirma. Si ya lleva {n} min de retraso, el transbordo en {st} a {b} (sale {t}) está en riesgo." },
+    uk: { head: "⚠️ Пересадка під загрозою: {a} +{d} хв — у {st} близько {e}, {b} відправляється {t}.", noDep: "⚠️ {a} мав відправитися зі станції {s} о {p} — PLK цього не підтверджує. Якщо запізнення вже {n} хв, пересадка в {st} на {b} (відпр. {t}) під загрозою." }
+  };
+  function noDepText(t, lang) {
+    if (!t || !t.noDep) return "";
+    return fill((N342[lang] || N342.pl).noDep, { a: trainLabel(t.trainA), s: t.noDep.s, p: t.noDep.p, n: t.noDep.n, st: t.station, b: trainLabel(t.trainB), t: fmt(hm(t.plannedDepB) + (t.delayB || 0)) });
+  }
+  // Pociąg dowożący po planowym odjeździe (≥ 4 min) bez potwierdzenia: przyjmujemy opóźnienie = minuty od planu − 2 (PLK potwierdza
+  // z poślizgiem). Ostrzegamy („risk”) tylko, gdy takie opóźnienie zerwałoby przesiadkę.
+  function noDepCheck(tr, legA, legB, rA, rB, minTransfer, now) {
+    if (now == null || legA.mode === "gzm" || !rA || rA.noData || rA.cancelled || rA.boarded || rA.arrived || rA.abroad || rA.boardNoOps) return;
+    if (tr.phase || (tr.status !== "ok" && tr.status !== "risk")) return;
+    var p = hm(rA.plannedDep); if (p == null) return;
+    var late = now - p; if (late < -720) late += 1440;
+    var n = late - 2;
+    if (late < 4 || late > 60 || n <= (rA.delayArr || 0)) return;
+    var trial = evalTransfer(legA, legB, Object.assign({}, rA, { delayArr: n }), rB, minTransfer, null);
+    if (trial.status !== "broken") return;
+    tr.status = "risk"; tr.noDep = { s: legA.board.stationName, p: fmt(p), n: n };
+  }
+
   // readings: tablica danych /api/train-details dla kolejnych nóg (null = brak).
   function evaluate(conn, readings, opts) {
     opts = opts || {};
@@ -607,8 +635,9 @@
     var r = legs.map(function (l, i) { return readLeg(l, readings[i]); });
     var transfers = [];
     var x2 = null;
-    if (opts.xfer2) { var wn = warsawNow(); x2 = { now: opts.now != null ? opts.now : (conn.date === wn.date ? wn.min : null) }; }
+    if (opts.xfer2) { var wn = warsawNow(); x2 = { now: opts.now != null ? opts.now : (conn.date === wn.date ? wn.min : null), n342: !!opts.n342 }; }
     for (var i = 0; i < legs.length - 1; i++) transfers.push(evalTransfer(legs[i], legs[i + 1], r[i], r[i + 1], minTransfer, x2));
+    if (opts.n342 && x2) transfers.forEach(function (t, k) { noDepCheck(t, legs[k], legs[k + 1], r[k], r[k + 1], minTransfer, x2.now); });
     if (opts.waitStats) transfers.forEach(function (t, k) {
       if ((t.status !== "risk" && t.status !== "broken") || legs[k].mode === "gzm" || legs[k + 1].mode === "gzm") return;
       var rb = r[k + 1], ra = r[k];
@@ -636,9 +665,9 @@
     // TODO 289 (18.12, notatka k1fvqu): „na styk” już w rozkładzie, a pociąg dowożący jedzie punktualnie — nic się nie pogorszyło, więc bez powiadomienia
     var tw = worst >= 0 ? transfers[worst] : null;
     var asPlanned = !done && status === "risk" && !r.some(function (x) { return rotationRisk(x); }) && transfers.every(function (t) {
-      return t.status !== "risk" || (!t.phase && !t.mayWait && !t.bGone && !(t.delayA > 0) && typeof t.plannedSlack === "number" && t.plannedSlack >= (t.need || 0)); });
+      return t.status !== "risk" || (!t.phase && !t.mayWait && !t.noDep && !t.bGone && !(t.delayA > 0) && typeof t.plannedSlack === "number" && t.plannedSlack >= (t.need || 0)); });
     var tight = !done && status === "risk" && !!tw && tw.status === "risk" && typeof tw.slack === "number" && tw.slack >= (tw.need || 0);
-    return { asPlanned: asPlanned, tight: tight, status: done ? (missed >= 0 ? "missed" : "done") : status, legs: r, transfers: transfers, worst: worst, eta: eta, done: done, missed: missed };
+    return { asPlanned: asPlanned, tight: tight, status: done ? (missed >= 0 ? "missed" : "done") : status, legs: r, transfers: transfers, worst: worst, eta: eta, done: done, missed: missed, n342: !!opts.n342 };
   }
 
   // Trend: opóźnienie A rośnie w 3 kolejnych odczytach.
@@ -850,6 +879,10 @@
       body = t[res.status] || res.status;
     }
     if (tr && tr.wait && !tr.mayWait && !tr.phase && (res.status === "risk" || res.status === "broken") && kind !== "better") body += " " + waitText(tr, lang);
+    if (res.n342 && tr && kind !== "better" && res.status !== "cancelled") {
+      if (tr.noDep && res.status === "risk") body = noDepText(tr, lang);
+      else if (tr.mayWait && !tr.phase && tr.delayA > 0) body = fill((N342[lang] || N342.pl).head, { a: trainLabel(tr.trainA), d: tr.delayA, st: tr.station, e: tr.etaA, b: trainLabel(tr.trainB), t: fmt(hm(tr.plannedDepB) + (tr.delayB || 0)) }) + " " + body;
+    }
     var mixedTrip = (conn.legs || []).some(function (l) { return l.mode === "gzm"; });
     if ((res.status === "broken" || res.status === "cancelled") && kind !== "better") body += (altText ? fill(t.alt, { alt: altText }) : (mixedTrip ? "" : t.check)) + (mixedTrip && t.mixed ? t.mixed : "");
     else if (res.status === "risk" && kind !== "better" && altText) body += fill(t.alt, { alt: altText });   // notatka 25.11: plan B od razu przy zagrożonej przesiadce
@@ -1427,7 +1460,7 @@
     isCancelled: isCancelled, partialCancel: partialCancel, likelyCancelled: likelyCancelled,
     setRotPairs: setRotPairs, rotationQuery: rotationQuery, rotationFrom: rotationFrom, rotationRisk: rotationRisk, rotationText: rotationText,
     rotationLive: rotationLive, rotationResolve: rotationResolve, rotationLine: rotationLine,
-    lineOf: lineOf, waitHint: waitHint, waitText: waitText, isBus: isBus, busOf: busOf, busText: busText, busBadge: busBadge, busName: busName, gx: gx, xferHint: xferHint, xferClass: xferClass, unifyOn: unifyOn, phaseText: phaseText, phaseBadge: phaseBadge
+    lineOf: lineOf, waitHint: waitHint, waitText: waitText, isBus: isBus, busOf: busOf, busText: busText, busBadge: busBadge, busName: busName, gx: gx, xferHint: xferHint, xferClass: xferClass, unifyOn: unifyOn, phaseText: phaseText, noDepText: noDepText, phaseBadge: phaseBadge
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.GuardCore = api;

@@ -292,7 +292,7 @@
           rotP.then(function () { return waitStatsP(); }).then(function (ws) {
             delete rotPend[c.id];
             rs = keepGzm(c, rs);
-            var prevR = results[c.id], res2 = G.evaluate(c, rs, { minTransfer: set.minTransfer, waitStats: ws, xfer2: xfer2On() });
+            var prevR = results[c.id], res2 = G.evaluate(c, rs, { minTransfer: set.minTransfer, waitStats: ws, xfer2: xfer2On(), n342: n342On() });
             res2.raw = rs; if (prevR && prevR.rising) res2.rising = prevR.rising;
             results[c.id] = res2; render();
           }).catch(function () { delete rotPend[c.id]; render(); });
@@ -301,7 +301,7 @@
           return waitStatsP().then(function (ws) { return { rs: rs, ws: ws }; });   // „czy poczeka” — dla wszystkich od 24.11
         }).then(function (o) {
           var rs = keepGzm(c, o.rs);
-          var res = G.evaluate(c, rs, { minTransfer: set.minTransfer, waitStats: o.ws, xfer2: xfer2On() });
+          var res = G.evaluate(c, rs, { minTransfer: set.minTransfer, waitStats: o.ws, xfer2: xfer2On(), n342: n342On() });
           res.raw = rs;
           var t = res.transfers[res.worst];
           if (t && typeof t.delayA === 'number') { var h = trend[c.id] = (trend[c.id] || []); if (h[h.length - 1] !== t.delayA || h.length < 1) h.push(t.delayA); if (h.length > 6) h.shift(); res.rising = G.rising(h); }
@@ -769,10 +769,11 @@
       // TODO 161 (dla wszystkich od v8.59): kurs GZM, którego autobus jeszcze kończy poprzedni kurs — stan na wierzchu karty
       if (d && gz && !rr.cancelled && rr.depSource === 'fcBlock') tag += '<div style="flex-basis:100%;font-size:13px;color:#cfe0f5;font-weight:400;margin-top:2px">⏳ ' + esc(T('guard.liveNotYet', null, 'jeszcze nie wyjechał')) + ' · ' + esc(T('guard.liveFcBlock', null, 'autobus kończy poprzedni kurs')) + ' · ' + esc(T('guard.liveFc', null, 'prognoza')) + ' <b style="color:' + (rr.delayDep >= 10 ? '#ff6b6b' : '#ffcc00') + '">+' + rr.delayDep + ' min</b></div>';   // TODO 139 (30.11, profil autora): stan pociągu na wierzchu karty
       if (d && !gz && rotEarly()) det.push.apply(det, legState(r, rr, l, i));   // TODO 132 (27.11, profil autora): szczegóły przy każdym pociągu — także punktualnym
-      if (d && (rr.delayDep || rr.delayArr)) det.push(esc(T('xfer.dDelay', { a: rr.delayDep || 0, b: rr.delayArr || 0 }, 'Opóźnienie: odjazd +{a} min, przyjazd +{b} min').replace('{a}', rr.delayDep || 0).replace('{b}', rr.delayArr || 0)) + (srcTxt(rr.arrSource || rr.depSource) ? ' (' + esc(srcTxt(rr.arrSource || rr.depSource)) + ')' : ''));
+      if (d && (rr.delayDep || rr.delayArr)) det.push(esc(T('xfer.dDelay', { a: rr.delayArr || 0, b: rr.delayDep || 0 }, 'Opóźnienie: przyjazd +{a} min, odjazd +{b} min').replace('{a}', rr.delayArr || 0).replace('{b}', rr.delayDep || 0)) + (srcTxt(rr.arrSource || rr.depSource) ? ' (' + esc(srcTxt(rr.arrSource || rr.depSource)) + ')' : ''));
       if (t) {
         var ph = G.phaseText ? G.phaseText(t, curLang()) : '';   // TODO 129: etap przesiadki (dochowana / jeszcze stoi / poczeka / bywa, że czeka)
         var hint = G.xferHint && !(t.phase && t.phase !== 'bWaits') ? G.xferHint(t, curLang()) : '';
+        if (t.noDep && G.noDepText) { warn = true; hint = G.noDepText(t, curLang()); }   // TODO 342 (profil autora)
         if (hint) { if (!t.softB) warn = true; det.unshift('<span style="color:' + (t.softB ? '#cfe0f5' : '#ffcc00') + ';font-weight:700">' + esc(hint) + '</span>'); }
         if (ph) { if (t.status !== 'ok') warn = true; det.unshift('<span style="color:' + (t.status === 'ok' ? '#4ade80' : t.status === 'broken' ? '#ff6b6b' : t.mayWait === 'maybe' ? '#fb923c' : '#ffcc00') + ';font-weight:700">' + esc(ph) + '</span>'); }
         if (t.wait) det.push(esc(G.waitText(t, curLang())));
@@ -944,6 +945,7 @@
     // 24.11 (v6.85): zwijanie kart i mapka przejścia pociąg ↔ GZM — dla wszystkich. Nowe testy: wrócić do warunku showVersionBadge.
     function authorOnG() { return true; }
     // TODO 129 (26.11): etapy przesiadki — na razie profil autora
+    function n342On() { try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }   // TODO 342 (profil autora)
     function xfer2On() { if (Date.now() >= Date.parse("2026-11-27T16:00:00+01:00")) return true; try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }   // TODO 129: dla wszystkich od 27.11 16:00
     var folded = (function () { try { return JSON.parse(localStorage.getItem('guardFoldV1')) || {}; } catch (e) { return {}; } })();
     // TODO 114 (10.12, profil autora — html.planer-v2): karta zwinięta do 3 linijek (trasa + stan, przesiadki, przyciski);

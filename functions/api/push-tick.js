@@ -1021,6 +1021,8 @@ async function runGuard(env, origin, token, profile, subs, conns, fetchTrain, su
   const next = {};
   // 24.11 (v6.84): obieg składu, „czy poczeka”, skrót przed wyjściem, plan B i komunikaty KŚ/ZTM — dla wszystkich
   const author = true, rotBoards = new Map();
+  // TODO 342 / 371 (profil autora)
+  const n342 = profile.showVersion === true && await isAuthor(env, token);
   let startAlt;
   let waitStats;
   for (const conn of conns) {
@@ -1055,7 +1057,7 @@ async function runGuard(env, origin, token, profile, subs, conns, fetchTrain, su
     }
     // TODO 75 (autor): czy pociąg zwykle czeka na spóźniony dowożący — statystyka z tablic
     if (author && waitStats === undefined) waitStats = await fetchJson(origin, "/data/czekanie.json");
-    const res = GuardCore.evaluate(conn, readings, { minTransfer: set.minTransfer, waitStats: author ? waitStats : null, xfer2: !!author || Date.now() >= Date.parse("2026-11-27T16:00:00+01:00") });   // TODO 129: etapy przesiadki (autor)
+    const res = GuardCore.evaluate(conn, readings, { minTransfer: set.minTransfer, waitStats: author ? waitStats : null, n342, xfer2: !!author || Date.now() >= Date.parse("2026-11-27T16:00:00+01:00") });   // TODO 129: etapy przesiadki (autor)
     const t = res.transfers[res.worst];
     const prev = prevState[conn.id] || null;
     const cur = { status: res.asPlanned ? "ok" : res.status, delayA: t && typeof t.delayA === "number" ? t.delayA : null };
@@ -1194,6 +1196,8 @@ async function runGuard(env, origin, token, profile, subs, conns, fetchTrain, su
       } catch (e) { summary.errors.push(token + " push (guard): " + e.message); }
     }
     if (sent) next[conn.id].notifiedDelay = cur.delayA;
+    // TODO 342: nieudana wysyłka — nie zapisujemy nowego statusu, następny przebieg spróbuje ponownie (do 3 razy)
+    else if (n342 && subs.length && ((prev && prev.fail) || 0) < 3) Object.assign(next[conn.id], { status: prev ? prev.status : undefined, delayA: prev ? prev.delayA : null, det: undefined, fail: ((prev && prev.fail) || 0) + 1 });
   }
   // TODO 93 (autor): komunikaty przewoźnika / ZTM dla pilnowanych kursów — każdy raz (lista „_seen” w stanie).
   if (author) {

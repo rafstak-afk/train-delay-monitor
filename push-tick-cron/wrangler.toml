@@ -4,3 +4,7 @@ compatibility_date = "2026-10-20"
 
 [triggers]
 crons = ["* * * * *"]
+
+# TODO 342: logi Workera (godzina i wynik wysyłek strażnika) — działa od następnego wdrożenia Workera
+[observability]
+enabled = true
