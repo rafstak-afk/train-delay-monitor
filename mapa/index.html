@@ -82,12 +82,12 @@ a{color:#8ab4f8}
 .sb.r{background:#101820;border:1px solid var(--yel);white-space:nowrap}
 .dep.tr{grid-template-columns:auto minmax(0,1fr) auto;width:100%;background:none;border-width:0 0 1px;text-align:left;cursor:pointer}
 .me{border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px #1a73e855}
-/* TODO 384 (profil autora): na szerokim ekranie zamiast panelu od dołu — wąska karta z lewej, wysoka tylko jak treść */
+/* TODO 384 (30.12, dla wszystkich od v10.298): na szerokim ekranie zamiast panelu od dołu — wąska karta z lewej, wysoka tylko jak treść */
 .side .top{right:auto;width:360px;margin:0}
 .side .sheet{right:auto;left:8px;top:60px;bottom:auto;width:360px;margin:0;height:auto;max-height:calc(100% - 60px - var(--sideb,8px));padding:10px 0 0;border-bottom:1px solid var(--line);border-radius:14px}
 .side .sheet.anim{transition:none}.side .grip{display:none}.side .body{flex:0 1 auto}
 .side .hint{left:calc(50% + 184px)}
-/* TODO 384, wariant B (profil autora): lżejsza treść — niższe wiersze i mniejsze przyciski */
+/* TODO 384, wariant B: lżejsza treść — niższe wiersze i mniejsze przyciski */
 .lite .head{margin-bottom:2px}.lite .ic{width:36px;height:36px;font-size:17px}
 .lite .chip{padding:5px 10px;font-size:13px}.lite .chips{padding:3px 0;flex-wrap:wrap;overflow:visible}
 .lite .dep{padding:5px 2px;gap:8px;font-size:14px}.lite .dep .sb{padding:2px 6px}.lite .dep .t b{font-size:14.5px}.lite .dep .t small,.lite .dep .w small{font-size:11.5px}
@@ -99,7 +99,7 @@ a{color:#8ab4f8}
 </head>
 <body>
 <h1 style="position:absolute;left:-9999px" data-i18n="mapa.title">Mapa przystanków</h1>
-<div id="app">
+<div id="app" class="lite">
   <div id="map"></div>
   <div class="top">
     <a href="/rozklady/" aria-label="Wróć do Rozkładów" data-l="backTt">←</a>
@@ -144,8 +144,6 @@ a{color:#8ab4f8}
   // TODO 353 i etap 5 map (29.12, dla wszystkich od v10.285): ikony pojazdów, etykieta nad pociągiem, kolejne miasta
   var KIND = { 0: "🚋", 3: "🚌", 11: "🚎" };
   { var want = new URLSearchParams(location.search).get("obszar"); if (want && RC.AREA[want]) A = want; }
-  // TODO 384 B: lżejsza treść — na razie tylko profil autora
-  function lite() { var on = false; try { on = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {} return on; }
   var navH = 0, net = null, poles = [], sel = null, lf = "", limit = 20, meMark = null;
 
   // dolny pasek menu (burger-menu.js) nie może zasłaniać panelu
@@ -198,11 +196,10 @@ a{color:#8ab4f8}
   // --- panel ---
   var sheet = $("sheet"), size = 1;
   function sizes() { var h = $("app").clientHeight; return [62 + Math.max(26, navH), Math.round(h * 0.45) + Math.round(navH / 2), h - 70]; }
-  // TODO 384: karta z boku — od 900 px szerokości, na razie tylko profil autora
+  // TODO 384: karta z boku — od 900 px szerokości
   var side = false;
   function sideCheck() {
-    var w = $("app").clientWidth, on = false;
-    try { on = w >= 900 && localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
+    var w = $("app").clientWidth, on = w >= 900;
     side = on; $("app").classList.toggle("side", on);
     // dolne menu (440 px na środku) wchodzi pod kartę dopiero na węższych ekranach
     if (on) $("app").style.setProperty("--sideb", ((w - 440) / 2 < 376 ? navH + 4 : 8) + "px");
@@ -444,8 +441,6 @@ a{color:#8ab4f8}
     var h = '<div class="head"><div class="h"><b>' + esc(sel.name) + "</b><small>" + (pole ? "stanowisko " + esc(pole) + " · " : "") + esc(types.join(", ")) + "</small></div>" +
       '<button type="button" class="ic' + (fav ? " on" : "") + '" id="fav" aria-pressed="' + fav + '" aria-label="' + esc(M("favStop")) + '">' + (fav ? "★" : "☆") + "</button>" +
       '<button type="button" class="ic" id="close" aria-label="' + esc(M("close")) + '">✕</button></div>';
-    var slim = lite();
-    $("app").classList.toggle("lite", slim);
     if (posts.length > 1) h += '<div class="chips"><button type="button" class="chip' + (pole ? "" : " on") + '" data-post="">' + esc(M("allPosts")) + '</button>' + posts.map(function (p) { return '<button type="button" class="chip' + (pole === p ? " on" : "") + '" data-post="' + esc(p) + '">' + esc(M("postShort", { n: p })) + "</button>"; }).join("") + "</div>";
     if (labs.length > 1) h += '<div class="chips"><button type="button" class="chip' + (lf ? "" : " on") + '" data-lf="">' + esc(M("allLines")) + '</button>' + labs.map(function (l) { return '<button type="button" class="chip' + (lf === l ? " on" : "") + '" data-lf="' + esc(l) + '">' + esc(l) + "</button>"; }).join("") + "</div>";
     if (st.load && !st.ok) h += '<div class="info">' + M("liveCheck") + '</div>';
@@ -457,12 +452,11 @@ a{color:#8ab4f8}
       var href = rozklad(d);
       // dopisek o prognozie jest długi: w lżejszym widoku dostaje własną linijkę pod kierunkiem i godziną
       var note = (d.fc ? "<small>" + M("fcShort") + "</small>" : "") + (d.st ? "<small>" + M("stShort") + "</small>" : "");
-      var long = slim && note ? note.replace(/<small>/g, '<small class="nt">') : "";
-      return '<a class="dep" data-i="' + i + '" href="' + esc(href) + '"><span class="sb b' + d.ty + '">' + esc(d.l) + '</span><span class="w">→ ' + esc(d.h) + (post ? "<small>" + esc(M("postShort", { n: post })) + "</small>" : "") + (slim ? "" : note) + '</span><span class="t">' + timeCell(d, now) + "</span>" + long + "</a>";
+      var long = note.replace(/<small>/g, '<small class="nt">');
+      return '<a class="dep" data-i="' + i + '" href="' + esc(href) + '"><span class="sb b' + d.ty + '">' + esc(d.l) + '</span><span class="w">→ ' + esc(d.h) + (post ? "<small>" + esc(M("postShort", { n: post })) + "</small>" : "") + '</span><span class="t">' + timeCell(d, now) + "</span>" + long + "</a>";
     }).join("");
-    var more = shown.length > limit ? '<button type="button" class="btn sec" id="more" aria-label="' + esc(M("more")) + '">' + (slim ? "▾ " + esc(M("moreShort")) : esc(M("more"))) + '</button>' : "";
-    if (more && !slim) h += '<div class="btns">' + more + '</div>';
-    h += '<div class="btns">' + (slim ? more : "") + '<a class="btn sec" href="/rozklady/?przystanek=' + encodeURIComponent(sel.name) + "&obszar=" + A + '">' + esc(M("timetable")) + '</a><a class="btn" href="/planer/?gzFrom=' + encodeURIComponent(sel.name) + '&city=' + A + '">' + esc(M("planHere")) + '</a></div>';
+    var more = shown.length > limit ? '<button type="button" class="btn sec" id="more" aria-label="' + esc(M("more")) + '">' + "▾ " + esc(M("moreShort")) + '</button>' : "";
+    h += '<div class="btns">' + more + '<a class="btn sec" href="/rozklady/?przystanek=' + encodeURIComponent(sel.name) + "&obszar=" + A + '">' + esc(M("timetable")) + '</a><a class="btn" href="/planer/?gzFrom=' + encodeURIComponent(sel.name) + '&city=' + A + '">' + esc(M("planHere")) + '</a></div>';
     // odświeżenie co 30 s nie cofa przewinięcia listy ani filtrów
     var y = $("body").scrollTop, rows = function () { return $("body").querySelectorAll(".chips"); }, x = [].map.call(rows(), function (c) { return c.scrollLeft; });
     $("body").innerHTML = h;
