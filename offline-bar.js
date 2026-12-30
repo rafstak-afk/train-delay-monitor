@@ -82,7 +82,8 @@
       var mem = false; try { mem = !!(r && r.headers && r.headers.get("X-Cz-From-Cache")); } catch (e) {}
       if (mem) goOffline(navigator.onLine === false ? "off" : "srv");
       else if (own && /\/api\//.test(u)) { if (offline && navigator.onLine !== false) goOnline(); anyOk = true; }
-      if (author && own && /\/api\/gzm-rt(\?|$)/.test(u) && u.indexOf("diag=") < 0) zRead(r);
+      if (author && own && /\/api\/gzm-rt(\?|$)/.test(u) && u.indexOf("diag=") < 0) { zOther = false; zRead(r); }
+      else if (own && /\/api\/(krk|bb)-rt/.test(u)) { zOther = true; if (zbar) zbar.classList.remove("on"); }
       return r;
     }, function (e) {
       if (own && !(e && e.name === "AbortError")) goOffline(navigator.onLine === false ? "off" : "srv");
@@ -93,16 +94,16 @@
   // —— TODO 375 (30.12, profil autora): „ZTM nie przesyła danych” ——
   // Pokazujemy TYLKO, gdy nasz serwer dostał od ZTM świeżą, poprawną i pustą odpowiedź (feedEmpty), dwa razy w odstępie ≥ 1 min.
   // Błąd po naszej stronie, brak sieci, odpowiedź z pamięci telefonu — pasek znika (nie wiemy, czyja to wina).
-  var ZK = "gzmFeedEmpty", zbar = null, zTimer = 0, zClosed = false;
-  var ZTX = { pl: "📡 ZTM GZM nie przesyła teraz danych na żywo. Godziny autobusów i tramwajów są z rozkładu.",
-    en: "📡 ZTM GZM is not sending live data right now. Bus and tram times are from the timetable." };
+  var ZK = "gzmFeedEmpty", zbar = null, zTimer = 0, zClosed = false, zOther = false;
+  var ZTX = { pl: "📡 Plik z danymi na żywo jest teraz pusty. Godziny autobusów, tramwajów i trolejbusów są z rozkładu.",
+    en: "📡 The live data file is empty right now. Bus, tram and trolleybus times are from the timetable." };
   function zState() { try { return JSON.parse(sessionStorage.getItem(ZK) || "null"); } catch (e) { return null; } }
   function zClear() {
     try { sessionStorage.removeItem(ZK); } catch (e) {}
     clearInterval(zTimer); zTimer = 0; zClosed = false; if (zbar) zbar.classList.remove("on");
   }
   function zShow() {
-    if (zClosed || !document.body) return;
+    if (zClosed || zOther || !document.body) return;
     if (!zbar) {
       ensureBar();   // style .ob-bar
       zbar = document.createElement("div"); zbar.className = "ob-bar ob-ztm" + (/^\/mapa\//.test(location.pathname) ? " ob-map" : ""); zbar.setAttribute("role", "status");
