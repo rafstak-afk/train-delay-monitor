@@ -89,7 +89,7 @@ a{color:#8ab4f8}
 .side .hint{left:calc(50% + 184px)}
 /* TODO 384, wariant B (profil autora): lżejsza treść — niższe wiersze i mniejsze przyciski */
 .lite .head{margin-bottom:2px}.lite .ic{width:36px;height:36px;font-size:17px}
-.lite .chip{padding:5px 10px;font-size:13px}.lite .chips{padding:3px 0}
+.lite .chip{padding:5px 10px;font-size:13px}.lite .chips{padding:3px 0;flex-wrap:wrap;overflow:visible}
 .lite .dep{padding:5px 2px;gap:8px;font-size:14px}.lite .dep .sb{padding:2px 6px}.lite .dep .t b{font-size:14.5px}.lite .dep .t small,.lite .dep .w small{font-size:11.5px}
 .lite .dep .w small{display:inline;margin-left:6px;white-space:nowrap}
 .lite .dep .nt{grid-column:2/-1;font-size:11.5px;line-height:1.3;color:var(--muted);margin-top:-2px}
@@ -494,12 +494,6 @@ a{color:#8ab4f8}
   }
 
   window.addEventListener("popstate", function () { if (!trip) return; var v = trip.view; closeTrip(); map.setView(v[0], v[1], { animate: false }); render(); $("body").scrollTop = listY; });
-
-  $("body").addEventListener("wheel", function (e) {
-    var c = e.target.closest(".chips");
-    if (!c || !lite() || c.scrollWidth <= c.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-    c.scrollLeft += e.deltaY; e.preventDefault();
-  }, { passive: false });
 
   $("body").addEventListener("click", function (e) {
     var a = e.target.closest("a.dep[data-i]");
