@@ -87,6 +87,12 @@ a{color:#8ab4f8}
 .side .sheet{right:auto;left:8px;top:60px;bottom:auto;width:360px;margin:0;height:auto;max-height:calc(100% - 60px - var(--sideb,8px));padding:10px 0 0;border-bottom:1px solid var(--line);border-radius:14px}
 .side .sheet.anim{transition:none}.side .grip{display:none}.side .body{flex:0 1 auto}
 .side .hint{left:calc(50% + 184px)}
+/* TODO 384, wariant B (profil autora): lżejsza treść — jeden rząd przycisków, niższe wiersze */
+.lite .head{margin-bottom:2px}.lite .ic{width:36px;height:36px;font-size:17px}
+.lite .chip{padding:5px 10px;font-size:13px}.lite .chips i{flex:none;width:1px;margin:3px 2px;background:#5a7088}
+.lite .dep{padding:5px 2px;gap:8px;font-size:14px}.lite .dep .sb{padding:2px 6px}.lite .dep .t b{font-size:14.5px}.lite .dep .t small,.lite .dep .w small{font-size:11.5px}
+.lite .dep .w small{display:inline;margin-left:6px;white-space:nowrap}
+.lite .btns{margin-top:8px;gap:6px}.lite .btn{padding:8px 11px;font-size:13.5px}
 </style>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png"><meta name="application-name" content="Czy zdążę?">
 </head>
@@ -137,7 +143,10 @@ a{color:#8ab4f8}
   // TODO 353 i etap 5 map (29.12, dla wszystkich od v10.285): ikony pojazdów, etykieta nad pociągiem, kolejne miasta
   var KIND = { 0: "🚋", 3: "🚌", 11: "🚎" };
   { var want = new URLSearchParams(location.search).get("obszar"); if (want && RC.AREA[want]) A = want; }
-  var navH = 0, net = null, poles = [], sel = null, lf = "", limit = 20, meMark = null;
+  // TODO 384 B: na razie tylko profil autora; na start 4 odjazdy, „Więcej” dokłada 20
+  function lite() { var on = false; try { on = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {} return on; }
+  function first() { return lite() ? 4 : 20; }
+  var navH = 0, net = null, poles = [], sel = null, lf = "", limit = first(), meMark = null;
 
   // dolny pasek menu (burger-menu.js) nie może zasłaniać panelu
   function navPad() {
@@ -435,8 +444,17 @@ a{color:#8ab4f8}
     var h = '<div class="head"><div class="h"><b>' + esc(sel.name) + "</b><small>" + (pole ? "stanowisko " + esc(pole) + " · " : "") + esc(types.join(", ")) + "</small></div>" +
       '<button type="button" class="ic' + (fav ? " on" : "") + '" id="fav" aria-pressed="' + fav + '" aria-label="' + esc(M("favStop")) + '">' + (fav ? "★" : "☆") + "</button>" +
       '<button type="button" class="ic" id="close" aria-label="' + esc(M("close")) + '">✕</button></div>';
-    if (posts.length > 1) h += '<div class="chips"><button type="button" class="chip' + (pole ? "" : " on") + '" data-post="">' + esc(M("allPosts")) + '</button>' + posts.map(function (p) { return '<button type="button" class="chip' + (pole === p ? " on" : "") + '" data-post="' + esc(p) + '">' + esc(M("postShort", { n: p })) + "</button>"; }).join("") + "</div>";
-    if (labs.length > 1) h += '<div class="chips"><button type="button" class="chip' + (lf ? "" : " on") + '" data-lf="">' + esc(M("allLines")) + '</button>' + labs.map(function (l) { return '<button type="button" class="chip' + (lf === l ? " on" : "") + '" data-lf="' + esc(l) + '">' + esc(l) + "</button>"; }).join("") + "</div>";
+    var slim = lite();
+    $("app").classList.toggle("lite", slim);
+    if (slim) {
+      // jeden rząd bez „Wszystkie…”: drugie stuknięcie w zaznaczony przycisk zdejmuje filtr
+      var pc = posts.length > 1 ? posts.map(function (p) { return '<button type="button" class="chip' + (pole === p ? " on" : "") + '" aria-pressed="' + (pole === p) + '" data-post="' + (pole === p ? "" : esc(p)) + '">' + esc(M("postShort", { n: p })) + "</button>"; }).join("") : "";
+      var lc = labs.length > 1 ? labs.map(function (l) { return '<button type="button" class="chip' + (lf === l ? " on" : "") + '" aria-pressed="' + (lf === l) + '" data-lf="' + (lf === l ? "" : esc(l)) + '">' + esc(l) + "</button>"; }).join("") : "";
+      if (pc || lc) h += '<div class="chips">' + pc + (pc && lc ? "<i></i>" : "") + lc + "</div>";
+    } else {
+      if (posts.length > 1) h += '<div class="chips"><button type="button" class="chip' + (pole ? "" : " on") + '" data-post="">' + esc(M("allPosts")) + '</button>' + posts.map(function (p) { return '<button type="button" class="chip' + (pole === p ? " on" : "") + '" data-post="' + esc(p) + '">' + esc(M("postShort", { n: p })) + "</button>"; }).join("") + "</div>";
+      if (labs.length > 1) h += '<div class="chips"><button type="button" class="chip' + (lf ? "" : " on") + '" data-lf="">' + esc(M("allLines")) + '</button>' + labs.map(function (l) { return '<button type="button" class="chip' + (lf === l ? " on" : "") + '" data-lf="' + esc(l) + '">' + esc(l) + "</button>"; }).join("") + "</div>";
+    }
     if (st.load && !st.ok) h += '<div class="info">' + M("liveCheck") + '</div>';
     else if (st.off && !st.ok) h += '<div class="info">' + M("liveNoneShort") + '</div>';
     if (!shown.length) h += '<div class="info">' + esc(M("noMore")) + '</div>';
@@ -446,8 +464,9 @@ a{color:#8ab4f8}
       var href = rozklad(d);
       return '<a class="dep" data-i="' + i + '" href="' + esc(href) + '"><span class="sb b' + d.ty + '">' + esc(d.l) + '</span><span class="w">→ ' + esc(d.h) + (post ? "<small>" + esc(M("postShort", { n: post })) + "</small>" : "") + (d.fc ? "<small>" + M("fcShort") + "</small>" : "") + (d.st ? "<small>" + M("stShort") + "</small>" : "") + '</span><span class="t">' + timeCell(d, now) + "</span></a>";
     }).join("");
-    if (shown.length > limit) h += '<div class="btns"><button type="button" class="btn sec" id="more">' + esc(M("more")) + '</button></div>';
-    h += '<div class="btns"><a class="btn sec" href="/rozklady/?przystanek=' + encodeURIComponent(sel.name) + "&obszar=" + A + '">' + esc(M("timetable")) + '</a><a class="btn" href="/planer/?gzFrom=' + encodeURIComponent(sel.name) + '&city=' + A + '">' + esc(M("planHere")) + '</a></div>';
+    var more = shown.length > limit ? '<button type="button" class="btn sec" id="more">' + esc(M("more")) + '</button>' : "";
+    if (more && !slim) h += '<div class="btns">' + more + '</div>';
+    h += '<div class="btns">' + (slim ? more : "") + '<a class="btn sec" href="/rozklady/?przystanek=' + encodeURIComponent(sel.name) + "&obszar=" + A + '">' + esc(M("timetable")) + '</a><a class="btn" href="/planer/?gzFrom=' + encodeURIComponent(sel.name) + '&city=' + A + '">' + esc(M("planHere")) + '</a></div>';
     // odświeżenie co 30 s nie cofa przewinięcia listy ani filtrów
     var y = $("body").scrollTop, rows = function () { return $("body").querySelectorAll(".chips"); }, x = [].map.call(rows(), function (c) { return c.scrollLeft; });
     $("body").innerHTML = h;
@@ -466,7 +485,7 @@ a{color:#8ab4f8}
     if (!all.length) return;
     var many = all.some(function (p) { return p.post !== all[0].post; });
     sel = { name: name, pole: pole || null, post: pole && many ? pole.post : "" };
-    lf = ""; limit = 20; $("dd").hidden = true; $("q").blur();
+    lf = ""; limit = first(); $("dd").hidden = true; $("q").blur();
     if (was) paint(was); if (pole) paint(pole);
     if (size === 0 || fly) setSize(1);
     // wszystkie stanowiska w widocznej części mapy (nad panelem)
@@ -479,6 +498,12 @@ a{color:#8ab4f8}
   }
 
   window.addEventListener("popstate", function () { if (!trip) return; var v = trip.view; closeTrip(); map.setView(v[0], v[1], { animate: false }); render(); $("body").scrollTop = listY; });
+
+  $("body").addEventListener("wheel", function (e) {
+    var c = e.target.closest(".chips");
+    if (!c || !lite() || c.scrollWidth <= c.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    c.scrollLeft += e.deltaY; e.preventDefault();
+  }, { passive: false });
 
   $("body").addEventListener("click", function (e) {
     var a = e.target.closest("a.dep[data-i]");
@@ -504,8 +529,8 @@ a{color:#8ab4f8}
     if (b.id === "fav") { var on = RC.favToggle("stop", sel.name, A); if (window.Usage) Usage.hit("act.mojeFav." + (on ? "on" : "off")); render(); return; }
     if (b.id === "close") { var was = sel.pole; sel = null; if (was) paint(was); drawStations(); try { history.replaceState(null, "", location.pathname); } catch (x) {} home(); return; }
     if (b.id === "more") { limit += 20; render(); return; }
-    if (b.dataset.lf != null) { lf = b.dataset.lf; limit = 20; render(); return; }
-    if (b.dataset.post != null) { sel.post = b.dataset.post; var p = poles.filter(function (x) { return x.name === sel.name && x.post === sel.post; })[0], old = sel.pole; sel.pole = sel.post ? p || null : null; if (old) paint(old); if (sel.pole) paint(sel.pole); limit = 20; render(); }
+    if (b.dataset.lf != null) { lf = b.dataset.lf; limit = first(); render(); return; }
+    if (b.dataset.post != null) { sel.post = b.dataset.post; var p = poles.filter(function (x) { return x.name === sel.name && x.post === sel.post; })[0], old = sel.pole; sel.pole = sel.post ? p || null : null; if (old) paint(old); if (sel.pole) paint(sel.pole); limit = first(); render(); }
   });
 
   // --- etap 4: kolej. PLK ma limit zapytań, więc pytamy TYLKO po stuknięciu (stacja, potem jeden pociąg), bez odświeżania w tle.
