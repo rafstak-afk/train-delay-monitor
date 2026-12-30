@@ -1291,6 +1291,7 @@
   "moje": {
     "tp": {
       "tapLive": "toca una conexión para comprobar los retrasos",
+      "spareSched": "{n} min de margen según horario",
       "liveWait": "⏳ comprobando en directo…",
       "srcJournal": "viajes en el diario",
       "srcSearch": "búsquedas en el planificador",

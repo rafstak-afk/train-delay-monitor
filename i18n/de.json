@@ -1291,6 +1291,7 @@
   "moje": {
     "tp": {
       "tapLive": "Verbindung antippen, um Verspätungen zu prüfen",
+      "spareSched": "{n} Min. Puffer laut Fahrplan",
       "liveWait": "⏳ Live-Daten werden geprüft…",
       "srcJournal": "Fahrten im Tagebuch",
       "srcSearch": "Suchen im Planer",

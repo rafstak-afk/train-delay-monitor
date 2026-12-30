@@ -182,7 +182,7 @@
     ".tp-it .t{flex:1;min-width:0}.tp-it b{font-size:16px}.tp-it .s{display:block;font-size:12.5px;color:#b8c6d6;line-height:1.3}" +
     ".tp-it .t[role=button]{cursor:pointer}.tp-it .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.tp-det{margin:5px 0 2px;padding-left:9px;border-left:2px solid #3b5573;font-size:13px;line-height:1.4}.tp-det div+div{margin-top:5px}.tp-det small{display:block;color:#b8c6d6;font-size:12.5px}" +
     ".tp-it .ld{font-style:normal;font-size:13px;font-weight:800;margin-left:3px}.tp-it .lv{display:block;font-size:12.5px;font-weight:700;line-height:1.3}" +
-    ".tp-tag{color:#4ade80}.tp-tag.warn{color:#fbbf24}.tp-tag.bad{color:#f87171}" +
+    ".tp-tag{color:#4ade80}.tp-tag.sched{color:#b8c6d6}.tp-tag.warn{color:#fbbf24}.tp-tag.bad{color:#f87171}" +
     ".tp-g{min-height:36px;border-radius:18px;border:1px solid #2b6cb0;background:#0b57d0;color:#fff;font:800 13px Arial,sans-serif;padding:0 11px;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center}" +
     ".tp-g.done{background:#12352b;border-color:#1f6b4f;color:#34d399}" +
     ".tp-act{display:flex;gap:8px;margin-top:6px}.tp-act a,.tp-act button{flex:1;min-height:38px;border-radius:19px;border:1px solid #34495e;background:#22313f;color:#d8e2ee;font:700 13px Arial,sans-serif;cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center}" +
@@ -297,13 +297,17 @@
       .catch(function (e) { delete memo[key]; throw e; }));
   }
 
+  function schedOn() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
   function itLine(it) {
     var trains = (it.legs || []).map(function (l) { return [l.train && l.train.category, l.train && l.train.number].filter(Boolean).join(" ") || (l.bus ? "🚌" : ""); }).filter(Boolean).join(" → ");
     var tr = it.transfers || [], via = "", tag = "";
     if (tr.length) {
       via = " · " + T("via", "przez {st}").replace("{st}", tr.map(function (t) { return t.stationName; }).join(", "));
       var n = tr[0].bufferMinutes;
-      if (tr.length === 1 && n != null) tag = '<span class="sp"> · <span class="tp-tag' + (n < 3 ? " bad" : n < 5 ? " warn" : "") + '">' + esc(T("spare", "{n} min zapasu").replace("{n}", n)) + "</span></span>";
+      if (tr.length === 1 && n != null) {
+        var sch = schedOn();   // TODO 374 (profil autora): zapas z rozkładu ma wyglądać inaczej niż sprawdzony na żywo
+        tag = '<span class="sp"> · <span class="tp-tag' + (n < 3 ? " bad" : n < 5 ? " warn" : sch ? " sched" : "") + '">' + esc((sch ? T("spareSched", "{n} min zapasu wg rozkładu") : T("spare", "{n} min zapasu")).replace("{n}", n)) + "</span></span>";
+      }
     } else via = " · " + T("direct", "bez przesiadek");
     return esc(trains + via) + tag;
   }

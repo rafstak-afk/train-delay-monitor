@@ -1291,6 +1291,7 @@
   "moje": {
     "tp": {
       "tapLive": "klepněte na spojení — zkontroluji zpoždění",
+      "spareSched": "rezerva {n} min podle jízdního řádu",
       "liveWait": "⏳ ověřuji živě…",
       "srcJournal": "jízdy v deníku",
       "srcSearch": "hledání v plánovači",

@@ -1291,6 +1291,7 @@
   "moje": {
     "tp": {
       "tapLive": "stuknij połączenie — sprawdzę opóźnienia",
+      "spareSched": "{n} min zapasu wg rozkładu",
       "liveWait": "⏳ sprawdzam na żywo…",
       "srcJournal": "przejazdy w Dzienniczku",
       "srcSearch": "wyszukania w planerze",

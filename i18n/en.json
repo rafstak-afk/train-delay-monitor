@@ -1291,6 +1291,7 @@
   "moje": {
     "tp": {
       "tapLive": "tap a connection to check delays",
+      "spareSched": "{n} min to spare by timetable",
       "liveWait": "⏳ checking live…",
       "srcJournal": "trips in your Journal",
       "srcSearch": "planner searches",
