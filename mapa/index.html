@@ -464,7 +464,7 @@ a{color:#8ab4f8}
       var href = rozklad(d);
       return '<a class="dep" data-i="' + i + '" href="' + esc(href) + '"><span class="sb b' + d.ty + '">' + esc(d.l) + '</span><span class="w">→ ' + esc(d.h) + (post ? "<small>" + esc(M("postShort", { n: post })) + "</small>" : "") + (d.fc ? "<small>" + M("fcShort") + "</small>" : "") + (d.st ? "<small>" + M("stShort") + "</small>" : "") + '</span><span class="t">' + timeCell(d, now) + "</span></a>";
     }).join("");
-    var more = shown.length > limit ? '<button type="button" class="btn sec" id="more">' + esc(M("more")) + '</button>' : "";
+    var more = shown.length > limit ? '<button type="button" class="btn sec" id="more" aria-label="' + esc(M("more")) + '">' + (slim ? "▾ " + esc(M("moreShort")) : esc(M("more"))) + '</button>' : "";
     if (more && !slim) h += '<div class="btns">' + more + '</div>';
     h += '<div class="btns">' + (slim ? more : "") + '<a class="btn sec" href="/rozklady/?przystanek=' + encodeURIComponent(sel.name) + "&obszar=" + A + '">' + esc(M("timetable")) + '</a><a class="btn" href="/planer/?gzFrom=' + encodeURIComponent(sel.name) + '&city=' + A + '">' + esc(M("planHere")) + '</a></div>';
     // odświeżenie co 30 s nie cofa przewinięcia listy ani filtrów
