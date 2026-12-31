@@ -91,6 +91,7 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
 <script src="/dostepnosc.js"></script>
 <script src="/burger-menu.js"></script>
 <script src="/profile-sync.js"></script>
+<script src="/nearest-stations.js"></script><script src="/picks.js"></script>
 <script src="/guard-core.js"></script>
 <script src="/guard-store.js"></script>
 <script>
@@ -242,14 +243,21 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
   function loadStations(){if(!STN)STN=fetch("/data/stations-geo.json").then(function(r){return r.json()}).then(function(j){return j.stations.map(function(s){return{n:s[1],k:norm(s[1])}})}).catch(function(){return[]});return STN}
   function wireSuggest(inp,list,pick){
     inp.addEventListener("input",function(){
-      var q=norm(inp.value.trim());if(q.length<2){list.hidden=true;return}
+      var q=norm(inp.value.trim());if(q.length<2){picks();return}
       loadStations().then(function(all){
         var a=all.filter(function(s){return s.k.indexOf(q)===0}),b=all.filter(function(s){return s.k.indexOf(q)>0});
         var r=a.concat(b).slice(0,8);
         list.innerHTML=r.map(function(s){return '<button type="button">'+esc(s.n)+"</button>"}).join("");list.hidden=!r.length;
       });
     });
-    list.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;inp.value=b.textContent;list.hidden=true;pick(b.textContent)});
+    // TODO 400: puste pole — „Ostatnio wybierane”
+    function picks(){
+      var l=window.Picks&&!inp.value.trim()?Picks.items("r"):[];
+      var pk=window.Picks&&Picks.on()&&!inp.value.trim();
+      list.innerHTML=(pk?Picks.nearHtml("","data-n"):"")+l.map(function(x){return '<button type="button" data-n="'+esc(x.name)+'">'+x.ico+" "+esc(x.name)+"</button>"}).join("");list.hidden=!pk;
+    }
+    inp.addEventListener("focus",picks);
+    list.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;var v=b.getAttribute("data-n")||b.textContent;inp.value=v;list.hidden=true;if(window.Picks)Picks.add("r",v);pick(v)});
     inp.addEventListener("blur",function(){setTimeout(function(){list.hidden=true},200)});
   }
 

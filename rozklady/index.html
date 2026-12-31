@@ -164,6 +164,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
 <script src="/miasta.js"></script>
 <script src="/stop-match.js"></script>
 <script src="/profile-sync.js"></script>
+<script src="/nearest-stations.js"></script><script src="/picks.js"></script>
 <script src="/rozklady-core.js"></script>
 <script>
 (function () {
@@ -290,15 +291,21 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   // TODO 265 (16.12, profil autora): ostatnio wybrane przystanki/stacje — tylko w telefonie (localStorage)
   var REC = "rzOstatnie";
   function recList() { try { var v = JSON.parse(localStorage.getItem(REC) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
-  function recAdd(it) { if (!RZ2 || (it.k !== "stop" && it.k !== "station")) return; var a = recList().filter(function (x) { return !(x.v === it.v && x.k === it.k && x.a === (it.k === "stop" ? S.area : "")); }); a.unshift({ k: it.k, v: it.v, a: it.k === "stop" ? S.area : "" }); try { localStorage.setItem(REC, JSON.stringify(a.slice(0, 5))); } catch (e) {} }
+  function recAdd(it) { if (!RZ2 || (it.k !== "stop" && it.k !== "station")) return; if (window.Picks) Picks.add(it.k === "stop" ? "s" : "r", it.v); var a = recList().filter(function (x) { return !(x.v === it.v && x.k === it.k && x.a === (it.k === "stop" ? S.area : "")); }); a.unshift({ k: it.k, v: it.v, a: it.k === "stop" ? S.area : "" }); try { localStorage.setItem(REC, JSON.stringify(a.slice(0, 5))); } catch (e) {} }
   function drawDd() {
     var q = $("q").value, items = suggestions(q), dd = $("dd"), rec = false;
     if (RZ2 && !q.trim()) { rec = true; items = recList().filter(function (x) { return x.k === "station" || x.a === S.area; }).map(function (x) { return { k: x.k, v: x.v, t: x.v }; }); }
+    // TODO 400: najbliższa stacja na górze, dalej od najczęściej wybieranych
+    if (rec && window.Picks && Picks.on()) {
+      var cnt = function (x) { return Picks.count(x.k === "stop" ? "s" : "r", x.v); };
+      items.sort(function (a, b) { return (a.k === "station" ? 0 : 1) - (b.k === "station" ? 0 : 1) || cnt(b) - cnt(a); });   // nagłówek grupy raz
+      items.unshift({ k: "station", v: "", t: "📍 Najbliższa stacja", near: true });
+    }
     ddItems = items;
     if (!items.length) { dd.hidden = true; $("q").setAttribute("aria-expanded", "false"); return; }
     var G = { line: "🚋 " + T("gLines", null, "Linie"), stop: "🚏 " + T("gStops", null, "Przystanki") + " · " + aName(S.area), station: "🚆 " + T("gStations", null, "Stacje kolejowe — tablica odjazdów") }, h = "", last = "";
     otherAreas().forEach(function (a) { G["ostop" + a] = "🚏 " + T("gStops", null, "Przystanki") + " · " + aName(a); });
-    if (rec) { G.stop = G.station = "🕘 " + T("recent", null, "Ostatnio wybrane"); }
+    if (rec) { G.stop = G.station = "🕘 " + (window.Picks && Picks.on() ? "Ostatnio wybierane" : T("recent", null, "Ostatnio wybrane")); }
     items.forEach(function (it, i) {
       var gk = G[it.k === "ostop" ? "ostop" + it.a : it.k]; if (gk !== last) { h += '<div class="g">' + esc(gk) + "</div>"; last = gk; }
       h += '<button type="button" role="option" data-i="' + i + '">' + (it.k === "line" ? '<span class="sb b' + it.type + '">' + esc(it.v) + "</span><span>" + esc(it.t.replace(/^[^→]*→ /, "→ ")) + "</span>" : "<span>" + esc(it.t) + "</span>") + "</button>";
@@ -306,6 +313,12 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     dd.innerHTML = h; dd.hidden = false; $("q").setAttribute("aria-expanded", "true");
   }
   function choose(it) {
+    if (it.near) {
+      var say = function (t) { var el = $("dd").querySelector('[data-i="0"]'); if (el) el.textContent = t; };
+      say("📍 Ustalam położenie…");
+      Picks.nearest().then(function (n) { choose({ k: "station", v: n, t: n }); }, function (e) { say("⚠️ " + Picks.why(e)); });
+      return;
+    }
     $("dd").hidden = true; $("q").setAttribute("aria-expanded", "false"); $("q").blur();
     S.to = $("q2").value.trim(); S.pickTo = true;
     if (it.k === "ostop") { S.area = it.a; try { localStorage.setItem("linieObszar", it.a); } catch (e) {} it = { k: "stop", v: it.v, t: it.v }; }

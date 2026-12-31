@@ -123,6 +123,7 @@ a{color:#8ab4f8}
 <script src="/miasta.js"></script>
 <script src="/stop-match.js"></script>
 <script src="/profile-sync.js"></script>
+<script src="/nearest-stations.js"></script><script src="/picks.js"></script>
 <script src="/rozklady-core.js"></script>
 <script src="/vendor/leaflet/leaflet.js"></script>
 <script src="/mapa-rejestr.js"></script>
@@ -786,9 +787,17 @@ a{color:#8ab4f8}
     return [];
   }
   $("q").addEventListener("input", search);
+  $("q").addEventListener("focus", search);
+  $("dd").addEventListener("click", function (e) { var b = e.target.closest("[data-n],[data-st]"); if (b && window.Picks) Picks.add(b.dataset.st ? "r" : "s", b.dataset.st || b.dataset.n); });
   function search() {
     var q = $("q").value.trim(), dd = $("dd");
-    if (q.length < 2) { dd.hidden = true; return; }
+    if (q.length < 2) {
+      // TODO 400: puste pole — „Ostatnio wybierane” (przystanki tylko z oglądanej sieci)
+      var rec = window.Picks && !q ? Picks.items("rs", { only: function (n, k) { return k === "r" || names.indexOf(n) >= 0; } }) : [];
+      var pk = !q && window.Picks && Picks.on();
+      dd.innerHTML = pk ? Picks.nearHtml("", "data-st") + (rec.length ? '<button type="button" disabled>Ostatnio wybierane</button>' : "") + rec.map(function (x) { return '<button type="button" data-' + (x.k === "r" ? "st" : "n") + '="' + esc(x.name) + '">' + x.ico + " " + esc(x.name) + "</button>"; }).join("") : "";
+      dd.hidden = !pk; return;
+    }
     var order = function (a, b) { return a.length - b.length || a.localeCompare(b, "pl"); };
     var hit = names.filter(function (n) { return StopMatch.match(n, q); }).sort(order).slice(0, 10);
     var st = (stations || []).filter(function (x) { return StopMatch.match(x.name, q); }).sort(function (a, b) { return order(a.name, b.name); }).slice(0, 5);

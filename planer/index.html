@@ -458,6 +458,7 @@ html.n329.n329-none.moje-mine .gv-list > .empty,html.n329.n329-nosaved.moje-mine
 <script src="/gzm-raptor.js"></script>
 <script src="/zagranica.js"></script>
 <script src="/nearest-stations.js"></script>
+<script src="/picks.js"></script>
 <script src="/miasta.js"></script>
 <script src="/stop-match.js"></script>
 <script src="/gzm-view.js"></script>
@@ -748,6 +749,16 @@ html.n329.n329-none.moje-mine .gv-list > .empty,html.n329.n329-nosaved.moje-mine
     btn.classList.toggle('show',!!input.value);
   }
 
+  // TODO 400: pozycje „Ostatnio wybierane” dla pustego pola (te same przyciski co zwykłe podpowiedzi)
+  function nearFirst(){return window.Picks&&Picks.on()?Picks.nearHtml('station-dd-item','data-name','font-weight:700'):NearestStations.optionHtml('station-dd-item')}
+  function picksHtml(side){
+    if(!window.Picks||!Picks.on())return '';
+    var other=side==='from'?$('toInput'):side==='to'?$('fromInput'):null;
+    var l=Picks.items('r',{exclude:other?other.value:''});
+    if(!l.length)return '';
+    return '<div style="font-size:12px;opacity:.7;padding:6px 10px">Ostatnio wybierane</div>'+l.map(function(x){return '<button type="button" class="station-dd-item" data-id="" data-name="'+escapeHtml(x.name)+'"><span class="station-dd-name">'+x.ico+' '+escapeHtml(x.name)+'</span></button>'}).join('');
+  }
+
   // === Skąd/Dokąd: autouzupełnianie stacji ===
   function renderDropdown(side,stations,onPick,keepOrder){
     var el=$(side+'Dropdown')||document.querySelector('.station-dropdown[data-key="'+side+'"]');
@@ -874,7 +885,7 @@ html.n329.n329-none.moje-mine .gv-list > .empty,html.n329.n329-nosaved.moje-mine
     $(side+'Input').addEventListener('focus',function(){
       var q=this.value.trim();
       if(q.length>=2)fetchStations(side,q);
-      else if(window.NearestStations){var dd=$(side+'Dropdown');dd.innerHTML=NearestStations.optionHtml('station-dd-item');dd.classList.add('open')}
+      else if(window.NearestStations){var dd=$(side+'Dropdown');dd.innerHTML=nearFirst()+picksHtml(side);dd.classList.add('open')}
     });
     // Enter: zatwierdza stację i od razu szuka (z bieżącymi ustawieniami);
     // w "Skąd" przy pustym "Dokąd" najpierw przechodzi do "Dokąd".
@@ -890,6 +901,7 @@ html.n329.n329-none.moje-mine .gv-list > .empty,html.n329.n329-nosaved.moje-mine
       var btn=e.target.closest('.station-dd-item');
       if(!btn)return;
       selected[side]={id:btn.dataset.id,name:btn.dataset.name};
+      if(window.Picks)Picks.add('r',btn.dataset.name);
       $(side+'Input').value=btn.dataset.name;
       updateClearVisibility(clearBtn,$(side+'Input'));
       hideDropdown(side);
@@ -1033,6 +1045,7 @@ html.n329.n329-none.moje-mine .gv-list > .empty,html.n329.n329-nosaved.moje-mine
       inp.addEventListener('focus',function(){
         var q=this.value.trim();
         if(q.length>=2)fetchStations(key,q);
+        else{var ph=window.Picks&&Picks.on()?nearFirst()+picksHtml(key):'',vd=container.querySelector('.station-dropdown[data-key="'+key+'"]');if(ph&&vd){vd.innerHTML=ph;vd.classList.add('open')}}
       });
       inp.addEventListener('keydown',function(e){handleDropdownKey(e,key,null)});
     });
@@ -1044,6 +1057,7 @@ html.n329.n329-none.moje-mine .gv-list > .empty,html.n329.n329-nosaved.moje-mine
         var row=viaRows.filter(function(r){return r.key===key})[0];
         if(!row)return;
         row.id=btn.dataset.id;row.name=btn.dataset.name;
+        if(window.Picks)Picks.add('r',btn.dataset.name);
         container.querySelector('.via-input[data-key="'+key+'"]').value=btn.dataset.name;
         hideDropdown(key);
       });
