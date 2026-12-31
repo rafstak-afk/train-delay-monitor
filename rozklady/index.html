@@ -759,7 +759,18 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   }
   // TODO 370 (29.12, notatka xkpui3): po OK pamiętamy numery linii, nie daty — budowanie danych odświeża datę codziennie i pasek wracał.
   // Linia, która zniknie z listy zmian, przestaje być „widziana”, więc jej następna zmiana znów się pokaże.
+  // TODO 403 (profil autora): linię zapominamy dopiero po 7 dniach nieobecności na liście — chwilowy brak (np. starsza
+  // kopia danych) nie przywraca paska z tymi samymi liniami
+  function zmMem(add) {
+    var m = null, t = Date.now(); try { m = JSON.parse(localStorage.getItem("rzZmSeenT") || "null"); } catch (e) {}
+    if (!m || typeof m !== "object") { m = {}; try { JSON.parse(localStorage.getItem("rzZmSeen") || "[]").forEach(function (l) { m[l] = t; }); } catch (e) {} }
+    (add || []).forEach(function (l) { m[l] = t; });
+    Object.keys(m).forEach(function (l) { if (ZM.lines.indexOf(l) >= 0) m[l] = t; else if (t - m[l] > 7 * 86400000) delete m[l]; });
+    localStorage.setItem("rzZmSeenT", JSON.stringify(m));
+    return Object.keys(m);
+  }
   function zmSeen() {
+    if (localStorage.getItem("showVersionBadge") === "1") return zmMem();
     var s = null; try { s = JSON.parse(localStorage.getItem("rzZmSeen") || "null"); } catch (e) {}
     if (!Array.isArray(s)) s = String(localStorage.getItem("rzZmOk") || "").split("|").map(function (x) { return x.split(":")[0]; });
     var now = s.filter(function (l) { return ZM.lines.indexOf(l) >= 0; });
@@ -788,7 +799,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     });
     setTimeout(function () {
       $("out").onclick = function (e) {
-        var z = e.target.closest("[data-zm]"); if (z) { try { if (z.dataset.zm === "ok") localStorage.setItem("rzZmSeen", JSON.stringify(ZM.lines)); else if (z.dataset.zm === "off") localStorage.setItem("rzZmOff", "1"); else { localStorage.removeItem("rzZmOff"); localStorage.removeItem("rzZmOk"); localStorage.removeItem("rzZmSeen"); } } catch (er) {} $("out").innerHTML = lineGrid(n); return; }
+        var z = e.target.closest("[data-zm]"); if (z) { try { if (z.dataset.zm === "ok") { localStorage.setItem("rzZmSeen", JSON.stringify(ZM.lines)); zmMem(ZM.lines); } else if (z.dataset.zm === "off") localStorage.setItem("rzZmOff", "1"); else { localStorage.removeItem("rzZmOff"); localStorage.removeItem("rzZmOk"); localStorage.removeItem("rzZmSeen"); localStorage.removeItem("rzZmSeenT"); } } catch (er) {} $("out").innerHTML = lineGrid(n); return; }
         var m = e.target.closest("[data-lg]"); if (m) { S.exp[m.dataset.lg] = !S.exp[m.dataset.lg]; $("out").innerHTML = lineGrid(n); return; }
         var p = e.target.closest("[data-st]"); if (p) { $("q").value = p.dataset.st; choose({ k: "stop", v: p.dataset.st, t: p.dataset.st }); window.scrollTo({ top: 0 }); return; }
         var c = e.target.closest("[data-lc]"); if (c) { choose({ k: "line", v: c.dataset.lc }); window.scrollTo({ top: 0 }); }
