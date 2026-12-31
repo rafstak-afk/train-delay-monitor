@@ -416,6 +416,7 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
     return '<button type="button" class="b" data-guard="'+esc(key)+'">🛡️ Zapisz i pilnuj</button>';
   }
   function guardPick(key){
+    if(key.indexOf("m~")===0){var a=key.split("~"),p=R.mini[a[1]+"|"+a[2]].list[+a[3]];GuardStore.add(guardConn([{legs:[p.out]},p.b])).then(rerender);rerender();return}
     var L=R.loop&&R.loops.filter(function(x){return x.id===key})[0],c=!R.loop&&R.cards.filter(function(x){return String(x.id)===key})[0];
     var segs=L?L.segs:c?[c.it]:null;if(!segs)return;
     GuardStore.add(guardConn(segs)).then(rerender);rerender();
@@ -561,7 +562,7 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
     if(x.w)return '<div><span class="spin">sprawdzam pętle…</span></div>';
     var warn=x.err?'<div class="o">⚠️ części pociągów nie udało się sprawdzić</div>':"";
     if(!x.list.length)return "<div>🔄 "+(x.err?"nie udało się sprawdzić pętli":"teraz żadna pętla się nie mieści")+"</div>";
-    return x.list.map(function(p){return "<div>🔄 <b>"+esc(p.to)+"</b> ("+esc(p.line)+"): "+esc(p.a.departureTime)+" → "+esc(p.a.arrivalTime)+", powrót "+esc(p.b.departureTime)+" → "+esc(p.b.arrivalTime)+" · zapas "+p.z+" min</div>"}).join("")+warn;
+    return x.list.map(function(p,n){return "<div>🔄 <b>"+esc(p.to)+"</b> ("+esc(p.line)+"): "+esc(p.a.departureTime)+" → "+esc(p.a.arrivalTime)+", powrót "+esc(p.b.departureTime)+" → "+esc(p.b.arrivalTime)+" · zapas "+p.z+' min <span class="bt" style="display:inline-flex;margin:3px 0">'+guardHtml([{legs:[p.out]},p.b],"m~"+L.id+"~"+i+"~"+n)+"</span></div>"}).join("")+warn;
   }
   // odjazdy z oknem: pierwszy pociąg każdej linii Twoich przewoźników (bez pobierania tras — routes=0)
   function miniPick(rows,from,until){
@@ -601,7 +602,7 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
         var dep=m(row.plannedTime);
         return details({train:{number:row.train},scheduleId:row.scheduleId,orderId:row.orderId,trainOrderId:row.trainOrderId},date).then(function(d){
           return back(miniTurns(d.route||[],stn,dep,until),0).then(function(x){
-            return x?{to:x.turn.to,line:lineLbl(row),a:{departureTime:hm(dep),arrivalTime:hm(x.turn.arr)},b:x.r,z:m(b.departureTime)-m(x.r.arrivalTime),ride:x.turn.arr-dep}:null;
+            return x?{to:x.turn.to,line:lineLbl(row),out:{train:{category:row.category||"",number:row.train,name:row.name||"",carrier:row.carrier},scheduleId:row.scheduleId,orderId:row.orderId,trainOrderId:row.trainOrderId,board:{stationName:stn,time:hm(dep),platform:row.platform||""},alight:{stationName:x.turn.to,time:hm(x.turn.arr)}},a:{departureTime:hm(dep),arrivalTime:hm(x.turn.arr)},b:x.r,z:m(b.departureTime)-m(x.r.arrivalTime),ride:x.turn.arr-dep}:null;
           });
         }).catch(function(){err=true;return null});
       }));
