@@ -756,7 +756,7 @@ html.n329.n329-none.moje-mine .gv-list > .empty,html.n329.n329-nosaved.moje-mine
     var other=side==='from'?$('toInput'):side==='to'?$('fromInput'):null;
     var l=Picks.items('r',{exclude:other?other.value:''});
     if(!l.length)return '';
-    return '<div style="font-size:12px;opacity:.7;padding:6px 10px">Ostatnio wybierane</div>'+l.map(function(x){return '<button type="button" class="station-dd-item" data-id="" data-name="'+escapeHtml(x.name)+'"><span class="station-dd-name">'+x.ico+' '+escapeHtml(x.name)+'</span></button>'}).join('');
+    return '<div style="font-size:12px;opacity:.7;padding:6px 10px">'+escapeHtml(Picks.t('recent','Ostatnio wybierane'))+'</div>'+l.map(function(x){return '<button type="button" class="station-dd-item" data-id="" data-name="'+escapeHtml(x.name)+'"><span class="station-dd-name">'+x.ico+' '+escapeHtml(x.name)+'</span></button>'}).join('');
   }
 
   // === Skąd/Dokąd: autouzupełnianie stacji ===

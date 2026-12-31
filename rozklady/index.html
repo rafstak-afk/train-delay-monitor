@@ -299,13 +299,13 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     if (rec && window.Picks && Picks.on()) {
       var cnt = function (x) { return Picks.count(x.k === "stop" ? "s" : "r", x.v); };
       items.sort(function (a, b) { return (a.k === "station" ? 0 : 1) - (b.k === "station" ? 0 : 1) || cnt(b) - cnt(a); });   // nagłówek grupy raz
-      items.unshift({ k: "station", v: "", t: "📍 Najbliższa stacja", near: true });
+      items.unshift({ k: "station", v: "", t: "📍 " + Picks.t("near", "Najbliższa stacja"), near: true });
     }
     ddItems = items;
     if (!items.length) { dd.hidden = true; $("q").setAttribute("aria-expanded", "false"); return; }
     var G = { line: "🚋 " + T("gLines", null, "Linie"), stop: "🚏 " + T("gStops", null, "Przystanki") + " · " + aName(S.area), station: "🚆 " + T("gStations", null, "Stacje kolejowe — tablica odjazdów") }, h = "", last = "";
     otherAreas().forEach(function (a) { G["ostop" + a] = "🚏 " + T("gStops", null, "Przystanki") + " · " + aName(a); });
-    if (rec) { G.stop = G.station = "🕘 " + (window.Picks && Picks.on() ? "Ostatnio wybierane" : T("recent", null, "Ostatnio wybrane")); }
+    if (rec) { G.stop = G.station = "🕘 " + (window.Picks ? Picks.t("recent", "Ostatnio wybierane") : T("recent", null, "Ostatnio wybrane")); }
     items.forEach(function (it, i) {
       var gk = G[it.k === "ostop" ? "ostop" + it.a : it.k]; if (gk !== last) { h += '<div class="g">' + esc(gk) + "</div>"; last = gk; }
       h += '<button type="button" role="option" data-i="' + i + '">' + (it.k === "line" ? '<span class="sb b' + it.type + '">' + esc(it.v) + "</span><span>" + esc(it.t.replace(/^[^→]*→ /, "→ ")) + "</span>" : "<span>" + esc(it.t) + "</span>") + "</button>";
@@ -315,7 +315,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   function choose(it) {
     if (it.near) {
       var say = function (t) { var el = $("dd").querySelector('[data-i="0"]'); if (el) el.textContent = t; };
-      say("📍 Ustalam położenie…");
+      say("📍 " + Picks.t("locating", "Ustalam położenie…"));
       Picks.nearest().then(function (n) { choose({ k: "station", v: n, t: n }); }, function (e) { say("⚠️ " + Picks.why(e)); });
       return;
     }
@@ -759,7 +759,7 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
   }
   // TODO 370 (29.12, notatka xkpui3): po OK pamiętamy numery linii, nie daty — budowanie danych odświeża datę codziennie i pasek wracał.
   // Linia, która zniknie z listy zmian, przestaje być „widziana”, więc jej następna zmiana znów się pokaże.
-  // TODO 403 (profil autora): linię zapominamy dopiero po 7 dniach nieobecności na liście — chwilowy brak (np. starsza
+  // TODO 403: linię zapominamy dopiero po 7 dniach nieobecności na liście — chwilowy brak (np. starsza
   // kopia danych) nie przywraca paska z tymi samymi liniami
   function zmMem(add) {
     var m = null, t = Date.now(); try { m = JSON.parse(localStorage.getItem("rzZmSeenT") || "null"); } catch (e) {}
@@ -770,12 +770,9 @@ html.rz2 .dep{grid-template-columns:76px auto 1fr}
     return Object.keys(m);
   }
   function zmSeen() {
-    if (localStorage.getItem("showVersionBadge") === "1") return zmMem();
-    var s = null; try { s = JSON.parse(localStorage.getItem("rzZmSeen") || "null"); } catch (e) {}
-    if (!Array.isArray(s)) s = String(localStorage.getItem("rzZmOk") || "").split("|").map(function (x) { return x.split(":")[0]; });
-    var now = s.filter(function (l) { return ZM.lines.indexOf(l) >= 0; });
-    localStorage.setItem("rzZmSeen", JSON.stringify(now));
-    return now;
+    // przed v10.283 pamiętaliśmy „linia:data” (rzZmOk) — przenosimy raz
+    if (!localStorage.getItem("rzZmSeenT") && !localStorage.getItem("rzZmSeen") && localStorage.getItem("rzZmOk")) localStorage.setItem("rzZmSeen", JSON.stringify(localStorage.getItem("rzZmOk").split("|").map(function (x) { return x.split(":")[0]; })));
+    return zmMem();
   }
   function lineGrid(n) {
     var G = [["fav", "⭐ " + T("gFav", null, "Moje")], ["t", T("gTram", null, "Tramwaje")], ["tr", T("gTrolley", null, "Trolejbusy")], ["m", T("gMetro", null, "Metrolinie")], ["b", T("gBus", null, "Autobusy")], ["mld", T("gMld", null, "Małopolskie Linie Dowozowe (MLD)")], ["n", T("gNight", null, "Nocne")]], by = {};

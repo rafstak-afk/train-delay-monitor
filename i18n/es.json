@@ -114,6 +114,7 @@
       "pick": "Elige una estación",
       "emptyTitle": "¿Qué panel muestro?",
       "emptySub": "Cargo las salidas solo cuando eliges una estación.",
+      "picks": {"recent":"Elegidas recientemente","near":"Estación más cercana","locating":"Buscando tu ubicación…","denied":"Sin permiso de ubicación","approx":"Ubicación demasiado imprecisa: escribe la estación","far":"No hay estaciones en 60 km","fail":"No se pudo obtener tu ubicación"},
       "near": "Estación más cercana",
       "lastLabel": "Última",
       "lastShow": "ver salidas",

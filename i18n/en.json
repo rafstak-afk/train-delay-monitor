@@ -114,6 +114,7 @@
       "pick": "Choose a station",
       "emptyTitle": "Which board should I show?",
       "emptySub": "Departures load only once you choose a station.",
+      "picks": {"recent":"Recently chosen","near":"Nearest station","locating":"Finding your location…","denied":"No permission to use location","approx":"Location too approximate — type the station","far":"No station within 60 km","fail":"Could not find your location"},
       "near": "Nearest station",
       "lastLabel": "Last viewed",
       "lastShow": "show departures",

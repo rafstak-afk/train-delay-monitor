@@ -114,6 +114,7 @@
       "pick": "Vyberte stanici",
       "emptyTitle": "Kterou tabuli zobrazit?",
       "emptySub": "Odjezdy načtu, až vyberete stanici.",
+      "picks": {"recent":"Naposledy vybrané","near":"Nejbližší stanice","locating":"Zjišťuji polohu…","denied":"Přístup k poloze není povolen","approx":"Poloha je příliš nepřesná — napiš stanici","far":"V okruhu 60 km není žádná stanice","fail":"Polohu se nepodařilo zjistit"},
       "near": "Nejbližší stanice",
       "lastLabel": "Naposledy",
       "lastShow": "zobrazit odjezdy",

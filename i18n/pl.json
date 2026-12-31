@@ -114,6 +114,7 @@
       "pick": "Wybierz stację",
       "emptyTitle": "Którą tablicę pokazać?",
       "emptySub": "Odjazdy wczytam dopiero, gdy wybierzesz stację.",
+      "picks": {"recent":"Ostatnio wybierane","near":"Najbliższa stacja","locating":"Ustalam położenie…","denied":"Brak zgody na lokalizację","approx":"Położenie zbyt przybliżone — wpisz stację","far":"Brak stacji w promieniu 60 km","fail":"Nie udało się ustalić położenia"},
       "near": "Najbliższa stacja",
       "lastLabel": "Ostatnio",
       "lastShow": "pokaż odjazdy",

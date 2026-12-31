@@ -114,6 +114,7 @@
       "pick": "Bahnhof wählen",
       "emptyTitle": "Welche Tafel soll ich zeigen?",
       "emptySub": "Abfahrten lade ich erst, wenn du einen Bahnhof wählst.",
+      "picks": {"recent":"Zuletzt gewählt","near":"Nächster Bahnhof","locating":"Standort wird ermittelt…","denied":"Kein Zugriff auf den Standort","approx":"Standort zu ungenau — Bahnhof eintippen","far":"Kein Bahnhof im Umkreis von 60 km","fail":"Standort konnte nicht ermittelt werden"},
       "near": "Nächster Bahnhof",
       "lastLabel": "Zuletzt",
       "lastShow": "Abfahrten zeigen",

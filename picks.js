@@ -1,10 +1,11 @@
 // TODO 400 (31.12.2026): „Ostatnio wybierane” w polach z wpisywaniem — najpierw 📍 najbliższa stacja, potem najczęściej wybierane.
-// Na razie profil autora. Liczniki tylko w tym urządzeniu (bez zapisów w KV). Rodzaje: "r" stacja kolejowa, "s" przystanek.
+// Dla wszystkich od v10.321. Liczniki tylko w tym urządzeniu (bez zapisów w KV). Rodzaje: "r" stacja kolejowa, "s" przystanek.
 // Położenie tylko wtedy, gdy zgoda już jest — sam dotyk pola nigdy o nią nie pyta.
 (function () {
   "use strict";
   var KEY = "czPicksV1", MAX = 60;
-  function on() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  function on() { return true; }
+  function tx(k, d) { try { var v = window.I18n && I18n.t("picks." + k); return v && v !== "picks." + k ? v : d; } catch (e) { return d; } }
   function read() { try { var v = JSON.parse(localStorage.getItem(KEY) || "{}"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } }
   function add(kind, name) {
     name = String(name || "").trim(); if (!on() || name.length < 2) return;
@@ -28,11 +29,11 @@
     });
   }
   function why(e) {
-    return e && e.code === 1 ? "Brak zgody na lokalizację" : e && e.message === "przybliżone" ? "Położenie zbyt przybliżone — wpisz stację" : e && e.message === "daleko" ? "Brak stacji w promieniu 60 km" : "Nie udało się ustalić położenia";
+    return e && e.code === 1 ? tx("denied", "Brak zgody na lokalizację") : e && e.message === "przybliżone" ? tx("approx", "Położenie zbyt przybliżone — wpisz stację") : e && e.message === "daleko" ? tx("far", "Brak stacji w promieniu 60 km") : tx("fail", "Nie udało się ustalić położenia");
   }
   // as: atrybut, którym strona rozpoznaje zwykłą pozycję listy — po ustaleniu stacji dostaje ją i „klika się” sama
   function nearHtml(cls, as, style) {
-    return '<button type="button" class="' + (cls || "") + '" data-pick-near="' + (as || "data-n") + '"' + (style ? ' style="' + style + '"' : "") + ">📍 Najbliższa stacja</button>";
+    return '<button type="button" class="' + (cls || "") + '" data-pick-near="' + (as || "data-n") + '"' + (style ? ' style="' + style + '"' : "") + ">📍 " + esc(tx("near", "Najbliższa stacja")) + "</button>";
   }
   // najczęściej wybierane: [{ name, k, ico }]
   function items(kinds, o) {
@@ -54,7 +55,7 @@
     var list = items(k); if (!list.length && k !== "r") return;
     var row = document.createElement("div");
     row.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%;width:100%;margin:6px 0";
-    row.innerHTML = '<div style="flex-basis:100%;font-size:12px;opacity:.7">Ostatnio wybierane</div>' + (k === "r" ? nearHtml("", "data-v", "padding:6px 10px;border-radius:999px;border:1px solid #34495e;background:#1c2833;color:#fff;font-size:13px;cursor:pointer") : "") + list.map(function (x) {
+    row.innerHTML = '<div style="flex-basis:100%;font-size:12px;opacity:.7">' + esc(tx("recent", "Ostatnio wybierane")) + '</div>' + (k === "r" ? nearHtml("", "data-v", "padding:6px 10px;border-radius:999px;border:1px solid #34495e;background:#1c2833;color:#fff;font-size:13px;cursor:pointer") : "") + list.map(function (x) {
       return '<button type="button" data-v="' + esc(x.name) + '" style="padding:6px 10px;border-radius:999px;border:1px solid #34495e;background:#1c2833;color:#fff;font-size:13px;cursor:pointer">' + x.ico + " " + esc(x.name) + "</button>";
     }).join("");
     row.addEventListener("mousedown", function (e) { e.preventDefault(); });
@@ -72,7 +73,7 @@
     var b = e.target.closest && e.target.closest("[data-pick-near]"); if (!b) return;
     e.preventDefault(); e.stopPropagation();
     if (b.disabled) return;
-    var as = b.getAttribute("data-pick-near"); b.disabled = true; b.textContent = "📍 Ustalam położenie…";
+    var as = b.getAttribute("data-pick-near"); b.disabled = true; b.textContent = "📍 " + tx("locating", "Ustalam położenie…");
     nearest().then(function (name) {
       b.disabled = false; b.removeAttribute("data-pick-near"); b.setAttribute("data-picked", name); b.setAttribute(as, name); b.click();
     }, function (err) { b.disabled = false; b.textContent = "⚠️ " + why(err); });
@@ -82,5 +83,5 @@
   document.addEventListener("input", function (e) { var el = e.target; if (el && el._picksRow && el.value.trim()) drop(el); });
   document.addEventListener("change", function (e) { var k = kindOf(e.target); if (k) add(k, e.target.value); });
 
-  window.Picks = { on: on, add: add, top: top, count: count, items: items, nearest: nearest, nearHtml: nearHtml, why: why };
+  window.Picks = { on: on, add: add, top: top, count: count, items: items, nearest: nearest, nearHtml: nearHtml, why: why, t: tx };
 })();
