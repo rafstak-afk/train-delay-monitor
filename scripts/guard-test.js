@@ -372,6 +372,12 @@ test("27.11 „jeszcze nie odjechał”: B ostatnio przed stacją przesiadki →
   if (!/ostatnio: Gliwice 14:05/.test(G.phaseText(t, "pl"))) throw new Error(G.phaseText(t, "pl"));
 });
 
+test("31.12 plakietka: oba pociągi tej samej linii → numer pociągu przesiadkowego, różne → linia", () => {
+  const t = { phase: "still", status: "ok", lineA: "S9", lineB: "S9", trainB: { category: "OsP", number: "40363" } };
+  eq(G.phaseBadge(t, "pl"), "🟢 40363 jeszcze nie odjechał");
+  eq(G.phaseBadge({ ...t, lineA: "S8" }, "pl"), "🟢 S9 jeszcze nie odjechał");
+});
+
 // ===== TODO 168 (notatka 39gf62, 7.12): przesiadka OK, B +50, a 40429 dowozi 20 min wcześniej
 const leg168 = (n, a, at, b, bt) => ({ train: { category: "Os", number: n }, scheduleId: "2026", orderId: n, board: { stationName: a, time: at }, alight: { stationName: b, time: bt } });
 const run168 = (a, at, b, bt, dd, da, o) => Object.assign({ status: "", delay: dd, lastConfirmedStation: "", route: [

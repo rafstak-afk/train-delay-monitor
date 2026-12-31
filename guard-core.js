@@ -541,7 +541,7 @@
       station: station, toStation: legB.board.stationName, stationChange: stationChange, platformChange: platformChange,
       platformArr: rA && rA.platformArr || "", platformDep: rB && rB.platformDep || "",
       plannedSlack: plannedSlack, need: need,
-      trainA: legA.train, trainB: legB.train, lineB: (rB && !rB.noData && rB.line) || "",
+      trainA: legA.train, trainB: legB.train, lineA: (rA && !rA.noData && rA.line) || "", lineB: (rB && !rB.noData && rB.line) || "",
       plannedArrA: fmt(plannedA), plannedDepB: fmt(plannedB)
     };
     if (rA && !rA.noData && rA.cancelled) { out.status = "cancelled"; out.cancelledTrain = "A"; return out; }
@@ -846,7 +846,8 @@
     var b = (PX[lang] || PX.pl)[PXB[k]] || "";
     // 27.11 (notatka „jeszcze stoi2”): plakietka stoi w wierszu przyjazdu Twojego pociągu, więc gdy mówi o pociągu
     // przesiadkowym — z jego linią/numerem („🟢 S9 jeszcze nie odjechał”), żeby nie wyglądała na Twój pociąg
-    var who = t.lineB || (t.trainB && t.trainB.number) || "";
+    // 31.12: oba pociągi tej samej linii (S9 → S9) — linia nic nie mówi, więc numer pociągu przesiadkowego
+    var who = (t.lineB !== t.lineA && t.lineB) || (t.trainB && t.trainB.number) || "";
     if (who && k !== "held" && k !== "heldTight") b = b.replace(/^(\S+) /, function (m, e) { return e + " " + who + " "; });
     return b;
   }
