@@ -525,9 +525,9 @@ a{color:#8ab4f8}
     if (trip && trip.rail) {
       if (b.id === "back") history.back();
       else if (b.id === "again2" && !trip.loading) loadTrain();
-      else if (b.id === "veh" && trip.pos) { setSize(1); map.setView(trip.pos, 14, { animate: false }); shift(); }
-      else if (b.id === "whole") { setSize(1); fitTrip(); }
-      else if (b.dataset.k != null) { var x = trip.tl[+b.dataset.k]; if (x.ll) { setSize(1); map.setView(x.ll, 14, { animate: false }); shift(); } }
+      else if (b.id === "veh" && trip.pos) { trip.free = false; setSize(1); map.setView(trip.pos, 14, { animate: false }); shift(); }
+      else if (b.id === "whole") { trip.free = true; setSize(1); fitTrip(); }
+      else if (b.dataset.k != null) { var x = trip.tl[+b.dataset.k]; if (x.ll) { trip.free = true; setSize(1); map.setView(x.ll, 14, { animate: false }); shift(); } }
       return;
     }
     if (b.dataset.t != null) { openTrain(sel.data.departures[+b.dataset.t]); return; }
@@ -707,7 +707,33 @@ a{color:#8ab4f8}
     }).join("") + "</div>";
     trip.tl = tl;
     var y = $("body").scrollTop; $("body").innerHTML = h; $("body").scrollTop = y;
+    if (follow404On()) { nextStop404(tl, est, now); follow404(); }
   }
+  // TODO 404 (profil autora): lista sama przewija się do następnej stacji, a mapa idzie za pociągiem, aż ruszysz ją ręcznie
+  // („Pokaż pociąg” włącza śledzenie z powrotem). Liczone w telefonie — bez zapytań do PLK.
+  function follow404On() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  function nextStop404(tl, est, now) {
+    if (!est || (est.state !== "at" && est.state !== "between")) return;
+    var nx = 0;
+    while (nx < tl.length - 1) { var v = tl[nx].d != null ? tl[nx].d : tl[nx].a; if (v != null && v > now) break; nx++; }
+    var row = $("body").querySelector('.ax button[data-k="' + nx + '"]'), head = $("body").querySelector(".head.kurs");
+    if (!row || !head) return;
+    row.classList.add("nx");
+    if (trip.nx === nx) return;   // przewijamy tylko przy zmianie stacji, żeby nie zabierać listy spod palca
+    trip.nx = nx;
+    $("body").scrollTop += row.getBoundingClientRect().top - head.getBoundingClientRect().bottom - 4;
+  }
+  function follow404() {
+    if (!trip.centered || trip.free || !trip.pos) return;
+    var at = map.latLngToContainerPoint(trip.pos), box = map.getContainer().getBoundingClientRect(), sh = sheet.getBoundingClientRect();
+    var left = side ? sh.right - box.left + 40 : 30, right = box.width - 60, top = 90, bottom = side ? box.height - 90 : sh.top - box.top - 30;
+    if (at.x < left || at.x > right || at.y < top || at.y > bottom) focus(trip.pos, map.getZoom());
+  }
+  function free404() { if (trip && trip.rail) trip.free = true; }
+  map.on("dragstart", free404);
+  map.getContainer().addEventListener("wheel", free404, { passive: true });
+  map.getContainer().addEventListener("touchstart", function (e) { if (e.touches.length > 1) free404(); }, { passive: true });
+  map.getContainer().addEventListener("dblclick", free404);
   $("rail").onclick = function () { railOn = !railOn; try { localStorage.setItem(RKEY, railOn ? "1" : "0"); } catch (e) {} railBtn(); drawStations(); };
   function railBtn() { $("rail").classList.toggle("on", railOn); $("rail").setAttribute("aria-pressed", railOn); }
   railBtn();
@@ -844,7 +870,7 @@ a{color:#8ab4f8}
   // odświeżanie tylko przy otwartym panelu i widocznej karcie
   // w widoku kursu częściej (pojazd na mapie)
   var tick = 0;
-  setInterval(function () { if (!document.hidden && size > 0 && (trip ? !(trip.rail && !trip.data) : sel && !sel.rail && ++tick % 2 === 0)) render(); }, 15000);
+  setInterval(function () { if (!document.hidden && (size > 0 || (trip && trip.rail && follow404On())) && (trip ? !(trip.rail && !trip.data) : sel && !sel.rail && ++tick % 2 === 0)) render(); }, 15000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden && (sel || trip) && size > 0) render(); });
   window.addEventListener("resize", navPad);
   window.addEventListener("resize", function () { placeAttr(sizes()[size]); });   // układ (karta/panel) przelicza navPad
