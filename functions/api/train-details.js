@@ -405,10 +405,23 @@ export async function onRequestGet(context) {
     let fallback = null, opsStale = null, boardStation = null;
     const opsCacheKey = new Request(new URL(`/__cache/ops/${encodeURIComponent(scheduleId)}/${encodeURIComponent(orderId)}/${encodeURIComponent(operatingDate)}`, request.url).toString());
     const plkTrouble = !operationData && /429|nie odpowiada|niedostępny|HTTP 5\d\d/.test(String(opsError || ""));
+    // TODO 399 (31.12, OsP 40309: 13:13 „jedzie”, 13:14 wszystko „bez potwierdzenia”): PLK potrafi w kolejnej odpowiedzi nie podać
+    // żadnego potwierdzenia (404 albo pusta lista). Potwierdzony przejazd się nie cofa — bierzemy ostatnie dane z pamięci (do 1 h).
+    const confirmedCount = d => { const st = ((d && d.operation) || d || {}).stations; return Array.isArray(st) ? st.filter(s => s && s.isConfirmed === true).length : 0; };
+    let kept = null;   // zapamiętane dane z potwierdzeniami, gdy świeża odpowiedź nie ma żadnego
     try {
-      if (operationData && operatingDate === todayWarsaw() && !opsFromCache) {
-        const put = caches.default.put(opsCacheKey, new Response(JSON.stringify({ at: Date.now(), d: operationData }), { headers: { "Content-Type": "application/json", "Cache-Control": "max-age=3600" } }));
-        if (context.waitUntil) context.waitUntil(put); else await put;
+      if (operatingDate === todayWarsaw() && !opsFromCache && !plkTrouble && !confirmedCount(operationData)) {
+        const hit = await caches.default.match(opsCacheKey);
+        const w = hit ? await hit.json() : null;
+        if (w && w.d && confirmedCount(w.d)) kept = w;
+      }
+      if (kept && url.searchParams.get("keep") === "1") {   // na razie profil autora
+        operationData = kept.d; opsStale = Math.round((Date.now() - kept.at) / 1000); fallback = "kept";
+      } else if (operationData && operatingDate === todayWarsaw() && !opsFromCache) {
+        if (!kept) {   // pustą odpowiedzią nie nadpisujemy dobrej
+          const put = caches.default.put(opsCacheKey, new Response(JSON.stringify({ at: Date.now(), d: operationData }), { headers: { "Content-Type": "application/json", "Cache-Control": "max-age=3600" } }));
+          if (context.waitUntil) context.waitUntil(put); else await put;
+        }
       } else if (plkTrouble) {
         const hit = await caches.default.match(opsCacheKey);
         if (hit) { const w = await hit.json(); if (w && w.d) { operationData = w.d; opsStale = Math.round((Date.now() - w.at) / 1000); fallback = "stale"; } }

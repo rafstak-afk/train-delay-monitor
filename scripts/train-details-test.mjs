@@ -45,4 +45,18 @@ plk({ sched: 429 }); r = await ask("Katowice");
 ok(r.d.diag.altUnsure && !r.lk, "PLK odmawia (429) przy rozkładzie dnia → nie zgadujemy odwołania", r.d);
 plk({ sched: [course(OLD)] }); r = await ask("Katowice");
 ok(!r.d.diag.altUnsure && r.lk, "sprawdzone wszystko, ruchu brak → dalej „prawdopodobnie odwołany”", r.d);
+// TODO 399: dobra odpowiedź, a po niej brak ruchu — z keep=1 potwierdzenia zostają
+const mem = new Map();
+globalThis.caches = { default: { match: async k => mem.get(k.url)?.clone(), put: async (k, v) => { mem.set(k.url, v); } } };
+async function ask2(keep) {
+  const q = new URLSearchParams({ scheduleId: "2027", orderId: String(NEW), operatingDate: wd, train: "40623", noalt: "1", ...(keep ? { keep: "1" } : {}) });
+  return (await onRequestGet({ request: new Request("https://x.test/api/train-details?" + q), env: { PLK_API_KEY: "test" }, waitUntil() {} })).json();
+}
+const age = async () => { for (const [k, v] of mem) if (k.includes("/__cache/ops/")) { const w = await v.clone().json(); w.at -= 120000; mem.set(k, J(w)); } };
+plk({ ops: 200 }); let d = await ask2(true); await age();
+ok(d.diag.confirmed === 1, "399: pierwsza odpowiedź z potwierdzeniem", d);
+plk({ ops: 404 }); d = await ask2(true);
+ok(d.diag.confirmed === 1 && d.diag.fallback === "kept", "399: potem 404 → zostają ostatnie potwierdzenia", d);
+d = await ask2(false);
+ok(d.diag.confirmed === 0 && !d.diag.fallback, "399: bez keep=1 po staremu", d);
 process.exit(bad ? 1 : 0);

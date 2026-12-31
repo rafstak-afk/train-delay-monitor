@@ -646,12 +646,12 @@ a{color:#8ab4f8}
     }
     return null;
   }
-  function openTrain(row) {
+  function openTrain(row, linked) {
     listY = $("body").scrollTop;
     trip = { rail: true, row: row, station: sel.name, data: null, err: false, view: [map.getCenter(), map.getZoom()] };
     map.removeLayer(cluster); map.addLayer(layer); layer.clearLayers(); trnMark = null; drawVehicles(); drawStations();
     setSize(1); $("body").scrollTop = 0;
-    try { history.pushState({ kurs: 1 }, ""); } catch (e) {}
+    if (!linked) try { history.pushState({ kurs: 1 }, ""); } catch (e) {}   // z odnośnika „←” wraca od razu na stronę pociągu
     loadTrain();
     if (window.Usage) Usage.hit("act.mapaPociag");
   }
@@ -913,7 +913,15 @@ a{color:#8ab4f8}
     var first = A;
     var rest = function () {
       var wantSt = new URLSearchParams(location.search).get("stacja");
-      loadStations(function () { var x = wantSt && stByName[nk(wantSt)]; if (x) pickStation(x, true); });
+      loadStations(function () {
+        var x = wantSt && stByName[nk(wantSt)], q = new URLSearchParams(location.search);
+        // TODO 398: odnośnik ze strony biegu pociągu — od razu ten kurs (bez pytania o tablicę stacji)
+        if (q.get("pociag") && q.get("s") && q.get("o")) {
+          sel = { rail: true, name: wantSt || "", ll: x && x.ll, pole: null, data: null, err: false, at: 0 };
+          setSize(1); if (x) map.setView(x.ll, 13, { animate: false });
+          openTrain({ scheduleId: q.get("s"), orderId: q.get("o"), trainOrderId: q.get("to") || "", operatingDate: q.get("d"), train: q.get("pociag"), category: q.get("kat"), destination: q.get("cel"), delay: +q.get("op") || 0, name: q.get("nazwa") }, true);
+        } else if (x) pickStation(x, true);
+      });
       RC.favPull(function () { if (!sel) home(); else if (!sel.rail) render(); });
     };
     RC.load(first, 0).then(function (n) {

@@ -1368,6 +1368,7 @@ function trainHealth(train,opts,data){
   const now=new Date(),nowMin=now.getHours()*60+now.getMinutes();
   let kind=null,msg='',ops429=false;
   if(date!==today){kind='date';msg=T('train.hDate',{d:date})}
+  else if(d.fallback==='kept'){kind='ops';msg=T('train.hOpsKept',{n:Math.max(1,Math.round((d.opsStale||0)/60)),t:clockNow()})}
   else if(d.fallback){kind='ops';ops429=true;msg=T(d.fallback==='stale'?'train.hOpsStale':'train.hOpsBoard',{n:Math.max(1,Math.round((d.opsStale||0)/60)),s:d.boardStation||'',t:clockNow()})}
   else if(d.opsOk===false){kind='ops';ops429=/429/.test(String(d.opsError||''));msg=T(ops429?(opsRetryN===0?'train.hOps429Soon':'train.hOps429'):'train.hOps',{t:clockNow()})}
   else if(!data.isFinished){
@@ -1435,6 +1436,25 @@ async function nightPrevRun(train,opts,q,data){
   opts.schedule=hit.c.schedule;opts.order=hit.c.order;opts.date=prev;   // kolejne odświeżenia prosto do tego kursu
   return hit.d;
 }
+// TODO 399 (profil autora): potwierdzeń już pokazanych na ekranie nie kasujemy, gdy kolejna odpowiedź PLK nie ma żadnego (do 1 h)
+function authorOn(){try{return localStorage.getItem('showVersionBadge')==='1'}catch(e){return false}}
+let goodOps=null;
+function keepConfirmed(data){
+  const key=[data.scheduleId,data.orderId,data.operatingDate].join('|'),has=(Array.isArray(data.route)?data.route:[]).some(s=>s.status==='confirmed');
+  if(has){if(!(data.diag&&data.diag.fallback))goodOps={key:key,at:Date.now(),data:data};return data}
+  if(!goodOps||goodOps.key!==key||Date.now()-goodOps.at>3600000)return data;
+  const g=goodOps.data;
+  return Object.assign({},data,{route:g.route,delay:g.delay,totalDelay:g.totalDelay,status:data.status||g.status,isFinished:g.isFinished,lastConfirmedStation:g.lastConfirmedStation,lastConfirmedTime:g.lastConfirmedTime,
+    diag:Object.assign({},data.diag,{fallback:'kept',opsStale:Math.round((Date.now()-goodOps.at)/1000)})});
+}
+// TODO 398 (profil autora): ten kurs na mapie. Tylko dla kursu, który może jeszcze jechać (dziś albo z wczoraj przez noc).
+function mapLink(data,stations,station,train,cancelled){
+  if(!authorOn()||cancelled||data.isFinished||!data.scheduleId||!data.orderId||!stations.length)return '';
+  const d=data.operatingDate||todayIso(),days=dayDiff(warsawToday(),d);
+  if(days<0||days>1)return '';
+  const q=new URLSearchParams({pociag:data.trainNumber||train,s:data.scheduleId,o:data.orderId,to:data.trainOrderId||'',d:d,stacja:station||'',kat:data.category||'',cel:stations[stations.length-1].stationName||'',op:data.delay||0,nazwa:data.name||''});
+  return '<div style="margin:0 0 10px"><a class="btn-small" id="onMapBtn" style="display:inline-block;text-decoration:none" href="/mapa/?'+esc(q.toString())+'">🗺️ '+esc(T('train.onMap'))+'</a><div style="font-size:12px;opacity:.75;margin-top:4px">'+esc(T('train.onMapNote'))+'</div></div>';
+}
 async function fetchAndRenderTrain(train,opts){
   const q=new URLSearchParams();
   q.set('scheduleId',opts.schedule);
@@ -1448,6 +1468,7 @@ async function fetchAndRenderTrain(train,opts){
   const delays=[0,700,1600],eco=plkEco();
   let was429=false;
   if(eco)q.set('eco','1');
+  if(authorOn())q.set('keep','1');
 
   for(let attempt=0;attempt<delays.length;attempt++){
     if(delays[attempt]){
@@ -1479,6 +1500,7 @@ async function fetchAndRenderTrain(train,opts){
 
       if(r.ok && data && !data.error){
         try{data=await nightPrevRun(train,opts,q,data)||data}catch(e){}
+        if(authorOn())data=keepConfirmed(data);
         renderTrain(train,data);
         try{trainHealth(train,opts,data)}catch(e){}
         try{if(window.Survey)Survey.action()}catch(e){}
@@ -1576,6 +1598,7 @@ function renderTrain(train,data){
     }).join('')+'</div>';
   }
   html+=carrierLink(data);
+  html+=mapLink(data,stations,mtStation,train,isCancelledTrain);
   // TODO 171: odcinek autobusu zastępczego z rozkładu PLK (pole bus: 1 = przyjazd, 2 = odjazd autobusem)
   {let a=-1,b=-1;for(let k=0;k<stations.length-1;k++)if((stations[k].bus&2)||(stations[k+1].bus&1)){if(a<0)a=k;b=k+1}
   if(a>=0)html+='<div class="panel" id="busNote" style="border-color:#b7791f;color:#fbbf24;font-weight:800">'+esc(T('train.busSec',{a:stations[a].stationName,b:stations[b].stationName}))+'</div>'}
