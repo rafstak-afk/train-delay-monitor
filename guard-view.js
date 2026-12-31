@@ -949,7 +949,7 @@
     // 24.11 (v6.85): zwijanie kart i mapka przejścia pociąg ↔ GZM — dla wszystkich. Nowe testy: wrócić do warunku showVersionBadge.
     function authorOnG() { return true; }
     // TODO 129 (26.11): etapy przesiadki — na razie profil autora
-    function n342On() { try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }   // TODO 342 (profil autora)
+    function n342On() { return true; }   // TODO 342: dla wszystkich od 31.12
     function xfer2On() { if (Date.now() >= Date.parse("2026-11-27T16:00:00+01:00")) return true; try { return localStorage.getItem('showVersionBadge') === '1'; } catch (e) { return false; } }   // TODO 129: dla wszystkich od 27.11 16:00
     var folded = (function () { try { return JSON.parse(localStorage.getItem('guardFoldV1')) || {}; } catch (e) { return {}; } })();
     // TODO 114 (10.12, profil autora — html.planer-v2): karta zwinięta do 3 linijek (trasa + stan, przesiadki, przyciski);

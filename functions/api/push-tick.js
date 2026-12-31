@@ -1022,7 +1022,7 @@ async function runGuard(env, origin, token, profile, subs, conns, fetchTrain, su
   // 24.11 (v6.84): obieg składu, „czy poczeka”, skrót przed wyjściem, plan B i komunikaty KŚ/ZTM — dla wszystkich
   const author = true, rotBoards = new Map();
   // TODO 342 / 371 (profil autora)
-  const n342 = profile.showVersion === true && await isAuthor(env, token);
+  const n342 = true;   // dla wszystkich od 31.12 (decyzja autora)
   let startAlt;
   let waitStats;
   for (const conn of conns) {
