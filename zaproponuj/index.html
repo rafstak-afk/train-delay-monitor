@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head><script src="/offline-bar.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Zaproponuj funkcję — Czy zdążę?</title>
+<style>
+body{margin:0;background:#0f1923;color:#e5edf5;font:16px/1.45 system-ui,Arial,sans-serif;padding:14px 12px 90px}
+.w{max-width:620px;margin:0 auto}h1{font-size:22px;margin:4px 0 10px}p{margin:8px 0}.muted{color:#9fb0c2;font-size:13px}
+textarea{width:100%;box-sizing:border-box;min-height:150px;background:#1c2833;color:inherit;border:1px solid #34495e;border-radius:12px;padding:12px;font:inherit}
+button{background:#ffd400;color:#101820;border:0;border-radius:10px;padding:11px 18px;font:800 16px system-ui,Arial,sans-serif;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}.hp{position:absolute;left:-9999px}
+</style>
+<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#111827">
+</head>
+<body>
+<script src="/burger-menu.js"></script>
+<div class="w" role="main">
+<h1>💡 Zaproponuj funkcję</h1>
+<p>Czego brakuje Ci w aplikacji? Opisz krótko, kiedy by Ci się to przydało.</p>
+<p><b>Czytamy wszystko, ale nie obiecujemy, że każdą rzecz zrobimy.</b></p>
+<form id="f">
+<textarea id="t" maxlength="700" aria-label="Twoja propozycja" placeholder="Np. chciałbym widzieć…"></textarea>
+<input class="hp" id="www" name="www" tabindex="-1" autocomplete="off" aria-hidden="true">
+<p class="muted"><span id="c">0</span>/700 · Wysyłamy sam tekst, bez nazwiska i profilu. Nie wpisuj danych osobowych — nie będziemy mogli odpisać. Zgłoszenie przechowujemy najwyżej 90 dni i nigdzie go nie publikujemy.</p>
+<p><button id="b" type="submit" disabled>Wyślij propozycję</button></p>
+</form>
+<p id="msg" role="status"></p>
+</div>
+<script>
+(function(){
+  var t=document.getElementById("t"),b=document.getElementById("b"),msg=document.getElementById("msg");
+  function upd(){document.getElementById("c").textContent=t.value.length;b.disabled=t.value.trim().length<10}
+  t.addEventListener("input",upd);upd();
+  // najwyżej 3 zgłoszenia dziennie z jednego telefonu
+  function mine(){var d=new Date().toISOString().slice(0,10),o={};try{o=JSON.parse(localStorage.getItem("suggestDay")||"{}")}catch(e){}return o.d===d?o:{d:d,n:0}}
+  document.getElementById("f").addEventListener("submit",function(e){
+    e.preventDefault();
+    var m=mine();if(m.n>=3){msg.textContent="Dziś wysłano już 3 propozycje z tego telefonu. Kolejną przyjmiemy jutro.";return}
+    b.disabled=true;msg.textContent="Wysyłam…";
+    fetch("/api/suggest",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:t.value,www:document.getElementById("www").value})})
+      .then(function(r){return r.json()}).then(function(j){
+        if(!j.ok)throw new Error(j.error);
+        m.n++;try{localStorage.setItem("suggestDay",JSON.stringify(m))}catch(x){}
+        t.value="";upd();msg.textContent="✅ Dziękujemy, propozycja dotarła.";
+      }).catch(function(err){msg.textContent=err.message==="limit"?"Na dziś mamy komplet propozycji. Spróbuj jutro.":"Nie udało się wysłać. Twój tekst został w polu — spróbuj za chwilę.";upd()});
+  });
+})();
+</script>
+</body>
+</html>

@@ -179,6 +179,7 @@
     { href: "/jak-dziala/", key: "common.burger.howItWorks", fallback: "📖 Jak działa aplikacja" },
     { action: "install", key: "common.burger.install", fallback: "📲 Jak zainstalować" },
     { href: "/kontakt/", key: "common.burger.contact", fallback: "💬 Uwagi i kontakt" },
+    { href: "/zaproponuj/", key: "common.burger.suggest", fallback: "💡 Zaproponuj funkcję", requiresBeta: true },   // TODO 389 — na razie profil autora
     { href: "/kontakt/#rodo", key: "common.burger.rodo", fallback: "🔒 RODO i prywatność" },
     { action: "usage", key: "common.burger.usageOn", keyOff: "common.burger.usageOff", fallback: "📊 Anonimowe statystyki: włączone", fallbackOff: "📊 Anonimowe statystyki: wyłączone" },
     { href: "/notatka/", key: "common.burger.authorNote", fallback: "📝 Notatka dla Claude", requiresBeta: true },
