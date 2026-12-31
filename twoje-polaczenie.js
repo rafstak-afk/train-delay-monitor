@@ -113,19 +113,22 @@
                  : { from: r.to, to: r.from, fromId: r.toId, toId: r.fromId, typical: null, delta: Infinity, src: {} }
     };
   }
+  // TODO 390 (31.12): podpowiedzi usunięte przez pasażera (profil: tpHidden) — nie ma ich na liście ani w automatycznej karcie
+  var HID_KEY = "tpHidden";
+  function shown(pairs, data) { var h = data.hidden || []; return pairs.filter(function (p) { return h.indexOf(p.k) < 0; }); }
   // opts.pair — konkretna para (ulubiona), bez progu „dość danych”
   function pick(data, opts) {
     opts = opts || {};
     var now = opts.now != null ? opts.now : nowMin(), pairs = pairsOf(collect(data, opts));
     if (opts.pair) { var f = pairs.filter(function (p) { return p.k === opts.pair; })[0]; return f ? orient(f, now) : null; }
-    var best = pairs[0];
+    var best = shown(pairs, data)[0];
     if (!best || best.score < MIN_SCORE) return null;
     return orient(best, now);
   }
   // Podpowiedzi do wyboru ulubionych: najczęstsze pary (od 1 punktu)
   function candidates(data, opts) {
     var now = (opts && opts.now != null) ? opts.now : nowMin();
-    return pairsOf(collect(data, opts || {})).slice(0, 8).map(function (p) { return orient(p, now); });
+    return shown(pairsOf(collect(data, opts || {})), data).slice(0, 8).map(function (p) { return orient(p, now); });
   }
 
   // ===== Ulubione = ☆ zapisane trasy planera (planerMojeTrasy, synchronizowane z profilem jako plannerRoutes) =====
@@ -149,6 +152,22 @@
     try { if (window.ProfileSync && ProfileSync.getToken && ProfileSync.getToken()) ProfileSync.push({ plannerRoutes: list }); } catch (e) {}
     return list;
   }
+  // zmiana JEDNEJ pozycji na świeżej liście z profilu (inne urządzenie mogło coś ukryć); want=null → przywróć wszystkie
+  function setHidden(k, want) {
+    var token = window.ProfileSync && ProfileSync.getToken && ProfileSync.getToken();
+    function apply(base) {
+      var list = want === null ? [] : (Array.isArray(base) ? base : []).filter(function (x) { return x !== k; });
+      if (want) list.push(k);
+      list = list.slice(-100);
+      try { localStorage.setItem(HID_KEY, JSON.stringify(list)); } catch (e) {}
+      return list;
+    }
+    var before = read(HID_KEY, []); apply(before);
+    if (!token) return;
+    ProfileSync.pull().catch(function () { return null; }).then(function (p) {
+      ProfileSync.push({ tpHidden: apply(p && Array.isArray(p.tpHidden) ? p.tpHidden : before) });
+    });
+  }
   // Co pokazać: wybrana ręcznie (chip) → ulubiona, której godzina wypada najbliżej → automatycznie najczęstsza
   function choose(data, sel, opts) {
     opts = opts || {};
@@ -163,7 +182,7 @@
   }
 
   function gather() {
-    return { journal: read("dziennikPodrozy", []), freq: read("planerCzesteTrasy", []), pinned: read("planerMojeTrasy", []), guards: read("guardedConnectionsV1", []) };
+    return { journal: read("dziennikPodrozy", []), freq: read("planerCzesteTrasy", []), pinned: read("planerMojeTrasy", []), guards: read("guardedConnectionsV1", []), hidden: read(HID_KEY, []) };
   }
 
   // ===== Karta =====
@@ -191,6 +210,7 @@
     ".tp-row i{font-style:normal;font-size:19px;width:26px;text-align:center;color:#ffcc00}.tp-row span{flex:1;min-width:0}.tp-row small{display:block;color:#b8c6d6;font-weight:400;font-size:12px;margin-top:1px}.tp-row em{font-style:normal;color:#8fc3ff;font-size:12.5px;font-weight:600}" +
     ".tp-add{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}.tp-add input{min-height:42px;border-radius:10px;border:1px solid #34495e;background:#101820;color:#fff;font-size:16px;padding:0 10px;min-width:0}" +
     ".tp-add button{grid-column:1/3;min-height:40px;border-radius:20px;border:1px solid #2b6cb0;background:#0b57d0;color:#fff;font:800 13.5px Arial,sans-serif;cursor:pointer}" +
+    ".tp-x{background:none;border:0;color:#8fc3ff;font:600 12.5px Arial,sans-serif;cursor:pointer;min-height:40px;padding:0 4px;flex:none}" +
     ".tp-note{font-size:12px;color:#b8c6d6;margin-top:6px;line-height:1.35}";
 
   var state = { pick: null, sel: null, rev: false, why: false, edit: false, more: false, next: false, open: {} };
@@ -264,8 +284,9 @@
       : '<div class="tp-note">' + esc(T("noFavs", "Jeszcze żadnych — stuknij ☆ niżej albo dodaj własne.")) + "</div>";
     if (cand.length) {
       h += "<h3>" + esc(T("suggest", "Podpowiedzi — czym jeździsz")) + "</h3>";
-      h += cand.map(function (c, i) { return '<button type="button" class="tp-row" data-tp="fav" data-i="' + i + '"><i style="color:#7f93a8">☆</i><span>' + esc(pairLabel(c)) + "<small>" + esc(srcText(c.src)) + "</small></span></button>"; }).join("");
+      h += cand.map(function (c, i) { return '<div style="display:flex;align-items:center;gap:6px"><button type="button" class="tp-row" data-tp="fav" data-i="' + i + '"><i style="color:#7f93a8">☆</i><span>' + esc(pairLabel(c)) + "<small>" + esc(srcText(c.src)) + '</small></span></button><button type="button" class="tp-x" data-tp="hide" data-i="' + i + '" aria-label="' + esc(T("remove", "usuń") + " " + pairLabel(c)) + '">' + esc(T("remove", "usuń")) + "</button></div>"; }).join("");
     }
+    if ((d.hidden || []).length) h += '<button type="button" class="tp-x" data-tp="unhide">↩ ' + esc(T("restoreHidden", "Przywróć usunięte podpowiedzi")) + " (" + d.hidden.length + ")</button>";
     h += "<h3>" + esc(T("addOwn", "Dodaj inne połączenie")) + '</h3><datalist id="tpSt">' + stationNames().map(function (n) { return '<option value="' + esc(n) + '">'; }).join("") + "</datalist>" +
       '<form class="tp-add" data-tp-form="1"><input id="tpFrom" list="tpSt" placeholder="' + esc(T("from", "Skąd")) + '" autocomplete="off" required><input id="tpTo" list="tpSt" placeholder="' + esc(T("to", "Dokąd")) + '" autocomplete="off" required><button type="submit">☆ ' + esc(T("addBtn", "Dodaj do ulubionych")) + "</button></form>" +
       '<div class="tp-note">' + esc(T("editNote", "Ulubione to te same trasy co „☆ zapisz trasę” w planerze — z profilem są na wszystkich Twoich urządzeniach. Kierunek (tam / z powrotem) dobieram sam wg pory dnia.")) + "</div></div>";
@@ -551,6 +572,8 @@
     else if (a === "edit") state.edit = true;
     else if (a === "done") { state.edit = false; refresh(); }
     else if (a === "fav") { var c = card._cand && card._cand[+b.dataset.i]; if (c) { setFav(c, true); setSel(c.k); } }
+    else if (a === "hide") { var hc = card._cand && card._cand[+b.dataset.i]; if (hc) { setHidden(hc.k, true); if (state.sel === hc.k) setSel(null); } }
+    else if (a === "unhide") setHidden(null, null);
     else if (a === "unfav") { var f = favs().filter(function (x) { return x.k === b.dataset.k; })[0]; if (f) setFav(f, false); if (state.sel === b.dataset.k) setSel(null); }
     render(card);
   }

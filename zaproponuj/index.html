@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><script src="/offline-bar.js"></script>
+<head><script src="/i18n.js"></script><script src="/offline-bar.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Zaproponuj funkcję — Czy zdążę?</title>
+<title data-i18n="suggest.pageTitle">Zaproponuj funkcję — Czy zdążę?</title>
 <style>
 body{margin:0;background:#0f1923;color:#e5edf5;font:16px/1.45 system-ui,Arial,sans-serif;padding:14px 12px 90px}
 .w{max-width:620px;margin:0 auto}h1{font-size:22px;margin:4px 0 10px}p{margin:8px 0}.muted{color:#9fb0c2;font-size:13px}
@@ -20,27 +20,28 @@ button:disabled{opacity:.5;cursor:default}.hp{position:absolute;left:-9999px}
 <body>
 <script src="/burger-menu.js"></script>
 <div class="w" role="main">
-<h1>💡 Zaproponuj funkcję</h1>
-<p>Czego brakuje Ci w aplikacji? Opisz krótko, kiedy by Ci się to przydało.</p>
-<p><b>Czytamy wszystko, ale nie obiecujemy, że każdą rzecz zrobimy.</b></p>
+<h1 data-i18n="suggest.title">💡 Zaproponuj funkcję</h1>
+<p data-i18n="suggest.lead">Czego brakuje Ci w aplikacji? Opisz krótko, kiedy by Ci się to przydało.</p>
+<p><b data-i18n="suggest.promise">Czytamy wszystko, ale nie obiecujemy, że każdą rzecz zrobimy.</b></p>
 <form id="f">
-<textarea id="t" maxlength="700" aria-label="Twoja propozycja" placeholder="Np. chciałbym widzieć…"></textarea>
+<textarea id="t" maxlength="700" aria-label="Twoja propozycja" placeholder="Np. chciałbym widzieć…" data-i18n-attr="placeholder:suggest.ph,aria-label:suggest.label"></textarea>
 <div class="th" id="th"></div>
-<label class="add" id="add">📎 Dodaj zrzut ekranu (max 3)<input type="file" id="img" accept="image/*" multiple></label>
+<label class="add" id="add"><span data-i18n="suggest.add">📎 Dodaj zrzut ekranu (max 3)</span><input type="file" id="img" accept="image/*" multiple></label>
 <input class="hp" id="www" name="www" tabindex="-1" autocomplete="off" aria-hidden="true">
-<p class="muted"><span id="c">0</span>/700 · Wysyłamy tylko tekst i dodane zrzuty, bez nazwiska i profilu. Nie wpisuj i nie pokazuj na zrzutach danych osobowych — nie będziemy mogli odpisać. Zgłoszenie przechowujemy najwyżej 90 dni i nigdzie go nie publikujemy.</p>
-<p><button id="b" type="submit" disabled>Wyślij propozycję</button></p>
+<p class="muted"><span id="c">0</span>/700 · <span data-i18n="suggest.priv">Wysyłamy tylko tekst i dodane zrzuty, bez nazwiska i profilu. Nie wpisuj i nie pokazuj na zrzutach danych osobowych — nie będziemy mogli odpisać. Zgłoszenie przechowujemy najwyżej 90 dni i nigdzie go nie publikujemy.</span></p>
+<p><button id="b" type="submit" disabled data-i18n="suggest.send">Wyślij propozycję</button></p>
 </form>
 <p id="msg" role="status"></p>
 </div>
 <script>
 (function(){
   var t=document.getElementById("t"),b=document.getElementById("b"),msg=document.getElementById("msg");
+  function T(k,fb,n){var v=null;try{v=window.I18n&&I18n.t("suggest."+k)}catch(e){}if(!v||v==="suggest."+k)v=fb;return n?v.replace("{n}",n):v}
   function upd(){document.getElementById("c").textContent=t.value.length;b.disabled=t.value.trim().length<10}
   t.addEventListener("input",upd);upd();
   // zrzuty: zmniejszone w telefonie do JPEG (przy okazji znikają dane z pliku, np. położenie)
   var IMG=[],pick=document.getElementById("img"),th=document.getElementById("th");
-  function draw(){th.innerHTML="";IMG.forEach(function(src,i){var d=document.createElement("div"),im=document.createElement("img"),x=document.createElement("button");im.src=src;im.alt="Zrzut "+(i+1);x.type="button";x.textContent="✕";x.setAttribute("aria-label","Usuń zrzut "+(i+1));x.onclick=function(){IMG.splice(i,1);draw()};d.appendChild(im);d.appendChild(x);th.appendChild(d)});document.getElementById("add").hidden=IMG.length>=3}
+  function draw(){th.innerHTML="";IMG.forEach(function(src,i){var d=document.createElement("div"),im=document.createElement("img"),x=document.createElement("button");im.src=src;im.alt=T("shot","Zrzut {n}",i+1);x.type="button";x.textContent="✕";x.setAttribute("aria-label",T("del","Usuń zrzut {n}",i+1));x.onclick=function(){IMG.splice(i,1);draw()};d.appendChild(im);d.appendChild(x);th.appendChild(d)});document.getElementById("add").hidden=IMG.length>=3}
   function shrink(file){return new Promise(function(res,rej){var u=URL.createObjectURL(file),im=new Image();
     im.onerror=function(){URL.revokeObjectURL(u);rej()};
     im.onload=function(){URL.revokeObjectURL(u);var max=1600,q=.75,out;
@@ -49,21 +50,21 @@ button:disabled{opacity:.5;cursor:default}.hp{position:absolute;left:-9999px}
     im.src=u})}
   pick.addEventListener("change",function(){
     var files=[].slice.call(pick.files),free=3-IMG.length;pick.value="";
-    msg.textContent=files.length>free?"Można dodać najwyżej 3 zrzuty.":"";
-    files.slice(0,free).reduce(function(p,f){return p.then(function(){return shrink(f).then(function(s){if(IMG.length<3){IMG.push(s);draw()}},function(){msg.textContent="Nie udało się odczytać jednego z obrazków."})})},Promise.resolve());
+    msg.textContent=files.length>free?T("max","Można dodać najwyżej 3 zrzuty."):"";
+    files.slice(0,free).reduce(function(p,f){return p.then(function(){return shrink(f).then(function(s){if(IMG.length<3){IMG.push(s);draw()}},function(){msg.textContent=T("bad","Nie udało się odczytać jednego z obrazków.")})})},Promise.resolve());
   });
   // najwyżej 3 zgłoszenia dziennie z jednego telefonu
   function mine(){var d=new Date().toISOString().slice(0,10),o={};try{o=JSON.parse(localStorage.getItem("suggestDay")||"{}")}catch(e){}return o.d===d?o:{d:d,n:0}}
   document.getElementById("f").addEventListener("submit",function(e){
     e.preventDefault();
-    var m=mine();if(m.n>=3){msg.textContent="Dziś wysłano już 3 propozycje z tego telefonu. Kolejną przyjmiemy jutro.";return}
-    b.disabled=true;msg.textContent="Wysyłam…";
+    var m=mine();if(m.n>=3){msg.textContent=T("mine","Dziś wysłano już 3 propozycje z tego telefonu. Kolejną przyjmiemy jutro.");return}
+    b.disabled=true;msg.textContent=T("sending","Wysyłam…");
     fetch("/api/suggest",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:t.value,images:IMG,www:document.getElementById("www").value})})
       .then(function(r){return r.json()}).then(function(j){
         if(!j.ok)throw new Error(j.error);
         m.n++;try{localStorage.setItem("suggestDay",JSON.stringify(m))}catch(x){}
-        t.value="";IMG=[];draw();upd();msg.textContent="✅ Dziękujemy, propozycja dotarła.";
-      }).catch(function(err){msg.textContent=err.message==="limit"?"Na dziś mamy komplet propozycji. Spróbuj jutro.":"Nie udało się wysłać. Twój tekst został w polu — spróbuj za chwilę.";upd()});
+        t.value="";IMG=[];draw();upd();msg.textContent=T("ok","✅ Dziękujemy, propozycja dotarła.");
+      }).catch(function(err){msg.textContent=err.message==="limit"?T("full","Na dziś mamy komplet propozycji. Spróbuj jutro."):T("fail","Nie udało się wysłać. Twój tekst został w polu — spróbuj za chwilę.");upd()});
   });
 })();
 </script>

@@ -179,7 +179,7 @@
     { href: "/jak-dziala/", key: "common.burger.howItWorks", fallback: "📖 Jak działa aplikacja" },
     { action: "install", key: "common.burger.install", fallback: "📲 Jak zainstalować" },
     { href: "/kontakt/", key: "common.burger.contact", fallback: "💬 Uwagi i kontakt" },
-    { href: "/zaproponuj/", key: "common.burger.suggest", fallback: "💡 Zaproponuj funkcję", requiresBeta: true },   // TODO 389 — na razie profil autora
+    { href: "/zaproponuj/", key: "common.burger.suggest", fallback: "💡 Zaproponuj funkcję" },   // TODO 389 — dla wszystkich od v10.304
     { href: "/kontakt/#rodo", key: "common.burger.rodo", fallback: "🔒 RODO i prywatność" },
     { action: "usage", key: "common.burger.usageOn", keyOff: "common.burger.usageOff", fallback: "📊 Anonimowe statystyki: włączone", fallbackOff: "📊 Anonimowe statystyki: wyłączone" },
     { href: "/notatka/", key: "common.burger.authorNote", fallback: "📝 Notatka dla Claude", requiresBeta: true },
@@ -191,7 +191,7 @@
   // Pozycja spoza listy (np. dodana później) trafia na koniec — nic nie znika. Sekcja bez widocznych pozycji nie ma nagłówka.
   function t120On() { if (Date.now() >= Date.parse('2026-12-07T17:00:00+01:00')) return true; try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
   // ✨ Nowości: kropka na ☰, dopóki najnowszy wpis nie był oglądany (id najnowszego wpisu z /nowosci/ — zmieniać razem z listą tam)
-  var NEWS_LATEST = "n10";
+  var NEWS_LATEST = "n11";
   function newsUnseen() {
     try {
       if (location.pathname.indexOf("/nowosci") === 0) return false;
@@ -201,7 +201,7 @@
   var SECTIONS = [
     { key: "common.burger.secMine", fallback: "Moje", k: ["bottomNav.profile", "bottomNav.journal", "burger.guard", "burger.boardView"] },
     { key: "common.burger.secTrip", fallback: "Podróż", k: ["burger.tickets", "burger.qr", "burger.lines", "burger.map", "bottomNav.ks", "burger.carrierNotices", "burger.tgzm"] },
-    { key: "common.burger.secInfo", fallback: "Informacje", k: ["burger.news", "burger.howItWorks", "burger.install", "burger.contact", "burger.rodo", "burger.usageOn", "burger.apiHealth", "burger.apiLimit"] },
+    { key: "common.burger.secInfo", fallback: "Informacje", k: ["burger.news", "burger.howItWorks", "burger.install", "burger.suggest", "burger.contact", "burger.rodo", "burger.usageOn", "burger.apiHealth", "burger.apiLimit"] },
     { key: "common.burger.secAuthor", fallback: "Autor", k: ["burger.authorNote", "burger.todoList", "burger.usageReport"] }
   ];
   function menuHtml() {
