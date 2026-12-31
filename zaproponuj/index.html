@@ -68,7 +68,8 @@ button:disabled{opacity:.5;cursor:default}.hp{position:absolute;left:-9999px}
   function mine(){var d=new Date().toISOString().slice(0,10),o={};try{o=JSON.parse(localStorage.getItem("suggestDay")||"{}")}catch(e){}return o.d===d?o:{d:d,n:0}}
   document.getElementById("f").addEventListener("submit",function(e){
     e.preventDefault();
-    var m=mine();if(m.n>=3){msg.textContent=T("mine","Dziś wysłano już 3 propozycje z tego telefonu. Kolejną przyjmiemy jutro.");return}
+    var m=mine(),au=false;try{au=localStorage.getItem("showVersionBadge")==="1"}catch(x){}   // autora limit 3/telefon nie dotyczy
+    if(m.n>=3&&!au){msg.textContent=T("mine","Dziś wysłano już 3 propozycje z tego telefonu. Kolejną przyjmiemy jutro.");return}
     b.disabled=true;msg.textContent=T("sending","Wysyłam…");
     fetch("/api/suggest",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:t.value,images:IMG,www:document.getElementById("www").value})})
       .then(function(r){return r.json()}).then(function(j){
