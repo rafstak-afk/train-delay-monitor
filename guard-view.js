@@ -593,7 +593,9 @@
         return '<div class="r' + (k >= bi && k <= ai ? ' me' : '') + '"><span>' + (dl > 0 ? '<span class="plan-strike">' + esc(t) + '</span> ' + esc(G.fmt(G.hm(t) + (+dl))) : esc(t)) + '</span><span>' + (x.status === 'confirmed' ? '✓ ' : '') + esc(x.stationName + pl) + '</span></div>';
       };
       // TODO 103: wygląd „Biegu pociągu” (🚏/🏁 → dzienniczek, 🚌 → przesiadki GZM)
-      if (window.StopsView) return StopsView.html(route, bi, ai, { leg: l, date: c.date, key: 'g|' + cid + '|' + i, onReady: render });
+      // TODO 395 (profil autora): wpis na inny dzień — sam rozkład; bez dopisku wyglądało, że widok się nie odświeża
+      var fut = ''; try { if (localStorage.getItem('showVersionBadge') === '1' && c.date > S.today()) fut = '<div class="src" style="color:var(--yellow);font-weight:700">📅 Rozkład na ' + Number(c.date.slice(8)) + '.' + c.date.slice(5, 7) + ' — dane na żywo pojawią się w dniu podróży.</div>'; } catch (e) {}
+      if (window.StopsView) return fut + StopsView.html(route, bi, ai, { leg: l, date: c.date, key: 'g|' + cid + '|' + i, onReady: render });
       if (bi < 0 || ai < 0) return route.map(row).join('');
       var before = route.slice(0, bi).map(function (x, k) { return row(x, k); }).join(''), after = route.slice(ai + 1).map(function (x, k) { return row(x, ai + 1 + k); }).join('');
       return (before ? '<details><summary>' + esc(T('guard.before', { n: bi }, 'wcześniejsze stacje (' + bi + ')')) + '</summary>' + before + '</details>' : '') +

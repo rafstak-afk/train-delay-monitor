@@ -64,7 +64,7 @@ a{color:#8ab4f8}
 .ax .d:after{content:"";position:absolute;left:3px;top:50%;margin-top:-6px;width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid var(--c);box-sizing:border-box}
 .ax button:first-child .d:before{top:50%}.ax button:last-child .d:before{bottom:50%}
 .ax .n{align-self:center;padding:7px 0;overflow-wrap:anywhere}.ax .n small{display:block;color:var(--yel);font-size:12px}
-.ax .past{opacity:.45}.ax .mine .n{font-weight:800}.ax .mine .d:after{background:var(--yel);width:16px;height:16px;left:1px;margin-top:-8px}
+.ax .past{opacity:.45}.ax .nx{background:rgba(255,212,0,.14);border-radius:8px}.ax .mine .n{font-weight:800}.ax .mine .d:after{background:var(--yel);width:16px;height:16px;left:1px;margin-top:-8px}
 /* TODO 355: znacznik pojazdu — jedna pigułka (pojazd w białym kółku i numer), środek w miejscu pojazdu */
 .veh span{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px;border:2px solid #fff;border-radius:999px;padding:1px 8px 1px 1px;box-shadow:0 1px 6px #0009;color:#fff;font:900 13px/1 Arial,sans-serif;white-space:nowrap}
 .veh em{width:24px;height:24px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:18px}
@@ -414,6 +414,34 @@ a{color:#8ab4f8}
     $("body").innerHTML = h;
     $("body").scrollTop = y;
     trip.pos = pos;
+    nextStop391(st, p, d, dl, pos, now);
+  }
+  // TODO 391 (profil autora): lista kursu sama przewija się do przystanku następnego wg pozycji pojazdu (bez pozycji — wg godzin).
+  // Przewijamy tylko, gdy ten przystanek się zmienia, żeby odświeżenie nie zabierało listy spod palca.
+  function nextStop391(st, p, d, dl, pos, now) {
+    try { if (localStorage.getItem("showVersionBadge") !== "1") return; } catch (e) { return; }
+    var n = st.length, tEnd = d.t0 + p[2][2 * (n - 1)];
+    if (d.k >= 0 && !pos && (now < d.t0 || now > tEnd + dl)) return;
+    if (now < d.t0 - 30 || now > tEnd + 30 + dl) return;
+    var nx = 0;
+    while (nx < n - 1 && d.t0 + p[2][2 * nx + 1] + dl < now) nx++;
+    if (pos) {
+      var k = Math.cos(pos[0] * Math.PI / 180), best = 1e9, seg = -1;
+      // tylko odcinki w pobliżu pozycji „z godzin” — trasy z pętlą przechodzą dwa razy obok siebie
+      for (var i = Math.max(0, nx - 6); i <= Math.min(n - 2, nx + 6); i++) {
+        var ax = (st[i].ll[1] - pos[1]) * k, ay = st[i].ll[0] - pos[0], dx = (st[i + 1].ll[1] - pos[1]) * k - ax, dy = st[i + 1].ll[0] - pos[0] - ay, L2 = dx * dx + dy * dy;
+        var t = L2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L2)) : 0, dist = Math.pow(ax + t * dx, 2) + Math.pow(ay + t * dy, 2);
+        if (dist < best) { best = dist; seg = i; }
+      }
+      // do 40 m od przystanku = pojazd na nim stoi
+      if (seg >= 0) nx = Math.hypot((st[seg].ll[1] - pos[1]) * k, st[seg].ll[0] - pos[0]) * 111000 < 40 ? seg : seg + 1;
+    }
+    var row = $("body").querySelector('.ax button[data-k="' + nx + '"]'), head = $("body").querySelector(".head.kurs");
+    if (!row || !head) return;
+    row.classList.add("nx");
+    if (trip.nx === nx) return;
+    trip.nx = nx;
+    $("body").scrollTop += row.getBoundingClientRect().top - head.getBoundingClientRect().bottom - 4;
   }
 
   function render() {

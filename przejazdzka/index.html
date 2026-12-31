@@ -184,8 +184,8 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
     [].forEach.call(f.querySelectorAll(".vst"),function(inp){inp.onchange=function(){var v=this.value.trim();if(v==="")delete S.vstop[this.dataset.vs];else S.vstop[this.dataset.vs]=Math.max(0,parseInt(v,10)||0);save()}});
     $("fFrom").onchange=function(){S.from=this.value.trim();save()};
     $("fDate").onchange=function(){for(var k=0;k<=7;k++)if(ymd(k)===this.value){S.day=k;break}save();renderForm()};
-    $("fTime").onchange=function(){S.time=this.value;save();renderForm()};
-    if($("fBack"))$("fBack").onchange=function(){S.back=this.value||null;save();renderForm()};
+    $("fTime").onchange=function(){S.time=this.value;this.parentNode.classList.toggle("on",!!this.value)};   // TODO 393: bez przerysowania — inaczej nie da się wpisać godziny z klawiatury, jak na tablicy
+    if($("fBack"))$("fBack").onchange=function(){if(this.value)S.back=this.value;else{S.back=null;renderForm()}};
     if($("fStop"))$("fStop").onchange=function(){var v=parseInt(this.value,10);if(v>=0){S.stop=v;save();renderForm();rerender()}};
     if($("fDirAdd"))$("fDirAdd").onclick=function(){resolveName($("fDir").value).then(addDir)};
     if($("fDir"))$("fDir").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();resolveName(this.value).then(addDir)}};
