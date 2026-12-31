@@ -90,6 +90,9 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
 </div>
 <script src="/dostepnosc.js"></script>
 <script src="/burger-menu.js"></script>
+<script src="/profile-sync.js"></script>
+<script src="/guard-core.js"></script>
+<script src="/guard-store.js"></script>
 <script>
 (function(){
   "use strict";
@@ -398,6 +401,25 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
     if(tn.length)h+='<div class="note">Powroty liczone z tras pociągów: '+tn.map(esc).join(", ")+". Godziny wysiadki wg rzeczywistego biegu i prognozy PLK.</div>";
     return h;
   }
+  // TODO 387 (31.12): „Zapisz i pilnuj” — całe połączenie (kółko: wszystkie odcinki) trafia do Pilnowanych, bez ponownego szukania
+  function guardConn(segs){
+    var legs=[];
+    segs.forEach(function(sg){sg.legs.forEach(function(l){var p=legs[legs.length-1];
+      // ten sam pociąg dalej (kółko bez postoju) to jeden odcinek, nie przesiadka
+      if(p&&p.orderId===l.orderId&&p.scheduleId===l.scheduleId&&p.alight.stationName===l.board.stationName){p.alight=l.alight;return}
+      legs.push(Object.assign({},l))})});
+    return GuardCore.fromItinerary({legs:legs},{date:R.date});
+  }
+  function guardHtml(segs,key){
+    var c=guardConn(segs);
+    if(GuardStore.manual().some(function(x){return x.id===c.id}))return '<a class="g" href="/planer/?gid='+encodeURIComponent(c.id)+'#pilnowane">✓ Pilnowane — zobacz ›</a>';
+    return '<button type="button" class="b" data-guard="'+esc(key)+'">🛡️ Zapisz i pilnuj</button>';
+  }
+  function guardPick(key){
+    var L=R.loop&&R.loops.filter(function(x){return x.id===key})[0],c=!R.loop&&R.cards.filter(function(x){return String(x.id)===key})[0];
+    var segs=L?L.segs:c?[c.it]:null;if(!segs)return;
+    GuardStore.add(guardConn(segs)).then(rerender);rerender();
+  }
   function detailsHtml(c){
     var h='<div class="det">';
     c.it.legs.forEach(function(l,i){
@@ -430,7 +452,7 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
     var open=R.open[c.id];
     if(!open)h+=homeBox(c,false);
     h+=open?detailsHtml(c):"";
-    h+='<div class="bt"><button type="button" data-tog="'+esc(c.id)+'">'+(open?"▴ zwiń":"▾ szczegóły"+(S.back&&S.mid?" · ↩ po drodze":""))+"</button></div></div>";
+    h+='<div class="bt"><button type="button" data-tog="'+esc(c.id)+'">'+(open?"▴ zwiń":"▾ szczegóły"+(S.back&&S.mid?" · ↩ po drodze":""))+"</button>"+guardHtml([it],String(c.id))+"</div></div>";
     return h;
   }
   // ================= 🔄 KÓŁKO (16.12, pomysł autora; makieta raporty/przejazdzka/kolko.png) =================
@@ -605,7 +627,7 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
       h+='<div class="lbl">ODCINKI W PLANERZE (🛡️ Pilnuj / ☆ zapisz)</div><div class="bt" style="justify-content:flex-start">'+L.segs.map(function(sg,i){return '<a href="/planer/?from='+encodeURIComponent(L.st[i])+"&to="+encodeURIComponent(L.st[i+1])+"&date="+R.date+"&time="+sg.departureTime+'&auto=1">'+(i+1)+". "+esc(L.st[i+1].split(" ")[0])+" ›</a>"}).join("")+"</div>";
       h+='<div class="note">⏸ = postój (Twój) + czekanie wynikające z rozkładu. Kółko liczone odcinek po odcinku: na każdej stacji pierwszy pociąg dalej po postoju (min. 3 min na przesiadkę; ten sam pociąg — bez limitu). Dane: PKP PLK.</div></div>';
     }
-    h+='<div class="bt"><button type="button" data-tog="'+esc(L.id)+'">'+(open?"▴ zwiń":"▾ szczegóły · 🆘 plan B")+"</button></div></div>";
+    h+='<div class="bt"><button type="button" data-tog="'+esc(L.id)+'">'+(open?"▴ zwiń":"▾ szczegóły · 🆘 plan B")+"</button>"+guardHtml(L.segs,L.id)+"</div></div>";
     return h;
   }
   function failCard(f){
@@ -641,6 +663,7 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
   $("res").addEventListener("click",function(e){
     var b=e.target.closest("button");if(!b)return;var d=b.dataset;
     if(d.mini){miniSearch(d.mini,+d.i)}
+    else if(d.guard){guardPick(d.guard)}
     else if(d.tog){R.open[d.tog]=!R.open[d.tog];rerender()}
     else if(d.sh){if(R.loop)loopSearch(+d.sh);else search(+d.sh)}
     else if(d.edit)$("form").scrollIntoView({behavior:"smooth"});
