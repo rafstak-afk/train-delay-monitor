@@ -397,7 +397,9 @@
       if (s === 'ok' && rotAuthor() && busSched344(c, r) && c.legs.some(function (l) { return l.mode !== 'gzm'; }) && !((r.legs[r.legs.length - 1] || {}).delayArr >= 10)) return EMO.ok + ' ' + esc(T('guard.trainsOk', null, 'pociągi OK'));
       var z = r.legs && r.legs[r.legs.length - 1], n = z && !z.noData ? z.delayArr : 0;
       // TODO 340 (profil autora): „czeka na start” brzmiało, jakby pociąg stał — chodzi o start pilnowania
-      if (s === 'waiting' && r && r.startMin != null) return EMO[s] + ' ' + esc(T('guard.startsAt', { t: G.fmt(r.startMin) }, 'pilnowanie ruszy o ' + G.fmt(r.startMin)));
+      if (s === 'waiting' && r && r.startMin != null) { // TODO 394 (profil autora): inny dzień niż dziś — dopisz datę, sama godzina wyglądała na dzisiejszą
+        var d394 = ''; try { if (localStorage.getItem('showVersionBadge') === '1' && c.date && c.date !== GuardStore.today()) d394 = ' · ' + Number(c.date.slice(8)) + '.' + c.date.slice(5, 7); } catch (e) {}
+        return EMO[s] + ' ' + esc(T('guard.startsAt', { t: G.fmt(r.startMin) }, 'pilnowanie ruszy o ' + G.fmt(r.startMin)) + d394); }
       // 19.12: wsiadasz za granicą, PLK nie ma danych → nie piszemy „OK”, tylko że danych brak
       if (s === 'ok' && (r.legs || []).some(function (x) { return x && !x.noData && x.abroad && x.abroad.board; })) return EMO.nodata + ' ' + esc(T('guard.abroadChip', null, 'brak danych zza granicy'));
       if (s !== 'ok' || !(n >= 10) || !t168On()) return EMO[s] + ' ' + esc(s === 'risk' && r && r.tight ? T('guard.status.tight', null, 'przesiadka na styk') : statusText(s));
