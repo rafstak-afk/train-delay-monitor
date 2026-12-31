@@ -101,7 +101,7 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
   document.getElementById("app").hidden=false;
 
   var KEY="przejazdzka1";
-  var DEF={from:"Tarnowskie Góry",dirs:["Częstochowa"],car:["KS","KMŁ","ŁKA","PR"],back:"22:00",mid:true,stop:10,wait:45,tr:1,day:0,time:"",mode:"dir",via:[],rev:true,lstop:0,vstop:{}};
+  var DEF={from:"",dirs:[],car:["KS","KMŁ","ŁKA","PR"],back:"22:00",mid:true,stop:10,wait:45,tr:1,day:0,time:"",mode:"dir",via:[],rev:true,lstop:0,vstop:{}};
   // TODO 392 (31.12, decyzja autora): każde otwarcie i odświeżenie = formularz z wartościami domyślnymi, dzisiaj i bieżąca godzina; nic nie pamiętamy
   var S=JSON.parse(JSON.stringify(DEF));S.time=new Date().toTimeString().slice(0,5);
   try{localStorage.removeItem(KEY)}catch(e){}
