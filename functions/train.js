@@ -1452,7 +1452,7 @@ function mapLink(data,stations,station,train,cancelled){
   if(!authorOn()||cancelled||data.isFinished||!data.scheduleId||!data.orderId||!stations.length)return '';
   const d=data.operatingDate||todayIso(),days=dayDiff(warsawToday(),d);
   if(days<0||days>1)return '';
-  const q=new URLSearchParams({pociag:data.trainNumber||train,s:data.scheduleId,o:data.orderId,to:data.trainOrderId||'',d:d,stacja:station||'',kat:data.category||'',cel:stations[stations.length-1].stationName||'',op:data.delay||0,nazwa:data.name||''});
+  const q=new URLSearchParams({pociag:data.trainNumber||train,s:data.scheduleId,o:data.orderId,to:data.trainOrderId||'',d:d,stacja:station||'',kat:data.category||'',cel:stations[stations.length-1].stationName||'',op:data.delay||0,nazwa:data.name||'',g:(function(){const x=stations.find(s=>s.stationName===station)||stations[0];return shortTime(x.plannedDeparture||x.plannedTime||x.plannedArrival||'')})()});
   return '<div style="margin:0 0 10px"><a class="btn-small" id="onMapBtn" style="display:inline-block;text-decoration:none" href="/mapa/?'+esc(q.toString())+'">🗺️ '+esc(T('train.onMap'))+'</a><div style="font-size:12px;opacity:.75;margin-top:4px">'+esc(T('train.onMapNote'))+'</div></div>';
 }
 async function fetchAndRenderTrain(train,opts){

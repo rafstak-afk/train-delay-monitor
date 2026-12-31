@@ -525,7 +525,7 @@ a{color:#8ab4f8}
     if (trip && trip.rail) {
       if (b.id === "back") history.back();
       else if (b.id === "again2" && !trip.loading) loadTrain();
-      else if (b.id === "veh" && trip.pos) { trip.free = false; setSize(1); map.setView(trip.pos, 14, { animate: false }); shift(); }
+      else if ((b.id === "veh" || b.id === "veh2") && trip.pos) { trip.free = false; setSize(1); map.setView(trip.pos, 14, { animate: false }); shift(); }
       else if (b.id === "whole") { trip.free = true; setSize(1); fitTrip(); }
       else if (b.dataset.k != null) { var x = trip.tl[+b.dataset.k]; if (x.ll) { trip.free = true; setSize(1); map.setView(x.ll, 14, { animate: false }); shift(); } }
       return;
@@ -694,6 +694,7 @@ a{color:#8ab4f8}
     var est = estimate(tl, now);
     var info = !est ? M("noEst") : est.state === "before" ? M("trBefore") : est.state === "after" ? M("trAfter") : esc(M("estPos", { s: est.text }));
     h += '<div class="info">' + (dl > 0 ? '<b class="late">' + M("trLate", { n: dl }) + "</b>" : '<b class="ok">' + M("trNoDelay") + '</b>') + "<br>" + info + "<br><small>" + esc(M("plkFrom", { t: new Date(trip.at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" }) })) + "</small></div>";
+    if (est && est.ll && follow404On()) h = h.replace('</small></div></div>', '</small></div><button type="button" class="ic" id="veh2" aria-label="' + esc(M("showTrain")) + '" title="' + esc(M("showTrain")) + '">⌖</button></div>');
     if (est && est.ll) {
       var icon = L.divIcon({ html: '<i class="tic">🚆</i><u></u>' + "<span>≈ " + esc(r.train || r.category || "🚆") + " → " + esc(r.destination || "?") + '<b class="' + (dl > 0 ? "late" : "ok") + '">' + esc(dl > 0 ? "+" + dl + " min" : M("onTime")) + "</b></span>", className: "trn3", iconSize: [0, 0] });
       if (trnMark) trnMark.setLatLng(est.ll).setIcon(icon); else trnMark = L.marker(est.ll, { icon: icon, zIndexOffset: 2000, title: M("estTitle") }).addTo(layer);
@@ -945,7 +946,7 @@ a{color:#8ab4f8}
         if (q.get("pociag") && q.get("s") && q.get("o")) {
           sel = { rail: true, name: wantSt || "", ll: x && x.ll, pole: null, data: null, err: false, at: 0 };
           setSize(1); if (x) map.setView(x.ll, 13, { animate: false });
-          openTrain({ scheduleId: q.get("s"), orderId: q.get("o"), trainOrderId: q.get("to") || "", operatingDate: q.get("d"), train: q.get("pociag"), category: q.get("kat"), destination: q.get("cel"), delay: +q.get("op") || 0, name: q.get("nazwa") }, true);
+          openTrain({ scheduleId: q.get("s"), orderId: q.get("o"), trainOrderId: q.get("to") || "", operatingDate: q.get("d"), train: q.get("pociag"), category: q.get("kat"), destination: q.get("cel"), delay: +q.get("op") || 0, name: q.get("nazwa"), plannedTime: q.get("g") || "" }, true);
         } else if (x) pickStation(x, true);
       });
       RC.favPull(function () { if (!sel) home(); else if (!sel.rail) render(); });
