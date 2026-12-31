@@ -102,12 +102,10 @@ details{font-size:12.5px;color:#8ab4f8;margin:3px 0}summary{cursor:pointer}
 
   var KEY="przejazdzka1";
   var DEF={from:"Tarnowskie Góry",dirs:["Częstochowa"],car:["KS","KMŁ","ŁKA","PR"],back:"22:00",mid:true,stop:10,wait:45,tr:1,day:0,time:"",mode:"dir",via:[],rev:true,lstop:0,vstop:{}};
-  var S=Object.assign({},DEF);try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){}
-  if(!S.prV){S.prV=1;if(S.car.indexOf("PR")<0)S.car.push("PR")}   // 16.12: bilet autora obejmuje też Polregio
-  ["via"].forEach(function(k){if(!Array.isArray(S[k]))S[k]=[]});if(!S.vstop)S.vstop={};if(S.mode!=="loop")S.mode="dir";
-  function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-  // TODO 392 (31.12): nowa sesja zaczyna od dzisiaj i bieżącej godziny — dzień i godzina z poprzedniego razu nie wracają
-  try{if(!sessionStorage.getItem("przSes")){sessionStorage.setItem("przSes","1");S.day=0;S.time=new Date().toTimeString().slice(0,5);save()}}catch(e){}
+  // TODO 392 (31.12, decyzja autora): każde otwarcie i odświeżenie = formularz z wartościami domyślnymi, dzisiaj i bieżąca godzina; nic nie pamiętamy
+  var S=JSON.parse(JSON.stringify(DEF));S.time=new Date().toTimeString().slice(0,5);
+  try{localStorage.removeItem(KEY)}catch(e){}
+  function save(){}
   var CARS=[];   // [{code,name}]
   var SHORT={"KS":"Koleje Śląskie","KMŁ":"Koleje Małopolskie","ŁKA":"ŁKA","PR":"Polregio","IC":"PKP Intercity","KD":"Koleje Dolnośląskie","KW":"Koleje Wielkopolskie","KM":"Koleje Mazowieckie","AR":"Arriva","SKMT":"SKM Trójmiasto","LEO":"Leo Express","RJ":"RegioJet","WKD":"WKD","SKM":"SKM Warszawa","ODEG":"ODEG"};
   var STN=null;
