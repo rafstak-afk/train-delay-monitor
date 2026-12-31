@@ -694,7 +694,7 @@ a{color:#8ab4f8}
     var est = estimate(tl, now);
     var info = !est ? M("noEst") : est.state === "before" ? M("trBefore") : est.state === "after" ? M("trAfter") : esc(M("estPos", { s: est.text }));
     h += '<div class="info">' + (dl > 0 ? '<b class="late">' + M("trLate", { n: dl }) + "</b>" : '<b class="ok">' + M("trNoDelay") + '</b>') + "<br>" + info + "<br><small>" + esc(M("plkFrom", { t: new Date(trip.at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" }) })) + "</small></div>";
-    if (est && est.ll && follow404On()) h = h.replace('</small></div></div>', '</small></div><button type="button" class="ic" id="veh2" aria-label="' + esc(M("showTrain")) + '" title="' + esc(M("showTrain")) + '">⌖</button></div>');
+    if (est && est.ll) h = h.replace('</small></div></div>', '</small></div><button type="button" class="ic" id="veh2" aria-label="' + esc(M("showTrain")) + '" title="' + esc(M("showTrain")) + '">⌖</button></div>');
     if (est && est.ll) {
       var icon = L.divIcon({ html: '<i class="tic">🚆</i><u></u>' + "<span>≈ " + esc(r.train || r.category || "🚆") + " → " + esc(r.destination || "?") + '<b class="' + (dl > 0 ? "late" : "ok") + '">' + esc(dl > 0 ? "+" + dl + " min" : M("onTime")) + "</b></span>", className: "trn3", iconSize: [0, 0] });
       if (trnMark) trnMark.setLatLng(est.ll).setIcon(icon); else trnMark = L.marker(est.ll, { icon: icon, zIndexOffset: 2000, title: M("estTitle") }).addTo(layer);
@@ -708,11 +708,10 @@ a{color:#8ab4f8}
     }).join("") + "</div>";
     trip.tl = tl;
     var y = $("body").scrollTop; $("body").innerHTML = h; $("body").scrollTop = y;
-    if (follow404On()) { nextStop404(tl, est, now); follow404(); }
+    nextStop404(tl, est, now); follow404();
   }
-  // TODO 404 (profil autora): lista sama przewija się do następnej stacji, a mapa idzie za pociągiem, aż ruszysz ją ręcznie
+  // TODO 404: lista sama przewija się do następnej stacji, a mapa idzie za pociągiem, aż ruszysz ją ręcznie
   // („Pokaż pociąg” włącza śledzenie z powrotem). Liczone w telefonie — bez zapytań do PLK.
-  function follow404On() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
   function nextStop404(tl, est, now) {
     if (!est || (est.state !== "at" && est.state !== "between")) return;
     var nx = 0;
@@ -871,7 +870,7 @@ a{color:#8ab4f8}
   // odświeżanie tylko przy otwartym panelu i widocznej karcie
   // w widoku kursu częściej (pojazd na mapie)
   var tick = 0;
-  setInterval(function () { if (!document.hidden && (size > 0 || (trip && trip.rail && follow404On())) && (trip ? !(trip.rail && !trip.data) : sel && !sel.rail && ++tick % 2 === 0)) render(); }, 15000);
+  setInterval(function () { if (!document.hidden && (size > 0 || (trip && trip.rail)) && (trip ? !(trip.rail && !trip.data) : sel && !sel.rail && ++tick % 2 === 0)) render(); }, 15000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden && (sel || trip) && size > 0) render(); });
   window.addEventListener("resize", navPad);
   window.addEventListener("resize", function () { placeAttr(sizes()[size]); });   // układ (karta/panel) przelicza navPad

@@ -1449,7 +1449,7 @@ function keepConfirmed(data){
 }
 // TODO 398 (profil autora): ten kurs na mapie. Tylko dla kursu, który może jeszcze jechać (dziś albo z wczoraj przez noc).
 function mapLink(data,stations,station,train,cancelled){
-  if(!authorOn()||cancelled||data.isFinished||!data.scheduleId||!data.orderId||!stations.length)return '';
+  if(cancelled||data.isFinished||!data.scheduleId||!data.orderId||!stations.length)return '';
   const d=data.operatingDate||todayIso(),days=dayDiff(warsawToday(),d);
   if(days<0||days>1)return '';
   const q=new URLSearchParams({pociag:data.trainNumber||train,s:data.scheduleId,o:data.orderId,to:data.trainOrderId||'',d:d,stacja:station||'',kat:data.category||'',cel:stations[stations.length-1].stationName||'',op:data.delay||0,nazwa:data.name||'',g:(function(){const x=stations.find(s=>s.stationName===station)||stations[0];return shortTime(x.plannedDeparture||x.plannedTime||x.plannedArrival||'')})()});

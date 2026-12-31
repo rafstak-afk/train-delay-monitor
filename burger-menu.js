@@ -191,7 +191,7 @@
   // Pozycja spoza listy (np. dodana później) trafia na koniec — nic nie znika. Sekcja bez widocznych pozycji nie ma nagłówka.
   function t120On() { if (Date.now() >= Date.parse('2026-12-07T17:00:00+01:00')) return true; try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
   // ✨ Nowości: kropka na ☰, dopóki najnowszy wpis nie był oglądany (id najnowszego wpisu z /nowosci/ — zmieniać razem z listą tam)
-  var NEWS_LATEST = "n12";
+  var NEWS_LATEST = "n13";
   function newsUnseen() {
     try {
       if (location.pathname.indexOf("/nowosci") === 0) return false;
