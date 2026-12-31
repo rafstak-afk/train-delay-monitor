@@ -1083,26 +1083,19 @@
     return out;
   }
   var TICK = {
-    pl: { ok: "✅ Bilet {a} honorowany w {c} (2 klasa). Zgłoś się do konduktora przed wejściem.", part: "🟡 Bilet {a} ważny na części trasy: {s}. Na pozostałą część potrzebny bilet {c}.", other: "🎫 Inny bilet: {c}.", em: " Przy takim utrudnieniu bilet może być honorowany do celu — zapytaj konduktora." },
-    en: { ok: "✅ {a} ticket accepted on {c} (2nd class). See the conductor before boarding.", part: "🟡 {a} ticket valid on part of the route: {s}. You need a {c} ticket for the rest.", other: "🎫 Different ticket: {c}.", em: " With this disruption your ticket may be accepted to your destination — ask the conductor." },
-    de: { ok: "✅ {a}-Ticket gilt im Zug von {c} (2. Klasse). Vor dem Einsteigen beim Schaffner melden.", part: "🟡 {a}-Ticket gilt auf einem Teil der Strecke: {s}. Für den Rest ist ein Ticket von {c} nötig.", other: "🎫 Anderes Ticket: {c}.", em: " Bei dieser Störung gilt das Ticket evtl. bis zum Ziel — Schaffner fragen." },
-    cs: { ok: "✅ Jízdenka {a} platí ve vlaku {c} (2. třída). Před nástupem se ohlas u průvodčího.", part: "🟡 Jízdenka {a} platí na části trasy: {s}. Na zbytek je nutná jízdenka {c}.", other: "🎫 Jiná jízdenka: {c}.", em: " Při takovém omezení může jízdenka platit až do cíle — zeptej se průvodčího." },
-    es: { ok: "✅ Billete de {a} válido en {c} (2.ª clase). Habla con el revisor antes de subir.", part: "🟡 Billete de {a} válido en parte del trayecto: {s}. Para el resto necesitas un billete de {c}.", other: "🎫 Otro billete: {c}.", em: " Con esta incidencia el billete puede valer hasta el destino: pregunta al revisor." },
-    uk: { ok: "✅ Квиток {a} дійсний у {c} (2 клас). Звернися до провідника перед посадкою.", part: "🟡 Квиток {a} дійсний на частині маршруту: {s}. На решту потрібен квиток {c}.", other: "🎫 Інший квиток: {c}.", em: " За такого збою квиток може діяти до кінцевої станції — запитай провідника." } };
-  // TODO 386 (profil autora, nw): dopisek o miejscówce, „jeśli przewoźnicy to zarządzą”, EC/EN bez honorowania
-  var TICK386 = {
-    pl: { seat: " Jeśli pociąg ma obowiązkową rezerwację, przed wejściem weź bezpłatną miejscówkę (kasa lub konduktor; wydana w pociągu: 20 zł).", em: " Przy takim utrudnieniu bilet może być honorowany do celu, jeśli przewoźnicy to zarządzą — sprawdź komunikaty i zapytaj konduktora." },
-    en: { seat: " If the train requires a reservation, get a free seat reservation before boarding (ticket office or conductor; issued on board: 20 zł).", em: " With this disruption your ticket may be accepted to your destination, if the carriers announce it — check the notices and ask the conductor." },
-    de: { seat: " Bei Reservierungspflicht vor dem Einsteigen eine kostenlose Platzreservierung holen (Schalter oder Schaffner; im Zug ausgestellt: 20 zł).", em: " Bei dieser Störung gilt das Ticket evtl. bis zum Ziel, wenn die Verkehrsunternehmen das anordnen — Durchsagen prüfen und Schaffner fragen." },
-    cs: { seat: " Pokud je ve vlaku povinná rezervace, vezmi si před nástupem bezplatnou místenku (pokladna nebo průvodčí; vystavená ve vlaku: 20 zł).", em: " Při takovém omezení může jízdenka platit až do cíle, pokud to dopravci vyhlásí — sleduj oznámení a zeptej se průvodčího." },
-    es: { seat: " Si el tren exige reserva, pide antes de subir la reserva de asiento gratuita (taquilla o revisor; emitida a bordo: 20 zł).", em: " Con esta incidencia el billete puede valer hasta el destino si las compañías lo disponen: mira los avisos y pregunta al revisor." },
-    uk: { seat: " Якщо в поїзді обов’язкова резервація, перед посадкою візьми безкоштовне місце (каса або провідник; видане в поїзді: 20 zł).", em: " За такого збою квиток може діяти до кінцевої станції, якщо перевізники це оголосять — перевір повідомлення та запитай провідника." } };
-  function ticketKind(r, nw) { return nw && r.intl ? "other" : r.k; }
-  function ticketText(list, lang, nw) {
-    var t = TICK[lang] || TICK.pl, x = TICK386[lang] || TICK386.pl;
+    pl: { ok: "✅ Bilet {a} honorowany w {c} (2 klasa). Zgłoś się do konduktora przed wejściem.", part: "🟡 Bilet {a} ważny na części trasy: {s}. Na pozostałą część potrzebny bilet {c}.", other: "🎫 Inny bilet: {c}.", em: " Przy takim utrudnieniu bilet może być honorowany do celu, jeśli przewoźnicy to zarządzą — sprawdź komunikaty i zapytaj konduktora.", seat: " Jeśli pociąg ma obowiązkową rezerwację, przed wejściem weź bezpłatną miejscówkę (kasa lub konduktor; wydana w pociągu: 20 zł)." },
+    en: { ok: "✅ {a} ticket accepted on {c} (2nd class). See the conductor before boarding.", part: "🟡 {a} ticket valid on part of the route: {s}. You need a {c} ticket for the rest.", other: "🎫 Different ticket: {c}.", em: " With this disruption your ticket may be accepted to your destination, if the carriers announce it — check the notices and ask the conductor.", seat: " If the train requires a reservation, get a free seat reservation before boarding (ticket office or conductor; issued on board: 20 zł)." },
+    de: { ok: "✅ {a}-Ticket gilt im Zug von {c} (2. Klasse). Vor dem Einsteigen beim Schaffner melden.", part: "🟡 {a}-Ticket gilt auf einem Teil der Strecke: {s}. Für den Rest ist ein Ticket von {c} nötig.", other: "🎫 Anderes Ticket: {c}.", em: " Bei dieser Störung gilt das Ticket evtl. bis zum Ziel, wenn die Verkehrsunternehmen das anordnen — Durchsagen prüfen und Schaffner fragen.", seat: " Bei Reservierungspflicht vor dem Einsteigen eine kostenlose Platzreservierung holen (Schalter oder Schaffner; im Zug ausgestellt: 20 zł)." },
+    cs: { ok: "✅ Jízdenka {a} platí ve vlaku {c} (2. třída). Před nástupem se ohlas u průvodčího.", part: "🟡 Jízdenka {a} platí na části trasy: {s}. Na zbytek je nutná jízdenka {c}.", other: "🎫 Jiná jízdenka: {c}.", em: " Při takovém omezení může jízdenka platit až do cíle, pokud to dopravci vyhlásí — sleduj oznámení a zeptej se průvodčího.", seat: " Pokud je ve vlaku povinná rezervace, vezmi si před nástupem bezplatnou místenku (pokladna nebo průvodčí; vystavená ve vlaku: 20 zł)." },
+    es: { ok: "✅ Billete de {a} válido en {c} (2.ª clase). Habla con el revisor antes de subir.", part: "🟡 Billete de {a} válido en parte del trayecto: {s}. Para el resto necesitas un billete de {c}.", other: "🎫 Otro billete: {c}.", em: " Con esta incidencia el billete puede valer hasta el destino si las compañías lo disponen: mira los avisos y pregunta al revisor.", seat: " Si el tren exige reserva, pide antes de subir la reserva de asiento gratuita (taquilla o revisor; emitida a bordo: 20 zł)." },
+    uk: { ok: "✅ Квиток {a} дійсний у {c} (2 клас). Звернися до провідника перед посадкою.", part: "🟡 Квиток {a} дійсний на частині маршруту: {s}. На решту потрібен квиток {c}.", other: "🎫 Інший квиток: {c}.", em: " За такого збою квиток може діяти до кінцевої станції, якщо перевізники це оголосять — перевір повідомлення та запитай провідника.", seat: " Якщо в поїзді обов’язкова резервація, перед посадкою візьми безкоштовне місце (каса або провідник; видане в поїзді: 20 zł)." } };
+  // TODO 386: EC/EN bez honorowania
+  function ticketKind(r) { return r.intl ? "other" : r.k; }
+  function ticketText(list, lang) {
+    var t = TICK[lang] || TICK.pl;
     return (list || []).map(function (r) {
-      var k = ticketKind(r, nw);
-      return fill(t[k], r) + (nw && r.seat ? x.seat : "") + (r.n && !(nw && r.intl) ? (nw ? x.em : t.em) : "");
+      var k = ticketKind(r);
+      return fill(t[k], r) + (r.seat ? t.seat : "") + (r.n && !r.intl ? t.em : "");
     }).join(" ");
   }
   // stacje odcinka z biegu pociągu (train-details)

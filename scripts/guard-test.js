@@ -428,11 +428,11 @@ test("168 bilety: EIP, po 12.12, inny IC, KŚ zamiast KŚ, IC → KŚ, Polregio"
   eq(tk(L9("Os", "S1", "KS", KT, "Gliwice"), [L9("TLK", "X")], {})[0].k, "ok"); eq(tk(L9("Os", "", "PR", KT, "Gliwice"), [ks], { delay: 50 })[0].n, undefined); eq(tk(L9("Os", "", "PR", KT, "Gliwice"), [ks], { lost: true })[0].n, 60);
   eq(tk(L9("Os", "", "PR", KT, "Gliwice"), [L9("Os", "")], {}).length, 0);
 });
-test("386 bilety: EC nie jest honorowany, miejscówka i „jeśli zarządzą” tylko z nową treścią", () => {
+test("386 bilety: EC nie jest honorowany, miejscówka i „jeśli zarządzą”", () => {
   const ec = tk(L9("EC", "", "IC", KT, "Gliwice"), [ks], { delay: 50 }, [KT, "Gliwice"]);
-  eq(G.ticketKind(ec[0], false), "ok"); eq(G.ticketKind(ec[0], true), "other"); eq(/miejscówk|zarządzą|honorowany/.test(G.ticketText(ec, "pl", true)), false);
+  eq(G.ticketKind(ec[0]), "other"); eq(/miejscówk|zarządzą|honorowany/.test(G.ticketText(ec, "pl")), false);
   const part = tk(L9("IC", "", "IC", KT, TG), [ks], { delay: 50 }, SZT);
-  eq(/miejscówk.*zarządzą/.test(G.ticketText(part, "pl", true)), true); eq(/miejscówk|zarządzą/.test(G.ticketText(part, "pl")), false);
+  eq(/miejscówk.*zarządzą/.test(G.ticketText(part, "pl")), true);
   eq(tk(L9("Os", "S1", "KS", KT, "Gliwice"), [L9("TLK", "X")], {})[0].seat, undefined);
 });
 test("168 (e): SZTYGAR — plan 16:21, +88; pasażer jeszcze w Katowicach o 17:30 → 17:49 → 18:17", async () => {
