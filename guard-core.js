@@ -1074,6 +1074,8 @@
         var st = routeOf && routeOf(l), h = honoured(st && st.length > 1 ? st : [l.board.stationName, l.alight.stationName], date);
         if (h) { r.k = h.full ? "ok" : "part"; if (!h.full) r.s = h.from + " – " + h.to; }
       }
+      // TODO 386 (pismo KŚ z 30.12.2026): bez pociągów międzynarodowych; miejscówka w IC z obowiązkową rezerwacją
+      if (pair === "IC-KS" && c === "IC") { if (/^(EC|EN)/.test(l.train.category || "")) r.intl = true; else if (r.k !== "other") r.seat = true; }
       var lim = /KS/.test(pair) && !eip ? EMERG[one === "KS" ? c : one] : 0;
       if (r.k !== "ok" && lim && why && (why.lost || why.delay > lim)) r.n = lim;
       var key = JSON.stringify(r); if (!out.some(function (o) { return JSON.stringify(o) === key; })) out.push(r);
@@ -1087,7 +1089,22 @@
     cs: { ok: "✅ Jízdenka {a} platí ve vlaku {c} (2. třída). Před nástupem se ohlas u průvodčího.", part: "🟡 Jízdenka {a} platí na části trasy: {s}. Na zbytek je nutná jízdenka {c}.", other: "🎫 Jiná jízdenka: {c}.", em: " Při takovém omezení může jízdenka platit až do cíle — zeptej se průvodčího." },
     es: { ok: "✅ Billete de {a} válido en {c} (2.ª clase). Habla con el revisor antes de subir.", part: "🟡 Billete de {a} válido en parte del trayecto: {s}. Para el resto necesitas un billete de {c}.", other: "🎫 Otro billete: {c}.", em: " Con esta incidencia el billete puede valer hasta el destino: pregunta al revisor." },
     uk: { ok: "✅ Квиток {a} дійсний у {c} (2 клас). Звернися до провідника перед посадкою.", part: "🟡 Квиток {a} дійсний на частині маршруту: {s}. На решту потрібен квиток {c}.", other: "🎫 Інший квиток: {c}.", em: " За такого збою квиток може діяти до кінцевої станції — запитай провідника." } };
-  function ticketText(list, lang) { var t = TICK[lang] || TICK.pl; return (list || []).map(function (r) { return fill(t[r.k], r) + (r.n ? t.em : ""); }).join(" "); }
+  // TODO 386 (profil autora, nw): dopisek o miejscówce, „jeśli przewoźnicy to zarządzą”, EC/EN bez honorowania
+  var TICK386 = {
+    pl: { seat: " Jeśli pociąg ma obowiązkową rezerwację, przed wejściem weź bezpłatną miejscówkę (kasa lub konduktor; wydana w pociągu: 20 zł).", em: " Przy takim utrudnieniu bilet może być honorowany do celu, jeśli przewoźnicy to zarządzą — sprawdź komunikaty i zapytaj konduktora." },
+    en: { seat: " If the train requires a reservation, get a free seat reservation before boarding (ticket office or conductor; issued on board: 20 zł).", em: " With this disruption your ticket may be accepted to your destination, if the carriers announce it — check the notices and ask the conductor." },
+    de: { seat: " Bei Reservierungspflicht vor dem Einsteigen eine kostenlose Platzreservierung holen (Schalter oder Schaffner; im Zug ausgestellt: 20 zł).", em: " Bei dieser Störung gilt das Ticket evtl. bis zum Ziel, wenn die Verkehrsunternehmen das anordnen — Durchsagen prüfen und Schaffner fragen." },
+    cs: { seat: " Pokud je ve vlaku povinná rezervace, vezmi si před nástupem bezplatnou místenku (pokladna nebo průvodčí; vystavená ve vlaku: 20 zł).", em: " Při takovém omezení může jízdenka platit až do cíle, pokud to dopravci vyhlásí — sleduj oznámení a zeptej se průvodčího." },
+    es: { seat: " Si el tren exige reserva, pide antes de subir la reserva de asiento gratuita (taquilla o revisor; emitida a bordo: 20 zł).", em: " Con esta incidencia el billete puede valer hasta el destino si las compañías lo disponen: mira los avisos y pregunta al revisor." },
+    uk: { seat: " Якщо в поїзді обов’язкова резервація, перед посадкою візьми безкоштовне місце (каса або провідник; видане в поїзді: 20 zł).", em: " За такого збою квиток може діяти до кінцевої станції, якщо перевізники це оголосять — перевір повідомлення та запитай провідника." } };
+  function ticketKind(r, nw) { return nw && r.intl ? "other" : r.k; }
+  function ticketText(list, lang, nw) {
+    var t = TICK[lang] || TICK.pl, x = TICK386[lang] || TICK386.pl;
+    return (list || []).map(function (r) {
+      var k = ticketKind(r, nw);
+      return fill(t[k], r) + (nw && r.seat ? x.seat : "") + (r.n && !(nw && r.intl) ? (nw ? x.em : t.em) : "");
+    }).join(" ");
+  }
   // stacje odcinka z biegu pociągu (train-details)
   function legStops(l, d) {
     var r = d && Array.isArray(d.route) ? d.route : [], b = findStop(r, l.board.stationName, 0), a = b < 0 ? -1 : findStop(r, l.alight.stationName, b + 1);
@@ -1454,7 +1471,7 @@
     REM_DEFAULTS: REM_DEFAULTS, remindMins: remindMins, remindPlan: remindPlan, remindShift: remindShift, remindText: remindText, remindIcs: remindIcs,
     DEFAULTS: DEFAULTS, RANK: RANK, MAX_ACTIVE: MAX_ACTIVE,
     lastArrMin: lastArrMin, stopDelay: stopDelay, stayStops: stayStops, stayBest: stayBest, buildJournalEntries: buildJournalEntries, kmFor: kmFor, remindMessage: remindMessage,
-    altOrigin: altOrigin, altQuery: altQuery, pickAlternatives: pickAlternatives, altText: altText, filterCancelledAlts: filterCancelledAlts, fasterOrigin: fasterOrigin, fasterPick: fasterPick, fasterAgain: fasterAgain, fasterFind: fasterFind, ticketInfo: ticketInfo, ticketText: ticketText, legStops: legStops, honUrl: HON_URL,
+    altOrigin: altOrigin, altQuery: altQuery, pickAlternatives: pickAlternatives, altText: altText, filterCancelledAlts: filterCancelledAlts, fasterOrigin: fasterOrigin, fasterPick: fasterPick, fasterAgain: fasterAgain, fasterFind: fasterFind, ticketInfo: ticketInfo, ticketText: ticketText, ticketKind: ticketKind, legStops: legStops, honUrl: HON_URL,
     norm: norm, hm: hm, fmt: fmt, addDays: addDays, legDate: legDate, nightBack: nightBack, nightRunDate: nightRunDate, connectionId: connectionId, fromItinerary: fromItinerary, fromPlannedTrips: fromPlannedTrips,
     timeWindow: timeWindow, isActive: isActive, readLeg: readLeg, plkStart: plkStart, evalTransfer: evalTransfer, evaluate: evaluate, setSoftMargin: setSoftMargin,
     rising: rising, shouldNotify: shouldNotify, message: message, tx: tx, trainLabel: trainLabel,

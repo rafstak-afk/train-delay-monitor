@@ -1104,7 +1104,7 @@ async function runGuard(env, origin, token, profile, subs, conns, fetchTrain, su
           const p = { tr: best.it.legs.map(l => GuardCore.trainLabel(l.train)).join(" + "), dep: best.dep, arr: best.arr, n: best.gain, st: o.station, to: conn.to, old: GuardCore.trainLabel(conn.legs[o.late].train), d: o.delay };
           const f = s => s.replace(/[{]([a-z]+)[}]/g, (m, k) => p[k]);
           for (const sub of subs) {
-            try { const c = await sendPush(env, sub, { title: f(ti), body: f(bo) + (best.ticket.length ? " " + GuardCore.ticketText(best.ticket, lang) : "") + (best.started ? "" : ns), url: "/planer/?gid=" + encodeURIComponent(conn.id) + "#pilnowane", kind: "guard", tag: "fast-" + conn.id }); if (c >= 200 && c < 300) { st.p = key; summary.pushSent++; summary.guardFast = (summary.guardFast || 0) + 1; } }
+            try { const c = await sendPush(env, sub, { title: f(ti), body: f(bo) + (best.ticket.length ? " " + GuardCore.ticketText(best.ticket, lang, profile.showVersion === true && await isAuthor(env, token)) : "") + (best.started ? "" : ns), url: "/planer/?gid=" + encodeURIComponent(conn.id) + "#pilnowane", kind: "guard", tag: "fast-" + conn.id }); if (c >= 200 && c < 300) { st.p = key; summary.pushSent++; summary.guardFast = (summary.guardFast || 0) + 1; } }
             catch (e) { summary.errors.push(token + " push (szybciej): " + e.message); }
           }
         }
