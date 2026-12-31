@@ -65,14 +65,14 @@ button:disabled{opacity:.5;cursor:default}.hp{position:absolute;left:-9999px}
   }
   var queue=Promise.resolve();
   pick.addEventListener("change",function(){var files=[].slice.call(pick.files);pick.value="";queue=addFiles(files)});
-  // TODO 397 (profil autora): wklejanie zrzutu ze schowka (Ctrl+V / „Wklej”) — ten sam limit 3
-  try{if(localStorage.getItem("showVersionBadge")==="1"){
-    var h=document.createElement("p");h.className="muted";h.textContent="Możesz też wkleić zrzut ze schowka (Ctrl+V lub „Wklej” w polu tekstu).";document.getElementById("add").after(h);
+  // TODO 397: wklejanie zrzutu ze schowka (Ctrl+V / „Wklej”) — ten sam limit 3
+  var hint=document.createElement("p");hint.className="muted";document.getElementById("add").after(hint);
+    function pasteHint(){hint.textContent=T("paste","Możesz też wkleić zrzut ze schowka (Ctrl+V lub „Wklej” w polu tekstu).")}
+    pasteHint();window.addEventListener("langchange",pasteHint);if(window.I18n&&I18n.ready)I18n.ready.then(pasteHint);
     document.addEventListener("paste",function(e){
       var files=[].slice.call((e.clipboardData&&e.clipboardData.items)||[]).filter(function(i){return i.kind==="file"&&/^image\//.test(i.type)}).map(function(i){return i.getAsFile()}).filter(Boolean);
       if(!files.length)return;e.preventDefault();queue=addFiles(files);
     });
-  }}catch(e){}
   // najwyżej 3 zgłoszenia dziennie z jednego telefonu
   function mine(){var d=new Date().toISOString().slice(0,10),o={};try{o=JSON.parse(localStorage.getItem("suggestDay")||"{}")}catch(e){}return o.d===d?o:{d:d,n:0}}
   document.getElementById("f").addEventListener("submit",function(e){

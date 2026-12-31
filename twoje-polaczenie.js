@@ -318,7 +318,7 @@
       .catch(function (e) { delete memo[key]; throw e; }));
   }
 
-  function schedOn() { try { return localStorage.getItem("showVersionBadge") === "1"; } catch (e) { return false; } }
+  function schedOn() { return true; }   // 374: dla wszystkich od 31.12
   function itLine(it) {
     var trains = (it.legs || []).map(function (l) { return [l.train && l.train.category, l.train && l.train.number].filter(Boolean).join(" ") || (l.bus ? "🚌" : ""); }).filter(Boolean).join(" → ");
     var tr = it.transfers || [], via = "", tag = "";
@@ -326,7 +326,7 @@
       via = " · " + T("via", "przez {st}").replace("{st}", tr.map(function (t) { return t.stationName; }).join(", "));
       var n = tr[0].bufferMinutes;
       if (tr.length === 1 && n != null) {
-        var sch = schedOn();   // TODO 374 (profil autora): zapas z rozkładu ma wyglądać inaczej niż sprawdzony na żywo
+        var sch = schedOn();   // TODO 374: zapas z rozkładu ma wyglądać inaczej niż sprawdzony na żywo
         tag = '<span class="sp"> · <span class="tp-tag' + (n < 3 ? " bad" : n < 5 ? " warn" : sch ? " sched" : "") + '">' + esc((sch ? T("spareSched", "{n} min zapasu wg rozkładu") : T("spare", "{n} min zapasu")).replace("{n}", n)) + "</span></span>";
       }
     } else via = " · " + T("direct", "bez przesiadek");

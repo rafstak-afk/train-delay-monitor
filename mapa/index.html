@@ -416,10 +416,9 @@ a{color:#8ab4f8}
     trip.pos = pos;
     nextStop391(st, p, d, dl, pos, now);
   }
-  // TODO 391 (profil autora): lista kursu sama przewija się do przystanku następnego wg pozycji pojazdu (bez pozycji — wg godzin).
+  // TODO 391: lista kursu sama przewija się do przystanku następnego wg pozycji pojazdu (bez pozycji — wg godzin).
   // Przewijamy tylko, gdy ten przystanek się zmienia, żeby odświeżenie nie zabierało listy spod palca.
   function nextStop391(st, p, d, dl, pos, now) {
-    try { if (localStorage.getItem("showVersionBadge") !== "1") return; } catch (e) { return; }
     var n = st.length, tEnd = d.t0 + p[2][2 * (n - 1)];
     if (d.k >= 0 && !pos && (now < d.t0 || now > tEnd + dl)) return;
     if (now < d.t0 - 30 || now > tEnd + 30 + dl) return;
