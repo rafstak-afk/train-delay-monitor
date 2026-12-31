@@ -46,7 +46,7 @@ button:disabled{opacity:.5;cursor:default}.hp{position:absolute;left:-9999px}
     b.disabled=full||n<10;
     document.getElementById("why").textContent=full?T("mine","Dziś wysłano już 3 propozycje z tego telefonu. Kolejną przyjmiemy jutro."):n<10?T("left","Do wysłania brakuje znaków: {n}",10-n):"";
   }
-  window.addEventListener("langchange",upd);
+  window.addEventListener("langchange",upd);if(window.I18n&&I18n.ready)I18n.ready.then(upd);
   t.addEventListener("input",function(){msg.textContent="";upd()});upd();
   // zrzuty: zmniejszone w telefonie do JPEG (przy okazji znikają dane z pliku, np. położenie)
   var IMG=[],pick=document.getElementById("img"),th=document.getElementById("th");
