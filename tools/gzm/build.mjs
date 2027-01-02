@@ -376,7 +376,9 @@ async function buildNetwork(date, zipsFor, shapeWant) {
       const flags = rows.map(r => r[4]).join("");
       const pk = lineIdx.get(lk) + "|" + seq.join(",") + "|" + offs.join(",") + "|" + flags;
       if (!patIdx.has(pk)) { patIdx.set(pk, out.pats.length); out.pats.push([lineIdx.get(lk), seq, offs, flags]); }
-      out.trips.push([patIdx.get(pk), t0, tid]);
+      const trip = [patIdx.get(pk), t0, tid];
+      if (shift) trip.prev = true;   // kurs z D−1 (do zmiany.mjs; JSON.stringify pomija tę właściwość)
+      out.trips.push(trip);
       if (shapeWant) {
         const f = shapeFile(rt.short);
         (shapeWant.info.get(f) || shapeWant.info.set(f, {}).get(f))[tid] = [tr.trip_short_name || "", ext.get(tid) || ""];

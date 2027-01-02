@@ -8,11 +8,14 @@ const PERIODS = [["2026-12-23", "2027-01-06"], ["2027-01-18", "2027-01-31"], ["2
 export const special = d => HOLIDAYS.has(d) || PERIODS.some(([a, b]) => d >= a && d <= b);
 export const addDays = (d, n) => new Date(Date.parse(d + "T12:00:00Z") + n * 86400000).toISOString().slice(0, 10);
 
-// sieć dnia (build.mjs) → { "64": odcisk, … }; kursy z poprzedniego dnia (t0 < 0) pomijamy
+// sieć dnia (build.mjs) → { "64": odcisk, … }; kursy z rozkładu poprzedniego dnia pomijamy — także te po północy:
+// dla „dziś” pliki ZTM nie obejmują już wczoraj, więc nocnych brakowało i linia wyglądała na zmienioną (TODO 412)
+const FPV = 2;   // zmiana sposobu liczenia odcisków: stare odciski i lista zmian idą do kosza
 export function fingerprints(net) {
   const by = {};
-  for (const [pi, t0] of net.trips) {
-    if (t0 < 0) continue;
+  for (const trip of net.trips) {
+    const [pi, t0] = trip;
+    if (trip.prev || t0 < 0) continue;
     const [li, seq, offs] = net.pats[pi], label = net.lines[li][0];
     (by[label] = by[label] || []).push(t0 + ":" + seq.map((s, k) => net.stops[s][3] + "@" + offs[2 * k + 1]).join(","));
   }
@@ -22,6 +25,7 @@ export function fingerprints(net) {
 const diff = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(l => a[l] !== b[l]);
 
 export function update(prev, byDate, today) {
+  if (prev && prev.fpv !== FPV) prev = null;
   const old = (prev && prev.fp) || {}, changed = Object.assign({}, prev && prev.changed);
   for (const [d, fp] of Object.entries(byDate)) {
     let ref = old[d];
@@ -32,5 +36,5 @@ export function update(prev, byDate, today) {
   const fp = {};
   for (const [d, v] of Object.entries(Object.assign({}, old, byDate))) if (d >= addDays(today, -14)) fp[d] = v;
   const lines = Object.keys(changed).sort((a, b) => a.localeCompare(b, "pl", { numeric: true }));
-  return { v: 1, date: today, lines, changed, fp };
+  return { v: 1, fpv: FPV, date: today, lines, changed, fp };
 }
