@@ -32,7 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
-      MIASTA: ryb cze wro opo bie chr
+      MIASTA: ryb cze wro opo bie chr olk olk
     steps:
       - uses: actions/checkout@v5
         with:
@@ -44,6 +44,10 @@ jobs:
           node-version: 20
 
       - name: Rozkłady i publikacja
+        env: &olkusz   # TODO 362: dostęp imienny (zgoda ZKG „KM” z 29.12) — tylko z sekretów
+          OLKUSZ_GTFS_URL: ${{ secrets.OLKUSZ_GTFS_URL }}
+          OLKUSZ_GTFS_LOGIN: ${{ secrets.OLKUSZ_GTFS_LOGIN }}
+          OLKUSZ_GTFS_HASLO: ${{ secrets.OLKUSZ_GTFS_HASLO }}
         run: &publikuj |
           set -eo pipefail
           P=$(mktemp -d); O=$(mktemp -d)
@@ -94,4 +98,5 @@ jobs:
 
       - name: Ponowna publikacja z nowymi przejściami
         if: steps.piesze.outputs.nowe == '1'
+        env: *olkusz
         run: *publikuj

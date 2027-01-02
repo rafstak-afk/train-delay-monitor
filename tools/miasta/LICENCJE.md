@@ -9,3 +9,4 @@ Wszystkie rozkłady są przetworzone (inny układ plików), bez zmian w samych g
 - `bie/` — Źródło danych: Miejski Zarząd Dróg w Bielsku-Białej, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/deed.pl), https://dane.its.bielsko.pl/dataset/its-bielsko-gtfs. Dane przetworzone.
 - `chr/` — Źródło danych: Związek Komunalny „Komunikacja Międzygminna” w Chrzanowie (https://zkkm.pl/rozklady-jazdy-format-gtfs/). Zgoda ZKKM na pobieranie pliku z tej strony: e-mail z 22.12.2026 (bez wskazania licencji otwartej). Dane przetworzone.
 - Przejścia piesze (pliki stacji, `stopwalk/`, `tools/miasta/walk-*.json`): wyliczone z danych © OpenStreetMap contributors, Open Database License (ODbL) 1.0 — baza pochodna udostępniana na tej samej licencji.
+- `olk/` — Źródło danych: ZKG „KM” w Olkuszu. Zgoda zarządu na pobieranie GTFS i GTFS-RT (imienny dostęp, otwarta licencja): e-mail z 29.12.2026. Dane przetworzone.

@@ -25,6 +25,11 @@
     "zrodlo": { "typ": "plik", "url": "https://dane.its.bielsko.pl/dataset/6c69190f-93d6-4733-8ef5-57060809b709/resource/cd08c068-ed9e-44df-a5c9-dfb71fb4ebcb/download/gtfs.zip" },
     "licencja": "Źródło danych: Miejski Zarząd Dróg w Bielsku-Białej, licencja CC BY 4.0. Dane przetworzone.", "strona": "https://dane.its.bielsko.pl/dataset/its-bielsko-gtfs"
   },
+  "olk": {
+    "nazwa": "Olkusz", "min": 20, "osm": "malopolskie",
+    "zrodlo": { "typ": "haslo", "url": "OLKUSZ_GTFS_URL", "login": "OLKUSZ_GTFS_LOGIN", "haslo": "OLKUSZ_GTFS_HASLO" },
+    "licencja": "Źródło danych: ZKG „KM” w Olkuszu. Dane przetworzone.", "strona": "https://zkgkm.pl/"
+  },
   "chr": {
     "nazwa": "Chrzanów", "razNaDobe": true, "min": 100, "osm": "malopolskie",
     "zrodlo": { "typ": "strona", "url": "https://zkkm.pl/rozklady-jazdy-format-gtfs/", "wzor": "https://zkkm\\.pl/files/pl/gtfs/google-transit[^\"'<> ]*\\.zip" },

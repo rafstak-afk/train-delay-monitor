@@ -47,6 +47,12 @@ async function sources(days, all) {   // all = days z dniem poprzednim na począ
     const out = []; for (const d of use) out.push({ zip: save(d, await get(all.get(d))), from: d }); return out;
   }
   if (Z.typ === "lista") return pickReleases((await get(Z.url)).toString("utf8"), Z, all, M.min, async (nr, href) => save(nr, await get(new URL(href, Z.url).href)));   // Wrocław: wydania nachodzą na siebie
+  if (Z.typ === "haslo") {   // TODO 362 (Olkusz): imienny dostęp — adres, login i hasło tylko z sekretów akcji (nazwy zmiennych w miasta.json)
+    const env = k => { const v = process.env[Z[k]]; if (!v) throw new Error("brak sekretu " + Z[k]); return v.trim(); };
+    let b; try { const r = await fetch(env("url"), { headers: { Authorization: "Basic " + Buffer.from(env("login") + ":" + env("haslo")).toString("base64"), "User-Agent": "czy-zdaze-gtfs/1.0" }, signal: AbortSignal.timeout(120000) }); if (!r.ok) throw new Error("HTTP " + r.status); b = Buffer.from(await r.arrayBuffer()); }
+    catch (e) { throw new Error("źródło z hasłem: " + (e.cause && e.cause.code || e.message || e)); }
+    return [{ zip: save("0", b), from: null }];
+  }
   const auth = { Authorization: "Basic " + Buffer.from(Z.token + ":").toString("base64") }, base = Z.url + encodeURIComponent(Z.katalog) + "/";   // publiczne udostępnienie, bez hasła
   const list = async (u, depth) => [...(await get(u, { method: "PROPFIND", headers: { ...auth, Depth: depth } })).toString("utf8").matchAll(/<d:href>([^<]+)/g)].map(x => decodeURIComponent(x[1]));
   const dirs = [...new Set((await list(base, "1")).map(h => (/\/(\d{4})\.(\d\d)\.(\d\d)\/$/.exec(h) || []).slice(1).join("-")).filter(Boolean))].sort();
