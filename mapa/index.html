@@ -159,7 +159,7 @@ a{color:#8ab4f8}
   var map = L.map("map", { zoomControl: false, maxZoom: 19, minZoom: 6 }).setView(RC.AREA[A].c, 12);
   if (window.MapaRejestr) MapaRejestr.attach(map);   // TODO 357 (profil autora): rejestr ruchów mapy
   map.attributionControl.setPrefix(false);
-  var AUT = false; try { AUT = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
+  var AUT = true;   // 405, 407, 411: wydane dla wszystkich 2.01.2027 (decyzja autora)
   // TODO 405 (profil autora): drżenie palca to nie przeciąganie (domyślnie już 3 px gasi stuknięcie),
   // a stuknięcie tuż obok przystanku, stacji albo pojazdu wybiera najbliższy z nich
   if (AUT) {

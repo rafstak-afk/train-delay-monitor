@@ -2512,7 +2512,7 @@ html.n329.n329-none.moje-mine .gv-list > .empty,html.n329.n329-nosaved.moje-mine
   function uniAbs(date,hm,days){var m=/(\d{1,2}):(\d{2})/.exec(hm||'');if(!m)return null;return Date.parse(date+'T'+('0'+m[1]).slice(-2)+':'+m[2]+':00')/60000+(days||0)*1440}
   window.addEventListener('gzmsearch',function(e){gzQ=e.detail||null});
   // TODO 409 (profil autora, wariant A): karta kolejowa krótka jak karty łączone — kafelki S8 › Os, odcinki po „szczegóły”
-  function uniShort(){try{return localStorage.getItem('showVersionBadge')==='1'}catch(e){return false}}
+  function uniShort(){return true}   // 2.01.2027: dla wszystkich
   function uniChain(it){
     var L=it.legs||[];if(!L.length)return '';
     if(!$('uniChainCss')){var st=document.createElement('style');st.id='uniChainCss';st.textContent='.uc-ends{font-size:12.5px;color:#9fb0c2;margin-top:6px}.uc-chain{display:flex;flex-wrap:wrap;align-items:stretch;gap:4px;margin-top:8px}.uc-s{border-radius:8px;padding:3px 8px;font-size:13.5px;line-height:1.25;background:#1e3a8a;color:#dbeafe}.uc-s.bus{background:#14532d;color:#dcfce7}.uc-s>b{display:block;white-space:nowrap}.uc-s i{font-style:normal;font-weight:800;color:#ffb4b4}.uc-s span{font-size:12px;white-space:nowrap}.uc-x{align-self:center;color:#6b7c90;font-weight:700}.uc-meta{font-size:13px;color:#9fb0c2;margin-top:6px}';document.head.appendChild(st)}
