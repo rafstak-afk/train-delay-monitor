@@ -1663,7 +1663,7 @@ html.n329.n329-none.moje-mine .gv-list > .empty,html.n329.n329-nosaved.moje-mine
         '<span class="itin-dur">'+shortDur(it.durationMinutes)+'</span>'+
         badgeHtml(it)+(PV2&&(opts.index!=null||opts.savedKey)?'':detBtn)+
       '</div>'+(a11y6?actDiv:'')+
-      '<div class="itin-legs">'+legsHtml+'</div>'+(opts.index!=null&&uniOn()?uniLegs(it)+(detBtn?'<div class="uni-more" style="display:flex;margin-top:8px">'+detBtn+'</div>':''):'')+(PV2&&(opts.index!=null||opts.savedKey)&&!(opts.index!=null&&uniOn())?pv2LegsLine(it)+(savedQ?'<div class="pv2-legs"><span class="pv2-rt">'+escapeHtml(savedQ.from+' → '+savedQ.to)+'</span>'+(guardHtml.indexOf('itin-guarded')>=0?'<span class="pv2-tag">🛡️ '+escapeHtml(TT('planer.pv2.guarded',null,'pilnowane'))+'</span>':'')+'</div>':'')+'<div class="pv2-more">'+detBtn+'</div>':'')+'<div class="itin-det77" hidden></div>'+
+      '<div class="itin-legs">'+legsHtml+'</div>'+(opts.index!=null&&uniOn()?(uniShort()?uniChain(it):uniLegs(it))+(detBtn?'<div class="uni-more" style="display:flex;margin-top:8px">'+detBtn+'</div>':''):'')+(PV2&&(opts.index!=null||opts.savedKey)&&!(opts.index!=null&&uniOn())?pv2LegsLine(it)+(savedQ?'<div class="pv2-legs"><span class="pv2-rt">'+escapeHtml(savedQ.from+' → '+savedQ.to)+'</span>'+(guardHtml.indexOf('itin-guarded')>=0?'<span class="pv2-tag">🛡️ '+escapeHtml(TT('planer.pv2.guarded',null,'pilnowane'))+'</span>':'')+'</div>':'')+'<div class="pv2-more">'+detBtn+'</div>':'')+'<div class="itin-det77" hidden></div>'+
       (opts.index!=null?fasterHintHtml(opts.index)+transferHintHtml(opts.index):'')+
       dateLine+savedLine+
       (a11y6?'':actDiv)+
@@ -2511,6 +2511,21 @@ html.n329.n329-none.moje-mine .gv-list > .empty,html.n329.n329-nosaved.moje-mine
   function uniToday(){return new Date().toLocaleDateString('sv-SE')}
   function uniAbs(date,hm,days){var m=/(\d{1,2}):(\d{2})/.exec(hm||'');if(!m)return null;return Date.parse(date+'T'+('0'+m[1]).slice(-2)+':'+m[2]+':00')/60000+(days||0)*1440}
   window.addEventListener('gzmsearch',function(e){gzQ=e.detail||null});
+  // TODO 409 (profil autora, wariant A): karta kolejowa krótka jak karty łączone — kafelki S8 › Os, odcinki po „szczegóły”
+  function uniShort(){try{return localStorage.getItem('showVersionBadge')==='1'}catch(e){return false}}
+  function uniChain(it){
+    var L=it.legs||[];if(!L.length)return '';
+    if(!$('uniChainCss')){var st=document.createElement('style');st.id='uniChainCss';st.textContent='.uc-ends{font-size:12.5px;color:#9fb0c2;margin-top:6px}.uc-chain{display:flex;flex-wrap:wrap;align-items:stretch;gap:4px;margin-top:8px}.uc-s{border-radius:8px;padding:3px 8px;font-size:13.5px;line-height:1.25;background:#1e3a8a;color:#dbeafe}.uc-s.bus{background:#14532d;color:#dcfce7}.uc-s b{display:block;white-space:nowrap}.uc-s span{font-size:12px;white-space:nowrap}.uc-x{align-self:center;color:#6b7c90;font-weight:700}.uc-meta{font-size:13px;color:#9fb0c2;margin-top:6px}';document.head.appendChild(st)}
+    var lr=tlOn()?liveByKey[itKey(it)]:null;
+    var chips=L.map(function(l,i){
+      var tr=l.train||{},sm=/^(S|SKA|K|RE|KS|R)\s?\d+/i.exec(tr.name||''),nm=[sm?sm[0]:tr.category,tr.number].filter(Boolean).join(' ');
+      var rr=lr&&lr.legs?lr.legs[i]:null;
+      return '<span class="uc-s'+(l.bus?' bus':'')+'"><b>'+(l.bus?'🚌':'🚆')+' '+escapeHtml(nm)+'</b><span>'+escapeHtml((l.board||{}).time||'')+tlDl(rr,'dep')+'</span></span>'}).join('<span class="uc-x">›</span>');
+    var first=L[0].board||{},last=L[L.length-1].alight||{};
+    var via=(it.transfers||[]).map(function(t,i){var s=(L[i+1]&&L[i+1].board||{}).stationName||t.stationName||'';return TT('planer.uni.xfer',{s:s},'przesiadka: {s}').replace('{s}',s)+(t.bufferMinutes!=null?' ('+t.bufferMinutes+' min)':'')}).join(' · ');
+    var bus=L.filter(function(l){return l.bus}).map(function(l){return window.GuardCore?'<div class="pv2-bus">'+escapeHtml(GuardCore.busText(l.bus,busLang()))+'</div>':''}).join('');
+    return '<div class="uc-ends">'+escapeHtml(first.stationName||'')+' → '+escapeHtml(last.stationName||'')+'</div><div class="uc-chain">'+chips+'</div>'+(via?'<div class="uc-meta">'+escapeHtml(via)+'</div>':'')+bus;
+  }
   function uniLegs(it){
     var L=it.legs||[];if(!L.length)return '';
     return '<div class="uni-legs">'+L.map(function(l,i){
