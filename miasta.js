@@ -18,8 +18,8 @@
     opo: { n: "Opole", w: "w Opolu", g: "Opola", c: [50.667, 17.925], hub: "Opole Główne", box: "17.6,50.95,19.75,49.9", lic: "Źródłem pochodzenia danych jest Miejski Zakład Komunikacyjny sp. z o.o. w Opolu", more: "Dane przetworzone; MZK nie odpowiada za skutki korzystania z nich." },
     // TODO 302: rozkład MZK i opóźnienia na żywo (/api/bb-rt)
     bie: { n: "Bielsko-Biała", w: "w Bielsku-Białej", g: "Bielska-Białej", c: [49.822, 19.046], hub: "Bielsko-Biała Główna", box: "18.2,50.75,19.75,49.65", lic: "Miejski Zarząd Dróg w Bielsku-Białej (CC BY 4.0), dane przetworzone" },
-    // zgoda ZKG „KM” z 29.12.2026 (e-mail), dostęp imienny; TODO 362 — na razie profil autora
-    olk: { au: 1, swoje: 1, n: "Olkusz", w: "w Olkuszu", g: "Olkusza", c: [50.281, 19.565], hub: "Olkusz", box: "18.2,50.75,19.75,49.9", lic: "ZKG „KM” w Olkuszu, dane przetworzone" },
+    // zgoda ZKG „KM” z 29.12.2026 (e-mail), dostęp imienny; TODO 362/414 — dla wszystkich od 2.01.2027
+    olk: { swoje: 1, n: "Olkusz", w: "w Olkuszu", g: "Olkusza", c: [50.281, 19.565], hub: "Olkusz", box: "18.2,50.75,19.75,49.9", lic: "ZKG „KM” w Olkuszu, dane przetworzone" },
     // zgoda ZKKM z 22.12.2026 (e-mail): plik wolno pobierać z ich strony; sam rozkład, bez danych na żywo
     chr: { n: "Chrzanów", w: "w Chrzanowie", g: "Chrzanowa", c: [50.14, 19.40], hub: "Chrzanów", box: "18.2,50.75,19.75,49.9", lic: "Związek Komunalny „Komunikacja Międzygminna” w Chrzanowie, dane przetworzone" }
   };
