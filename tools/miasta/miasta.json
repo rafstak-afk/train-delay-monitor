@@ -26,7 +26,7 @@
     "licencja": "Źródło danych: Miejski Zarząd Dróg w Bielsku-Białej, licencja CC BY 4.0. Dane przetworzone.", "strona": "https://dane.its.bielsko.pl/dataset/its-bielsko-gtfs"
   },
   "olk": {
-    "nazwa": "Olkusz", "min": 20, "osm": "malopolskie",
+    "nazwa": "Olkusz", "min": 20, "utnij": "\\s*ZKG ?\"?KM\"?$", "osm": "malopolskie",
     "zrodlo": { "typ": "haslo", "url": "OLKUSZ_GTFS_URL", "login": "OLKUSZ_GTFS_LOGIN", "haslo": "OLKUSZ_GTFS_HASLO" },
     "licencja": "Źródło danych: ZKG „KM” w Olkuszu. Dane przetworzone.", "strona": "https://zkgkm.pl/"
   },

@@ -71,7 +71,8 @@ async function sources(days, all) {   // all = days z dniem poprzednim na począ
 const KEEP = new Set(["PKP", "PKS", "MPK", "ZUS", "KSSE", "AGH", "UJD", "NMP", "AK", "SA", "MOSIR", "OSP", "TRW", "ZF", "CGR", "WORD", "CKS", "ROD", "DSW", "WOŚ", "FAT", "ZOO", "AWF", "USK", "SOR", "RCZ", "CH"]), LOW = new Set(["i", "w", "we", "z", "ze", "na", "nad", "pod", "przy", "od", "do"]);
 const NR = M.bezNumeru ? new RegExp(M.bezNumeru) : null;
 const tidy = s => {
-  s = s.trim().replace(/\s+/g, " "); if (!M.wersaliki) return s; if (NR) s = s.replace(NR, "$1");
+  s = s.trim().replace(/\s+/g, " "); if (M.utnij) s = s.replace(new RegExp(M.utnij), "");   // TODO 362: dopisek przewoźnika w nazwie (ten sam przystanek pod kilkoma nazwami)
+  if (!M.wersaliki) return s; if (NR) s = s.replace(NR, "$1");
   const all = s === s.toUpperCase();
   return s.replace(/[\p{L}\d]+/gu, (w, at) => {
     if (KEEP.has(w) || /\d/.test(w) || w !== w.toUpperCase() || (!all && w.length < 3 && !/^(PL|AL|UL|OS|ŚW)$/.test(w))) return w;
