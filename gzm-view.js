@@ -4705,7 +4705,10 @@
       // TODO 230: czy nazwa leży w sieci komunikacji (GZM / Kraków) — do wspólnej listy w planerze
       netOf: function (q) { if (!auto) return Promise.resolve(null); var v = view("mix"); return v.ddReady().then(function () { return v.netOf(q) || (v.known(q) ? "s" : null); }); },
       fill: function (q) { opened = true; manual = false; show(auto ? "mix" : cur); view(auto ? "mix" : cur).fill(q); if (auto) setTimeout(autoLbl, 300); },
-      rerun: function (q) { opened = true; var mc = miasto(q.city) ? q.city : null; if (!mc && byCity) manual = false; byCity = !!mc && (byCity || !manual);
+      rerun: function (q) { var self = this;
+        // TODO 362: bez wskazanej sieci (np. Skąd = „Dom”) — przystanek z nazwą miasta (Olkusz) sam wybiera jego sieć
+        if (!q.city && !q.own && window.Miasta) return void Miasta.stopNames().catch(function () { return {}; }).then(function (n) { var c = Miasta.own(n, [q.from, q.to]); self.rerun(Object.assign({}, q, { own: 1, city: c || undefined })); });
+        opened = true; var mc = miasto(q.city) ? q.city : null; if (!mc && byCity) manual = false; byCity = !!mc && (byCity || !manual);
         var c = mc || (auto && !manual ? "mix" : known(q.city)); if (mc) manual = true; show(c); view(c).rerun(q); if (auto) setTimeout(autoLbl, 300); },
       open: function (o) { opened = true; show("gzm"); gz.open(o); }
     };

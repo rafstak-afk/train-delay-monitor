@@ -19,7 +19,7 @@
     // TODO 302: rozkład MZK i opóźnienia na żywo (/api/bb-rt)
     bie: { n: "Bielsko-Biała", w: "w Bielsku-Białej", g: "Bielska-Białej", c: [49.822, 19.046], hub: "Bielsko-Biała Główna", box: "18.2,50.75,19.75,49.65", lic: "Miejski Zarząd Dróg w Bielsku-Białej (CC BY 4.0), dane przetworzone" },
     // zgoda ZKG „KM” z 29.12.2026 (e-mail), dostęp imienny; TODO 362 — na razie profil autora
-    olk: { au: 1, n: "Olkusz", w: "w Olkuszu", g: "Olkusza", c: [50.281, 19.565], hub: "Olkusz", box: "18.2,50.75,19.75,49.9", lic: "ZKG „KM” w Olkuszu, dane przetworzone" },
+    olk: { au: 1, swoje: 1, n: "Olkusz", w: "w Olkuszu", g: "Olkusza", c: [50.281, 19.565], hub: "Olkusz", box: "18.2,50.75,19.75,49.9", lic: "ZKG „KM” w Olkuszu, dane przetworzone" },
     // zgoda ZKKM z 22.12.2026 (e-mail): plik wolno pobierać z ich strony; sam rozkład, bez danych na żywo
     chr: { n: "Chrzanów", w: "w Chrzanowie", g: "Chrzanowa", c: [50.14, 19.40], hub: "Chrzanów", box: "18.2,50.75,19.75,49.9", lic: "Związek Komunalny „Komunikacja Międzygminna” w Chrzanowie, dane przetworzone" }
   };
@@ -46,9 +46,17 @@
   function choose(names, sides) {
     var city = null, m = sides.map(function (s) { return s.rail || !s.q ? [] : stopsIn(names, s.q); });
     sides.forEach(function (s) { if (!city && s.pick && names[s.pick]) city = s.pick; });
+    if (!city) city = own(names, sides.map(function (s) { return s.rail ? "" : s.q; }));
     sides.forEach(function (s, i) { if (!city && !s.rail && !s.mix) { if (m[i].length) city = m[i][0].city; else city = Object.keys(names).filter(function (k) { return L[k] && inText(k, s.q); })[0] || null; } });
     sides.forEach(function (s, i) { if (!city && !s.rail && s.mix !== "x" && m[i].length && !m[i][0].x) city = m[i][0].city; });
     return city ? { city: city, names: m.map(function (l) { var h = l.filter(function (y) { return y.city === city && !y.x; })[0]; return h ? h.n : null; }) } : null;
+  }
+  // 02.01 (TODO 362): Olkusz leży też w MLD („Olkusz Supersam” jest w obu). „swoje: 1” — pełna nazwa przystanku z nazwą miasta
+  // w tekście wybiera to miasto, także gdy drugi koniec to adres albo zapisane miejsce. names jak wyżej; texts = [Skąd, Dokąd].
+  function own(names, texts) {
+    var hit = null;
+    texts.forEach(function (q) { if (!hit && q) hit = stopsIn(names, q).filter(function (x) { return !x.x && L[x.city].swoje && inText(x.city, q); })[0] || null; });
+    return hit ? hit.city : null;
   }
   var namesP = null;
   function loadNames() {
@@ -59,7 +67,7 @@
   window.Miasta = {
     // kwadraty sieci dostępnych dla użytkownika: GZM, Kraków i miasta ze spisu
     areas: function () { var o = { gzm: OBSZARY.gzm, krk: OBSZARY.krk }; this.list().forEach(function (k) { o[k] = OBSZARY[k]; }); return o; },
-    stopNames: loadNames, stopsIn: stopsIn, choose: choose,
+    stopNames: loadNames, stopsIn: stopsIn, choose: choose, own: own,
     on: function () { return true; },
     get: function (k) { return this.on() && Object.prototype.hasOwnProperty.call(L, k) && (!L[k].au || author()) ? L[k] : null; },
     // podpis źródła; f = plik z danymi (made = dzień wytworzenia u źródła, generated = dzień pobrania)
