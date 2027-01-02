@@ -2168,6 +2168,11 @@
     function searchC() { askStop().then(function (asked) { if (!asked) searchC1(); }); }
     function searchC1() {
       var f0 = root.querySelector("#gzCFrom").value.trim(), t0 = root.querySelector("#gzCTo").value.trim();
+      if (opts.own && f0 && t0) { var val = function (id) { var e = root.querySelector(id); return e ? e.value : ""; };
+        opts.own({ from: f0, to: t0, date: val("#gzCDate") || null, time: val("#gzCTime") || null, by: !!val("#gzCBy") }).then(function (moved) { if (!moved) searchC2(f0, t0); }); return; }
+      searchC2(f0, t0);
+    }
+    function searchC2(f0, t0) {
       if (((f0 && !stationByName(f0) && !placeKey(f0)) || (t0 && !stationByName(t0) && !placeKey(t0)))) { ensureExt([f0, t0]).then(searchCGo); return; }
       searchCGo();
     }
@@ -4634,8 +4639,16 @@
     // i układa każdą podróż (w GZM, w Krakowie i między nimi); ręczny wybór zostaje pod „zmień ▾”.
     var auto = mldOn(), manual = false, byCity = false, autoBox = null;
     function toAll(id, q) { manual = false; show("mix"); autoLbl(); view("mix").setField(id, q); }
+    // TODO 362: „Szukaj” w samym formularzu — przystanek z nazwą miasta z „swoje” (Olkusz) przenosi do jego sieci, a bez niego wraca do „sama dobiorę”
+    function ownNet(c, q) {
+      if (!window.Miasta || !(c === "mix" ? !manual : byCity && miasto(c) && miasto(c).swoje)) return Promise.resolve(false);
+      return Miasta.stopNames().catch(function () { return {}; }).then(function (n) {
+        var want = Miasta.own(n, [q.from, q.to]) || "mix"; if (want === c) return false;
+        byCity = want !== "mix"; manual = byCity; show(want); view(want).rerun(q); setTimeout(autoLbl, 300); return true;
+      });
+    }
     function view(c) {
-      if (!views[c]) { var el = document.createElement("div"); el.hidden = true; root.after(el); views[c] = { v: mount(el, { city: c, multi: true, toAll: auto ? toAll : null }), el: el }; if (auto && c === "mix") el.addEventListener("input", autoLater); el.addEventListener("click", autoLater); }
+      if (!views[c]) { var el = document.createElement("div"); el.hidden = true; root.after(el); views[c] = { v: mount(el, { city: c, multi: true, toAll: auto ? toAll : null, own: auto ? function (q) { return ownNet(c, q); } : null }), el: el }; if (auto && c === "mix") el.addEventListener("input", autoLater); el.addEventListener("click", autoLater); }
       return views[c].v;
     }
     var NAMES = { gzm: "GZM", krk: "Kraków + MLD", mix: "GZM + Kraków" }, autoT = null;
