@@ -166,6 +166,10 @@
           if (!krkRt[kf] || Date.now() - krkRt[kf].at > 20000) krkRt[kf] = { at: Date.now(), p: fetch('/api/krk-rt?f=' + kf).then(function (r) { return r.json(); }).catch(function () { return null; }) };
           return krkRt[kf].p.then(function (rt) { return { gzm: true, t: rt && rt.ok && rt.trips ? rt.trips[leg.trip] || null : null }; });
         }
+        if (/^olk\d/.test(leg.trip || '')) {   // TODO 362: Olkusz
+          if (!krkRt.olk || Date.now() - krkRt.olk.at > 20000) krkRt.olk = { at: Date.now(), p: fetch('/api/olk-rt').then(function (r) { return r.json(); }).catch(function () { return null; }) };
+          return krkRt.olk.p.then(function (rt) { return { gzm: true, t: rt && rt.ok && rt.trips ? rt.trips[leg.trip] || null : null }; });
+        }
         if (/^bie\d/.test(leg.trip || '')) {   // TODO 302: Bielsko-Biała
           if (!krkRt.bie || Date.now() - krkRt.bie.at > 20000) krkRt.bie = { at: Date.now(), p: fetch('/api/bb-rt').then(function (r) { return r.json(); }).catch(function () { return null; }) };
           return krkRt.bie.p.then(function (rt) { return { gzm: true, t: rt && rt.ok && rt.trips ? rt.trips[leg.trip] || null : null }; });

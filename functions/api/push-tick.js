@@ -846,7 +846,7 @@ function guardTrainFetcher(origin) {
   const cache = new Map();
   let gzmRt = null;   // dane na żywo GZM — raz na przebieg (i tak z pamięci podręcznej 20 s)
   const krkRt = {};   // TODO 56: Kraków — jw., osobno A / M / T
-  let bbRt = null;    // TODO 302: Bielsko-Biała
+  let bbRt = null, olkRt = null;    // TODO 302: Bielsko-Biała; TODO 362: Olkusz
   return (leg, date) => {
     if (leg.mode === "gzm") {
       if (/^zgL:/.test(leg.trip || "")) return Promise.resolve({ gzm: true, ok: false, t: null, f: null });   // TODO 221: CZ/SK — sam rozkład
@@ -854,6 +854,10 @@ function guardTrainFetcher(origin) {
       if (kf) {
         if (!krkRt[kf]) krkRt[kf] = fetchJson(origin, "/api/krk-rt?f=" + kf);
         return krkRt[kf].then(rt => ({ gzm: true, ok: !!(rt && rt.ok), t: rt && rt.ok && rt.trips ? rt.trips[leg.trip] || null : null, f: null }));
+      }
+      if (/^olk\d/.test(leg.trip || "")) {
+        if (!olkRt) olkRt = fetchJson(origin, "/api/olk-rt");
+        return olkRt.then(rt => ({ gzm: true, ok: !!(rt && rt.ok), t: rt && rt.ok && rt.trips ? rt.trips[leg.trip] || null : null, f: null }));
       }
       if (/^bie\d/.test(leg.trip || "")) {
         if (!bbRt) bbRt = fetchJson(origin, "/api/bb-rt");

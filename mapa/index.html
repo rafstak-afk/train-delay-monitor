@@ -804,7 +804,7 @@ a{color:#8ab4f8}
     Object.keys(vehs).forEach(function (k) { if (!seen[k]) { vehLayer.removeLayer(vehs[k].marker); delete vehs[k]; } });
   }
   // skąd pozycje: Bielsko-Biała i pozostałe miasta ich nie publikują (Bielsko ma tylko opóźnienia)
-  var VEH = { gzm: ["/api/gzm-rt?veh=1"], krk: ["/api/krk-rt?f=A", "/api/krk-rt?f=M", "/api/krk-rt?f=T", "/api/krk-rt?f=L"] };
+  var VEH = { olk: ["/api/olk-rt"], gzm: ["/api/gzm-rt?veh=1"], krk: ["/api/krk-rt?f=A", "/api/krk-rt?f=M", "/api/krk-rt?f=T", "/api/krk-rt?f=L"] };
   // dane z serwera (trzyma odpowiedź 20 s): pozycje i numery pojazdów — dla warstwy pojazdów i widoku kursu
   function loadFeed(done) {
     var area = A, urls = VEH[area];

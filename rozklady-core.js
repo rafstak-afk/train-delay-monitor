@@ -72,14 +72,14 @@
   function fcMerge(j) { if (j.fc && j.trips) Object.keys(j.fc).forEach(function (k) { if (!j.trips[k]) j.trips[k] = [null, j.fc[k][0], null, null, null, "fc", j.fc[k][1], j.fc[k][2]]; }); }
   function isFc(t) { return !!(t && t[5] === "fc"); }
   function isSt(t) { return !!(t && t[5] === "st"); }   // stoi na pierwszym przystanku po planowej godzinie
-  function rtKind(tid, area) { return /^krk/.test(tid) ? "krk" : /^bie\d/.test(tid) ? "bie" : area === "gzm" ? "gzm" : null; }
+  function rtKind(tid, area) { return /^krk/.test(tid) ? "krk" : /^bie\d/.test(tid) ? "bie" : /^olk\d/.test(tid) ? "olk" : area === "gzm" ? "gzm" : null; }
   // done() — wywoływane, gdy przyjdą świeże dane (strona rysuje się od nowa)
   function liveOf(tid, area, done) {
     var kind = rtKind(tid, area); if (!kind) return null;
     var c = RT[kind];
     if ((!c || Date.now() - c.at > 30000) && !rtBusy[kind]) {
       rtBusy[kind] = true;
-      var urls = kind === "gzm" ? ["/api/gzm-rt?fc=1"] : kind === "bie" ? ["/api/bb-rt"] : ["/api/krk-rt?f=A", "/api/krk-rt?f=M", "/api/krk-rt?f=T", "/api/krk-rt?f=L"];
+      var urls = kind === "gzm" ? ["/api/gzm-rt?fc=1"] : kind === "bie" ? ["/api/bb-rt"] : kind === "olk" ? ["/api/olk-rt"] : ["/api/krk-rt?f=A", "/api/krk-rt?f=M", "/api/krk-rt?f=T", "/api/krk-rt?f=L"];
       Promise.all(urls.map(function (u) { return fetch(u, { cache: "no-store" }).then(function (r) { return r.json(); }).catch(function () { return null; }); })).then(function (l) {
         var ok = l.filter(function (j) { return j && j.ok && j.age != null && j.age < 180; });
         ok.forEach(fcMerge);

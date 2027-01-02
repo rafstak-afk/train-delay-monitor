@@ -55,12 +55,13 @@ export async function onRequestPost(context) {
   const trainCache = new Map();
   let gzmRt = null;
   const krkRt = {};
-  let bbRt = null;
+  let bbRt = null, olkRt = null;
   const reading = async (leg, date) => {
     if (leg.mode === "gzm") {
       if (/^zgL:/.test(leg.trip || "")) return G.readLeg(leg, { gzm: true, t: null });   // TODO 221: CZ/SK — sam rozkład
       const kf = (/^krk([AMTL]):/.exec(leg.trip || "") || [])[1];   // TODO 56: Kraków
       if (kf) { if (!krkRt[kf]) krkRt[kf] = fetchJson(origin, "/api/krk-rt?f=" + kf); const k = await krkRt[kf]; return G.readLeg(leg, { gzm: true, t: k && k.ok && k.trips ? k.trips[leg.trip] || null : null }); }
+      if (/^olk\d/.test(leg.trip || "")) { if (!olkRt) olkRt = fetchJson(origin, "/api/olk-rt"); const k = await olkRt; return G.readLeg(leg, { gzm: true, t: k && k.ok && k.trips ? k.trips[leg.trip] || null : null }); }   // TODO 362: Olkusz
       if (/^bie\d/.test(leg.trip || "")) { if (!bbRt) bbRt = fetchJson(origin, "/api/bb-rt"); const k = await bbRt; return G.readLeg(leg, { gzm: true, t: k && k.ok && k.trips ? k.trips[leg.trip] || null : null }); }   // TODO 302: Bielsko-Biała
       if (!gzmRt) gzmRt = fetchJson(origin, "/api/gzm-rt?fc=1");   // TODO 288: z prognozą, gdy pojazd kończy jeszcze poprzedni kurs
       const rt = await gzmRt, ok = rt && rt.ok, f = ok && rt.fc && rt.fc[leg.trip];

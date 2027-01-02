@@ -276,8 +276,8 @@
         return gzLast && Date.now() - gzLast.at < 120000 ? gzLast.j : null;
       });
     }
-    // TODO 302: Bielsko-Biała ma dane na żywo (/api/bb-rt); pozostałe nowe miasta — sam rozkład
-    function cxRt() { return opts.city !== "bie" ? [] : fetch("/api/bb-rt").then(function (r) { return r.json(); }).then(function (j) { return j && j.ok && j.age != null && j.age < 180 ? [j] : []; }).catch(function () { return []; }); }
+    // TODO 302 / 362: Bielsko-Biała (/api/bb-rt) i Olkusz (/api/olk-rt) mają dane na żywo; pozostałe nowe miasta — sam rozkład
+    function cxRt() { var u = { bie: "/api/bb-rt", olk: "/api/olk-rt" }[opts.city]; return !u ? [] : fetch(u).then(function (r) { return r.json(); }).then(function (j) { return j && j.ok && j.age != null && j.age < 180 ? [j] : []; }).catch(function () { return []; }); }
     function getRt() {
       if (!gzm) return Promise.all([CX ? cxRt() : rtKrk(), mix ? gzRt("?fc=1").then(function (j) { return j ? fcMerge(j) : null; }) : null]).then(function (r) {
         var l = r[0].concat(r[1] || []);
