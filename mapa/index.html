@@ -392,6 +392,17 @@ a{color:#8ab4f8}
     var lv = tid && (d.k < 0 || (now >= d.t0 - 30 && now <= tEnd + 30)) ? RC.liveOf(tid, A, function () { if (trip && !trip.rail) renderTrip(); }) : null;
     var t = lv && lv.ok && lv.t, dl = t && t[1] !== "X" ? Math.round((t[1] || 0) / 60) : 0, pos = t && t[2] != null ? [t[2], t[3]] : null;
 
+    // TODO 411 (profil autora): przy prognozie pokazujemy pojazd, który kończy poprzedni kurs (jego pozycja jest w tych samych danych)
+    var prev = null;
+    if (AUT && lv && lv.ok && RC.isFc(t) && t[6]) {
+      var pl = RC.liveOf(t[6], A), pv = pl && pl.t, c = pv && pv[2] != null && (!pv[4] || Date.now() / 1000 - pv[4] <= 180) ? tripByTid(t[6], now) : null;
+      if (c) {
+        var pp = net.pats[c.pi], ln = net.lines[pp[0]];
+        prev = { tid: t[6], l: ln[0], ty: ln[1], h: ln[2], line: pp[1].map(function (i) { return [net.stops[i][1], net.stops[i][2]]; }) };
+        pos = [pv[2], pv[3]];
+      }
+    }
+
     var info;
     if (!lv) info = now < d.t0 ? M("tripNotStarted") : M("schedOnly");
     else if (lv.loading) info = M("liveCheck");
@@ -403,9 +414,11 @@ a{color:#8ab4f8}
     else info = '<b class="' + (dl >= 1 ? "late" : dl <= -1 ? "early" : "ok") + '">' + (dl >= 1 ? M("liveLate", { n: dl }) : dl <= -1 ? M("liveEarly", { n: -dl }) : M("liveOnTime")) + "</b>" +
       (pos && t[4] ? "<br><small>" + M("posAgo", { n: Math.max(0, Math.round(Date.now() / 1000 - t[4])) }) + "</small>" : pos ? "" : "<br><small>" + M("posNone") + "</small>");
 
+    if (prev) info += "<br><small>" + esc(M("prevVeh", { l: prev.l, h: prev.h })) + "</small>";
+
     if (pos) {
-      var ang = bearing(trip.line, pos[0], pos[1]);
-      var icon = vehIcon(d.l, d.ty, ang);
+      var ang = bearing(prev ? prev.line : trip.line, pos[0], pos[1]);
+      var icon = vehIcon(prev ? prev.l : d.l, prev ? prev.ty : d.ty, ang);
       if (vehMark) vehMark.setLatLng(pos).setIcon(icon); else vehMark = L.marker(pos, { icon: icon, zIndexOffset: 2000, title: M("lineTo", { l: d.l, h: d.h }) }).addTo(layer);
     } else if (vehMark) { layer.removeLayer(vehMark); vehMark = null; }
 
@@ -413,7 +426,7 @@ a{color:#8ab4f8}
     h += '<div class="info">' + info + "</div>";
     // etykiety (makieta B): wóz z danych na żywo, typ i numer kursu z rozkładu
     if (A === "gzm" && tid && now >= d.t0 - 30 && now <= tEnd + 30) loadFeed(function () { if (trip && !trip.rail) renderTrip(); });
-    var tags = [], cls = trip.cls, num = pos && feed && feed.ok && feed.veh[tid];
+    var tags = [], cls = trip.cls, num = pos && feed && feed.ok && feed.veh[prev ? prev.tid : tid];
     if (num) tags.push(esc(M("vehNo")) + " <b>#" + num + "</b>");
     if (cls) {
       tags.push(esc(M(cls[0] ? "lowFloor" : "highFloor")));
@@ -432,7 +445,7 @@ a{color:#8ab4f8}
     $("body").innerHTML = h;
     $("body").scrollTop = y;
     trip.pos = pos;
-    nextStop391(st, p, d, dl, pos, now);
+    nextStop391(st, p, d, dl, prev ? null : pos, now);
     if (trip.follow) follow404();
   }
   // TODO 391: lista kursu sama przewija się do przystanku następnego wg pozycji pojazdu (bez pozycji — wg godzin).
