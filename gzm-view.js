@@ -398,7 +398,7 @@
       }
       var pos = "";
       if (isFc(rtT)) {
-        pos = '<div class="gz-trip-pos" style="color:#ffd400">⏳ ' + esc(T("gzm.tFc", { n: dl, t: C.fmt(tr[1] + dl) }, "autobus kończy poprzedni kurs — start ok. {t} (prognoza +{n} min)").replace("{n}", dl).replace("{t}", C.fmt(tr[1] + dl))) + "</div>";
+        pos = '<div class="gz-trip-pos" style="color:#ffd400">⏳ ' + esc(T("gzm.tFc", { n: dl, t: C.fmt(tr[1] + dl) }, "pojazd kończy poprzedni kurs — start ok. {t} (prognoza +{n} min)").replace("{n}", dl).replace("{t}", C.fmt(tr[1] + dl))) + "</div>";
       } else if (isSt(rtT)) {
         pos = '<div class="gz-trip-pos" style="color:#ffd400">⏳ ' + esc(stTxt(dl)) + "</div>";
       } else if (rtT && rtT[2] != null) {
@@ -1972,13 +1972,13 @@
         var inTxt = inMin > 180 || inMin < -1 ? "" : inMin <= 0 ? T("gzm.now", null, "teraz") : T("gzm.inMin", { n: inMin }, "za {n} min");
         return '<div class="card v2-dep s-ok" data-fx="' + esc(tk) + '" role="button" tabindex="0" title="' + esc(T("gzm.tTap", null, "Stuknij — cały bieg kursu")) + '">' +
           '<div class="c-head"><div><div class="c-route">' + (TYPE_ICON[x.kind] || "🚌") + " " + esc(x.line) + " → " + esc(x.head) + "</div>" +
-          '<div class="c-date">' + esc(x.stop + stTag(x.code)) + v2Dl(x.live, x.delay) + (x.fc ? ' <span class="src">' + esc(T("gzm.fcShort", null, "prognoza — autobus kończy poprzedni kurs")) + "</span>" : "") + "</div></div>" +
+          '<div class="c-date">' + esc(x.stop + stTag(x.code)) + v2Dl(x.live, x.delay) + (x.fc ? ' <span class="src">' + esc(T("gzm.fcShort", null, "prognoza — pojazd kończy poprzedni kurs")) + "</span>" : "") + "</div></div>" +
           '<span class="chip s-ok"><span class="ct">' + tTxt + "</span>" + esc(inTxt) + "</span></div></div>";
       }).join("");
       return list.map(function (x) {
         var tk = x.trip + "|" + date + "|" + x.stop, inMin = Math.round(x.real - now);
         return '<div class="gz-fardep" data-fx="' + esc(tk) + '" role="button" tabindex="0"><b>' + (x.live && x.delay ? '<span class="plan-strike">' + C.fmt(x.plan) + "</span> " : "") + C.fmt(x.real) + "</b> " +
-          (TYPE_ICON[x.kind] || "🚌") + " <b>" + esc(x.line) + "</b> → " + esc(x.head) + ' <span class="gz-sub">' + esc(inMin <= 0 ? T("gzm.now", null, "teraz") : T("gzm.inMin", { n: inMin }, "za {n} min")) + (x.live ? " · " + esc(x.fc ? T("gzm.fcShort", null, "prognoza — autobus kończy poprzedni kurs") : T("gzm.liveOn", null, "na żywo")) : "") + "</span></div>";
+          (TYPE_ICON[x.kind] || "🚌") + " <b>" + esc(x.line) + "</b> → " + esc(x.head) + ' <span class="gz-sub">' + esc(inMin <= 0 ? T("gzm.now", null, "teraz") : T("gzm.inMin", { n: inMin }, "za {n} min")) + (x.live ? " · " + esc(x.fc ? T("gzm.fcShort", null, "prognoza — pojazd kończy poprzedni kurs") : T("gzm.liveOn", null, "na żywo")) : "") + "</span></div>";
       }).join("");
     }
     // rozwijanie odjazdu z listy przystanku ([data-fx] = kurs|data|przystanek)
@@ -3159,7 +3159,7 @@
       }
       if (p.live) return L("🟢 " + esc(T("gzm.v3pLive", null, "jedzie (dane na żywo)")) + (p.here >= 0 ? " · " + esc(T("gzm.v3pLast", { s: nm(p.here) }, "ostatnio: {s}").replace("{s}", nm(p.here))) : ""));
       if (!p.today) return "";
-      if (p.fc) return L("⏳ " + esc(T("gzm.v3pGzFc", { s: nm(0), t: C.fmt(p.start), n: p.fc }, "jeszcze nie wyjechał z: {s} — autobus kończy poprzedni kurs (plan {t}, prognoza +{n} min)").replace("{s}", nm(0)).replace("{t}", C.fmt(p.start)).replace("{n}", p.fc)));
+      if (p.fc) return L("⏳ " + esc(T("gzm.v3pGzFc", { s: nm(0), t: C.fmt(p.start), n: p.fc }, "jeszcze nie wyjechał z: {s} — pojazd kończy poprzedni kurs (plan {t}, prognoza +{n} min)").replace("{s}", nm(0)).replace("{t}", C.fmt(p.start)).replace("{n}", p.fc)));
       if (p.nowT < p.start) return L("⏳ " + esc(T("gzm.v3pGzNotYet", { s: nm(0), t: C.fmt(p.start) }, "jeszcze nie wyjechał z: {s} (wg rozkładu start {t})").replace("{s}", nm(0)).replace("{t}", C.fmt(p.start))), "old");
       if (p.nowT < p.end && p.sched >= 0) return L("🕒 " + esc(T("gzm.v3pSched", { a: nm(p.sched), b: nm(p.sched + 1) }, "brak pozycji na żywo, opóźnienie nieznane — wg planu byłby między: {a} → {b}").replace("{a}", nm(p.sched)).replace("{b}", nm(p.sched + 1))), "old nl312");
       // TODO 238 (notatka 15.12): po końcu kursu ZTM nie podaje pozycji — zamiast ogólnego „brak danych” mówimy, że kurs się skończył
@@ -4123,7 +4123,7 @@
       var inMin = Math.round(r.dep - nowOn(cState.date));
       var tTxt = (r.live && r.delay) ? '<span class="plan-strike">' + C.fmt(r.depPlan) + "</span> " + C.fmt(r.dep) : C.fmt(r.dep);
       var stTxt = r.status === "ok" ? "🟢 " + T("gzm.st.ok", null, "zdążysz") : r.status === "tight" ? "🟡 " + T("gzm.st.tight", null, "na styk") : "🔴 " + T("gzm.cTooLate", null, "za późno na ten pociąg");
-      var liveTxt = r.live ? (r.delay ? (r.delay > 0 ? "+" : "") + r.delay + " min, " + (isFc(rt && rt.trips && rt.trips[r.trip]) ? T("gzm.fcPrev", null, "prognoza — autobus kończy poprzedni kurs") : T("gzm.live", null, "na żywo")) : T("gzm.onTimeLive", null, "punktualnie, na żywo")) : T("gzm.sched", null, "wg rozkładu");
+      var liveTxt = r.live ? (r.delay ? (r.delay > 0 ? "+" : "") + r.delay + " min, " + (isFc(rt && rt.trips && rt.trips[r.trip]) ? T("gzm.fcPrev", null, "prognoza — pojazd kończy poprzedni kurs") : T("gzm.live", null, "na żywo")) : T("gzm.onTimeLive", null, "punktualnie, na żywo")) : T("gzm.sched", null, "wg rozkładu");
       return '<div class="gz-dep ' + (r.status || "missed") + (cls || "") + '">' +
         '<div class="gz-line ' + r.type + '">' + esc(r.line) + "<small>" + TYPE_ICON[r.type] + "</small></div>" +
         '<div class="gz-main"><div class="gz-dir">' + esc(r.from) + " → " + esc(r.stop.n) + "</div>" +

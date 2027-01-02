@@ -400,7 +400,7 @@
   function stand(code) { var c = String(code || ""), m = /^[a-z]{3}_/.test(c) ? null : /(\d{2})([a-z]*)$/i.exec(c); var v = m && +m[1] ? (+m[1]) + m[2] : "", s = "st. {n}"; try { var q = window.I18n && I18n.t ? I18n.t("gzm.stand") : ""; if (q && q !== "gzm.stand") s = q; } catch (e) {} return v ? " · " + s.replace("{n}", v) : ""; }   // jak standTxt w guard-view.js
   function busLine(it) { var l = it.conn.legs[0]; return "<b style=\"font-size:13.5px;color:#fff\">" + esc(l.train.category + " " + l.train.number) + "</b> " + esc(l.train.name + stand(l.board.code)); }
   function connOf(it, date) { return it.conn ? Object.assign({ id: GuardCore.connectionId(date, it.conn.legs), createdAt: new Date().toISOString() }, it.conn) : GuardCore.fromItinerary(it, { date: date }); }
-  function fcTxt() { try { var v = window.I18n && I18n.t ? I18n.t("gzm.fcShort") : null; if (v && v !== "gzm.fcShort") return v; } catch (e) {} return "prognoza — autobus kończy poprzedni kurs"; }
+  function fcTxt() { try { var v = window.I18n && I18n.t ? I18n.t("gzm.fcShort") : null; if (v && v !== "gzm.fcShort") return v; } catch (e) {} return "prognoza — pojazd kończy poprzedni kurs"; }
   function liveBus(box, c) {
     busRt().then(function (rt) {
       if (!box.isConnected || cur() !== c) return;
