@@ -7,7 +7,8 @@
   var OBSZARY = {
     gzm: [18.35, 49.98, 19.53, 50.61], krk: [19.15, 49.02, 21.30, 50.36],   // krk = Kraków razem z MLD (Małopolska)
     ryb: [18.35, 49.97, 18.74, 50.23], cze: [18.91, 50.70, 19.34, 50.92], wro: [16.73, 50.95, 17.36, 51.28],
-    opo: [17.71, 50.55, 18.06, 50.80], bie: [18.92, 49.72, 19.17, 49.97], chr: [19.18, 50.02, 19.58, 50.24]
+    opo: [17.71, 50.55, 18.06, 50.80], bie: [18.92, 49.72, 19.17, 49.97], chr: [19.18, 50.02, 19.58, 50.24],
+    olk: [19.35, 50.17, 19.72, 50.44]
   };
   var L = {
     ryb: { n: "Rybnik", w: "w Rybniku", g: "Rybnika", c: [50.095, 18.545], hub: "Rybnik", box: "18.2,50.75,19.75,49.9", lic: "Komunikacja Miejska Rybnik Sp. z o.o. (CC BY 4.0), dane przetworzone" },
@@ -17,6 +18,8 @@
     opo: { n: "Opole", w: "w Opolu", g: "Opola", c: [50.667, 17.925], hub: "Opole Główne", box: "17.6,50.95,19.75,49.9", lic: "Źródłem pochodzenia danych jest Miejski Zakład Komunikacyjny sp. z o.o. w Opolu", more: "Dane przetworzone; MZK nie odpowiada za skutki korzystania z nich." },
     // TODO 302: rozkład MZK i opóźnienia na żywo (/api/bb-rt)
     bie: { n: "Bielsko-Biała", w: "w Bielsku-Białej", g: "Bielska-Białej", c: [49.822, 19.046], hub: "Bielsko-Biała Główna", box: "18.2,50.75,19.75,49.65", lic: "Miejski Zarząd Dróg w Bielsku-Białej (CC BY 4.0), dane przetworzone" },
+    // zgoda ZKG „KM” z 29.12.2026 (e-mail), dostęp imienny; TODO 362 — na razie profil autora
+    olk: { au: 1, n: "Olkusz", w: "w Olkuszu", g: "Olkusza", c: [50.281, 19.565], hub: "Olkusz", box: "18.2,50.75,19.75,49.9", lic: "ZKG „KM” w Olkuszu, dane przetworzone" },
     // zgoda ZKKM z 22.12.2026 (e-mail): plik wolno pobierać z ich strony; sam rozkład, bez danych na żywo
     chr: { n: "Chrzanów", w: "w Chrzanowie", g: "Chrzanowa", c: [50.14, 19.40], hub: "Chrzanów", box: "18.2,50.75,19.75,49.9", lic: "Związek Komunalny „Komunikacja Międzygminna” w Chrzanowie, dane przetworzone" }
   };
