@@ -37,7 +37,7 @@ export async function onRequestGet(context) {
       const feed = GzmRtCore.decodeFeed(new Uint8Array(await r.arrayBuffer()));
       const out = { ok: true, ts: feed.timestamp, age: feed.timestamp ? Math.round(Date.now() / 1000 - feed.timestamp) : null, trips: buildTrips(feed, today()) };
       if (diag) out.diag = { entities: feed.entities.length, tripUpdates: feed.entities.filter(e => e.tripUpdate).length, vehicles: feed.entities.filter(e => e.vehicle).length,
-        sample: feed.entities.slice(0, 3).map(e => ({ trip: (e.tripUpdate || e.vehicle || {}).trip, stu: e.tripUpdate && e.tripUpdate.stu.slice(0, 2), delay: e.tripUpdate && e.tripUpdate.delay, pos: e.vehicle && [e.vehicle.lat, e.vehicle.lon, e.vehicle.stopSeq] })) };
+        sample: feed.entities.filter(e => e.tripUpdate).slice(0, 4).map(e => ({ trip: (e.tripUpdate || e.vehicle || {}).trip, stu: e.tripUpdate && e.tripUpdate.stu.slice(0, 2), delay: e.tripUpdate && e.tripUpdate.delay, pos: e.vehicle && [e.vehicle.lat, e.vehicle.lon, e.vehicle.stopSeq] })) };
       return JSON.stringify(out);
     });
     const out = json(text, 200, diag ? 0 : CACHE_S);
