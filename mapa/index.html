@@ -445,7 +445,7 @@ a{color:#8ab4f8}
     $("body").innerHTML = h;
     $("body").scrollTop = y;
     trip.pos = pos;
-    nextStop391(st, p, d, dl, prev ? null : pos, now);
+    if (!prev) nextStop391(st, p, d, dl, pos, now);   // 411: kurs jeszcze nie ruszył — opis o poprzednim zostaje na widoku
     if (trip.follow) follow404();
   }
   // TODO 391: lista kursu sama przewija się do przystanku następnego wg pozycji pojazdu (bez pozycji — wg godzin).
