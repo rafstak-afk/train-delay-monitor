@@ -39,14 +39,14 @@ export function buildTrips(feed, net, date) {
 }
 
 export async function onRequestGet(context) {
-  const env = context.env, diag = new URL(context.request.url).searchParams.get("diag") === "1";
+  const env = context.env;
   const cache = caches.default, key = new Request(new URL("/api/olk-rt?v=1", context.request.url).toString());
-  if (!diag) { const hit = await cache.match(key); if (hit) return hit; }
+  const hit = await cache.match(key); if (hit) return hit;
   const url = (env.OLKUSZ_GTFSRT_URL || "").trim(), login = (env.OLKUSZ_GTFS_LOGIN || "").trim(), haslo = (env.OLKUSZ_GTFS_HASLO || "").trim();
   if (!url || !login || !haslo) return json({ ok: false, error: "brak konfiguracji" }, 503);
   let stage = "pobranie";
   try {
-    const text = await shared(diag ? "olk-diag" : "olk", diag ? 1 : 10, async () => {
+    const text = await shared("olk", 10, async () => {
       const r = await fetch(url, { headers: { Authorization: "Basic " + btoa(login + ":" + haslo), Accept: "application/x-protobuf" } });
       if (!r.ok) { stage = "HTTP " + r.status; throw new Error(); }
       stage = "rozkład";
@@ -55,11 +55,10 @@ export async function onRequestGet(context) {
       stage = "odczyt";
       const feed = GzmRtCore.decodeFeed(new Uint8Array(await r.arrayBuffer()));
       const out = { ok: true, ts: feed.timestamp, age: feed.timestamp ? Math.round(Date.now() / 1000 - feed.timestamp) : null, trips: buildTrips(feed, net, date) };
-      if (diag) out.diag = { entities: feed.entities.length, tripUpdates: feed.entities.filter(e => e.tripUpdate).length, vehicles: feed.entities.filter(e => e.vehicle).length };
       return JSON.stringify(out);
     });
-    const out = json(text, 200, diag ? 0 : CACHE_S);
-    if (!diag) context.waitUntil(cache.put(key, out.clone()));
+    const out = json(text, 200, CACHE_S);
+    context.waitUntil(cache.put(key, out.clone()));
     return out;
   } catch (e) { return json({ ok: false, error: stage }, 502); }   // bez treści wyjątku — mogłaby zawierać adres
 }
