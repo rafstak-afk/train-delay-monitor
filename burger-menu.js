@@ -71,17 +71,20 @@
         n.parentNode.insertBefore(sub, n);
       }
       hdr250();
+      // TODO 406 (profil autora): „Twoje połączenie” tylko w Podróżach
+      var aut = false; try { aut = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
+      tpNoCard = aut && cur !== "conns";
       tp202(n);
       return n;
     },
     title: function () { return (n329() ? "🛡️ " : "") + mt("title", "Moje"); }
   };
   // 20.12 TODO 202 (203 krok 2; 22.12 dla wszystkich): „⭐ Twoje połączenie” pod zakładkami Moje (twoje-polaczenie.js)
-  var tpLoad = null;
+  var tpLoad = null, tpNoCard = false;
   function tp202(nav) {
-    if (window.TwojePolaczenie) { TwojePolaczenie.mount(nav); return; }
+    if (window.TwojePolaczenie) { TwojePolaczenie.mount(nav, tpNoCard); return; }
     if (!tpLoad) tpLoad = new Promise(function (ok, no) { var s = document.createElement("script"); s.src = "/twoje-polaczenie.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
-    tpLoad.then(function () { var cur = document.getElementById("mojeTabs"); if (cur && window.TwojePolaczenie) TwojePolaczenie.mount(cur); }, function () { tpLoad = null; });
+    tpLoad.then(function () { var cur = document.getElementById("mojeTabs"); if (cur && window.TwojePolaczenie) TwojePolaczenie.mount(cur, tpNoCard); }, function () { tpLoad = null; });
   }
   // 16.12 TODO 250 (najpierw profil autora): na zakładkach Moje przyciski 🌐 i 🎓 mniejsze, w jednej linii z tytułem, maksymalnie z prawej
   function hdr250() {

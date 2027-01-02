@@ -159,6 +159,22 @@ a{color:#8ab4f8}
   var map = L.map("map", { zoomControl: false, maxZoom: 19, minZoom: 6 }).setView(RC.AREA[A].c, 12);
   if (window.MapaRejestr) MapaRejestr.attach(map);   // TODO 357 (profil autora): rejestr ruchów mapy
   map.attributionControl.setPrefix(false);
+  var AUT = false; try { AUT = localStorage.getItem("showVersionBadge") === "1"; } catch (e) {}
+  // TODO 405 (profil autora): drżenie palca to nie przeciąganie (domyślnie już 3 px gasi stuknięcie),
+  // a stuknięcie tuż obok przystanku, stacji albo pojazdu wybiera najbliższy z nich
+  if (AUT) {
+    if (map.dragging._draggable) map.dragging._draggable.options.clickTolerance = 10;
+    map.on("click", function (e) {
+      var best = null, bd = 24;
+      var near = function (m) { if (!m || !m._icon) return; var d = map.latLngToContainerPoint(m.getLatLng()).distanceTo(e.containerPoint); if (d < bd) { bd = d; best = m; } };
+      if (!trip) {
+        poles.forEach(function (p) { near(p.marker); });
+        Object.keys(railMarks).forEach(function (k) { near(railMarks[k].marker); });
+        Object.keys(vehs).forEach(function (k) { near(vehs[k].marker); });
+      }
+      if (best) best.fire("click");
+    });
+  }
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
   // podpis źródła nad panelem, nie pod nim
   var attr = map.attributionControl.getContainer();
@@ -417,6 +433,7 @@ a{color:#8ab4f8}
     $("body").scrollTop = y;
     trip.pos = pos;
     nextStop391(st, p, d, dl, pos, now);
+    if (trip.follow) follow404();
   }
   // TODO 391: lista kursu sama przewija się do przystanku następnego wg pozycji pojazdu (bez pozycji — wg godzin).
   // Przewijamy tylko, gdy ten przystanek się zmienia, żeby odświeżenie nie zabierało listy spod palca.
@@ -534,8 +551,8 @@ a{color:#8ab4f8}
     if (b.id === "again2") { loadBoard(); return; }
     if (trip) {
       if (b.id === "back") history.back();
-      else if (b.id === "veh" && trip.pos) { setSize(1); map.setView(trip.pos, 16, { animate: false }); shift(); }
-      else if (b.dataset.k != null) { var q = tripStops()[+b.dataset.k]; setSize(1); map.setView(q.ll, 17, { animate: false }); shift(); }
+      else if (b.id === "veh" && trip.pos) { if (AUT) { trip.follow = true; trip.free = false; } setSize(1); map.setView(trip.pos, 16, { animate: false }); shift(); }
+      else if (b.dataset.k != null) { var q = tripStops()[+b.dataset.k]; trip.free = true; setSize(1); map.setView(q.ll, 17, { animate: false }); shift(); }
       return;
     }
     if (b.dataset.fav != null) { var f = favStops()[+b.dataset.fav]; if (f) pick(StopMatch.find(net, f.v) || f.v, null, true); return; }
@@ -724,12 +741,12 @@ a{color:#8ab4f8}
     $("body").scrollTop += row.getBoundingClientRect().top - head.getBoundingClientRect().bottom - 4;
   }
   function follow404() {
-    if (!trip.centered || trip.free || !trip.pos) return;
+    if ((trip.rail && !trip.centered) || trip.free || !trip.pos) return;
     var at = map.latLngToContainerPoint(trip.pos), box = map.getContainer().getBoundingClientRect(), sh = sheet.getBoundingClientRect();
     var left = side ? sh.right - box.left + 40 : 30, right = box.width - 60, top = 90, bottom = side ? box.height - 90 : sh.top - box.top - 30;
     if (at.x < left || at.x > right || at.y < top || at.y > bottom) focus(trip.pos, map.getZoom());
   }
-  function free404() { if (trip && trip.rail) trip.free = true; }
+  function free404() { if (trip) trip.free = true; }   // TODO 407: także autobus i tramwaj
   map.on("dragstart", free404);
   map.getContainer().addEventListener("wheel", free404, { passive: true });
   map.getContainer().addEventListener("touchstart", function (e) { if (e.touches.length > 1) free404(); }, { passive: true });
@@ -766,7 +783,7 @@ a{color:#8ab4f8}
       var icon = function () { return vehIcon(ln[0], ln[1], a); };
       if (!v) {
         v = vehs[tid] = { marker: L.marker([t[2], t[3]], { icon: icon(), zIndexOffset: 500, keyboard: false, title: M("lineTo", { l: ln[0], h: ln[2] }) }), sig: sig };
-        v.marker.on("click", function () { openTrip({ pi: c.pi, t0: c.t0, l: ln[0], ty: ln[1], h: ln[2], k: -1 }); });
+        v.marker.on("click", function () { openTrip({ pi: c.pi, t0: c.t0, l: ln[0], ty: ln[1], h: ln[2], k: -1 }); if (AUT) trip.follow = true; });
         vehLayer.addLayer(v.marker);
       } else { v.marker.setLatLng([t[2], t[3]]); if (v.sig !== sig) { v.marker.setIcon(icon()); v.sig = sig; } }
       seen[tid] = 1;
@@ -861,7 +878,7 @@ a{color:#8ab4f8}
   // wybrany przystanek, a bez wyboru — cała sieć GZM
   $("center").onclick = function () {
     if (trip && trip.rail && trip.pos) { setSize(1); focus(trip.pos, 14); }
-    else if (trip) fitTrip();
+    else if (trip) { trip.free = true; fitTrip(); }
     else if (sel && sel.rail) map.setView(sel.ll, 15);
     else if (sel) { var p = sel.pole || poles.filter(function (x) { return x.name === sel.name; })[0]; map.setView([p.lat, p.lon], 17); }
     else map.setView(RC.AREA[A].c, 12);
@@ -870,7 +887,7 @@ a{color:#8ab4f8}
   // odświeżanie tylko przy otwartym panelu i widocznej karcie
   // w widoku kursu częściej (pojazd na mapie)
   var tick = 0;
-  setInterval(function () { if (!document.hidden && (size > 0 || (trip && trip.rail)) && (trip ? !(trip.rail && !trip.data) : sel && !sel.rail && ++tick % 2 === 0)) render(); }, 15000);
+  setInterval(function () { if (!document.hidden && (size > 0 || (trip && (trip.rail || trip.follow))) && (trip ? !(trip.rail && !trip.data) : sel && !sel.rail && ++tick % 2 === 0)) render(); }, 15000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden && (sel || trip) && size > 0) render(); });
   window.addEventListener("resize", navPad);
   window.addEventListener("resize", function () { placeAttr(sizes()[size]); });   // układ (karta/panel) przelicza navPad

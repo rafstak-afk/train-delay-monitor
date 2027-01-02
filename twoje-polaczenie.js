@@ -587,8 +587,17 @@
     render(card);
   }
 
-  function mount(after) {
+  // TODO 406: noCard — zakładki Pociągi i Przystanki mają tylko „Jadę tym”, bez karty połączenia
+  function mount(after, noCard) {
     if (!on() || !after || !after.parentNode) return null;
+    if (noCard) {
+      unmount();
+      if (!document.getElementById("tpCss")) { var cs = document.createElement("style"); cs.id = "tpCss"; cs.textContent = CSS; document.head.appendChild(cs); }
+      var only = document.createElement("a"); only.id = "tpJade"; only.className = "tp-jade"; only.href = "/rozklady/?jade=1"; only.innerHTML = jadeHtml();
+      after.parentNode.insertBefore(only, after.nextSibling);
+      if (!langOn) { langOn = true; window.addEventListener("langchange", relang); if (window.I18n && I18n.ready) Promise.resolve(I18n.ready).then(relang, function () {}); }
+      return only;
+    }
     var card = document.getElementById("tpCard");
     if (!state.pick) refresh();
     if (!document.getElementById("tpCss")) { var s = document.createElement("style"); s.id = "tpCss"; s.textContent = CSS; document.head.appendChild(s); }
@@ -612,8 +621,9 @@
   var langOn = false;
   function jadeHtml() { return "🚏 <b>" + esc(T("jade", "Jadę tym")) + "</b><span>" + esc(T("jadeSub", "jestem na przystanku")) + " ›</span>"; }
   function relang() {
-    var c = document.getElementById("tpCard"), j = document.getElementById("tpJade"); if (!c) return;
-    c.setAttribute("aria-label", T("title", "Twoje połączenie")); render(c); if (j) j.innerHTML = jadeHtml();
+    var c = document.getElementById("tpCard"), j = document.getElementById("tpJade"); if (j) j.innerHTML = jadeHtml();
+    if (!c) return;
+    c.setAttribute("aria-label", T("title", "Twoje połączenie")); render(c);
   }
   function unmount() { stopLive(); var c = document.getElementById("tpCard"); if (c) c.remove(); var j = document.getElementById("tpJade"); if (j) j.remove(); }
 
